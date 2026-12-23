@@ -1,1 +1,1 @@
-date,person,shoulder,part_revision,step,repeat,push_g,direction,hand_y_mm,hand_z_mm,gap_mm,mm_per_pixel,zero_before_mm,zero_after_mm,photo,note
+date,person,shoulder,part_revision,step,repeat,push_g,direction,head_yaw_deg,pivot_y_offset_mm,hand_y_mm,hand_z_mm,hand_relative_change_mm,head_gap_mm,gear_seat_mm,socket_depth_mm,screw_gap_mm,plate_gap_mm,uncertainty_mm,mm_per_pixel,zero_before_deg,zero_after_deg,photo,note

@@ -8,7 +8,7 @@ Kibi is a research project for an expressive humanoid robot about **25 cm tall**
 
 [Read the upper-body study](research/upper-body/) · [Watch the 20-second video](research/upper-body/results/Kibi-Upper-Body.mp4) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/upper-body.yml)
 
-**The one with the servo at the joint, by a narrow margin and in simulation only.** The study compares a drive in the torso with a servo carried on the shoulder, using the same head, arms, gestures and loads. Both redesigns finish every gesture with more than 1 mm at the head. The shoulder servo places the hand about twice as accurately. If that hand drifts 0.3 mm further than assumed, the torso drive wins instead, so [the first measurement](research/upper-body/measurements/) checks exactly that.
+**Start with a passive fit model of B2, the shoulder with the servo at the joint.** Only B2 passes all the simulated checks. A2, with its drive in the torso, clears the head but misses the settling limit after a wave. The [first physical checks](research/upper-body/measurements/) cover the drive connections, running clearances and the difference between a misplaced shoulder and a bending arm.
 
 [![Kibi waving, the closest moment, and both shoulders from inside](research/upper-body/results/preview.png)](research/upper-body/)
 
