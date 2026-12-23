@@ -129,5 +129,13 @@
     "why": "A design that cannot do the gesture is out. After that, space at the head and accuracy of the hand matter most for this question, then whether it can be repaired, then mass and price. A difference inside its band counts as equal.",
     "no_winner": "If neither is feasible, report the smallest change that makes one feasible and score that as a redesign. If the order is decided by a value with no source, report the decision as unresolved."
   },
-  "amendments": []
+  "amendments": [
+  {
+   "date": "2026-12-23",
+   "when": "Before any motion was simulated or scored for either design",
+   "change": "Adds an upper-arm pod to the packaging allowance for both designs: half depth 8.5 mm, half width 19 mm, reaching 27.6 mm below the pivot.",
+   "pod": {"half_depth_mm": 8.5, "half_width_mm": 19, "reach_mm": 27.6},
+   "why": "No catalogued geared servo found in the research fits inside a 12 mm shoulder radius. Without the pod, design B is excluded on paper and nothing is learned about it. Design A does not use the pod. B's excess over the original allowance is reported as a cost of B."
+  }
+ ]
 }
