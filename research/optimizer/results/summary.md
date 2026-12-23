@@ -26,7 +26,7 @@ The schedule puts the leading head peak +0 ms from the arm peak on the synthetic
 - The model never lets the arm drift forward or back. About 2.4 mm of drift would also use it up.
 - On the unseen gesture this design keeps 1.67 mm and passes.
 
-**Full run.** 2800 candidates, 1660 pass, 1137 fail, 3 unresolved. 1,002,400 stress replays counted separately from 5,600 nominal replays. 72 s.
+**Full run.** 2800 candidates, 1660 pass, 1137 fail, 3 unresolved. 1,002,400 stress replays counted separately from 5,600 nominal replays. 71 s.
 
 External engines: mujoco, cadquery, mango.
 
