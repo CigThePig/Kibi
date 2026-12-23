@@ -62,6 +62,19 @@ class Fit(unittest.TestCase):
             p[lost] = p[lost].moved(cq.Location(cq.Vector(0, 0, delta)))
             self.assertIn(reason, str(fit.interfaces(p, key, spec, .3)["problems"]))
 
+    def test_packaging_mesh_cannot_change_boss_clearance(self):
+        key, spec, rows = self.made["B2"]
+        minimum = EXP["gates"]["running_gap_mm"]["value"]
+        gaps = lambda: fit.interfaces(fit.at_home(rows, spec), key, spec, minimum)["running_mm"]
+        before = gaps()
+        for row in rows:
+            if row.name in ("right shoulder servo", "right drive plate"):
+                fit.surface(row.shape)
+        after = gaps()
+        self.assertEqual(after, before)
+        for side in ("right", "left"):
+            self.assertAlmostEqual(after[side+" drive plate to boss"], spec[key]["boss_clearance"])
+
     def test_clamp_clearance_is_independent_of_rotation_and_detects_old_offset(self):
         key, spec, rows = self.made["B2"]
         minimum = EXP["gates"]["running_gap_mm"]["value"]

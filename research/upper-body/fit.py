@@ -373,7 +373,10 @@ def interfaces(placed, key, spec, running_mm):
         # Exclude only the spline, which intentionally engages the plate.
         servo = placed[prefix+"shoulder servo"]
         motor = spec["actuators"][d["side_servo"]]
-        face = servo.BoundingBox().ymax-motor["spline"]-motor["boss"]
+        # The spline ends in a plane perpendicular to Y. Its rim vertices
+        # stay exact after the packaging scan tessellates the right servo.
+        # The cached mesh expands BoundingBox().ymax by about 0.002 mm.
+        face = max(v.Center().y for v in servo.Vertices())-motor["spline"]-motor["boss"]
         boss = servo.intersect(sd.box((-100, face, -50), (100, face+motor["boss"], 50)))
         if not boss.Volume() > 0:
             raise ValueError("Missing shoulder servo boss")
