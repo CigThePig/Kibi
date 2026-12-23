@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Kibi turn and wave</title>
+<meta name="claude:search" content="Offline engineering review of a small humanoid's head turn and arm wave. Compares the baseline and a chosen design side by side, with playback, a scrubber, the tightest pose, gap in millimetres, a results table and the limits of the study.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f4ed,#10211f);--card:light-dark(#fffefa,#182c29);--ink:light-dark(#173632,#edf2ea);--soft:light-dark(#4c605c,#aebfb9);--rule:light-dark(#d5ddd6,#34504a);--fill:light-dark(#e9efeb,#223b36);--deep:#153e38;--base:light-dark(#b8481c,#f0925f);--pick:light-dark(#0a7568,#5cc9b6);--good:light-dark(#0f5e4f,#8ee0cb);--bad:light-dark(#96351a,#ffb297);--badfill:light-dark(#f8e2d9,#46271c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:16px clamp(12px,3vw,28px) 40px}
+header{font-size:14px;color:var(--soft);border-bottom:1px solid var(--rule);padding-bottom:10px}header b{font-size:22px;letter-spacing:-1px;color:var(--ink);margin-right:10px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.08;letter-spacing:-1.2px;margin:18px 0 8px;text-wrap:balance}
+h2{font-size:21px;letter-spacing:-.4px;margin:0 0 8px}h3{font-size:16px;margin:0 0 6px}p{margin:0;color:var(--soft)}#lead{max-width:68ch;font-size:17px}
+section{margin-top:20px;background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:16px}
+#live{display:none;padding:12px}.ready #live{display:block}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pair h3{font-size:15px;line-height:1.25;margin:0}.pair h3 span{display:block;font-weight:500;font-size:13px;color:var(--soft)}
+.top{min-height:72px;border-top:4px solid var(--base);padding-top:7px;margin-bottom:6px}.pair>div+div .top{border-color:var(--pick)}
+canvas{display:block;width:100%;border-radius:12px;background:#e9efeb;touch-action:pan-y}
+.near{margin-top:6px}.now{font-size:clamp(23px,5vw,34px);font-weight:750;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:8px}
+.bad{color:var(--bad)}.ok{color:var(--good)}
+dl{margin:4px 0 0;font-size:14px;line-height:1.35}dt{color:var(--soft);font-size:13px;margin-top:5px}dd{margin:0;font-variant-numeric:tabular-nums}
+button,select{font:600 15px system-ui,sans-serif;color:var(--ink);background:var(--fill);border:1px solid transparent;border-radius:11px;min-height:44px;padding:6px 12px;cursor:pointer}
+select{width:100%;font-size:16px;border-color:var(--rule)}:focus-visible{outline:3px solid #e8873c;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.row>button{flex:1 1 130px}
+#play{flex:0 0 88px;background:var(--deep);color:#fff}#slider{flex:1;height:44px;margin:0;accent-color:#0a7568}#clock{width:62px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.choose{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:14px}
+fieldset,label.l{border:0;margin:0;padding:0;display:block}legend,label.l span{font-size:13px;color:var(--soft);padding:0 0 4px;display:block}
+.seg{display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:3px}.seg button{flex:1;background:transparent;padding:4px;font-size:14px;line-height:1.2}.seg button[aria-pressed=true]{background:var(--deep);color:#fff}
+#chart{display:block;width:100%;height:170px;margin-top:12px;touch-action:pan-y;cursor:crosshair}#chart text{font:12px system-ui,sans-serif;fill:var(--soft)}.note{font-size:13px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px}ul{margin:0;padding-left:18px}li{margin-top:7px}
+#figure{display:block;width:100%;max-width:560px;margin:auto;height:auto;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-size:13px;color:var(--soft);font-weight:600}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}td{font-variant-numeric:tabular-nums}
+.nw,td.pass,td.fail,td.unresolved{white-space:nowrap}td.pass{color:var(--good);font-weight:700}td.fail,td.unresolved{color:var(--bad);font-weight:700}
+summary{cursor:pointer;font-weight:700;min-height:32px}details p{margin-top:10px}code{overflow-wrap:anywhere;font-size:13px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:8.5em minmax(0,1fr);border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:400}}
+</style></head><body><main>
+<header><b>Kibi</b>Turn and wave study, about 250 mm tall</header>
+<h1>__TITLE__</h1><p id="lead">__TEXT__</p>
+<section id="live" aria-label="Side by side replay">
+<div class="pair">
+<div><div class="top"><h3>Baseline<span id="shape0"></span></h3></div><canvas id="view0" aria-label="Baseline from the front"></canvas><canvas class="near" id="near0" aria-label="Baseline close-up"></canvas>
+<div class="now" id="now0"></div><dl><dt>Smallest gap</dt><dd id="min0"></dd><dt>Closest parts</dt><dd id="parts0"></dd><dt>First below target</dt><dd id="first0"></dd><dt>Head peak after arm peak</dt><dd id="apart0"></dd></dl></div>
+<div><div class="top"><h3><i id="name1" style="font-style:normal"></i><span id="shape1"></span></h3></div><canvas id="view1" aria-label="Selected design from the front"></canvas><canvas class="near" id="near1" aria-label="Selected design close-up"></canvas>
+<div class="now" id="now1"></div><dl><dt>Smallest gap</dt><dd id="min1"></dd><dt>Closest parts</dt><dd id="parts1"></dd><dt>First below target</dt><dd id="first1"></dd><dt>Head peak after arm peak</dt><dd id="apart1"></dd></dl></div>
+</div>
+<div class="row"><button id="play" style="flex:0 0 88px">Play</button><input id="slider" type="range" min="0" step="1" aria-label="Time in the gesture"><output id="clock"></output></div>
+<svg id="chart" role="img" aria-label="Gap over time for both designs"></svg><p class="note" id="legend"></p>
+<div class="row"><button id="tight0">Tightest baseline</button><button id="tight1">Tightest selected</button><button id="turnview">View from behind</button></div>
+<div class="choose">
+<label class="l"><span>Compare with</span><select id="pick"></select></label>
+<fieldset><legend>Gesture</legend><div class="seg" id="gesture"></div></fieldset>
+<fieldset><legend>Arm motion</legend><div class="seg" id="source"></div></fieldset>
+<fieldset><legend>Errors</legend><div class="seg" id="mode"></div></fieldset></div>
+<p class="note" id="case" style="margin-top:10px"></p>
+</section>
+<section id="fixed"><h2>Closest moments and delay</h2>__STATIC__<noscript><p>The replay needs JavaScript. This figure and the tables below hold the main results.</p></noscript></section>
+<section><div class="three"><div><h2>Why it leads</h2><ul>__WHY__</ul></div><div><h2>What it costs</h2><ul>__COST__</ul></div><div><h2>Where it stops</h2><ul>__LIMITS__</ul></div></div></section>
+<section><h2>Same checks for every design</h2>__TABLE__</section>
+<section><h2>If an ear or cable is added</h2><p>Both are placeholders. They show which designs are sensitive, not where real parts fit.</p>__KEEPOUTS__</section>
+<section><details><summary>What was checked, and what is unknown</summary>
+<p>The head is a box with an optional cut along both lower side edges. The arm is a straight 3D capsule and the shoulder cover is a sphere. Motion between frames is included in every smallest gap, within 0.005 mm. Negative gaps mean the parts overlap.</p>
+<p>The prediction uses a model fitted to a different synthetic motion. The synthetic replay adds a disturbance that the prediction cannot see. “Worst errors” uses each design’s own worst mix of dimension, timing, turn and arm error. No hardware was measured. The torso, neck, drives, head contents, real ears and wiring are not modelled.</p>
+<p>__CHECKS__</p><p>Input fingerprint <code>__ID__</code></p></details></section>
+</main>
+<script>for(const t of document.querySelectorAll(".stack"))for(const r of t.tBodies[0].rows)[...r.cells].forEach((c,i)=>c.dataset.l=t.rows[0].cells[i].textContent)</script>
+<script id="data" type="application/json">__DATA__</script>
+<script>{
+"use strict";
+const $=id=>document.getElementById(id), D=JSON.parse($("data").textContent);
+const num=(x,d=2)=>x.toFixed(d).replace("-","−"), rad=Math.PI/180;
+const PART={"head-arm":"Head and arm","head-cover":"Head and shoulder cover"};
+let S={pick:D.lead===D.baseline?(D.options[1]||D.options[0]).id:D.lead,gesture:D.gestures[0].name,source:"synthetic",mode:"worst"};
+let frame=0,behind=false,playing=false,t0=0,start=0;
+const ids=()=>[D.baseline,S.pick], gesture=()=>D.gestures.find(g=>g.name===S.gesture);
+const track=i=>D.tracks[ids()[i]][S.gesture][S.source][S.mode], option=i=>D.options.find(o=>o.id===ids()[i]);
+const tightest=i=>{const g=track(i).gap;return g.indexOf(Math.min(...g))};
+function seg(id,items){for(const [k,label] of items){const b=document.createElement("button");b.textContent=label;b.dataset.k=k;b.onclick=()=>{S[id]=k;stop();choose()};$(id).append(b)}}
+seg("gesture",D.gestures.map(g=>[g.name,g.label]));seg("source",[["prediction","Prediction"],["synthetic","Synthetic"]]);seg("mode",[["nominal","None"],["worst","Worst errors"]]);
+for(const o of D.options.filter(o=>o.id!==D.baseline)){const e=document.createElement("option");e.value=o.id;e.textContent=o.label+" · "+o.shape+" · "+o.delay_ms+" ms";$("pick").append(e)}
+$("pick").onchange=e=>{S.pick=e.target.value;stop();choose()};
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function scene(id,i,close){
+  const c=$(id),w=c.clientWidth,h=Math.round(w*(close?.72:.98)),k=Math.min(3,devicePixelRatio||1),T=track(i);
+  c.style.height=h+"px";c.width=w*k;c.height=h*k;const x=c.getContext("2d");x.scale(k,k);
+  // Both columns always share one camera and one scale.
+  const az=(behind?180:0)*rad,tilt=close?0:-.13;
+  const cam=[Math.cos(tilt)*Math.sin(az),Math.cos(tilt)*Math.cos(az),Math.sin(tilt)],right=[-Math.cos(az),Math.sin(az),0];
+  const up=[cam[1]*right[2]-cam[2]*right[1],cam[2]*right[0]-cam[0]*right[2],cam[0]*right[1]-cam[1]*right[0]];
+  const j=tightest(i),mid=close?T.on_head[j].map((v,n)=>(v+T.on_arm[j][n])/2):[26,0,34];
+  const scale=w/(close?46:178),P=p=>{const q=p.map((v,n)=>v-mid[n]);return[w/2+dot(q,right)*scale,h/2-dot(q,up)*scale]};
+  const a=T.arm[frame]*rad,y=T.yaw[frame]*rad,cy=Math.cos(y),sy=Math.sin(y),[W,Dp,H]=D.size;
+  const base=[T.pivot,0,0],tip=[T.pivot+D.length*Math.sin(a),0,-D.length*Math.cos(a)];
+  const turn=v=>[cy*v[0]-sy*v[1],sy*v[0]+cy*v[1],v[2]],place=v=>{const r=turn(v);return[r[0],r[1],r[2]+T.edge+H/2]};
+  const X=W/2,Y=Dp/2,Z=H/2,r=T.relief,u=T.cut;
+  const sec=r?[[-X+u,-Z],[X-u,-Z],[X,-Z+r],[X,Z],[-X,Z],[-X,-Z+r]]:[[-X,-Z],[X,-Z],[X,Z],[-X,Z]];
+  const poly=(pts,fill,line)=>{x.beginPath();pts.forEach(p=>x.lineTo(...P(p)));x.closePath();x.fillStyle=fill;x.fill();if(line){x.strokeStyle=line;x.lineWidth=1;x.stroke()}};
+  const light=[-.25*(behind?-1:1),.55*(behind?-1:1),.8];
+  const shade=(rgb,n)=>{const v=.72+.3*Math.max(0,dot(n,light));return"rgb("+rgb.map(z=>Math.min(255,z*v)).join()+")"};
+  function head(){
+    sec.forEach((p,n)=>{const q=sec[(n+1)%sec.length],L=Math.hypot(q[0]-p[0],q[1]-p[1]),N=turn([(q[1]-p[1])/L,0,-(q[0]-p[0])/L]);
+      if(dot(N,cam)<=1e-6)return;const cut=r&&(n===1||n===5);
+      poly([[p[0],-Y,p[1]],[p[0],Y,p[1]],[q[0],Y,q[1]],[q[0],-Y,q[1]]].map(place),cut?"#ffc43c":shade([226,226,205],N),"#9fb0a6")});
+    for(const s of[-1,1]){const N=turn([0,s,0]);if(dot(N,cam)<=0)continue;
+      poly(sec.map(p=>place([p[0],s*Y,p[1]])),shade([232,231,212],N),"#9fb0a6");
+      if(s===1){const face=(cx,cz,rx,rz,col)=>{const pts=[];for(let n=0;n<28;n++){const g=n/28*2*Math.PI,e=.45,pw=v=>Math.sign(v)*Math.abs(v)**e;pts.push(place([cx+rx*pw(Math.cos(g)),Y,cz+rz*pw(Math.sin(g))]))}poly(pts,col)};
+        face(0,3,X*.78,Z*.55,"#153e38");for(const e of[-1,1])face(e*X*.32,3,4,8,"#6ef0cd")}
+      if(r)for(const e of[-1,1]){const A=P(place([e*(X-u),s*Y,-Z])),B=P(place([e*X,s*Y,-Z+r]));x.strokeStyle="#c98a00";x.lineWidth=close?4:2.5;x.beginPath();x.moveTo(...A);x.lineTo(...B);x.stroke()}}
+  }
+  function limb(){
+    const A=P(base),B=P(tip);x.lineCap="round";x.beginPath();x.moveTo(...A);x.lineTo(...B);
+    x.strokeStyle="#c2652a";x.lineWidth=2*T.arm_radius*scale;x.stroke();x.strokeStyle="#ee9450";x.lineWidth=Math.max(1,2*T.arm_radius*scale-(close?5:3));x.stroke();
+    x.beginPath();x.arc(...A,D.cover*scale,0,7);x.fillStyle="#17675c";x.fill();x.strokeStyle="#0f4a42";x.lineWidth=1;x.stroke()}
+  const g=T.gap[frame],p=T.on_arm[frame],q=T.on_head[frame],n=q.map((v,m)=>v-p[m]),L=Math.hypot(...n)||1;
+  if(dot(n,cam)>0){limb();head()}else{head();limb()}
+  if(close&&g<0){x.save();x.globalAlpha=.55;head();x.restore()}
+  // The marked gap runs between surfaces, not centrelines.
+  const R=T.pair[frame]?D.cover:T.arm_radius,surf=p.map((v,m)=>v+n[m]/L*R),A=P(surf),B=P(q);
+  const col=g<0?"#c4271a":g<D.goal?"#a85d00":"#0b5e52";
+  x.strokeStyle=col;x.lineWidth=close?3:2;x.beginPath();x.moveTo(...A);x.lineTo(...B);x.stroke();
+  for(const v of[A,B]){x.beginPath();x.arc(...v,close?4.5:3,0,7);x.fillStyle=col;x.fill();x.strokeStyle="#fff";x.lineWidth=1.5;x.stroke()}
+  if(close){const s=num(g)+" mm",tw=(x.font="700 14px system-ui,sans-serif",x.measureText(s).width),lx=w-tw-18,ly=h-12;
+    x.fillStyle="#ffffffe6";x.beginPath();x.roundRect(lx-7,ly-17,tw+14,24,7);x.fill();x.fillStyle=col;x.fillText(s,lx,ly)}
+  else{x.fillStyle="#3c524d";x.font="13px system-ui,sans-serif";x.fillText(behind?"From behind":"From the front",9,h-10)}
+}
+function chart(){
+  const s=$("chart"),w=s.clientWidth,h=170,T=gesture().time,n=T.length,both=[track(0).gap,track(1).gap];
+  const lo=Math.min(-1,Math.floor(Math.min(...both.flat()))),hi=10,X=i=>30+i/(n-1)*(w-40),Y=v=>8+(hi-Math.min(hi,v))/(hi-lo)*(h-30);
+  const line=(g,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${g.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ")}"/>`;
+  let o=`<rect x="30" y="${Y(0)}" width="${w-40}" height="${Y(lo)-Y(0)}" fill="var(--badfill)"/>`;
+  for(const v of[0,5,10])o+=`<line x1="30" x2="${w-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="24" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  o+=`<line x1="30" x2="${w-10}" y1="${Y(D.goal)}" y2="${Y(D.goal)}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+  for(let t=0;t<=T[n-1]+1e-9;t+=.5)o+=`<text x="${X(Math.round(t*100))}" y="${h-4}" text-anchor="middle">${t.toFixed(1)}</text>`;
+  o+=line(both[0],"var(--base)")+line(both[1],"var(--pick)")+`<line x1="${X(frame)}" x2="${X(frame)}" y1="6" y2="${h-20}" stroke="var(--ink)"/>`;
+  both.forEach((g,i)=>o+=`<circle cx="${X(frame)}" cy="${Y(g[frame])}" r="5" fill="${i?"var(--pick)":"var(--base)"}" stroke="var(--card)" stroke-width="2"/>`);
+  s.setAttribute("viewBox",`0 0 ${w} ${h}`);s.innerHTML=o}
+$("chart").onpointerdown=$("chart").onpointermove=e=>{if(e.type==="pointermove"&&!e.buttons&&e.pointerType!=="mouse"||e.type==="pointermove"&&!e.buttons)return;stop();
+  const r=$("chart").getBoundingClientRect(),n=gesture().time.length;frame=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-30)/(r.width-40)*(n-1))));draw()};
+function draw(){
+  for(const i of[0,1]){scene("view"+i,i,false);scene("near"+i,i,true);const g=track(i).gap[frame],e=$("now"+i);e.textContent=num(g)+" mm";e.className="now "+(g<D.goal?"bad":"ok")}
+  $("slider").value=frame;$("clock").textContent=gesture().time[frame].toFixed(2)+" s";chart()}
+function choose(){
+  const n=gesture().time.length;$("slider").max=n-1;
+  for(const id of["gesture","source","mode"])for(const b of $(id).children)b.setAttribute("aria-pressed",String(b.dataset.k===S[id]));
+  $("pick").value=S.pick;
+  for(const i of[0,1]){const o=option(i),T=track(i);$("shape"+i).textContent=(i?o.shape:"No shape change")+(o.delay_ms?", head "+o.delay_ms+" ms later":", no delay");
+    $("min"+i).textContent=num(T.minimum_mm)+" mm at "+T.worst_time_s.toFixed(2)+" s";$("min"+i).className=T.minimum_mm<D.goal?"bad":"ok";
+    $("parts"+i).textContent=PART[T.pair_name];$("first"+i).textContent=T.first_violation_s==null?"Never":T.first_violation_s.toFixed(3)+" s";
+    $("apart"+i).textContent=num(o.apart[S.gesture][S.source],0)+" ms"}
+  $("name1").textContent=option(1).label;
+  $("legend").innerHTML='<b style="color:var(--base)">●</b> Baseline &nbsp; <b style="color:var(--pick)">●</b> Selected &nbsp; Dashed line: '+D.goal+" mm target. Gaps above 10 mm are drawn at 10. Yellow marks the cut.";
+  const err=T=>{const e=T.errors,o=[e.dimensions==="nominal"?"nominal size":e.dimensions.replaceAll("-","−")];if(e.timing)o.push("head "+Math.abs(e.timing*1000)+" ms "+(e.timing<0?"early":"late"));if(e.yaw_error)o.push("turn "+num(Math.abs(e.yaw_error),1)+"° "+(e.yaw_error>0?"wider":"narrower"));if(e.overshoot)o.push("arm overshoot at the "+e.overshoot+" peak");return o.join(", ")};
+  $("case").textContent=S.mode==="worst"?"Baseline errors: "+err(track(0))+". Selected errors: "+err(track(1))+".":"Nominal sizes with no added error. The synthetic replay still contains its own disturbance.";
+  frame=Math.min(frame,n-1);if(!playing)frame=tightest(1);draw()}
+function stop(){playing=false;$("play").textContent="Play"}
+$("play").onclick=()=>{if(playing)return stop();const n=gesture().time.length;if(frame>=n-1||frame===tightest(0)||frame===tightest(1))frame=0;playing=true;start=frame;t0=performance.now();$("play").textContent="Pause";requestAnimationFrame(tick)};
+function tick(t){if(!playing)return;const n=gesture().time.length;frame=Math.max(start,Math.min(n-1,start+Math.round((t-t0)/40)));draw();if(frame>=n-1)stop();else requestAnimationFrame(tick)}
+$("slider").oninput=e=>{stop();frame=+e.target.value;draw()};
+$("tight0").onclick=()=>{stop();frame=tightest(0);draw()};$("tight1").onclick=()=>{stop();frame=tightest(1);draw()};
+$("turnview").onclick=()=>{behind=!behind;$("turnview").textContent=behind?"View from the front":"View from behind";draw()};
+document.documentElement.classList.add("ready");
+try{choose();addEventListener("resize",draw)}catch(e){document.documentElement.classList.remove("ready");console.error(e)}
+}</script></body></html>

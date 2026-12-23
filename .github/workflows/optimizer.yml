@@ -1,0 +1,90 @@
+name: Turn and wave optimizer
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: ['research/optimizer/**', 'research/wave/**', 'research/shoulder/**', 'research/mango/pinned.py', 'research/workflow/proposed-record.json', '.github/workflows/optimizer.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Quick checks 180 candidates. Full checks 2,800 with CAD and MuJoCo.
+        type: choice
+        options: [quick, full]
+        default: full
+      dimension:
+        description: Dimension to change (optional)
+        type: choice
+        options: [none, head_width_mm, head_depth_mm, head_height_mm, arm_length_mm, arm_radius_mm, cover_radius_mm, turn_deg]
+        default: none
+      value:
+        description: New value in mm or degrees. Used only with a dimension.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: optimizer-${{ github.ref }}-${{ github.event_name }}-${{ inputs.dimension }}-${{ inputs.value }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  search:
+    # The label full-search runs the complete search on a pull request.
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-search'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: keivalya/mango
+          ref: 46da2b5dad82918612321c8335a8a0e42a31316b
+          path: runs/mango
+          persist-credentials: false
+          sparse-checkout: .agents/skills/mango/scripts
+      - name: Install pinned tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet -r research/optimizer/requirements.txt
+      - name: Test geometry, bounds, ranking and failure handling
+        run: |
+          .venv/bin/python -m unittest discover -s research/optimizer -p test_model.py & first=$!
+          .venv/bin/python -m unittest discover -s research/optimizer -p test_pipeline.py
+          wait $first
+      - name: Search
+        env:
+          MODE: ${{ inputs.mode || (github.event.action == 'labeled' && 'full') || 'quick' }}
+          DIMENSION: ${{ inputs.dimension }}
+          VALUE: ${{ inputs.value }}
+        run: |
+          options=(--mode "$MODE" --max-seconds 480 --mujoco --cad --mango runs/mango)
+          if [ -n "$DIMENSION" ] && [ "$DIMENSION" != none ]; then
+            options+=(--set "$DIMENSION=$VALUE")
+          elif [ -n "$VALUE" ]; then
+            echo "Choose a dimension for the value $VALUE" >&2; exit 2
+          fi
+          .venv/bin/python research/optimizer/optimize.py runs/result "${options[@]}"
+          (cd runs/result && sha256sum --quiet -c SHA256SUMS)
+          .venv/bin/python research/optimizer/optimize.py --recalculate runs/result/record.json
+      - name: Drive the finished review in a browser
+        run: |
+          npm install --silent --no-save --prefix runs/browser playwright-core@1.56.1
+          PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
+            node research/optimizer/check_review.cjs runs/result/Kibi-Turn.html
+      - name: Write the job summary
+        if: always()
+        run: |
+          if [ -f runs/result/summary.md ]; then
+            cat runs/result/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '## No result\n\nThe run stopped before the search began. Open the log for the reason.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: Kibi-Turn-${{ github.run_id }}
+          path: runs/result/
+          if-no-files-found: warn
+          retention-days: 30
