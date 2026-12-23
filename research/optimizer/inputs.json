@@ -51,6 +51,7 @@
     "overshoot_deg": 1.5,
     "overshoot_half_width_s": 0.03,
     "overshoot_applies_to": ["prediction"],
+    "overshoot_placement": "Scored twice. Once centred on every arm peak and once centred on every head peak of the scheduled motion.",
     "overshoot_reason": "The synthetic trace already contains a disturbance. Adding overshoot there would count it twice."
   },
   "keepouts": {
