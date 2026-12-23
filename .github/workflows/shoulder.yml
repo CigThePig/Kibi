@@ -1,0 +1,27 @@
+name: Shoulder research
+on:
+  push:
+    branches: [main]
+    paths: ['research/shoulder/**', 'research/workflow/**', '.github/workflows/shoulder.yml']
+  pull_request:
+    paths: ['research/shoulder/**', 'research/workflow/**', '.github/workflows/shoulder.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify archived experiment files
+        working-directory: research/workflow
+        run: sha256sum --check SHA256SUMS
+      - name: Check geometry and published results
+        run: python3 -m unittest discover -s research/shoulder -v
+      - name: Show calculated margins
+        run: python3 research/shoulder/sweep.py

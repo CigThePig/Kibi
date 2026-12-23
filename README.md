@@ -24,6 +24,21 @@ A negative gap means interference. The variation test lowers the edge by 1 mm, a
 
 **Try it on a phone.** Download [Kibi-Reach.html](research/workflow/Kibi-Reach.html?raw=1) and open it in a browser. It works offline. The sliders calculate geometry and gravity loads. The video above shows all three presets if the phone blocks local scripts.
 
+### What if the arm goes a little too far?
+
+At 122°, the 22 / 18 mm shape leaves **0.24 mm** under the same dimensional variation. Raising the underside of the head by 1 mm leaves **1.09 mm**. The dots below mark where each design crosses the trial 1 mm gap. Extra rotation is hypothetical until we measure a joint.
+
+![Shoulder clearance as the arm rises past 120 degrees](research/shoulder/clearance.svg)
+
+[See the 396 CAD checks and replay instructions](research/shoulder/) · [Explore the RoboParty research and proposed bench test](research/roboparty/)
+
+Run the calculation and regression tests from the repository root with Python 3.10+ and no extra packages.
+
+```sh
+python research/shoulder/sweep.py
+python -m unittest discover -s research/shoulder -v
+```
+
 ## What the experiments found
 
 | Question | Finding | Evidence |
@@ -36,11 +51,11 @@ A negative gap means interference. The variation test lowers the edge by 1 mm, a
 
 ## Where development starts
 
-The [workflow study](research/workflow/) contains the scripts, saved runs, [45 references](research/workflow/sources.json) and a [proposed data record](research/workflow/proposed-record.json). The experiments are independent. A shared parameter model and automated cloud builds are the next development step.
+The [workflow study](research/workflow/) contains the scripts, saved runs, [45 references](research/workflow/sources.json) and a [proposed data record](research/workflow/proposed-record.json). The [shoulder study](research/shoulder/) now reads that record and checks its 120° results against the original experiment. The other studies still have separate inputs.
 
-1. Change one head dimension and regenerate the CAD, collision checks and phone preview from the same revision.
+1. Compare the 22 and 23 mm edges with a turning head and a shoulder cover. Regenerate the CAD, collision checks and phone preview from the same revision.
 2. Lower the head edge deliberately and verify that the checks catch the first interference.
 3. Compare a torso-mounted drive and short fork with a geared shoulder. Keep the nested motor concept in the comparison if a supported arm link can clear the ring.
-4. Check a passive fit before choosing a powered test.
+4. Check passive fit and add a repeatable zero reference. Reserve one wave for a [blind comparison against the simulation](research/roboparty/#one-shoulder-experiment).
 
 **Hardware status** — No physical robot or working joint has been validated. The geometry, circuit fixtures and motion examples are for research only.
