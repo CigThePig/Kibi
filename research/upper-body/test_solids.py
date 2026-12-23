@@ -1,6 +1,10 @@
 """Checks on the solids: fit, assembly, wiring and the nested concept."""
 import copy
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import verify
 
 import cadquery as cq
 
@@ -25,6 +29,53 @@ class Fit(unittest.TestCase):
     def test_redesigns_fit_at_rest_and_at_the_peak(self):
         for n, (key, spec, rows) in self.made.items():
             self.assertEqual(fit.overlaps(rows, spec, poses=fit.POSES[:1]+fit.POSES[2:3]), [], n)
+
+    def test_drives_have_measurable_seats_in_source_and_step(self):
+        for name, (key, spec, rows) in self.made.items():
+            parts_at_rest = fit.at_home(rows, spec)
+            checked = fit.interfaces(parts_at_rest, key, spec, EXP["gates"]["running_gap_mm"]["value"])
+            self.assertFalse(checked["problems"], checked)
+            if key == "A":
+                contact = cq.Vertex.makeVertex(dm.build(key, spec).pivot-5, 5, 0)
+                for gear in ("right drive miter gear", "right driven miter gear"):
+                    self.assertLess(parts_at_rest[gear].distance(contact), .001)
+            with TemporaryDirectory() as tmp:
+                back = verify.step_roundtrip(rows, dm.build(key, spec), Path(tmp)/f"{name}.step")
+                self.assertEqual(back["interfaces"], checked)
+
+    def test_a_disconnected_or_partly_seated_gear_fails_without_overlap(self):
+        key, spec, rows = self.made["B2"]
+        for side, sign in (("right", 1), ("left", -1)):
+            for shift in (3.3, .2):
+                p = fit.at_home(rows, spec)
+                tube, gear = side+" front tube", side+" front tube gear"
+                # Slide the gear off its land. A partial seat still has zero distance.
+                p[gear] = p[gear].moved(cq.Location(cq.Vector(-sign*shift, 0, 0)))
+                self.assertAlmostEqual(fit.common(p[tube], p[gear]), 0.)
+                self.assertAlmostEqual(p[tube].distance(p[gear]), max(0., shift-2.8), places=4)
+                self.assertIn(gear+" has insufficient cylindrical engagement", fit.interfaces(p, key, spec, .3)["problems"])
+
+    def test_floating_yaw_mount_and_missing_socket_are_detected(self):
+        key, spec, rows = self.made["A2"]
+        for lost, delta, reason in (("hair shell", -1., "yaw tab"), ("cassette", -4., "yaw socket")):
+            p = fit.at_home(rows, spec)
+            p[lost] = p[lost].moved(cq.Location(cq.Vector(0, 0, delta)))
+            self.assertIn(reason, str(fit.interfaces(p, key, spec, .3)["problems"]))
+
+    def test_clamp_clearance_is_independent_of_rotation_and_detects_old_offset(self):
+        key, spec, rows = self.made["B2"]
+        minimum = EXP["gates"]["running_gap_mm"]["value"]
+        for angle in (0, 18, 60, 90, 120):
+            p = fit.at_home(rows, spec, (0, 0, angle, 0, angle))
+            for side in ("right", "left"):
+                gap = p[side+" clamp screw"].distance(p[side+" shoulder servo"])
+                self.assertAlmostEqual(gap, .5)
+        old = fit.at_home(rows, spec)
+        screw = "left clamp screw"
+        old[screw] = old[screw].moved(cq.Location(cq.Vector(0, -.3, 0)))
+        check = fit.interfaces(old, key, spec, minimum)
+        self.assertAlmostEqual(check["running_mm"][screw+" to boss"], .2)
+        self.assertIn(screw+" to fixed boss", str(check["problems"]))
 
     def test_overlap_is_named(self):
         key, spec, rows = self.made["A2"]

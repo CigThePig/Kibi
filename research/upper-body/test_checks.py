@@ -32,6 +32,22 @@ class Joints(unittest.TestCase):
     def test_landmarks_hold(self):
         dm.landmarks()
 
+    def test_miter_pitch_velocities_match_for_both_rotation_directions(self):
+        # Evaluate the velocity at the pitch point independently of the
+        # transmission formula. Reversing the side coefficient fails this.
+        for sign in (-1, 1):
+            key, spec, _ = dm.candidate("A2", {"A.gear_side": sign})
+            d = dm.build(key, spec)
+            b = drive.Batch()
+            q = np.zeros((2, 2))
+            b.add(key, spec, BODY, "arm", q, q)
+            point = np.array([-5., sign*5., 0.])
+            for matrix in (d.transmission, b.rows[0]["T"]):
+                for front, side in ((0, 1), (.75, -.5), (1, 0)):
+                    shaft = (matrix @ [front, side])[1]
+                    np.testing.assert_allclose(np.cross([shaft-front, 0., 0.], point),
+                                               np.cross([0., -side, 0.], point), atol=1e-10)
+
     def test_swapped_joint_is_caught(self):
         swap = lambda q, p: dm.frames(np.asarray(q)[:, [0, 2, 1, 4, 3]], p)
         with self.assertRaisesRegex(ValueError, "reversed, swapped or mislabelled"):
@@ -255,6 +271,39 @@ class Verdicts(unittest.TestCase):
                 compare.check_opinions(bad, EXP["numerics"])
 
 
+    def test_missing_settling_time_is_not_a_pass(self):
+        found = {name: {"value": 0.} for name in judge.BANDS}
+        found["rated_torque"] = dict(value=1., limit=147.)
+        found["settle_s"]["value"] = None
+        self.assertEqual(judge.grade(found, EXP["gates"])["settle_s"], "missing")
+
+    def test_wave_settling_after_final_stroke_and_late_relapse(self):
+        for name in ("A2", "B2"):
+            for wave in ("wave", "double_wave"):
+                m = mv.known(EXP, CASE[name][2])[wave]
+                path = m.path[:, 2]
+                def settle(q):
+                    return judge.response(m, "right_side", q, path)["settle_s"]
+                self.assertEqual(settle(path), 0.)
+                last = np.flatnonzero(abs(path-path[-1]) > 1e-8)[-1]+1
+                q = path.copy()
+                q[last:last+20] += 2.
+                q[last+89] -= 2.
+                self.assertAlmostEqual(settle(q), .09)
+                q[-1] += 2.
+                self.assertEqual(settle(q), math.inf)
+                short = copy.copy(m)
+                short.time = m.time[:last+101]
+                self.assertIsNone(judge.response(short, "right_side", q[:last+101], path[:last+101])["settle_s"])
+
+    def test_partial_full_run_never_recommends_a_design(self):
+        mock_record = dict(mode="full", changed={"hand_load_g": 20}, designs={},
+                           skipped=["STEP"], ranking={"winner": "B2"}, reserved=None)
+        self.assertIn("No recommendation", compare.answer(mock_record))
+        with self.assertRaisesRegex(RuntimeError, "Missing engines"):
+            compare.check_opinions({}, EXP["numerics"], required=compare.SHORTLIST)
+
+
 class Inputs(unittest.TestCase):
     def test_changed_arm_length_reaches_every_output(self):
         import drawing
@@ -279,14 +328,59 @@ class Inputs(unittest.TestCase):
 
     def test_hand_load_changes_only_loaded_cases(self):
         moves = mv.known(EXP)
-        compare.CHANGED["hand_load_g"] = 35.
-        try:
-            out = compare.with_inputs("A2", moves)
-        finally:
-            compare.CHANGED.clear()
+        trial = compare.with_inputs(EXP, {"hand_load_g": 35.})
+        out = mv.known(trial)
+        self.assertEqual(trial["reserved_gesture"]["loads_g"], [[35., 35.]])
+        self.assertEqual(EXP["reserved_gesture"]["loads_g"], [[20, 20]])
         self.assertEqual(out["wave"].loads, [(0., 0.), (35., 0.)])
         self.assertEqual(out["point_and_present"].loads[1], (35., 35.))
         self.assertEqual(moves["wave"].loads[1], (20, 0))
+
+    def test_full_trial_reaches_verification_even_with_explicit_default_load(self):
+        # Exercise the real CLI control flow without redoing 10 minutes of CAD.
+        # Stop at the first STEP request. The previous shortcut would write a
+        # verdict and build the viewer without ever calling this job.
+        from unittest.mock import patch, MagicMock
+        class StepRequested(Exception):
+            pass
+
+        def submit(fn, job):
+            if job[0] == "step_job":
+                self.assertEqual(job[1], "A2")
+                self.assertEqual(job[-1], {"arm.length": 76.})
+                raise StepRequested
+            self.assertEqual(job[0], "fit_job")
+            future = MagicMock()
+            future.result.return_value = (dict(status="pass", problems=[], parts=[], operations=1,
+                cost_cad=dict(per_shoulder=1., shared=1.), packaging={"strict": {"excess_mm": 0.}}), 0.)
+            return future
+
+        mock_result = dict(rows=[], status="pass", sweep_status={}, head_gap_mm=2., hand_error_mm=1.,
+                           lifted_mass_g=1., arm_mass_g=1., carrier_mass_g=0., sweeps={})
+        with (TemporaryDirectory() as td, patch.object(judge, "pool") as pool,
+              patch.object(compare, "score", return_value=(mock_result, {}, {})),
+              patch.object(compare.parts, "write"), patch.object(compare, "viewer") as viewer,
+              patch.object(compare.legacy, "reproduce", return_value={"a":{"b":{
+                  "difference_mm":0, "pr1_code_sampled_mm":1, "saved_mm":1}}})):
+            pool.return_value.__enter__.return_value.submit.side_effect = submit
+            with self.assertRaises(StepRequested):
+                compare.main(["full", td, "--set", "hand_load_g=20", "--set", "arm_length_mm=76"])
+            viewer.assert_not_called()
+            self.assertFalse((Path(td)/"record.json").exists())
+
+    def test_sensitivity_and_second_methods_use_trial_parameters(self):
+        from unittest.mock import patch
+        overrides = {"arm.length": 76.}
+        exp = compare.with_inputs(EXP, {"hand_load_g": 35.})
+        grid = explore.geometry_jobs(exp, mv.known(exp), overrides=overrides)
+        self.assertTrue(all(row[1]["arm.length"] == 76. for row in grid))
+        with (patch.object(drive, "bodies", return_value=BODY), patch.object(verify, "static_hold") as hold,
+              patch.object(verify, "step_halving") as step, patch.object(verify, "second_method") as second):
+            compare.dynamics_job("B2", overrides, 35.)
+            self.assertEqual(hold.call_args.args[1]["arm"]["length"], 76.)
+            self.assertEqual(hold.call_args.args[3], 35.)
+            self.assertEqual(step.call_args.args[-1], (35., 0))
+            self.assertEqual([c.args[4] for c in second.call_args_list], [35., 35.])
 
     def test_supply_reaches_every_drive_case(self):
         """Regression. A lower supply once changed the nominal case and left the worst cases at 5 and 6 V."""
@@ -331,16 +425,58 @@ class Reserve(unittest.TestCase):
 class Published(unittest.TestCase):
     """The committed result must belong to the committed sources."""
 
+    def test_loaded_wave_result_matches_the_final_hold(self):
+        # Re-run the motor model and read the actual angle samples, independently
+        # of the landmarks and of the code that calculated the published score.
+        record = json.loads((compare.HERE/"results"/"record.json").read_text(encoding="utf-8"))
+        for name, (key, spec, how) in CASE.items():
+            with self.subTest(name=name):
+                wave = mv.known(EXP, how)["wave"]
+                row = next(r for r in record["designs"][name]["rows"]
+                           if r["gesture"] == "wave" and r["load_g"] == [20, 0])
+                gate = row["worst"]["settle_s"]
+                case = gate["case"]
+                run = judge.simulate(key, spec, drive.bodies(key, spec), {"wave": wave}, (case,))
+                q = run["wave", wave.loads.index((20, 0)), case]["q"]
+                # The final 400 ms must be a hold. A late excursion on any joint
+                # invalidates an earlier crossing into the acceptance band.
+                hold = wave.time >= wave.time[-1] - .4 - 1e-10
+                np.testing.assert_allclose(wave.path[hold], np.broadcast_to(wave.path[-1], q[hold].shape), atol=1e-7)
+                error = np.abs(q[hold] - wave.path[-1])
+                if np.any(error[-1] > 1.5):
+                    self.assertEqual((gate["value"], gate["status"]), ("never", "fail"))
+                    self.assertFalse(record["designs"][name]["feasible"])
+                else:
+                    self.assertIsInstance(gate["value"], (int, float))
+                    outside = np.flatnonzero(error.max(axis=1) > 1.5)
+                    if len(outside):
+                        # A2 stretches the original wave and its hold together.
+                        start = wave.time[-1] - .4 * how.get("slower", 1.)
+                        expected = wave.time[hold][outside[-1]+1] - start
+                        self.assertAlmostEqual(gate["value"], expected, delta=.001)
+                    self.assertEqual(gate["status"], judge.verdict(gate["value"],
+                        EXP["gates"]["settle_s"]["value"], judge.BANDS["settle_s"]))
+
     def test_record_and_freeze_match_the_sources(self):
         record = json.loads((compare.HERE/"results"/"record.json").read_text(encoding="utf-8"))
         self.assertEqual(record["files"], compare.source_hashes())
         self.assertEqual(record["experiment"], dm.digest(EXP))
         self.assertEqual((record["mode"], record["changed"], record["skipped"]), ("full", {}, []))
         f, changed = compare.frozen()
-        self.assertEqual(changed, [])
+        self.assertTrue(changed)
+        self.assertTrue(record["reserved"]["label"].startswith("exploratory"))
         first = json.loads(compare.FIRST.read_text(encoding="utf-8"))
         self.assertEqual({first["frozen"], record["reserved"]["frozen"]}, {f["digest"]})
-        self.assertTrue(record["reserved"]["matches_first_score"])
+        self.assertEqual(f["digest"], "b6f98d54c2d8030f7ed0fdda174ee49bd549791772546dd3e1d672ad9a5c8325")
+        self.assertEqual(dm.digest(compare.FIRST), "78958c6c6ba49457e1d7a5f2158ee04d182c5954d69f6ccd9184659d138bf549")
+        compare.check_opinions(record["second_opinions"], EXP["numerics"], required=compare.SHORTLIST)
+        for name in compare.SHORTLIST:
+            d = record["designs"][name]
+            self.assertEqual(d["fit"]["interfaces"], record["second_opinions"]["step"][name]["interfaces"])
+            self.assertFalse(d["fit"]["interfaces"]["problems"])
+            for row in d["rows"]:
+                self.assertIsNotNone(row["worst"]["settle_s"]["value"])
+                self.assertIsNotNone(row["metrics"]["settle_s"]["value"])
         body = {k: v for k, v in record.items() if k not in ("result_digest", "commit", "versions", "runtime_s")}
         self.assertEqual(dm.digest(body), record["result_digest"])
 

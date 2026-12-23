@@ -35,6 +35,17 @@ async function phone(browser){
   }
   // Status text comes from the record, whatever it is.
   for(const[id,d]of Object.entries(record.designs)){await page.evaluate(i=>kibi.choose({design:i,gesture:"greeting",choice:"loaded"}),id);assert((await page.textContent("#badge")).includes(WORD[d.status]),id+" status")}
+  // An empty settling cell once looked like a successful wave. Check both
+  // the actual cell and its verdict against the saved per-load evidence.
+  for(const [design,d] of Object.entries(record.designs))for(const gesture of ["wave","double_wave"]){
+    await page.evaluate(change=>kibi.choose(change),{design,gesture,choice:"loaded"});
+    const cell=page.locator("#gates tr").filter({hasText:"Settling time"}).locator("td").nth(1);
+    const evidence=d.rows.filter(r=>r.gesture===gesture).map(r=>r.worst.settle_s);
+    assert(evidence.length && evidence.every(e=>Number.isFinite(e.value)||e.value==="never"),design+" "+gesture+" settling evidence");
+    const shown=await cell.textContent();
+    assert(/^(never|[0-9]+\.[0-9]+ s)/.test(shown),design+" "+gesture+" settling value");
+    assert.equal(shown.includes("✕"),evidence.some(e=>e.status==="fail"),design+" "+gesture+" settling status");
+  }
   // Switching design holds time and camera.
   const ids=Object.keys(record.designs);
   await page.evaluate(i=>kibi.choose({design:i,gesture:"greeting",choice:"loaded"}),ids[0]);await page.evaluate(()=>{kibi.cam.az=33;kibi.seek(1720)});

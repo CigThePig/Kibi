@@ -7,12 +7,15 @@ const record=JSON.parse(fs.readFileSync(path.join(out,"record.json"))),D=record.
 const NAME={A2:"A2, drive in the torso",B2:"B2, servo at the shoulder"},play=(from,to,speed=1)=>{const n=Math.round((to-from)/speed*FPS);return Array.from({length:n},(_,i)=>Math.round((from+i*speed/FPS)*1000))};
 const hold=(at,s)=>Array(Math.round(s*FPS)).fill(Math.round(at*1000)),worst=D[win].limiting.find(l=>l.gesture==="greeting")||D[win].limiting[0],near=worst.time/1000;
 const mm=v=>v.toFixed(2)+" mm";
+const grams=Number(record.changed.hand_load_g??20);
+const settling=["A2","B2"].filter(n=>D[n].rows.some(r=>r.worst.settle_s.status==="fail"));
+const settleNote=settling.length ? " Settling limit missed by "+settling.join(" and ")+"." : "";
 const scenes=[
-  {name:"1",runs:[[win,"greeting","loaded"]],view:"hello",look:{want:false},at:play(0,5),text:[NAME[win],"Kibi notices someone, looks, raises an arm and waves. 20 g in the hand."]},
+  {name:"1",runs:[[win,"greeting","loaded"]],view:"hello",look:{want:false},at:play(0,5),text:[NAME[win],`Kibi notices someone, looks, raises an arm and waves. ${grams} g in the hand.`]},
   {name:"2",runs:[[win,worst.gesture,"worst"]],view:"close",look:{want:false},at:[...play(Math.max(0,near-.5),near,.25),...hold(near,1.6)],text:["The closest moment, slowed down",`${mm(D[win].head_gap_mm)} is the smallest gap to the head once drive, placement and size errors are added. The target is 1 mm.`]},
   {name:"3",runs:[[win,"greeting","loaded"]],view:"shoulder",look:{shell:2,names:true,want:false},at:play(.6,4.2),text:[`Inside ${NAME[win]}`,win==="B2"?"One servo turns the whole shoulder. A second rides on it and turns the arm directly.":"Both servos stay in the torso. A miter gear pair turns the arm."]},
   {name:"4",runs:[[other,"greeting","loaded"]],view:"shoulder",look:{shell:2,names:true,want:false},at:play(.6,4.2),text:[`Inside ${NAME[other]}`,other==="A2"?"Both servos stay in the torso. A miter gear pair turns the arm.":"One servo turns the whole shoulder. A second rides on it."]},
-  {name:"5",runs:[["A2","wave","loaded"],["B2","wave","loaded"]],view:"front",look:{want:true},at:play(.1,1.9,.4),text:["Same wave and 20 g, followed at the hand. Blue is the request.",`RMS hand error in each design's worst gesture: A2 ${mm(D.A2.hand_error_mm)}, B2 ${mm(D.B2.hand_error_mm)}. A2 also needs the waves 10% slower.`]},
+  {name:"5",runs:[["A2","wave","loaded"],["B2","wave","loaded"]],view:"front",look:{want:true},at:play(.1,1.9,.4),text:[`Wave with ${grams} g in hand. Blue shows the request.`,`Worst RMS hand error was ${mm(D.A2.hand_error_mm)} for A2 and ${mm(D.B2.hand_error_mm)} for B2.${settleNote}`]},
 ];
 const css=`body>*:not(#stage):not(#cap):not(#sim):not(#tag){display:none!important}body{margin:0!important}#stage{position:fixed!important;inset:0;height:100vh!important;border-radius:0!important}
 #cap{position:fixed;left:0;right:0;bottom:0;padding:18px 24px 22px;background:rgba(35,33,31,.88);color:#fffdf8;font:21px/1.35 system-ui,sans-serif;z-index:9}#cap b{display:block;font-size:27px}#sim{position:fixed;right:16px;top:14px;font:600 17px system-ui;color:#23211f;background:rgba(255,253,248,.85);border-radius:8px;padding:4px 10px;z-index:9}#tag{position:fixed;left:16px;top:14px;font:600 25px system-ui;color:#23211f;z-index:9}`;
