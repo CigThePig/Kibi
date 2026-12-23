@@ -37,7 +37,7 @@ Peak motor demand in the nominal case is 22 mN·m for A2 and 43 mN·m for B2. Th
 - **Gears.** A2 passes only if its miter pair is shimmed to 0.05 mm of play. At 0.06 mm it is unresolved. The maker allows 0 to 0.30 mm, and then A2 fails.
 - **Drives.** B2 leads in 13 of 14 drive cases. With no play anywhere in either drive, the hand errors tie and A2 wins on moving mass. Slack of up to 1.5° in B2's hub does not change the order. On a 4.8 V supply instead of 6 V, a quick check finds that A2 overshoots too far and finds no failure in B2.
 
-Rotor inertia, friction and stiffness of the servos are provisional. The ranges tested come from published fits of similar servos.
+Rotor inertia, friction and stiffness of the servos are provisional. The inertia and friction ranges come from published fits of similar servos. The stiffness range is a guess.
 
 ### What changed after testing
 
@@ -49,7 +49,7 @@ The nested frameless motor was not taken further. Its link would have to cross t
 
 - **PR 1 is reproduced first.** Its code still gives −1.09 and −1.31 mm uncut, and 1.91 and 1.67 mm with the cut. The gaps above differ because this study uses new gestures, adds placement errors and simulates the overshoot PR 1 assumed.
 - **Requested and achieved motion stay separate.** Each run starts once and integrates motor, gear play, flex, gravity and limits every 0.1 ms. Overshoot, lag, droop and play come from the simulation. Zero error, timing, head turn, fore/aft placement and size errors are added afterwards.
-- **Gaps are bounded between samples.** The bound uses rounded or simplified outer shapes that contain every solid. The real solids are 5.2 mm apart where the worst-size shapes give 1.8 mm.
+- **Gaps are bounded between samples.** The bound uses rounded or simplified outer shapes that contain every solid. At the closest poses the solids as drawn are 5.2 to 5.6 mm apart, where the worst-size shapes give 1.6 to 1.8 mm.
 - **Second methods agree.** Static hold matches a hand calculation to 0.001%, MuJoCo's motion to 0.00001°, and distances from MuJoCo and the CAD kernel to 0.00001 mm. The STEP files were read back and measured. A disagreement stops the run.
 - **The new gesture was opened once.** The shortlist and predictions were [hashed](frozen.json) first. The [first score](results/reserved.json) is kept. Six of eight predictions held. Both head gaps were larger than predicted.
 

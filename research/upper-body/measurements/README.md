@@ -2,7 +2,7 @@
 
 **Question.** With its drive locked, how far does B2's hand sit from its drawn place, fore and aft, compared with A2's?
 
-This is the measurement most likely to change the recommendation. The simulation gives both designs the same 1 mm allowance and leaves out flex in the printed yoke and fork. B2's yoke is longer and thinner. If its hand drifts 1.3 mm while A2 stays within 1 mm, the ranking flips to A2.
+This is the measurement most likely to change the recommendation. The simulation gives both designs the same 1 mm allowance and leaves out flex in the printed yoke and fork. B2's yoke is about three times longer, so it can bend more. If its hand drifts 1.3 mm while A2 stays within 1 mm, the ranking flips to A2.
 
 This page is a plan. No fixture has been made and no reading exists. Nothing in it needs power.
 
@@ -27,7 +27,7 @@ Fix a phone about 25 cm away, looking along the raised arm's X axis, so that for
 | 4 | Head gap at 120° with the head at +26° and −26°, by feeler gauge | 5 each |
 | 5 | Backlash of A2's miter pair at the hand, by lifting and releasing the arm | 10 |
 
-A 5 g push is about twice the sideways share of a 20 g load during the greeting, where the arm leans 8° forward. The figure to compare is the largest distance from the drawn position in step 2.
+A 5 g push is about twice the sideways share of a 20 g load during the greeting, where the arm leans 6° forward. The figure to compare is the largest distance from the drawn position in step 2.
 
 **Uncertainty needed.** The two outcomes are 0.3 mm apart. The expanded uncertainty (k = 2) of each hand position must be 0.1 mm or better. At 25 cm a 12-megapixel phone resolves about 0.03 mm per pixel over a 12 cm field, so repeatability and scale will dominate. Check one position with a dial gauge. If 0.1 mm cannot be reached, the result is unresolved.
 
