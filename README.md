@@ -4,6 +4,14 @@ Kibi is a research project for an expressive humanoid robot about **25 cm tall**
 
 [Read the 20-page report](research/workflow/Kibi-Workflow.pdf) · [Watch the 15-second comparison](research/workflow/out/Kibi-Reach.mp4) · [Replay the experiments](research/workflow/README.md)
 
+## Can Kibi turn and wave at the same time?
+
+[Open the two-joint study](research/wave/) · [Run a comparison on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/wave.yml)
+
+With a **25 mm head edge**, turning 26° at the peak of our synthetic wave produces **0.69 mm of overlap**. Delaying the same turn by 270 ms gives **2.33 mm of clearance**. The model keeps at least 1.31 mm across a 100 ms timing window. The trial target is 1 mm. Neither angle nor clearance has been measured on hardware.
+
+The workflow connects Mango joint replay, Kibi’s calibration and moving-part checks, MuJoCo distance comparisons and CadQuery STEP exports. The run artifact includes a self-contained **Kibi-Wave.html** for rotating the model and replaying the first interference on a phone.
+
 ## Can Kibi’s arm clear the head during a wave?
 
 The first study raises a straight 70 mm arm to 120° from vertical down. A box reserves space for the head. The red dot marks the corner that limits movement. The dashed outline shows the angle of first contact.
@@ -43,7 +51,7 @@ python -m unittest discover -s research/shoulder -v
 
 A [one-axis calibration test](research/shoulder/calibration.md) fits delay, response and direction-dependent error on one motion, then predicts a different wave. A brief synthetic disturbance at 0.44 s pushes the arm into the 22 mm head envelope even though the prediction leaves a gap. The test checks that the discrepancy is visible.
 
-We also [ran Mango’s motion engine](research/mango/) on eight shoulder strokes. It agreed with the fixed-head calculations and detected a reversed drive and an obstacle between samples. Moving the head at the same time remains an open case.
+We also [ran Mango’s motion engine](research/mango/) on eight shoulder strokes. It agreed with the fixed-head calculations and detected a reversed drive and an obstacle between samples. The [combined replay](research/wave/) adds the moving head and a shoulder cover.
 
 ## What the experiments found
 
@@ -59,8 +67,8 @@ We also [ran Mango’s motion engine](research/mango/) on eight shoulder strokes
 
 The [workflow study](research/workflow/) contains the scripts, saved runs, [45 references](research/workflow/sources.json) and a [proposed data record](research/workflow/proposed-record.json). The [shoulder study](research/shoulder/) now reads that record and checks its 120° results against the original experiment. The other studies still have separate inputs.
 
-1. Compare the 22 and 23 mm edges with a turning head and a shoulder cover. Regenerate the CAD, collision checks and phone preview from the same revision.
-2. Lower the head edge deliberately and verify that the checks catch the first interference.
+1. Try a fresh motion against the 25 mm candidate, including head tracking error, ear pieces and a cable envelope.
+2. Compare reshaping the underside and retiming the turn while preserving the gesture.
 3. Compare a torso-mounted drive and short fork with a geared shoulder. Keep the nested motor concept in the comparison if a supported arm link can clear the ring.
 4. Check passive fit and add a repeatable zero reference. Reserve one wave for a [blind comparison against the simulation](research/roboparty/#one-shoulder-experiment).
 
