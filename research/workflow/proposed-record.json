@@ -1,0 +1,28 @@
+{
+  "purpose": "Illustrative data contract for a future agent. No executable Kibi CLI exists.",
+  "schema": "example-0",
+  "subject": "shoulder.right",
+  "frame": {
+    "origin": "right shoulder pivot",
+    "handedness": "right",
+    "axes": ["outward on right", "forward", "up"],
+    "zero_pose": "arm down",
+    "rotation_order": ["front about +X", "side about carried -Y"]
+  },
+  "inputs": {
+    "height_mm": {"value": 250, "evidence": "user target", "approximate": true},
+    "height_includes_bow": {"value": false, "evidence": "study assumption"},
+    "overhang_mm": {"value": 18, "variation_mm": 1, "evidence": "trial"},
+    "head_lower_edge_above_pivot_mm": {"value": 22, "variation_mm": 1, "evidence": "trial"},
+    "arm_radius_mm": {"value": 7, "variation_mm": 0.5, "evidence": "trial"},
+    "arm_length_mm": {"value": 70, "evidence": "trial"}
+  },
+  "case": {"front_deg": 0, "side_deg": 120, "minimum_gap_mm": 1},
+  "results": [
+    {"check": "arm_vs_box_worst_case", "status": "pass", "evidence": "calculated and CAD checked", "gap_mm": 1.18653348, "source": "out/search.csv", "row_key": [22,18]},
+    {"check": "cable_bend", "status": "unknown", "reason": "No harness geometry or cable specification"},
+    {"check": "safe_hold", "status": "unknown", "reason": "No selected drive, control limits, enclosure or measured temperature"}
+  ],
+  "release": "research only",
+  "future_run_fields": ["source_revision","parent_run","input_hashes","tool_image_digest","component_sources","timestep","seed","first_failure","measurements","excluded_effects"]
+}

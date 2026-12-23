@@ -1,0 +1,13 @@
+{
+  "version": "10.0.8",
+  "separate": {
+    "exit": 0,
+    "types": []
+  },
+  "cross": {
+    "exit": 5,
+    "types": [
+      "tracks_crossing"
+    ]
+  }
+}

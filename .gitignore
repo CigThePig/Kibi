@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.kicad_prl
+/research/kibi-results/
+/research/kibi-full/
+/runs/

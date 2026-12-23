@@ -1,0 +1,182 @@
+{
+  "tq": [
+    "TQ • ILM dimensions",
+    "https://www.tq-group.com/filedownloads/files/products/robodrive/data-sheets/en/DRVA_DB_Servo-Kits_ILM_EN_Rev0413_Web.pdf"
+  ],
+  "mount": [
+    "TQ • integration",
+    "https://www.tq-group.com/filedownloads/files/products/robodrive/integration_guideline/Servo-Kit_ILM_MAEN_Rev0105_Web.pdf#page=15"
+  ],
+  "xl": [
+    "ROBOTIS • XL330",
+    "https://emanual.robotis.com/docs/en/dxl/x/xl330-m077/"
+  ],
+  "miro": [
+    "DLR • MIRO",
+    "https://elib.dlr.de/76858/1/J_Inductrial_Robots_MIRO2008_Hagn.pdf#page=9"
+  ],
+  "flat": [
+    "FAULHABER • flat drives",
+    "https://www.faulhaber.com/en/products/dc-motors/sr-flat/"
+  ],
+  "cq": [
+    "CadQuery • exchange",
+    "https://cadquery.readthedocs.io/en/latest/importexport.html"
+  ],
+  "build": [
+    "build123d • joints",
+    "https://build123d.readthedocs.io/en/stable/how_to/joints.html"
+  ],
+  "os": [
+    "Rhoban • exporter",
+    "https://github.com/Rhoban/onshape-to-robot"
+  ],
+  "mj": [
+    "MuJoCo • collision",
+    "https://mujoco.readthedocs.io/en/latest/computation/"
+  ],
+  "dr": [
+    "Drake • distance",
+    "https://drake.mit.edu/doxygen_cxx/classdrake_1_1multibody_1_1_minimum_distance_lower_bound_constraint.html"
+  ],
+  "ki": [
+    "KiCad • bindings",
+    "https://dev-docs.kicad.org/en/apis-and-binding/pcbnew/index.html"
+  ],
+  "cli": [
+    "KiCad • CLI",
+    "https://docs.kicad.org/10.0/en/cli/cli.html"
+  ],
+  "g": [
+    "GitHub • allowances",
+    "https://docs.github.com/en/billing/reference/product-usage-included"
+  ],
+  "rates": [
+    "Runner rates",
+    "https://docs.github.com/en/billing/reference/actions-runner-pricing"
+  ],
+  "act": [
+    "Manual runs",
+    "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow"
+  ],
+  "art": [
+    "Artifacts",
+    "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts"
+  ],
+  "sec": [
+    "CI security",
+    "https://docs.github.com/en/actions/reference/security/secure-use"
+  ],
+  "cl": [
+    "Cloud Run jobs",
+    "https://docs.cloud.google.com/run/docs/jobs-cost-optimization"
+  ],
+  "cadbench": [
+    "CAD Bench v3",
+    "https://arxiv.org/abs/2611.02659"
+  ],
+  "muse": [
+    "MUSE",
+    "https://arxiv.org/abs/2605.28579"
+  ],
+  "duck": [
+    "Open Duck Mini",
+    "https://github.com/apirrone/Open_Duck_Mini"
+  ],
+  "plen": [
+    "PLEN2",
+    "https://github.com/plenprojectcompany/PLEN2"
+  ],
+  "sim": [
+    "Dynamics variation",
+    "https://arxiv.org/abs/1710.06537"
+  ],
+  "ato": [
+    "atopile • layout",
+    "https://atopile.io/blog/atopile-0-16-15"
+  ],
+  "spice": [
+    "ngspice • shared",
+    "https://ngspice.sourceforge.io/shared.html"
+  ],
+  "mesh": [
+    "Gmsh",
+    "https://gmsh.info/"
+  ],
+  "ccx": [
+    "CalculiX",
+    "https://www.calculix.de/"
+  ],
+  "model": [
+    "model-viewer",
+    "https://modelviewer.dev/examples/"
+  ],
+  "femm": [
+    "FEMM",
+    "https://www.femm.info/doku/doku.php?id=download"
+  ],
+  "cb": [
+    "CadQuery licence",
+    "https://github.com/CadQuery/cadquery/blob/master/LICENSE"
+  ],
+  "oc": [
+    "OCCT licence",
+    "https://github.com/Open-Cascade-SAS/OCCT/blob/master/dox/license.md"
+  ],
+  "ml": [
+    "MuJoCo licence",
+    "https://github.com/google-deepmind/mujoco/blob/main/LICENSE"
+  ],
+  "kl": [
+    "KiCad licences",
+    "https://www.kicad.org/about/licenses/index.html"
+  ],
+  "lib": [
+    "Library terms",
+    "https://www.kicad.org/libraries/license/"
+  ],
+  "safe": [
+    "Health Canada • toys",
+    "https://www.canada.ca/en/health-canada/services/toy-safety/toy-safety-tips.html"
+  ],
+  "battery": [
+    "Batteries",
+    "https://www.canada.ca/en/health-canada/services/household-products/battery-safety/tips.html"
+  ],
+  "sci": [
+    "SciPy • optimization",
+    "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.differential_evolution.html"
+  ],
+  "pr": [
+    "PrusaSlicer",
+    "https://github.com/prusa3d/prusaslicer"
+  ],
+  "z": [
+    "Z3",
+    "https://github.com/z3prover/z3"
+  ],
+  "sf": [
+    "scikit-fem",
+    "https://github.com/kinnala/scikit-fem"
+  ],
+  "bl": [
+    "Blender",
+    "https://docs.blender.org/manual/en/latest/advanced/command_line/render.html"
+  ],
+  "free": [
+    "FreeCAD",
+    "https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/About_FreeCAD.md"
+  ],
+  "paper": [
+    "Text2CAD-Bench",
+    "https://arxiv.org/abs/2605.18430"
+  ],
+  "robo": [
+    "RoboGen",
+    "https://arxiv.org/abs/2311.01455"
+  ],
+  "orig": [
+    "OpenOyster • workflow",
+    "https://github.com/CigThePig/ATM7039S/blob/main/research/adb/computational/README.md"
+  ]
+}

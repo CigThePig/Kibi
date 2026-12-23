@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kibi · Shoulder reach</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeeae2;color:#19312f;font:16px/1.4 system-ui,sans-serif}main{max-width:540px;background:#fffef9;margin:0 auto;min-height:100vh;padding:18px}
+header,section,.bar,label{display:flex;align-items:center;justify-content:space-between}header{font-size:11px;letter-spacing:1.7px;font-weight:800;color:#30665a}h1{font-size:27px;letter-spacing:-1.1px;line-height:1.15;margin:12px 0 14px}
+svg{display:block;border-radius:14px 14px 0 0;width:100%;background:#eeeae2}svg text{font:12px system-ui;fill:#314442;font-weight:600}
+section{background:#193b39;color:white;border-radius:0 0 14px 14px;text-align:center;padding:12px 0}section div{flex:1;border-right:1px solid #ffffff40}section div:last-child{border:none}
+small{display:block;font-size:11px;color:#cce0d9}b,output{font-variant-numeric:tabular-nums}section b{font-size:20px}.bar{gap:6px;margin:12px 0}button{font:600 14px system-ui;color:#174740;background:#e7eee9;border:0;border-radius:10px;min-height:44px;padding:8px 12px;flex:1}button:active{background:#c1decd}button:focus-visible,input:focus-visible{outline:2px solid #aa4839}
+label{font-size:14px;font-weight:600;margin-top:7px}output{color:#056f61}input{accent-color:#007f6a;width:100%;margin:0;height:36px}p{font-size:14px;margin:10px 0;color:#465d5b}details{border-top:1px solid #d5dfd8;padding:12px 0;font-size:14px}summary{font-weight:650;cursor:pointer}#status{font-weight:650;color:#a93325}#swatch{display:inline-block;background:#dd6552;border-radius:50%;width:8px;height:8px;margin-right:5px}#top{color:#49635e;font-size:11px}
+@media(min-width:550px){main{margin:24px auto;border-radius:22px;min-height:0}}
+</style></head><body><main>
+<header><span><i id="swatch"></i>KIBI / 250 MM</span><span id="top">GEOMETRY STUDY</span></header>
+<h1>How high can the arm go?</h1>
+<svg viewBox="0 -65 360 357" role="img" aria-label="Front view of the right side of a conceptual robot. A straight arm rotates toward a rectangular space reserved for the head.">
+<defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r=".95" fill="#d6d1c8"/></pattern><clipPath id="clip"><rect id="bound" x="-100" y="-180" width="286" height="248"/></clipPath></defs>
+<rect y="-65" width="360" height="357" fill="url(#dots)"/>
+<path d="M-2 75H51Q98 75 103 105L104 207Q101 238 69 241H-2" fill="#35524e"/>
+<path d="M0 40H49V87H0" fill="#213735"/>
+<path d="M77 104H135" stroke="#19312f" stroke-width="15"/>
+<path d="M0 265H78" stroke="#526863" stroke-width="1.5"/><path d="M18 261V269M66 261V269" stroke="#526863" stroke-width="1.5"/><text x="20" y="282">20 mm</text>
+<g id="head"><rect x="-50" width="236" height="195" y="-127" fill="#e1d4c2"/><path d="M0 68H186V-92" fill="none" stroke="#917c5d" stroke-width="2"/></g><text x="14" y="-37">Head envelope</text>
+<path id="sweep" fill="none" stroke="#377a6c" stroke-width="1.6" stroke-dasharray="3 5"/>
+<path id="ghost" d="M119.2 104H152.8V272H119.2Z" fill="none" stroke="#426c63" stroke-width="1.4" stroke-dasharray="5 4"/>
+<g id="moving"><rect x="119.2" y="104" width="33.6" height="168" fill="#40998c" stroke="#19675c" stroke-width="1.6"/><path d="M136 105V272" stroke="#a5ddd1" stroke-dasharray="6 4"/><circle cx="136" cy="272" r="4" fill="#fffef9"/></g>
+<g clip-path="url(#clip)"><rect id="hit" x="119.2" y="104" width="33.6" height="168" fill="#b7321c"/></g>
+<circle cx="136" cy="104" r="19" fill="#fcf9ec" stroke="#193b39" stroke-width="2.3"/><circle cx="136" cy="104" r="9" fill="#193b39"/><circle id="mark" cx="184" cy="68" r="4" fill="#b83e2d" stroke="#fff" stroke-width="1.5"/>
+<g transform="translate(215 258)"><path d="M0 0H23" stroke="#426c63" stroke-dasharray="5 4" stroke-width="1.4"/><text x="29" y="4" style="font-size:11px">First contact</text></g>
+</svg>
+<section><div><small>Arm from down</small><b id="pose"></b></div><div><small>First contact</small><b id="limit"></b></div><div><small>Gravity load</small><b id="torque"></b></div></section>
+<p id="status" aria-live="polite"></p>
+<div class="bar"><button id="base">Baseline</button><button id="lift">+5 mm</button><button id="fit">22 / 18 mm</button></div>
+<p id="worst"></p><div id="fields"></div>
+<details><summary>Assumptions and limits</summary><p>Front section of one shoulder. The head is a rectangular exclusion zone. The arm is one 70 × 14 mm straight projection with the pivot at its upper end. The red marker shows the corner that limits reach. The pivot icon is a symbol. Other body parts are for orientation only.</p><p>Changing the lower edge can represent reshaping the underside of the head while keeping the overall height. The overhang is the horizontal distance from pivot to outer head edge. Contact is computed continuously for these shapes. The variation check uses a 1 mm lower edge, 1 mm more overhang and a 0.5 mm thicker radius, all at once. Overlap is the signed corner projection into the arm, reported as a positive magnitude. These are trial allowances. Wiring and deformation are omitted. The 22 / 18 mm preset combines a higher lower edge with less overhang.</p><p>Load in mN·m assumes a 50 g arm centred at 35 mm and a point load at 70 mm. It ignores contact force, friction and acceleration. The slider can pass through the head to show interference. These are hypothetical poses, never robot commands.</p></details>
+<noscript>This local diagram needs JavaScript. The PDF contains the numerical results.</noscript>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+for(const [k,name,min,max,start,u] of [['b','Side raise',0,150,120,'°'],['h','Head edge above pivot',10,25,15,' mm'],['d','Head overhang',12,28,20,' mm'],['p','Payload',0,50,20,' g']]){
+el('fields').insertAdjacentHTML('beforeend','<label for="'+k+'">'+name+'<output id="'+k+'v" data-unit="'+u+'"></output></label><input type="range" id="'+k+'" min="'+min+'" max="'+max+'" value="'+start+'">');el(k).oninput=update}
+function update(){
+const [b,h,d,p]=['b','h','d','p'].map(k=>{let v=el(k+'v');v.textContent=el(k).value+v.dataset.unit;return +el(k).value})
+const rad=Math.PI/180,L=90+(Math.atan2(h,d)-Math.asin(7/Math.hypot(h,d)))/rad;
+const set=(k,a,v)=>el(k).setAttribute(a,v),X=136+d*2.4,Y=104-h*2.4;
+set('head','transform','translate('+(X-186)+' '+(Y-68)+')');set('bound','width',100+X);set('bound','height',180+Y);set('mark','cx',X);set('mark','cy',Y)
+for(let k of ['moving','hit','ghost']) set(k,'transform','rotate('+(-(k==='ghost'?L:b))+' 136 104)')
+set('sweep','d','M136 272 A168 168 0 0 0 '+(136+168*Math.sin(L*rad))+' '+(104+168*Math.cos(L*rad)))
+el('pose').textContent=b+'°';el('limit').textContent=L.toFixed(1)+'°';el('torque').textContent=((50*35+p*70)*.00981*Math.sin(b*rad)).toFixed(1)+' mN·m'
+let t=el('status');t.style.color=b>=L?'#a93325':'#056f61';t.textContent=b>=L?'Overlap · '+(b-L).toFixed(1)+'° past first contact':'Clear of head · '+(L-b).toFixed(1)+'° to first contact'
+const stress=(h-1)*Math.sqrt(3)/2-(d+1)/2-7.5;
+el('worst').textContent='At 120° with assumed variation · '+Math.abs(stress).toFixed(2)+' mm '+(stress>=0?'gap':'overlap')+'.';
+if(b>=90 && b<155){
+  const gap=h*Math.sin(b*rad)+d*Math.cos(b*rad)-7;
+  if(gap>0)t.textContent='Clear · '+gap.toFixed(2)+' mm gap · '+(L-b).toFixed(1)+'° left';
+}
+}
+function setPose(b,h,d,p=20){for(const [key,v] of Object.entries({b,h,d,p}))el(key).value=v;update()}
+el('base').onclick=()=>setPose(120,15,20);el('lift').onclick=()=>setPose(120,20,20);el('fit').onclick=()=>setPose(120,22,18);update()
+</script></body></html>

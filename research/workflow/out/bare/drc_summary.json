@@ -1,0 +1,17 @@
+{
+  "version": "10.0.8",
+  "separate": {
+    "exit": 5,
+    "types": [
+      "track_dangling",
+      "track_dangling"
+    ]
+  },
+  "cross": {
+    "exit": 5,
+    "types": [
+      "track_dangling",
+      "track_dangling"
+    ]
+  }
+}
