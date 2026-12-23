@@ -1,0 +1,100 @@
+{
+  "schema": "kibi-optimizer-1",
+  "purpose": "Can the head turn and arm lift peak together? Simulation and passive geometry only.",
+  "units": {"length": "mm", "angle": "deg", "time": "s"},
+  "sources": {
+    "record": "../workflow/proposed-record.json",
+    "study": "../wave/study.json",
+    "calibration_trace": "../shoulder/fixtures/calibration.csv",
+    "wave_trace": "../shoulder/fixtures/wave.csv"
+  },
+  "overrides": {},
+  "reference": {"edge_mm": 25, "overhang_mm": 18, "relief_mm": 0, "commit": "d027be3"},
+  "grid": {
+    "edge_mm": [22, 23, 24, 25, 26],
+    "overhang_mm": [16, 17, 18, 19, 20],
+    "relief_mm": [0, 2, 4, 6],
+    "delay_ms": {"from": 0, "to": 270, "step": 10}
+  },
+  "quick_grid": {
+    "edge_mm": [24, 25, 26],
+    "overhang_mm": [17, 18],
+    "relief_mm": [0, 2, 4],
+    "delay_ms": {"from": 0, "to": 270, "step": 30}
+  },
+  "relief": {
+    "profile": "chamfer",
+    "frame": "head",
+    "location": "lower outer side edges, left and right, over the full front-to-back depth",
+    "width_per_depth": 2.0,
+    "reason": "At 120 deg raise and 26 deg yaw the arm normal is (-0.5, 0, 0.866). A cut twice as wide as it is deep gives both new edges about the same extra room, so a wider cut removes material without buying clearance.",
+    "contents_behind_cut": "unknown"
+  },
+  "policy": {
+    "height": "The pivot stays at its body height. A higher head edge adds the same amount to total height.",
+    "span": "The head stays centred. Less overhang moves each pivot outward, so shoulder span and body-frame reach grow.",
+    "landmark_after_top_command_s": 0.28,
+    "landmark": "0.28 s after the arm command first reaches its maximum. This is 0.44 s on the original wave."
+  },
+  "limits": {
+    "minimum_gap_mm": 1,
+    "precision_mm": 0.005,
+    "tail": "Hold the last arm command and last synthetic angle. Each use is flagged as extrapolated.",
+    "packaging_unknown": ["neck and torso width", "drive envelopes", "head contents behind the cut", "real ears", "real harness"]
+  },
+  "stress": {
+    "evidence": "Assumed trial ranges, fixed before ranking. None is a measurement.",
+    "dimension_source": "Variations of edge, overhang and arm radius come from the record. All eight sign combinations are scored.",
+    "cut_shallow_mm": 0.3,
+    "timing_error_s": 0.02,
+    "yaw_error_deg": 1.5,
+    "overshoot_deg": 1.5,
+    "overshoot_half_width_s": 0.03,
+    "overshoot_applies_to": ["prediction"],
+    "overshoot_reason": "The synthetic trace already contains a disturbance. Adding overshoot there would count it twice."
+  },
+  "keepouts": {
+    "evidence": "Placeholders. They show sensitivity and do not describe real parts. A cable envelope says nothing about bend life or routability.",
+    "ear": {
+      "shape": "capsule",
+      "frame": "head, x outward from the yaw axis, y forward, z up from the lower edge",
+      "outside_side_face_mm": 2, "forward_mm": -6, "axis_from_mm": 9, "axis_to_mm": 33, "radius_mm": 6,
+      "attached_to": "right side of the head",
+      "tested_against": ["arm", "cover"], "excluded": ["head", "cable"]
+    },
+    "cable": {
+      "shape": "capsule between two anchors",
+      "head_anchor_mm": [30, -20, 0], "head_anchor_frame": "head, z from the lower edge",
+      "torso_anchor_mm": [20, -20, 0], "torso_anchor_frame": "body, x from the yaw axis, z from the pivot height",
+      "radius_mm": 3,
+      "attached_to": "head underside and torso",
+      "tested_against": ["arm", "cover"], "excluded": ["head", "torso", "ear"]
+    }
+  },
+  "selection": {
+    "written_before_search": true,
+    "pass": "Continuous lower bound of at least the minimum gap in every scenario on both arm traces, with head, arm and shoulder cover.",
+    "change_step_mm": {"edge_mm": 1, "overhang_mm": 1, "relief_mm": 2},
+    "recommendation": ["least delay", "fewest change steps from the reference", "fewest changed dimensions", "least added height", "least volume removed", "largest lower bound", "lowest id"],
+    "least_modified": ["fewest change steps", "fewest changed dimensions", "least added height", "least volume removed", "least delay", "largest lower bound", "lowest id"],
+    "largest_margin": ["largest lower bound rounded to 0.001 mm", "least delay", "fewest change steps", "lowest id"],
+    "near_failure": "The failing candidate at the recommended delay with fewer change steps than the recommendation and the largest worst-case gap. With no recommendation, the largest worst-case gap of all.",
+    "tradeoff_axes": ["delay", "edge change", "overhang change", "relief", "lower bound"]
+  },
+  "holdout": {
+    "name": "double wave with head reversal",
+    "status": "Reserved. Scored only after the shortlist and its hash are saved.",
+    "seed": 20261223,
+    "length_s": 1.8,
+    "commands_deg": {"start": 94, "first_step": 104, "top": 120, "reversal": [100, 108], "exit": 104, "end": 96},
+    "times_s": {"first_step": 0.05, "top": 0.16, "reversal": 0.5, "second_top": 0.7, "exit": 1.22, "end": 1.4, "jitter": 0.03},
+    "head_pulses": [{"after_landmark_s": 0, "sign": 1}, {"after_landmark_s": 0.68, "sign": -1}],
+    "response": {"delay_samples": 4, "response_fraction": 0.3, "zero_offset_deg": 0.8, "direction_term_deg": -0.3, "noise_sd_deg": 0.03},
+    "disturbances": [{"after_landmark_s": 0, "deg": 1.2}, {"after_landmark_s": 0.68, "deg": 2.5}],
+    "disturbance_half_width_s": 0.04,
+    "acceptance": "The same 1 mm bound, the same scenarios and the same delay relative to the landmark. No retuning."
+  },
+  "wave_pulses": [{"after_landmark_s": 0, "sign": 1}],
+  "seeds": {"audit": 41, "mixed": 77},
+  "audit": {"rejected": 60, "accepted": 20, "mixed_samples": 4000}
+}
