@@ -44,6 +44,23 @@ def load(changes=None, path=HERE/"design.json"):
     return spec
 
 
+def candidates(path=HERE/"candidates.json"):
+    c = json.loads(Path(path).read_text(encoding="utf-8"))
+    if c["schema"] != "kibi-upper-body-candidates-1":
+        raise ValueError("Unknown candidate schema")
+    return c
+
+
+def candidate(name, extra=None, listed=None):
+    """One named design: its mechanism, its full parameter set and how it plays PR 1's waves."""
+    listed = listed or candidates()
+    row = listed["designs"][name]
+    spec = load({**(listed["host"]["changes"] if row["host"] else {}), **row["changes"], **(extra or {})})
+    if spec[row["key"]]["id"] != name:
+        raise ValueError(f"{name} carries the id {spec[row['key']]['id']}")
+    return row["key"], spec, row["waves"]
+
+
 def public_change(name, value):
     """Translate one phone-facing input into parameter changes."""
     if name not in INPUTS:
@@ -251,18 +268,24 @@ def build(key, spec=None):
     return Design(key, spec, parts, pairs, pivot, t)
 
 
-def frames(q, pivot, fore_aft=0.):
-    """Rotation and position of every link. q is (T, 5) in degrees, in the order of CHANNELS."""
+def frames(q, pivot, fore_aft=0., links=LINKS):
+    """Rotation and position of each link. q is (T, 5) in degrees, in the order of CHANNELS."""
     q = np.radians(np.atleast_2d(q))
     n = len(q)
     c, s = np.cos(q), np.sin(q)
     one, zero = np.ones(n), np.zeros(n)
     def rows(*r):
         return np.stack([np.stack(x, -1) for x in r], 1)
-    out = {"torso": (rows((one, zero, zero), (zero, one, zero), (zero, zero, one)), np.zeros((n, 3))),
-           "head": (rows((c[:, 0], -s[:, 0], zero), (s[:, 0], c[:, 0], zero), (zero, zero, one)), np.zeros((n, 3)))}
+    out = {}
+    if "torso" in links:
+        out["torso"] = np.broadcast_to(np.eye(3), (n, 3, 3)), np.zeros((n, 3))
+    if "head" in links:
+        out["head"] = rows((c[:, 0], -s[:, 0], zero), (s[:, 0], c[:, 0], zero), (zero, zero, one)), np.zeros((n, 3))
     for side, sign, f, k in (("right", 1, 1, 2), ("left", -1, 3, 4)):
-        p = np.tile([sign*pivot, fore_aft, 0.], (n, 1))
+        if not {f"{side}_carrier", f"{side}_arm"} & set(links):
+            continue
+        p = np.zeros((n, 3))
+        p[:, 0], p[:, 1] = sign*pivot, fore_aft
         rx = rows((one, zero, zero), (zero, c[:, f], -s[:, f]), (zero, s[:, f], c[:, f]))
         # Side is about the carried -Y on the right and +Y on the left.
         ry = rows((c[:, k], zero, -sign*s[:, k]), (zero, one, zero), (sign*s[:, k], zero, c[:, k]))

@@ -136,6 +136,18 @@
    "change": "Adds an upper-arm pod to the packaging allowance for both designs: half depth 8.5 mm, half width 19 mm, reaching 27.6 mm below the pivot.",
    "pod": {"half_depth_mm": 8.5, "half_width_mm": 19, "reach_mm": 27.6},
    "why": "No catalogued geared servo found in the research fits inside a 12 mm shoulder radius. Without the pod, design B is excluded on paper and nothing is learned about it. Design A does not use the pod. B's excess over the original allowance is reported as a cost of B."
+  },
+  {
+   "date": "2026-12-23",
+   "when": "After a first quick run in which A1 and B1 both failed, before any redesign was scored",
+   "change": "Spells out four things the first version left open. The overhang error moves the head over the pivot and is not also applied between the pivot and the torso that holds its bearing. head_gap_mm is the smaller bound of the requested and the simulated path, so sagging away from the head earns nothing. hand_error_mm is the largest RMS distance between the requested and the achieved hand over the known gestures with nominal drive values. Pairs of a fork or cradle against the torso depend on one joint and are bounded once over its whole range.",
+   "effect": "The first point raises B1's smallest torso gap from 0.2 to 1.2 mm. B1 still fails for other reasons. No limit changed."
+  },
+  {
+   "date": "2026-12-23",
+   "when": "Before the redesigns were scored",
+   "change": "A redesign may play PR 1's waves eased, slower or both. Eased keeps every turning point, its time and the head motion, and joins them with minimum-jerk curves.",
+   "why": "PR 1's assumed response starts each stroke at up to 750 deg/s. The STS3032 is rated 666 deg/s without load. Results on the original waves stay in the record as failures, and the change is listed as a price of the redesign."
   }
  ]
 }

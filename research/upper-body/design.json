@@ -19,7 +19,7 @@
     "name": "Torso drive and short fork",
     "id": "A1",
     "front_servo": "STS3032", "side_servo": "STS3032",
-    "side_drive": "miter", "miter": "DM0.5-20", "gear_side": 1,
+    "side_drive": "miter", "miter": "DM05", "gear_side": 1,
     "tine_inner": 10, "tine": 2.5, "cheek": 1.5, "tine_radius": 9,
     "base": [-8.1, -6.5], "base_half_height": 6.5, "tube_end": -17, "tube_radius": 4, "hub_trim": 1.1, "flare_radius": 5, "flare_from": -10.3,
     "outer_bearing": {"name": "MR128", "od": 12, "width": 3.5, "mass": 1.1, "seat": 0.8},
@@ -39,7 +39,7 @@
     "front_servo_at": [13, 0], "rib_screw_from": 8.2, "front_plane": [12.7, 15.5],
     "outer_bearing": {"name": "6700", "od": 15, "width": 4, "mass": 1.9, "seat": 1.0},
     "cable": {"radius": 1.2, "leads": 3},
-    "shelf": 3
+    "shelf": 3, "drive_fix": "screw"
   },
   "actuators": {
     "STS3032": {
@@ -60,7 +60,7 @@
     }
   },
   "gears": {
-    "DM0.5-20": {"maker": "KHK", "module": 0.5, "teeth": 20, "pitch_radius": 5, "outer_radius": 5.355, "mount": 11, "crown_to_back": 6.35,
+    "DM05": {"maker": "KHK", "part": "DM0.5-20", "module": 0.5, "teeth": 20, "pitch_radius": 5, "outer_radius": 5.355, "mount": 11, "crown_to_back": 6.35,
                  "face": 2.5, "bore": 3, "hub_radius": 4, "total": 7.97, "allowable": 82, "lash_mm": [0, 0.30], "stiffness": 11.5, "mass": 0.57,
                  "source": "khk_dm", "cad": 9.0},
     "spur26": {"module": 0.5, "teeth": 26, "pitch_radius": 6.5, "outer_radius": 7.0, "face": 2.8, "lash_mm": [0.02, 0.08], "stiffness": 30, "allowable": null,
@@ -69,7 +69,7 @@
   "belt": {"teeth": 18, "pitch_radius": 5.73, "outer_radius": 6.45, "width": 2.8, "stiffness": 20, "lash_deg": [0, 0.3], "source": "provisional", "cad": 9.0},
   "controller": {
     "law": "Position error to motor voltage, with speed and gravity lead added by the host from nominal masses",
-    "duty_per_rad": 5.31, "rate_hz": 100, "delay_s": 0.01, "speed_lead": 0.8, "gravity_lead": 0.8,
+    "duty_per_rad": 5.31, "rate_hz": 100, "delay_s": 0.01, "preview_s": 0.0, "speed_lead": 0.8, "inertia_lead": 0.0, "gravity_lead": 0.8,
     "why": "0.166 x 32 is the duty per radian that BAM measured for Feetech's default gain on the STS3215. The other values are provisional."
   },
   "materials": {"PA12": 1.01, "aluminium": 2.70, "steel": 7.85, "acetal": 1.41, "PC": 1.2, "TPU": 1.15},

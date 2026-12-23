@@ -157,7 +157,7 @@ def side_a(spec):
     add("front tube", "carrier", tube, "designed", "metal", al, note="Flared to clear the gear hub. Runs in one MR128 bearing and on the inner shaft.")
     for i, a in enumerate((end, end+2.5)):
         add(f"shaft bearing {i+1}", "carrier", ring("x", 3, 1.5, a, a+2.5), "supplier", "metal", mass=.33, note="MR63")
-    add("drive miter gear", "carrier", miter(g, "x", -1, g["mount"]-d["hub_trim"]), "supplier", "gear", mass=g["mass"], note="KHK DM0.5-20 as a pitch solid, hub shortened 1.1 mm")
+    add("drive miter gear", "carrier", miter(g, "x", -1, g["mount"]-d["hub_trim"]), "supplier", "gear", mass=g["mass"], note=f"KHK {g['part']} as a pitch solid, hub shortened 1.1 mm")
     l0, l1 = d["lug_inner"], d["lug_inner"]+d["lug"]
     r = d["lug_radius"]
     lug = lambda a, b: join(cyl("y", r, a, b), box((-r, a, -d["bridge"][1]), (r, b, 0)))
@@ -212,16 +212,23 @@ def side_b(spec):
     yoke = join(leg(zi0, zi1), box((-d["tine_half"], zi0, -d["bridge"][1]), (d["tine_half"], ty0, -d["bridge"][0])), neck)
     yoke = yoke.cut(cyl("y", 3, zi0-1, zi1+1), cyl("y", 1., zi0-1, zi1+1, (0, -5.4)), *holes)
     add("yoke", "arm", yoke, "designed", "frame", pa, note="PA12. Open at the front so it can pass the servo spline.")
-    add("drive plate", "arm", leg(ty0, ty1).cut(cyl("y", a["spline_radius"], ty0-1, ty1+1), *holes, *[cyl("y", 1.5, ty1-.9, ty1+1, (x, sz)) for x in (-sx, sx)]), "designed", "frame", pa,
-        note="Separate front tine with the spline moulded or a metal insert")
+    clamp = d["drive_fix"] == "clamp"
+    plate = leg(ty0, ty1).cut(cyl("y", a["spline_radius"], ty0-1, ty1+1), *holes, *[cyl("y", 1.5, ty1-.9, ty1+1, (x, sz)) for x in (-sx, sx)])
+    if clamp:                   # split hub, because the spline fills the whole plate and leaves no room for a screw head
+        mid = (ty0+ty1)/2
+        plate = plate.cut(box((-.3, ty0-1, 0), (.3, ty1+1, 9)), cyl("x", .8, -9, 9, (mid, 3.95)), cyl("y", 4.8, ty0-1, face+a["boss"]+.4))
+        add("clamp screw", "arm", cyl("x", .8, -2.6, 2.6, (mid, 3.95)), "supplier", "metal", st, note="M1.6 x 5 across the split hub")
+    add("drive plate", "arm", plate, "designed", "frame", pa, note="Separate front tine with the spline moulded or a metal insert")
     add("plate screws", "arm", cq.Compound.makeCompound([join(cyl("y", sr, ty0-5, ty1-.9), cyl("y", 1.5, ty1-.9, ty1)).moved(cq.Location(V(x, 0, sz))) for x in (-sx, sx)]),
         "supplier", "metal", st, note="Two M1.6 x 8")
-    add("idler bearing", "arm", ring("y", 3, 1.5, zi0+.15, zi0+2.65), "supplier", "metal", mass=.33, note="MR63")
+    add("idler bearing", "arm", ring("y", 3, 1.5, zi0+(zi1-zi0-2.5)/2, zi1-(zi1-zi0-2.5)/2), "supplier", "metal", mass=.33, note="MR63")
     c = d["cheek"]
-    add("horn screw", "arm", join(cyl("y", 1., ty1-2.6, ty1), cyl("y", 1.9, ty1, ty1+c)), "supplier", "metal", st, note="M2 x 4, reached from outside")
+    if not clamp:
+        add("horn screw", "arm", join(cyl("y", 1., ty1-2.6, ty1), cyl("y", 1.9, ty1, ty1+c)), "supplier", "metal", st, note="M2 x 4, reached from outside")
     for s, a_, b_ in (("front", ty1, ty1+c), ("rear", zi0-c, zi0)):
         cap = cyl("y", d["cheek_radius"], a_, b_)
-        add(f"{s} shoulder cap", "arm", cap.cut(cyl("y", 2.1, a_-1, b_+1)) if s == "front" else cap, "cosmetic", "shell", pa)
+        opening = a["spline_radius"]+.2 if clamp else 2.1
+        add(f"{s} shoulder cap", "arm", cap.cut(cyl("y", opening, a_-1, b_+1)) if s == "front" else cap, "cosmetic", "shell", pa)
     shells = arm_parts(spec, d["shell_from"])
     shells[0].shape = shells[0].shape.cut(yoke)
     return rows+shells

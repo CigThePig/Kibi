@@ -12,6 +12,7 @@ import solids as sd
 ZERO = (0., 0., 0., 0., 0.)
 # Solids allowed to share space, with the largest volume in mm3 that the reason explains.
 CONTACTS = {("horn screw", "shoulder servo"): (8., "The screw threads into the servo spline")}
+SWAP = {"horn screw": "clamp screw"}        # design B with a split hub
 # Poses where moving solids are compared directly, away from the head's limiting pose.
 POSES = (ZERO, (0, 85, 4, 85, 4), (26, 6, 120, 20, 18), (-26, -8, 120, 80, 75), (0, -25, 60, 120, 60))
 CONNECTOR = {"size": (7.4, 4.5), "source": "5264-3P housing. Width estimated from a 2.5 mm pitch, height provisional."}
@@ -171,7 +172,8 @@ SEQUENCE = {
         ("Slide the yoke over the servo from below", ["right yoke", "right idler bearing", "right upper arm shell"], [(0, 0, -60), (0, 0, 0)]),
         ("Push in the idler pin from the rear", ["right idler pin"], [(0, -40, 0), (0, 0, 0)]),
         ("Press the drive plate onto the spline", ["right drive plate"], [(0, 30, 0), (0, 0, 0)]),
-        ("Two plate screws and the horn screw", ["right plate screws", "right horn screw"], [(0, 30, 0), (0, 0, 0)]),
+        ("Two plate screws", ["right plate screws"], [(0, 30, 0), (0, 0, 0)]),
+        ("Fix the plate to the spline", ["right horn screw"], [(0, 30, 0), (0, 0, 0)]),
         ("Snap on the shoulder caps", ["right front shoulder cap", "right rear shoulder cap"], None),
     ],
 }
@@ -199,8 +201,7 @@ DRIVERS = {
     "A": [("pin through the arm root into the driven gear", "", "x", (5.2, 8.25, 0), 1, "arm"),
           ("shell screw at the neck", "", "x", (20.6, 0, 8.4), 1, "torso"),
           ("lower shell screws", "", "x", (20.6, 12, -58), 1, "torso")],
-    "B": [("horn screw", "caps", "y", (0, 21.2, 0), 1, "arm"), ("yoke plate screws", "caps", "y", (2.6, 20., -25.8), 1, "arm"),
-          ("shell screw at the neck", "", "x", (20.6, 0, 9.0), 1, "torso"),
+    "B": [("shell screw at the neck", "", "x", (20.6, 0, 9.0), 1, "torso"),
           ("lower shell screws", "", "x", (20.6, 12, -58), 1, "torso")],
 }
 
@@ -227,7 +228,11 @@ def assemble(rows, key, spec, sequence=None):
     pivot = spec["head"]["width"]/2-spec["head"]["overhang"]
     placed = dict(zip([r.name for r in rows], sd.place(rows, dm.frames(np.array([ZERO]), pivot))))
     fitted, log = [], []
+    fix = renamer(rows)
     for text, names, path in sequence or SEQUENCE[key]:
+        wanted, names = names, [fix(n) for n in names]
+        if names != wanted:         # a clamp screw goes in from the side
+            path = [(30, 0, 0), (0, 0, 0)]
         missing = [n for n in names if n not in placed]
         if missing:
             raise ValueError(f"The assembly sequence names missing parts: {', '.join(missing)}")
@@ -238,6 +243,16 @@ def assemble(rows, key, spec, sequence=None):
     return log
 
 
+def renamer(rows):
+    names = {r.name for r in rows}
+    def fix(name):
+        for a, b in SWAP.items():
+            if name.endswith(a) and name not in names:
+                return name.replace(a, b)
+        return name
+    return fix
+
+
 def at_home(rows, spec, q=ZERO):
     pivot = spec["head"]["width"]/2-spec["head"]["overhang"]
     return dict(zip([r.name for r in rows], sd.place(rows, dm.frames(np.array([q], float), pivot))))
@@ -245,10 +260,10 @@ def at_home(rows, spec, q=ZERO):
 
 def service(rows, key, spec, table=None):
     """Count what comes off to swap each servo, and check that the servo is trapped before and free after."""
-    placed, out = at_home(rows, spec), {}
+    placed, out, fix = at_home(rows, spec), {}, renamer(rows)
     for name, groups in (table or SERVICE)[key].items():
         target = SERVO_NAME.get((key, name), f"right {name}")
-        off = {n if n.startswith("torso") else f"right {n}" for g_ in groups if not isinstance(g_, str) for n in g_}
+        off = {n if n.startswith("torso") else fix(f"right {n}") for g_ in groups if not isinstance(g_, str) for n in g_}
         if off-set(placed):
             raise ValueError(f"The service list names missing parts: {', '.join(sorted(off-set(placed)))}")
         way = lambda gone: slide([(target, placed[target])], [(n, s) for n, s in placed.items() if n not in gone and n != target], OUT)
@@ -257,11 +272,27 @@ def service(rows, key, spec, table=None):
     return out
 
 
+def drivers_for(rows, key, spec):
+    """Driver lines follow the parts they turn."""
+    listed = DRIVERS[key]
+    if key == "B":
+        by = {r.name: r.shape.BoundingBox() for r in rows}
+        front = by["right drive plate"].ymax+.2
+        fix = [("yoke plate screws", "caps", "y", (spec["B"]["plate_screws"][0], front, spec["B"]["plate_screws"][1]), 1, "arm")]
+        if "right clamp screw" in by:
+            b = by["right clamp screw"]
+            fix.append(("hub clamp screw", "", "x", (by["right drive plate"].xmax+.2, b.center.y, b.center.z), 1, "arm"))
+        else:
+            fix.append(("horn screw", "caps", "y", (0, by["right horn screw"].ymax+.2, 0), 1, "arm"))
+        listed = fix+[row for row in listed if row[5] == "torso"]
+    return listed
+
+
 def drivers(rows, key, spec, length=60.):
     """A straight driver must reach every screw that is turned after closing."""
     placed, out = at_home(rows, spec), []
     pivot = spec["head"]["width"]/2-spec["head"]["overhang"]
-    for name, off, axis, tip, sign, frame in DRIVERS[key]:
+    for name, off, axis, tip, sign, frame in drivers_for(rows, key, spec):
         x, y, z = tip
         if frame == "arm":
             x += pivot

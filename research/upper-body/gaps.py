@@ -125,8 +125,31 @@ def _points_faces(points, shape):
     return np.where(inside & (h >= 0), h, np.inf), foot
 
 
-def measure(a, b, ra, pa, rb, pb, witness=False):
-    """Gap for each pose. Rotations are (T, 3, 3) and positions (T, 3), link to body."""
+def floor(a, b, ra, pa, rb, pb):
+    """A quick lower bound on the gap, from the faces of both parts used as separating planes."""
+    r = np.einsum("tji,tjk->tik", ra, rb)
+    p = np.einsum("tji,tj->ti", ra, pb-pa)
+    low = np.linalg.norm(np.einsum("tij,j->ti", r, b.centre)+p-a.centre, axis=1)-a.reach-b.reach+a.r+b.r
+    if len(a.n):
+        # Lowest point of b along each normal of a.
+        low = np.maximum(low, (np.einsum("fi,tij,kj->tfk", a.n, r, b.v).min(2)+p@a.n.T-a.o).max(1))
+    if len(b.n):
+        local = np.einsum("tji,kj->tki", r, a.v)-np.einsum("tji,tj->ti", r, p)[:, None]
+        low = np.maximum(low, ((local@b.n.T).min(1)-b.o).max(1))
+    return low-a.r-b.r
+
+
+def measure(a, b, ra, pa, rb, pb, witness=False, below=None):
+    """Gap for each pose. Rotations are (T, 3, 3) and positions (T, 3), link to body.
+
+    With below, a pose already proven at least that far apart returns its lower bound instead of the exact gap.
+    """
+    if below is not None and len(ra):
+        low = floor(a, b, ra, pa, rb, pb)
+        k = np.flatnonzero(low < below)
+        if len(k):
+            low[k] = measure(a, b, ra[k], pa[k], rb[k], pb[k])
+        return low
     # Work in the frame of a.
     r = np.einsum("tji,tjk->tik", ra, rb)
     p = np.einsum("tji,tj->ti", ra, pb-pa)
