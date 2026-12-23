@@ -47,34 +47,61 @@ def roles_of(record, name):
     return [label for k, label in NAMES.items() if roles.get(k) == name]
 
 
+RESULT = {"pass": "passes", "fail": "fails", "unresolved": "stays unresolved"}
+SUPPORTED = "supported in this model"
+CHECKS = dict(search="the first search", reserved_gesture="the unseen gesture", error_ranges="the full error ranges",
+              reserved_error_ranges="the full error ranges on the unseen gesture", mujoco="MuJoCo", cadquery="CadQuery", mango="Mango")
+
+
+def listed(items):
+    return " and ".join([", ".join(items[:-1]), items[-1]] if len(items) > 1 else items)
+
+
 def answer(record):
-    """The headline has to follow the evidence, including when nothing passes."""
+    """Only a finalist whose every check passed earns an affirmative headline."""
     spec, best = record["inputs"], record["shortlist"]["roles"]["recommendation"]
+    target = spec["limits"]["minimum_gap_mm"]
     if not best:
-        return "No tested design clears the target.", (
-            f"The closest candidate is {record['lead']}, with a worst gap of "
-            f"{mm(record['finalists'][record['lead']]['row']['gap_mm'])} mm. It would need "
-            f"{mm(spec['limits']['minimum_gap_mm']-record['finalists'][record['lead']]['row']['gap_mm'])} mm more.")
+        row = record["finalists"][record["lead"]]["row"]
+        close = f"The closest candidate is {record['lead']}, with a worst gap of {mm(row['gap_mm'])} mm. "
+        if row["status"] == "unresolved":
+            return "No tested design is shown to clear the target.", close+(
+                "That is too close to the target for the numerical precision, so it stays unresolved.")
+        return "No tested design clears the target.", close+f"It would need {mm(target-row['gap_mm'])} mm more."
     f = record["finalists"][best]
-    row, state = f["row"], f["verification"]["overall"]
-    if state == "fails in this model":
-        held = f["reserved"]["bare"]["gap_mm"]
-        left = min((v["row"] for v in record["finalists"].values() if v["verification"]["overall"] == "supported in this model"),
+    row, state, parts = f["row"], f["verification"]["overall"], f["verification"]["parts"]
+    found = lambda value: listed([CHECKS[k] for k, v in parts.items() if v == value])
+    shape = f"{change(row, spec, True)} at {row['delay_ms']} ms"
+    if state in ("fails in this model", "unresolved"):
+        left = min((v["row"] for v in record["finalists"].values() if v["verification"]["overall"] == SUPPORTED),
                    key=lambda r: (r["delay_ms"], r["change_steps"], r["id"]), default=None)
-        first = (f"The rule chose {change(row, spec, True)} at {row['delay_ms']} ms before the unseen gesture was scored. "
-                 f"It then {'overlapped by' if held < 0 else 'kept only'} {mm(abs(held))} mm there. ")
+        held = f["reserved"]["bare"]
+        first = f"The rule chose {shape} before the unseen gesture was scored. "
+        if state == "unresolved":
+            first += f"These checks came too close to the target to decide: {found('unresolved')}. "
+        elif held["status"] == "fail":
+            first += f"It then {'overlapped by' if held['gap_mm'] < 0 else 'kept only'} {mm(abs(held['gap_mm']))} mm there. "
+        else:
+            first += f"It then failed {found('fail')}. "
         rest = (f"Of the saved shortlist, {change(left, spec, True)} at {left['delay_ms']} ms passes every check."
                 if left else "No design on the saved shortlist has passed every check.")
-        return "Not proven. The leading design failed a later check.", first+rest
+        return ("Not proven. The leading design failed a later check." if state != "unresolved" else
+                "Not proven. A later check of the leading design is unresolved."), first+rest
+    least = min(row["lower_mm"], f["reserved"]["bare"]["lower_mm"])
+    keeps = f"keeps at least {mm(np.floor(least*100)/100)} mm between the {PARTS[row['pair']]} in every tested error case"
+    if state == "incomplete evidence":
+        return "Not fully checked. This run skipped some checks.", (
+            f"The leading design so far is {shape}. It {keeps}, but still needs {found('not run')}. "
+            "It counts as supported only when every check has run and passed.")
+    if state != SUPPORTED:
+        raise ValueError(f"No headline exists for the state {state!r}")
     if row["delay_ms"] == 0:
         lead = "Yes, in this model Kibi can turn and wave together."
     else:
         lead = f"Not together. The shortest supported delay is {row['delay_ms']} ms."
-    least = min(row["lower_mm"], f["reserved"]["bare"]["lower_mm"])
     text = change(row, spec)
     text = text[0].upper()+text[1:]
-    return lead, (f"{text}{',' if ', ' in text else ''} keeps at least {mm(np.floor(least*100)/100)} mm between the {PARTS[row['pair']]} "
-                  f"in every tested error case, on the original wave and an unseen one. The target is {spec['limits']['minimum_gap_mm']} mm.")
+    return lead, f"{text}{',' if ', ' in text else ''} {keeps}, on the original wave and an unseen one. The target is {target} mm."
 
 
 def story(record):
@@ -92,7 +119,7 @@ def story(record):
         if t["status"] == "pass":
             held = get("timing_alone")["reserved"]["bare"]
             why.append(f"Timing alone needs a {t['delay_ms']} ms delay under the same checks. On the unseen gesture it keeps "
-                       f"{mm(held['gap_mm'])} mm and {'still passes' if held['status'] == 'pass' else 'fails'}.")
+                       f"{mm(held['gap_mm'])} mm and {RESULT[held['status']]}.")
         m = record["mechanical_designs"]
         why.append(f"{m['passing_at_zero_delay'] or 'None'} of {m['total']} shapes pass{'' if m['passing_at_zero_delay'] != 1 else 'es'} the original wave with no delay. "
                    f"This one uses {row['change_steps']:g} grid step{'s' if row['change_steps'] != 1 else ''} of change.")
@@ -103,8 +130,9 @@ def story(record):
                 else "Height, shoulder span, reach, turn angle and gesture speed stay the same.")
     if near and near["row"]["status"] != "pass":
         n = near["row"]
-        fails.append(f"{change(n, spec, True).capitalize()} at {n['delay_ms']} ms {'overlaps by' if n['gap_mm'] < 0 else 'leaves'} {mm(abs(n['gap_mm']))} mm. It misses the target by "
-                     f"{mm(spec['limits']['minimum_gap_mm']-n['gap_mm'])} mm.")
+        fails.append(f"{change(n, spec, True).capitalize()} at {n['delay_ms']} ms {'overlaps by' if n['gap_mm'] < 0 else 'leaves'} {mm(abs(n['gap_mm']))} mm. "
+                     +(f"It misses the target by {mm(spec['limits']['minimum_gap_mm']-n['gap_mm'])} mm." if n["status"] == "fail"
+                       else "That is too close to the target to decide."))
     need = record["smallest_relief_at_zero_delay_mm"]
     if need["wave"]:
         fails.append(f"With nothing else changed, the cut must be about {need['wave']:.1f} mm deep to pass the first wave with no delay"
@@ -119,7 +147,7 @@ def story(record):
                      if min(drift) < 8 else "Moving the arm 8 mm forward or back does not break the target.")
     held = lead["reserved"]["bare"]
     fails.append(f"On the unseen gesture this design keeps {mm(held['gap_mm'])} mm and "
-                 f"{'passes' if held['status'] == 'pass' else 'does not pass'}.")
+                 f"{RESULT[held['status']]}.")
     return dict(why=why, cost=cost, limits=fails)
 
 

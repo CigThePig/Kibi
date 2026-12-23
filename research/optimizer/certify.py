@@ -157,34 +157,55 @@ def slow_axis_distance(shape, arm, yaw, steps=48):
     return np.minimum(np.minimum(fm, fn), np.minimum(outside(0*a), outside(0*a+shape.length)))
 
 
+def slow_gap(study, design, dims, arm, yaw, pair="head-arm"):
+    """One pair by the slow reference. The cover is an arm of zero length."""
+    shape = se.shape_of(study, design, dims)
+    shape = shape if pair == "head-arm" else replace(shape, length=0.)
+    return slow_axis_distance(shape, arm, yaw)-se.radii(study, dims).of(pair)
+
+
 def replay(study, gesture, design, delay, row, dense=10):
-    """Re-create one scenario from its description on a 1 ms grid and measure it the slow way."""
+    """Re-create one scenario on a 1 ms grid, and at the row's own instant, and measure it the slow way."""
     dims = next(d for d in se.dimension_cases(study) if d["name"] == row["dimensions"])
     arm, yaw = mv.motion(gesture, study, delay, row["source"], row["timing"], row["yaw_error"], row["overshoot"])
-    x = np.arange((len(arm)-1)*dense+1)/dense
+    x = np.r_[np.arange((len(arm)-1)*dense+1)/dense, row["time_s"]*100]
     i = np.arange(len(arm))
-    arm, yaw = np.interp(x, i, arm), np.interp(x, i, yaw)
-    shape, r = se.shape_of(study, design, dims), se.radii(study, dims)
-    head = slow_axis_distance(shape, arm, yaw)-r.arm
-    k = int(head.argmin())
-    return float(head[k]), float(x[k])/100
+    gap = slow_gap(study, design, dims, np.interp(x, i, arm), np.interp(x, i, yaw), row["pair"])
+    k = int(gap[:-1].argmin())
+    return dict(sampled_mm=float(gap[k]), time_s=float(x[k])/100, witness_mm=float(gap[-1]))
+
+
+def contradiction(study, row, sampled, witness):
+    """Why the slow reference refutes a saved row, or None.
+
+    Sampling can only overestimate a minimum. A clear sample therefore never refutes a failure or an
+    unresolved result. Reproducing the saved gap at its own instant settles those instead.
+    """
+    if row["status"] != se.status(row["gap_mm"], study):
+        return "the status does not follow from the gap"
+    if sampled < row["gap_mm"]-study.precision-se.ROUNDING:
+        return "a sample lies below the claimed lower bound"
+    if abs(witness-row["gap_mm"]) > 1e-6:
+        return "the claimed gap is not there at the claimed moment"
+    return None
 
 
 def audit(study, rows, gesture):
-    """A seeded sample of rejections and passes against the slow reference."""
+    """A seeded sample of rejections and passes, plus unresolved rows, against the slow reference."""
     rng = np.random.default_rng(study.spec["seeds"]["audit"])
     want, report = study.spec["audit"], {}
-    for name, state in (("rejected", "fail"), ("accepted", "pass")):
+    for name, state, most in (("rejected", "fail", want["rejected"]), ("accepted", "pass", want["accepted"]),
+                              ("unresolved", "unresolved", want["accepted"])):
         pool = [r for r in rows if r["status"] == state]
-        chosen = rng.choice(len(pool), min(want[name], len(pool)), replace=False) if pool else []
+        chosen = rng.choice(len(pool), min(most, len(pool)), replace=False) if pool else []
         wrong, error = [], 0.
         for i in sorted(chosen):
             r = pool[i]
-            gap = replay(study, gesture, r, r["delay_ms"], r)[0]
-            if r["pair"] == "head-arm" and gap > -study.radius:
-                error = max(error, abs(gap-r["gap_mm"]))
-            if (gap < study.minimum) != (state == "fail"):
-                wrong.append(dict(id=r["id"], reference_mm=gap, search_mm=r["gap_mm"]))
+            got = replay(study, gesture, r, r["delay_ms"], r)
+            error = max(error, abs(got["witness_mm"]-r["gap_mm"]))
+            reason = contradiction(study, r, got["sampled_mm"], got["witness_mm"])
+            if reason:
+                wrong.append(dict(id=r["id"], status=state, search_mm=r["gap_mm"], reason=reason, **got))
         report[name] = dict(checked=len(chosen), available=len(pool), wrong=wrong, max_difference_mm=error)
     return report
 
@@ -204,23 +225,29 @@ def small_grid(study, gesture, result, rows):
     x = np.arange((frames-1)*2+1)/2
     dense = [np.array([np.interp(x, np.arange(frames), v) for v in m]) for m in (arms, yaws)]
     pose, back = np.unique(dense[0]+1j*dense[1], return_inverse=True)
-    known, wrong, error, missed = {}, [], 0., 0
+    known, wrong, error = {}, [], 0.
+    unresolved = []
     for d in chosen:
         for v in se.dimension_cases(study):
-            shape = se.shape_of(study, d, v)
-            if shape not in known:
-                known[shape] = slow_axis_distance(shape, pose.real, pose.imag)[back].reshape(dense[0].shape).min(1)
+            for pair in km.BARE:
+                key = se.shape_of(study, d, v), se.radii(study, v).of(pair), pair
+                if key not in known:
+                    known[key] = slow_gap(study, d, v, pose.real, pose.imag, pair)[back].reshape(dense[0].shape).min(1)
         for i, delay in enumerate(delays):
-            gap = min(float(known[se.shape_of(study, d, v)][index[i]].min())-se.radii(study, v).arm
-                      for v in se.dimension_cases(study))
+            gap = min(float(known[se.shape_of(study, d, v), se.radii(study, v).of(pair), pair][index[i]].min())
+                      for v in se.dimension_cases(study) for pair in km.BARE)
             row = by_id[f"{se.design_id(d)}-d{delay}"]
-            # Sampling can only overestimate a minimum, by up to half a 5 ms interval of travel.
-            error = max(error, abs(gap-row["gap_mm"]))
-            if (gap >= study.minimum) != (row["status"] == "pass"):
-                wrong.append(dict(id=row["id"], reference_mm=gap, search_mm=row["gap_mm"], status=row["status"]))
-            missed += gap >= study.minimum and row["status"] != "pass"
+            witness = replay(study, gesture, row, delay, row)["witness_mm"]
+            error = max(error, abs(witness-row["gap_mm"]))
+            reason = contradiction(study, row, gap, witness)
+            if reason:
+                wrong.append(dict(id=row["id"], status=row["status"], search_mm=row["gap_mm"], sampled_mm=gap,
+                                  witness_mm=witness, reason=reason))
+            elif row["status"] == "unresolved":
+                unresolved.append(row["id"])
     return dict(candidates=len(chosen)*len(delays), scenarios=len(chosen)*len(delays)*len(cases)*10,
-                disagreements=wrong, missed_passes=int(missed), max_difference_mm=error)
+                disagreements=wrong, missed_passes=sum(w["status"] != "pass" for w in wrong), unresolved=unresolved,
+                max_difference_mm=error)
 
 
 def mixed(study, design, delay, gesture):

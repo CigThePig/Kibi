@@ -43,7 +43,7 @@ python3.12 -m venv .venv
 node research/optimizer/check_review.cjs runs/full/Kibi-Turn.html
 ```
 
-On four cores, a quick run without engines takes about 40 s and the full run with every engine about 75 s. The browser check needs Playwright. `candidates.csv` has every candidate, `designs.csv` has the 100 shapes on their own, `record.json` replays the run and `step/` holds the worst poses.
+A run without the three engines is headed "Not fully checked". On four cores it takes about 40 s in quick mode, and the full run with every engine takes about 75 s. The browser check needs Playwright. `candidates.csv` has every candidate, `designs.csv` has the 100 shapes on their own, `record.json` replays the run and `step/` holds the worst poses.
 
 ## Rules fixed before scoring
 
@@ -62,7 +62,7 @@ The choice depends on how changes are priced. If every millimetre costs the same
 1. **Shape.** The head is a box with two chamfers fixed to it. Zero depth reproduces the original box to 1e-9 mm. The arm is a capsule and the shoulder cover a sphere. The head stays centred, so less overhang moves both shoulders outward.
 2. **Between frames.** Each distance changes no faster than arm travel plus head travel. Intervals are halved until none can hide a smaller gap. Every candidate gets this bound, so there is no approximate screen.
 3. **Between error cases.** For finalists, a second bound covers every value inside the size, timing, turn and overshoot ranges, including overshoot at any moment. The 4 mm cut keeps at least 1.90 mm on the original wave and 1.66 mm on the unseen one.
-4. **Separate reference.** Another solver, with none of the bounds or caching, repeated 60 rejected and 20 accepted candidates and 6,480 cases of a small grid. It found no wrong result and no missed pass.
+4. **Separate reference.** Another solver, with none of the bounds or caching, repeated 60 rejected and 20 accepted candidates and 6,480 cases of a small grid. It reproduced each saved gap at its own moment and found nothing below a claimed bound, so there was no wrong result and no missed pass.
 5. **Other engines.** MuJoCo measured finalist replays from its own hull and joints. CadQuery built the cut from its dimensions, exported and reimported STEP, and compared the cut faces. Mango replayed the commanded joints. MuJoCo and CadQuery agree on every distance within 0.0001 mm. When a centreline is inside the head, only overlap is compared.
 
 The scheduled delay is a label. At 0 ms the head peaks exactly with the synthetic arm. It peaks 90 ms before the predicted arm, which stays within 0.5° of its top from 0.28 to 0.53 s.
@@ -87,6 +87,8 @@ Also open are the torso, neck, drives, head contents, real ears and wiring, and 
 | An overly tight MuJoCo setting returned zero distances and crashed | Clear parts must match to 0.00001 mm |
 | Distances cannot reveal a reversed turn, because the head is symmetric | A landmark check, plus the uneven ear |
 | A headline still claimed clearance after the unseen gesture failed | The headline follows the final evidence |
+| Unresolved or partly checked runs still announced "Yes" | Only a design that passed every check earns that headline |
+| A near-threshold result was called a solver disagreement and stopped the run | The reference must refute the saved gap itself, and tampered rows are still caught |
 | A module loaded only after another had set its path | Each module is imported alone |
 
 The suite also covers a collision between clear end poses, wrong units, zero cut, a cut left in the wrong frame, a new limiting pair, a near-threshold gap, a truncated turn, missing evidence, leakage from the unseen gesture and an empty result.

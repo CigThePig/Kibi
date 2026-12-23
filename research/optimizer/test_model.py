@@ -158,6 +158,57 @@ class ContinuousBounds(unittest.TestCase):
         self.assertGreater(ce.gate(STUDY, WAVE, CUT, 0, forward=-2.), base+.4)
 
 
+class SlowReference(unittest.TestCase):
+    """The reference must catch wrong rows without calling a valid near-threshold result wrong."""
+    @classmethod
+    def setUpClass(cls):
+        cls.study = st.load(overrides=dict(arm_radius_mm=7.91))
+        cls.wave = mv.original(cls.study, mv.predictor(cls.study), 180)
+        designs = [dict(REFERENCE, relief_mm=r) for r in (0, 2, 4)]
+        cls.result = se.score(cls.study, cls.wave, designs, [0, 180], workers=1)
+        cls.rows = se.table(cls.result, cls.study)
+        cls.light = {k: cls.result[k] for k in ("designs", "delays")}
+
+    def check(self, rows):
+        grid, sample = ce.small_grid(self.study, self.wave, self.light, rows), ce.audit(self.study, rows, self.wave)
+        return grid, {w["id"] for w in grid["disagreements"]}, {w["id"] for v in sample.values() for w in v["wrong"]}
+
+    def test_near_threshold_result_is_not_a_disagreement(self):
+        # A sample just above 1 mm was once read as proof of a missed pass, which aborted the run.
+        by_status = {s: [r["id"] for r in self.rows if r["status"] == s] for s in ("pass", "fail", "unresolved")}
+        self.assertTrue(by_status["pass"] and by_status["fail"])
+        self.assertEqual(by_status["unresolved"], ["e25-o18-r4-d0"])
+        grid, *wrong = self.check(self.rows)
+        self.assertEqual(wrong, [set(), set()])
+        self.assertEqual(grid["unresolved"], ["e25-o18-r4-d0"])
+        self.assertEqual(grid["missed_passes"], 0)
+
+    def test_sampling_above_a_failure_does_not_refute_it(self):
+        row = dict(status="fail", gap_mm=.9999)
+        self.assertIsNone(ce.contradiction(self.study, row, 1.0002, .9999))
+        self.assertIsNotNone(ce.contradiction(self.study, row, 1.0002, 1.0002))
+
+    def test_wrong_rows_are_still_caught(self):
+        for status, gap in (("fail", .9), ("unresolved", 1.002), ("pass", 9.)):
+            with self.subTest(claimed=status):
+                changed = {r["id"] for r in self.rows if r["status"] != status}
+                rows = [dict(r, status=status, gap_mm=gap) if r["id"] in changed else r for r in self.rows]
+                self.assertEqual(self.check(rows)[1:], (changed, changed))
+        rows = [dict(self.rows[0], status="pass"), *self.rows[1:]]
+        self.assertEqual(self.check(rows)[1], {self.rows[0]["id"]})
+
+    def test_cover_limited_rows_are_measured_against_the_cover(self):
+        study = st.load(overrides=dict(arm_radius_mm=4, cover_radius_mm=20))
+        wave = mv.original(study, mv.predictor(study), 0)
+        result = se.score(study, wave, [REFERENCE, CUT], [0], workers=1)
+        rows = se.table(result, study)
+        self.assertIn("head-cover", {r["pair"] for r in rows})
+        for r in rows:
+            got = ce.replay(study, wave, r, 0, r)
+            self.assertAlmostEqual(got["witness_mm"], r["gap_mm"], places=6)
+        self.assertEqual(ce.small_grid(study, wave, result, rows)["disagreements"], [])
+
+
 class Motion(unittest.TestCase):
     def test_truncated_or_reduced_turn_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "clipped"):

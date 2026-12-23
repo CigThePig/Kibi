@@ -107,7 +107,38 @@ class CompleteRun(unittest.TestCase):
     def test_slow_reference_found_no_missed_pass(self):
         checks = self.record["sampled_checks"]
         self.assertEqual(checks["small_grid"]["disagreements"], [])
-        self.assertEqual([v["wrong"] for v in checks["audit"].values()], [[], []])
+        self.assertEqual([v["wrong"] for v in checks["audit"].values()], [[], [], []])
+
+    def headline(self, state, **parts):
+        record = copy.deepcopy(self.record)
+        found = record["finalists"][record["shortlist"]["roles"]["recommendation"]]["verification"]
+        found["parts"] = {**dict.fromkeys(found["parts"], "agrees"), **parts}
+        found["overall"] = state
+        return report.answer(record)
+
+    def test_only_full_support_earns_an_affirmative_headline(self):
+        # Unresolved and incomplete runs once announced "Yes" above a table that said otherwise.
+        claims = r"^Yes|shortest supported|can turn and wave"
+        self.assertRegex(self.headline(report.SUPPORTED)[0], claims)
+        for state, parts, named in (
+                ("incomplete evidence", dict(mango="not run", mujoco="not run"), "MuJoCo and Mango"),
+                ("unresolved", dict(reserved_gesture="unresolved"), "the unseen gesture"),
+                ("unresolved", dict(error_ranges="unresolved"), "the full error ranges"),
+                ("fails in this model", dict(error_ranges="fail"), "the full error ranges")):
+            with self.subTest(state=state, parts=parts):
+                title, text = self.headline(state, **parts)
+                self.assertNotRegex(title, claims)
+                self.assertIn(named, text)
+        with self.assertRaisesRegex(ValueError, "No headline"):
+            self.headline("a state added later")
+
+    def test_run_without_engines_does_not_announce_success(self):
+        title = report.answer(self.record)[0]
+        self.assertIn("Not fully checked", title)
+        for name in ("summary.md", "Kibi-Turn.html"):
+            text = (self.out/name).read_text(encoding="utf-8")
+            self.assertIn(title, text)
+            self.assertNotIn("Yes, in this model", text)
 
 
 class OtherRuns(unittest.TestCase):
@@ -156,6 +187,20 @@ class OtherRuns(unittest.TestCase):
             self.assertFalse((folder/"run/record.json").exists())
             self.assertFalse((folder/"run/SHA256SUMS").exists())
             self.assertIn("no recommendation", (folder/"run/summary.md").read_text())
+
+    def test_near_threshold_run_finishes_and_stays_unresolved(self):
+        def only(spec):
+            spec["quick_grid"].update(relief_mm=[0, 4], delay_ms={"from": 0, "to": 0, "step": 10})
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            self.assertEqual(launch(folder, small(only), "--set", "arm_radius_mm=7.91"), 0)
+            record = json.loads((folder/"run/record.json").read_text())
+            self.assertEqual(record["counts"]["status"]["unresolved"], 1)
+            self.assertIsNone(record["shortlist"]["roles"]["recommendation"])
+            text = (folder/"run/summary.md").read_text(encoding="utf-8")
+            self.assertIn("No tested design is shown to clear the target", text)
+            self.assertIn("stays unresolved", text)
+            self.assertNotRegex(text, "−0.00")
 
     def test_nothing_passes(self):
         def tight(spec):
