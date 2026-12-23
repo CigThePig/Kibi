@@ -6,11 +6,15 @@ Kibi is a research project for an expressive humanoid robot about **25 cm tall**
 
 ## Can Kibi turn and wave at the same time?
 
-[Open the two-joint study](research/wave/) · [Run a comparison on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/wave.yml)
+[Read the optimizer study](research/optimizer/) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/optimizer.yml) · [Earlier timing study](research/wave/)
 
-With a **25 mm head edge**, turning 26° at the peak of our synthetic wave produces **0.69 mm of overlap**. Delaying the same turn by 270 ms gives **2.33 mm of clearance**. The model keeps at least 1.31 mm across a 100 ms timing window. The trial target is 1 mm. Neither angle nor clearance has been measured on hardware.
+**Yes, in the model, with a small cut under the head.** A chamfer 4 mm deep and 8 mm wide along each lower side edge lets the head and arm peak together. It keeps at least 1.66 mm of clearance across the assumed errors, on the original wave and on a gesture reserved for the final test. Height, reach and gesture speed stay the same.
 
-The workflow connects Mango joint replay, Kibi’s calibration and moving-part checks, MuJoCo distance comparisons and CadQuery STEP exports. The run artifact includes a self-contained **Kibi-Wave.html** for rotating the model and replaying the first interference on a phone.
+![Closest moments and the effect of delay](research/optimizer/results/comparison.svg)
+
+Without the cut, the parts overlap by 1.09 mm under those errors. Delaying the head by 200 ms clears the original wave but fails the reserved gesture. The search covered 100 shapes and 28 delays. Neither angle nor clearance has been measured on hardware.
+
+The run artifact includes a self-contained **Kibi-Turn.html** that compares both designs side by side on a phone. The [earlier study](research/wave/) used milder checks and remains reproducible.
 
 ## Can Kibi’s arm clear the head during a wave?
 
@@ -67,8 +71,8 @@ We also [ran Mango’s motion engine](research/mango/) on eight shoulder strokes
 
 The [workflow study](research/workflow/) contains the scripts, saved runs, [45 references](research/workflow/sources.json) and a [proposed data record](research/workflow/proposed-record.json). The [shoulder study](research/shoulder/) now reads that record and checks its 120° results against the original experiment. The other studies still have separate inputs.
 
-1. Try a fresh motion against the 25 mm candidate, including head tracking error, ear pieces and a cable envelope.
-2. Compare reshaping the underside and retiming the turn while preserving the gesture.
+1. Measure the loaded arm's peak angle and its drift forward or back while the head turns. A peak above about 124° would use up the margin of the 4 mm cut.
+2. Check what sits behind the lower side edges of the head before committing to the cut.
 3. Compare a torso-mounted drive and short fork with a geared shoulder. Keep the nested motor concept in the comparison if a supported arm link can clear the ring.
 4. Check passive fit and add a repeatable zero reference. Reserve one wave for a [blind comparison against the simulation](research/roboparty/#one-shoulder-experiment).
 

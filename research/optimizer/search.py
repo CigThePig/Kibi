@@ -1,6 +1,8 @@
 """Score every geometry and delay, bound the space between frames, then rank by a fixed rule."""
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 from itertools import product
+from multiprocessing import get_context
 import os
 import time
 
@@ -26,13 +28,14 @@ def scan(shape, pair, arm, yaw, keep, precision):
     more than the precision, so best - precision is a lower bound for all time.
     """
     lift, turn = np.radians(km.travel_rates(shape, pair, keep))
-    # The cover never lifts, and its distance to the head only changes with yaw.
-    value = km.measure(shape, pair, arm, yaw, keep)[0]
+    # Most frames repeat across motions, so measure each distinct pose once.
+    poses, back = np.unique(arm+1j*yaw, return_inverse=True)
+    value = km.measure(shape, pair, poses.real, poses.imag, keep)[0][back].reshape(arm.shape)
     at = value.argmin(1)
     rows = np.arange(len(arm))
     sampled = value[rows, at]
     best, when = sampled.copy(), at.astype(float)
-    count = value.size
+    count = len(poses)
     case, i = np.meshgrid(rows, np.arange(arm.shape[1]-1), indexing="ij")
     case, i = case.ravel(), i.ravel()
     # Interval state: motion, start fraction in frames, endpoint angles and distances.
@@ -59,6 +62,28 @@ def scan(shape, pair, arm, yaw, keep, precision):
         state = [case, np.concatenate([start, start+half]), np.concatenate([half, half])]
         ends = [np.concatenate(v) for v in ((a0, am), (y0, ym), (am, a1), (ym, y1), (g0, gm), (gm, g1))]
     return best, sampled, when, count
+
+
+def scan_cover(shape, pair, yaw, keep, precision):
+    """The cover does not lift, so its distance depends on yaw alone.
+
+    A continuous turn visits exactly the angles between its extremes. One sweep per distinct
+    range therefore bounds every motion that shares it.
+    """
+    yaws, back = np.unique(yaw, return_inverse=True)
+    sampled = km.measure(shape, pair, 0., yaws, keep)[0][back].reshape(yaw.shape).min(1)
+    ranges, which = np.unique(np.stack([yaw.min(1), yaw.max(1)], 1), axis=0, return_inverse=True)
+    which = which.ravel()
+    best, _, at, count = scan(shape, pair, np.zeros_like(ranges), ranges, keep, precision)
+    goal = (ranges[:, 0]+at*(ranges[:, 1]-ranges[:, 0]))[which]
+    # Report the first time the motion reaches the closest angle.
+    a, b = yaw[:, :-1]-goal[:, None], yaw[:, 1:]-goal[:, None]
+    i = ((a*b <= 0) | (abs(a) < 1e-9)).argmax(1)
+    rows = np.arange(len(yaw))
+    step = b[rows, i]-a[rows, i]
+    when = i+np.clip(np.where(step != 0, -a[rows, i]/np.where(step != 0, step, 1), 0), 0, 1)
+    # A sampled frame can only be a plain witness, never closer than the true minimum.
+    return np.minimum(best[which], sampled), sampled, when, count+len(yaws)
 
 
 def dimension_cases(study):
@@ -117,9 +142,15 @@ def motion_table(gesture, study, delays):
     return cases, index, np.array(arms), np.array(yaws)
 
 
+def pool(workers=None):
+    """Fresh worker processes. Forking after another library starts threads can deadlock."""
+    return ProcessPoolExecutor(workers or min(4, os.cpu_count() or 1), mp_context=get_context("spawn"))
+
+
 def _scan_shape(args):
     shape, arms, yaws, keep, precision = args
-    return [scan(shape, pair, arms, yaws, keep, precision) for pair in km.PAIRS]
+    return [scan_cover(shape, pair, yaws, keep, precision) if pair.endswith("cover") else
+            scan(shape, pair, arms, yaws, keep, precision) for pair in km.PAIRS]
 
 
 def score(study, gesture, design_list, delays, deadline=None, workers=None):
@@ -138,13 +169,14 @@ def score(study, gesture, design_list, delays, deadline=None, workers=None):
     sampled, when = axis.copy(), axis.copy()
     evaluations = 0
     workers = workers or min(4, os.cpu_count() or 1)
-    with ProcessPoolExecutor(workers) as pool:
-        for i, rows in enumerate(pool.map(_scan_shape, jobs)):
+    with (pool(workers) if workers > 1 else nullcontext()) as crew:
+        for i, rows in enumerate(crew.map(_scan_shape, jobs) if crew else map(_scan_shape, jobs)):
             for j, (b, s, w, n) in enumerate(rows):
                 axis[i, j], sampled[i, j], when[i, j] = b, s, w
                 evaluations += n
             if deadline and time.monotonic() > deadline:
-                pool.shutdown(cancel_futures=True)
+                if crew:
+                    crew.shutdown(cancel_futures=True)
                 raise Incomplete(f"Time cap reached after {i+1} of {len(jobs)} geometries")
     if not np.isfinite(axis).all():
         raise ValueError("Missing evidence. A distance was not computed")
@@ -206,6 +238,7 @@ def table(result, study):
     nominal[0, base] = True
     existing = np.zeros_like(nominal)
     existing[1, base] = True
+    apart = [mv.peaks(result["gesture"], study, d) for d in result["delays"]]
     for i, d in enumerate(result["designs"]):
         head = shape_of(study, d).head
         body = km.body_frame(study.size, d["edge_mm"], d["overhang_mm"], study.length, study.radius,
@@ -214,6 +247,8 @@ def table(result, study):
             worst = scenario(result, study, i, j)
             pairs = [km.PAIRS.index(p) for p in km.BARE]
             row = dict(id=f"{design_id(d)}-d{delay}", design=design_id(d), **d, delay_ms=delay,
+                       head_after_arm_prediction_ms=apart[j]["prediction"]["separation_ms"],
+                       head_after_arm_synthetic_ms=apart[j]["synthetic"]["separation_ms"],
                        change_steps=steps(d, study),
                        changed=sum(d[k] != ref[k] for k in study.spec["selection"]["change_step_mm"]),
                        removed_mm3=head.removed_mm3, **body,

@@ -71,10 +71,11 @@ class Shape:
     edge: float
     overhang: float
     length: float
+    forward: float = 0.     # head axis ahead of the arm plane. The study assumes zero.
 
     @property
     def center(self):
-        return np.array([self.overhang-self.head.size[0]/2, 0., self.edge+self.head.size[2]/2])
+        return np.array([self.overhang-self.head.size[0]/2, self.forward, self.edge+self.head.size[2]/2])
 
 
 @dataclass(frozen=True)
@@ -170,8 +171,8 @@ def lines(shape, arm, yaw, keep=None):
     """Every moving centreline in head coordinates."""
     a, y = np.radians(arm), np.radians(yaw)
     c, s = np.cos(y), np.sin(y)
-    x, _, z = shape.center
-    start = np.stack([-x*c, x*s, np.full_like(c, -z)], -1)
+    x, f, z = shape.center
+    start = np.stack([-x*c-f*s, x*s-f*c, np.full_like(c, -z)], -1)
     reach = shape.length*np.sin(a)
     end = start+np.stack([reach*c, -reach*s, -shape.length*np.cos(a)], -1)
     result = {"arm": (start, end), "cover": (start, start)}

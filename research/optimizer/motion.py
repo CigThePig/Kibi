@@ -6,6 +6,7 @@ import random
 
 import numpy as np
 
+import study as _paths    # puts the shoulder and wave modules on the path
 import calibrate
 
 
@@ -125,16 +126,16 @@ def extrapolated(gesture, study, delay_ms, timing=0.):
 
 def peaks(gesture, study, delay_ms):
     """Scheduled delay is a label. This is where each trace actually peaks."""
-    head = gesture.landmark+delay_ms/1000
+    heads = [round(gesture.landmark+after+delay_ms/1000, 9) for after, _ in gesture.pulses]
+    yaw = study.turn*base_yaw(gesture, study.half, delay_ms/1000)
     result = {}
     for source, arm in gesture.tracks.items():
         i = int(np.argmax(arm))
+        head = min(heads, key=lambda h: abs(h-gesture.time[i]))
         near = gesture.time[arm >= arm.max()-0.5]
-        yaw = study.turn*base_yaw(gesture, study.half, delay_ms/1000)
-        j = int(np.argmax(yaw))
-        result[source] = dict(arm_peak_s=float(gesture.time[i]), arm_peak_deg=float(arm[i]),
-                              head_peak_s=round(head, 9), separation_ms=round(1000*(head-gesture.time[i])),
-                              arm_at_head_peak_deg=float(arm[j]), yaw_at_arm_peak_deg=float(yaw[i]),
+        result[source] = dict(arm_peak_s=float(gesture.time[i]), arm_peak_deg=float(arm[i]), head_peak_s=head,
+                              separation_ms=round(1000*(head-gesture.time[i])),
+                              arm_at_head_peak_deg=float(arm[frame(head)]), yaw_at_arm_peak_deg=float(yaw[i]),
                               arm_within_half_deg_s=[float(near[0]), float(near[-1])])
     return result
 
