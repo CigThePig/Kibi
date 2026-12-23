@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="416" viewBox="0 0 720 416"
+font-family="system-ui, sans-serif" font-size="18" fill="#173a38">
+<title>Brief overshoot in a synthetic shoulder trace</title>
+<desc>Near 0.44 seconds the synthetic angle rises above the angle for first contact with the 22 mm head edge. The prediction stays below it.</desc>
+<rect width="720" height="416" rx="16" fill="#f9f8f3"/>
+<text x="24" y="34" font-weight="700" font-size="22">Synthetic wave · close-up</text>
+<path d="M376 27h26" stroke="#006e68" stroke-width="5"/>
+<text x="412" y="34">Prediction</text>
+<path d="M531 27h26" stroke="#9f4024" stroke-width="5"/>
+<text x="567" y="34">Test input</text>
+<text x="60" y="316" text-anchor="end">120°</text>
+<path d="M72 310h594" stroke="#ccd5d0"/>
+<text x="60" y="263" text-anchor="end">121°</text>
+<path d="M72 257h594" stroke="#ccd5d0"/>
+<text x="60" y="210" text-anchor="end">122°</text>
+<path d="M72 204h594" stroke="#ccd5d0"/>
+<text x="60" y="157" text-anchor="end">123°</text>
+<path d="M72 151h594" stroke="#ccd5d0"/>
+<text x="60" y="104" text-anchor="end">124°</text>
+<path d="M72 98h594" stroke="#ccd5d0"/>
+<path d="M72 177.22h594" stroke="#6d4d39" stroke-dasharray="5 5"/>
+<text x="660" y="170.22" text-anchor="end">Contact · 22 mm edge</text>
+<path d="M72 85.65h594" stroke="#6d4d39" stroke-dasharray="5 5"/>
+<text x="660" y="78.65" text-anchor="end">Contact · 23 mm edge</text>
+<polyline points="72.00,292.47 109.13,291.81 146.25,291.29 183.38,291.75 220.50,291.94 257.62,291.29 294.75,250.54 331.88,210.53 369.00,169.81 406.13,209.82 443.25,250.68 480.37,291.87 517.50,291.49 554.62,291.03 591.75,291.53 628.88,291.86 666.00,291.27" stroke="#9f4024" stroke-dasharray="none" stroke-width="4" fill="none"/>
+<polyline points="72.00,292.09 109.13,291.88 146.25,291.74 183.38,291.66 220.50,291.60 257.62,291.56 294.75,291.54 331.88,291.52 369.00,291.51 406.13,291.50 443.25,291.50 480.37,291.50 517.50,291.50 554.62,291.49 591.75,291.49 628.88,291.49 666.00,291.49" stroke="#006e68" stroke-dasharray="10 6" stroke-width="4" fill="none"/>
+<text x="72.00" y="360" text-anchor="middle">0.36</text>
+<text x="220.50" y="360" text-anchor="middle">0.40</text>
+<text x="369.00" y="360" text-anchor="middle">0.44</text>
+<text x="517.50" y="360" text-anchor="middle">0.48</text>
+<text x="666.00" y="360" text-anchor="middle">0.52</text>
+<text x="369" y="394" text-anchor="middle">Time (seconds)</text></svg>

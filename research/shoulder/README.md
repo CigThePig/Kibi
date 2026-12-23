@@ -1,6 +1,6 @@
 # How much extra rotation can a wave tolerate?
 
-[Project](../../README.md) · [RoboParty research](../roboparty/) · [All 99 designs](gaps.csv)
+[Project](../../README.md) · [Calibration and wave replay](calibration.md) · [Mango comparison](../mango/) · [RoboParty research](../roboparty/) · [All 99 designs](gaps.csv)
 
 Kibi's 120° side raise can lose the trial 1 mm gap before the arm actually touches the head. With the assumed dimensional shifts, raising the underside of the head by 1 mm increases the extra rotation available at that gap from **0.40° to 2.18°**. Keep the 22 mm edge as a comparison and try the 23 mm edge in the next assembly. Both use an 18 mm overhang. Neither is a manufacturing specification.
 

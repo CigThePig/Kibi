@@ -39,6 +39,12 @@ python research/shoulder/sweep.py
 python -m unittest discover -s research/shoulder -v
 ```
 
+### Could the simulation miss a collision?
+
+A [one-axis calibration test](research/shoulder/calibration.md) fits delay, response and direction-dependent error on one motion, then predicts a different wave. A brief synthetic disturbance at 0.44 s pushes the arm into the 22 mm head envelope even though the prediction leaves a gap. The test checks that the discrepancy is visible.
+
+We also [ran Mango’s motion engine](research/mango/) on eight shoulder strokes. It agreed with the fixed-head calculations and detected a reversed drive and an obstacle between samples. Moving the head at the same time remains an open case.
+
 ## What the experiments found
 
 | Question | Finding | Evidence |

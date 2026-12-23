@@ -1,0 +1,65 @@
+{
+  "build123d": "0.11.1",
+  "cases": {
+    "22mm-120deg": {
+      "min_mm": 1.186533,
+      "first_below_margin_s": null,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "pass"
+    },
+    "22mm-121deg": {
+      "min_mm": 0.71479,
+      "first_below_margin_s": 0.9950390625000001,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "fail"
+    },
+    "22mm-122deg": {
+      "min_mm": 0.240544,
+      "first_below_margin_s": 0.9868750000000001,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "fail"
+    },
+    "22mm-123deg": {
+      "min_mm": 0.0,
+      "first_below_margin_s": 0.9788671874999999,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "fail"
+    },
+    "23mm-120deg": {
+      "min_mm": 2.052559,
+      "first_below_margin_s": null,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "pass"
+    },
+    "23mm-121deg": {
+      "min_mm": 1.571957,
+      "first_below_margin_s": null,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "pass"
+    },
+    "23mm-122deg": {
+      "min_mm": 1.088592,
+      "first_below_margin_s": null,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "pass"
+    },
+    "23mm-123deg": {
+      "min_mm": 0.602611,
+      "first_below_margin_s": 0.9933593749999999,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "fail"
+    },
+    "reversed": {
+      "min_mm": 0.0,
+      "first_below_margin_s": 0.8366015624999998,
+      "motion_rotation": "fail",
+      "motion_clear_zone": "fail"
+    },
+    "mid-stroke": {
+      "min_mm": 0.0,
+      "first_below_margin_s": 0.6533203125,
+      "motion_rotation": "pass",
+      "motion_clear_zone": "fail"
+    }
+  }
+}

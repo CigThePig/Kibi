@@ -21,7 +21,9 @@ jobs:
       - name: Verify archived experiment files
         working-directory: research/workflow
         run: sha256sum --check SHA256SUMS
-      - name: Check geometry and published results
+      - name: Check geometry, calibration and published results
         run: python3 -m unittest discover -s research/shoulder -v
       - name: Show calculated margins
         run: python3 research/shoulder/sweep.py
+      - name: Replay the synthetic shoulder wave
+        run: python3 research/shoulder/calibrate.py research/shoulder/fixtures/calibration.csv research/shoulder/fixtures/wave.csv

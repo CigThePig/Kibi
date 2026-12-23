@@ -15,7 +15,7 @@
 
 ## One shoulder experiment
 
-This is a proposed bench comparison. No Kibi hardware has been tested.
+The [offline estimator and synthetic replay](../shoulder/calibration.md) implement the one-axis prediction and scoring part of this plan. No Kibi hardware has been tested.
 
 1. **Establish a reference.** Compare the torso drive and short fork with the offset servo using the same 70 mm arm, head reference and trial 20 g hand load. Check passive clearance and the cable route. Mark the stationary frame and moving output so an external camera can distinguish fixture drift from arm motion.
 2. **Measure the measuring system.** Check scale and lens distortion against a known length in the motion plane. Measure repeatability at a stationary pose and after remounting. If uncertainty could hide a 1 mm gap or a 0.40° shift, report that comparison as unresolved.
