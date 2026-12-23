@@ -142,6 +142,35 @@ def play_limit(name, exp, moves, cases, values):
     return dict(last_passing=last, first_failing=rows[-1] if rows[-1]["status"] != "pass" else None, rows=rows)
 
 
+def hub_limit(name, exp, moves, cases, values):
+    """B's own weak point: slack between the servo spline and the yoke's hub. The design assumes a clamp with none."""
+    key, spec, _ = dm.candidate(name)
+    body, rows = drive.bodies(key, spec), []
+    greeting = {"greeting": copy.copy(moves["greeting"])}
+    greeting["greeting"].loads = [(0., 0.)]
+    for v in values:
+        s = copy.deepcopy(spec)
+        s["B"]["hub_lash_deg"] = v
+        w = worst_angles(key, s, body, moves, cases, exp)
+        rows.append(dict(hub_lash_deg=v, at_tip_mm=float(np.radians(v)*(spec["arm"]["length"]+spec["arm"]["radius"])), status=status_of(w), hand_error_mm=w["hand_error_mm"]["value"],
+                         head_gap_mm=judge.evaluate(key, s, exp, greeting, body, cases=("nominal", "lively"))["head_gap_mm"],
+                         broken=[k for k, x in w.items() if x.get("status") not in (None, "pass")]))
+    return dict(rows=rows)
+
+
+def extra_drift(name, exp, moves, values=(1., 1.2, 1.3, 1.5, 2., 3.)):
+    """Head gap when this design's hand sits further fore or aft than the 1 mm assumed for both. Flex of the yoke or fork would show up here."""
+    key, spec, _ = dm.candidate(name)
+    body, rows = drive.bodies(key, spec), []
+    m = copy.copy(moves["greeting"])
+    m.loads = [(0., 0.)]            # the empty hand leaves the smallest gap for both designs
+    for v in values:
+        e = copy.deepcopy(exp)
+        e["uncertainty"]["assembly"]["fore_aft_mm"] = v
+        rows.append(dict(fore_aft_mm=v, head_gap_mm=judge.evaluate(key, spec, e, {"greeting": m}, body, cases=("nominal", "lively"))["head_gap_mm"]))
+    return dict(design=name, rows=rows)
+
+
 def ablation(name, exp, cases):
     """What each part of a redesign buys, from simulation alone. Each row adds one change to the row above."""
     listed = dm.candidates()

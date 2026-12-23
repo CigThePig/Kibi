@@ -15,7 +15,7 @@ import solids as sd
 STEP = 1e-3                     # s between stored samples, the same as the saved traces
 ANGLE, LENGTH = 100, 100        # stored as whole 0.01 deg and 0.01 mm
 FAR = 320.
-SHELLS = ("hair shell", "face", "eye", "blush", "smile", "bow", "torso right shell", "torso left shell", "arm shell", "band", "forearm", "hand", "shoulder cap")
+SHELLS = ("hair shell", "face", "eye", "blush", "smile", "bow", " ear", "torso right shell", "torso left shell", "arm shell", "band", "forearm", "hand", "shoulder cap")
 
 
 def pack(array):

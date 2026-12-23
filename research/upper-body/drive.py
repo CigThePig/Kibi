@@ -42,7 +42,7 @@ def train(key, spec, axis):
             parts = [("belt", belt["stiffness"], np.radians(belt["lash_deg"][1]))] if axis == "front" else \
                     [spur, ("miter", m["stiffness"], m["lash_mm"][1]/m["pitch_radius"])]
         else:
-            parts = [spur] if axis == "front" else []
+            parts = [spur] if axis == "front" else [("hub on the spline", np.inf, np.radians(d["hub_lash_deg"]))]
     stiff = 1/(1/servo["stiffness"]+sum(1/k for _, k, _ in parts))
     play = np.radians(servo["lash_deg"])+sum(p for *_, p in parts)
     return dict(stall=servo["stall"]*MNM, rated=servo["rated"]*MNM, speed=servo["no_load_rpm"]*np.pi/30,

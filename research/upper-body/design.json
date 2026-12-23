@@ -39,7 +39,7 @@
     "front_servo_at": [13, 0], "rib_screw_from": 8.2, "front_plane": [12.7, 15.5],
     "outer_bearing": {"name": "6700", "od": 15, "width": 4, "mass": 1.9, "seat": 1.0},
     "cable": {"radius": 1.2, "leads": 3},
-    "shelf": 3, "drive_fix": "screw"
+    "shelf": 3, "drive_fix": "screw", "hub_lash_deg": 0
   },
   "actuators": {
     "STS3032": {

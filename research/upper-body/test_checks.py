@@ -150,6 +150,15 @@ class Drives(unittest.TestCase):
         servo = [r for r in rows if "servo" in r.name and r.kind == "supplier"]
         self.assertEqual([(r.link, r.mass) for r in servo], [("carrier", self.spec["actuators"]["STS3032"]["mass"])])
 
+    def test_hub_slack_reaches_the_side_joint_only(self):
+        """Regression. A's gears had their slack and B's hub had no way to have any."""
+        spec = copy.deepcopy(self.spec)
+        play = lambda axis: drive.train("B", spec, axis)["play"]
+        before = play("side"), play("front")
+        spec["B"]["hub_lash_deg"] = 1.
+        self.assertAlmostEqual(play("side")-before[0], math.radians(1))
+        self.assertEqual(play("front"), before[1])
+
     def test_static_hold_and_mujoco_agree(self):
         for key, spec, how in CASE.values():
             self.assertLess(verify.static_hold(key, spec, BODY)["relative"], 1e-3)
@@ -218,6 +227,17 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(rank(feasible=False, head_gap_mm=9)["winner"], "A")
         self.assertEqual(rank()["tied"], ["A", "B"])
         self.assertIsNone(compare.rank(dict(A={**base, "feasible": False}), EXP["scoring"]["order"], bands)["winner"])
+
+    def test_the_order_is_rechecked_where_it_is_weak(self):
+        base = dict(feasible=True, service_operations=9, cost_cad=290)
+        r = dict(designs=dict(A2={**base, "head_gap_mm": 1.8, "hand_error_mm": 1.7, "lifted_mass_g": 11}, B2={**base, "head_gap_mm": 1.62, "hand_error_mm": .78, "lifted_mass_g": 31}),
+                 studies={"hand error": {n: dict(mm=dict(nominal=a, close=b)) for n, a, b in (("A2", 1.7, .99), ("B2", .78, .6))},
+                          "extra drift": {n: dict(rows=[dict(fore_aft_mm=1.3, head_gap_mm=v)]) for n, v in (("A2", 1.72), ("B2", 1.546))},
+                          "hub": dict(B2=dict(rows=[dict(hub_lash_deg=1., hand_error_mm=.95, head_gap_mm=1.8)]))})
+        found = compare.decision(r, EXP["scoring"])
+        self.assertEqual(found["by_drive_case"], dict(nominal="B2", close="A2"))
+        self.assertEqual(found["by_extra_drift"], dict(A2={"1.3 mm": "B2"}, B2={"1.3 mm": "A2"}))
+        self.assertEqual(found["by_hub_slack"], {"1 deg": "B2"})
 
     def test_disagreeing_second_opinion_stops_the_run(self):
         good = dict(engines={"A2": dict(largest_mm=1e-6, random=dict(overlap_disagreements=0))},

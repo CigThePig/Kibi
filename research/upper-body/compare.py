@@ -126,6 +126,8 @@ def study_job(what, name):
         return explore.load_limit(name, exp, moves, judge.QUICK, [20, 30, 40, 50, 60, 70, 80, 90, 100])
     if what == "play":
         return explore.play_limit(name, exp, moves, judge.QUICK, [0., .03, .05, .06, .07, .08, .10])
+    if what == "hub":
+        return explore.hub_limit(name, exp, moves, judge.QUICK, [0., .5, 1., 1.5, 2., 2.5])
     if what == "ablation":
         return explore.ablation(name, exp, judge.QUICK)
     if what == "reference arm":
@@ -134,6 +136,8 @@ def study_job(what, name):
         return explore.held_object(name, moves)
     if what == "error scale":
         return explore.error_scale(name, exp, moves)
+    if what == "extra drift":
+        return explore.extra_drift(name, exp, moves)
     if what == "hand error":
         return explore.hand_errors(name, exp, moves)
     if what == "hand error without gear play":
@@ -164,6 +168,16 @@ def rank(results, order, bands):
         left = keep
     done = len(left) == 1
     return dict(winner=left[0] if done else None, tied=None if done else left, decided_by=(steps[-1]["measure"] if steps else "feasible") if done else None, steps=steps)
+
+
+def decision(record, rules):
+    """Would another drive case, or a little more drift at one hand, change the order?"""
+    d = {n: record["designs"][n] for n in SHORTLIST}
+    order = lambda **new: (lambda r: r["winner"] or r["tied"])(rank({n: {**v, **{k: x[n] for k, x in new.items() if n in x}} for n, v in d.items()}, rules["order"], rules["tie_bands"]))
+    s = record["studies"]
+    return dict(by_drive_case={c: order(hand_error_mm={n: s["hand error"][n]["mm"][c] for n in SHORTLIST}) for c in s["hand error"][SHORTLIST[0]]["mm"]},
+                by_extra_drift={n: {f"{r['fore_aft_mm']:g} mm": order(head_gap_mm={n: r["head_gap_mm"]}) for r in s["extra drift"][n]["rows"]} for n in SHORTLIST},
+                by_hub_slack={f"{r['hub_lash_deg']:g} deg": order(hand_error_mm={"B2": r["hand_error_mm"]}, head_gap_mm={"B2": r["head_gap_mm"]}) for r in s["hub"]["B2"]["rows"]})
 
 
 def with_inputs(name, moves):
@@ -224,7 +238,7 @@ def worst_run(name, spec, result, moves, sims, exp, gesture):
                            (f"turn {signs[4]*err['turn']:+g}°", signs[4])) if s]
     note = (f"{'Simulated motion, drive case “'+case+'”' if case else 'The requested path itself'}, {load[0]:g} g right and {load[1]:g} g left, with {', '.join(said)}. "
             f"Head 1 mm low, pivots 1 mm further in, arm 0.5 mm thicker, cut 0.3 mm shallow. Certified smallest gap {g['gap']:.2f} mm at {g['time']/1000:.3f} s. Parts are drawn at nominal size, the dots use the worst size.")
-    return dict(q=q, fore=float(fore), torque=torque, note=note, title="Worst errors found", choice="worst", load=load, pivot=spec["head"]["width"]/2-spec["head"]["overhang"]-err["dims"]["overhang"], dims=err["dims"])
+    return dict(q=q, fore=float(fore), torque=torque, note=note, title="Worst errors", choice="worst", load=load, pivot=spec["head"]["width"]/2-spec["head"]["overhang"]-err["dims"]["overhang"], dims=err["dims"])
 
 
 def gate_rows(result, exp, gesture):
@@ -262,7 +276,7 @@ def viewer(out, exp, scored, record, quick, trial):
             common = dict(design=name, gesture=gesture, reach=spec["arm"]["length"])
             for li in reversed(range(len(m.loads))):
                 load, r = m.loads[li], sims[gesture, li, "nominal"]
-                text = f"{load[0]:g} g in {'each' if load[1] else 'the right'} hand" if load[0] else "Empty hands"
+                text = f"{load[0]:g} g {'each hand' if load[1] else 'right hand'}" if load[0] else "Empty hands"
                 tags.append(dict(**common, choice="loaded" if load[0] else "empty", title=text, note="Nominal drives and sizes, no added errors.", load=list(load), fore=0., pivot=spec["head"]["width"]/2-spec["head"]["overhang"]))
                 jobs.append((key, spec, m.path, r["q"], 0., None, r["torque"]))
             w = worst_run(name, spec, result, moves, sims, exp, gesture)
@@ -309,10 +323,10 @@ def compare_table(record):
     d = record["designs"]
     row = lambda label, f: [label, *[f(d[i]) for i in ids]]
     return dict(ids=ids, rows=[
-        row("Result", lambda x: {"pass": "✓ passes", "fail": "✕ fails", "unresolved": "? open", "missing": "? missing"}[x["status"]]),
-        row("Smallest head gap, worst errors", lambda x: number(x["head_gap_mm"])+" mm"), row("Hand error, RMS", lambda x: number(x["hand_error_mm"])+" mm"),
-        row("Mass moved by the front axis", lambda x: number(x["lifted_mass_g"], 1)+" g"), row("Steps to swap a servo", lambda x: str(x["service_operations"])),
-        row("Parts for both shoulders", lambda x: f"CA${x['cost_cad']:.0f}"), row("Beyond PR 1's shoulder width", lambda x: number(max(0, x["strict_excess_mm"]), 1)+" mm")])
+        row("Result", lambda x: {"pass": "✓ pass", "fail": "✕ fail", "unresolved": "? open", "missing": "? missing"}[x["status"]]),
+        row("Smallest head gap with worst errors, mm", lambda x: number(x["head_gap_mm"])), row("Hand error, RMS, mm", lambda x: number(x["hand_error_mm"])),
+        row("Mass moved by the front axis, g", lambda x: number(x["lifted_mass_g"], 1)), row("Steps to swap a servo", lambda x: str(x["service_operations"])),
+        row("Parts for both shoulders, CA$", lambda x: f"{x['cost_cad']:.0f}"), row("Beyond PR 1's shoulder width, mm", lambda x: number(max(0, x["strict_excess_mm"]), 1))])
 
 
 def summary(record):
@@ -339,7 +353,11 @@ def answer(record):
     if not r["winner"]:
         return "No design meets every gate." if not r.get("tied") else f"{' and '.join(r['tied'])} tie on every measure."
     names = {"head_gap_mm": "head gap", "hand_error_mm": "hand error", "service_operations": "service", "lifted_mass_g": "moving mass", "cost_cad": "cost", "feasible": "being the only one that passes"}
-    return f"{r['winner']} comes first under the rules fixed before scoring, decided by {names[r['decided_by']]}."
+    text = f"{r['winner']} comes first under the rules fixed before scoring, decided by {names[r['decided_by']]}."
+    if record["reserved"]:
+        failed = [n for n, v in record["reserved"]["designs"].items() if v["status"] != "pass"]
+        text += f" On the reserved gesture {' and '.join(failed)} did not pass." if failed else " Both also pass the reserved gesture."
+    return text
 
 
 def versions():
@@ -496,14 +514,16 @@ def main(argv=None):
                 jobs["step", n] = crew.submit(run_job, ("step_job", n, str(out/"step")))
                 jobs["dynamics", n] = crew.submit(run_job, ("dynamics_job", n))
                 jobs["engines", n] = crew.submit(run_job, ("engines_job", n, judge.plain(record["designs"][n]["limiting"])))
-                for what in ("drift", "load", "ablation", "reference arm", "held object", "error scale", "hand error"):
+                for what in ("drift", "load", "ablation", "reference arm", "held object", "error scale", "hand error", "extra drift"):
                     jobs[what, n] = crew.submit(run_job, ("study_job", what, n))
             jobs["play", "A2"] = crew.submit(run_job, ("study_job", "play", "A2"))
+            jobs["hub", "B2"] = crew.submit(run_job, ("study_job", "hub", "B2"))
             jobs["hand error without gear play", "A2"] = crew.submit(run_job, ("study_job", "hand error without gear play", "A2"))
             grid = [crew.submit(run_job, ("geometry", j)) for j in explore.geometry_jobs(exp, mv.known(exp))]
             record["studies"], record["second_opinions"] = {}, {}
             for (what, n), f in jobs.items():
                 record["second_opinions" if what in ("step", "dynamics", "engines") else "studies"].setdefault(what, {})[n] = f.result()[0]
+            record["decision"] = decision(record, exp["scoring"])
             record["studies"]["one change at a time"] = [f.result()[0] for f in grid]
             say("second opinions and sensitivity finished")
             check_opinions(record["second_opinions"], exp["numerics"])

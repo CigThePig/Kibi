@@ -15,16 +15,15 @@ header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:4px 
 h1{font-size:19px;margin:0}
 h2{font-size:15px;margin:0 0 6px}
 .sim{color:var(--soft);font-size:13px}
-#stage{position:relative;height:min(58vh,125vw);min-height:300px;border-radius:14px;overflow:hidden;background:var(--stage)}
+#stage{position:relative;height:min(54vh,118vw);min-height:300px;border-radius:14px;overflow:hidden;background:var(--stage)}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gl{touch-action:none;cursor:grab}
 #over{pointer-events:none}
-.badge{position:absolute;left:10px;top:10px;background:rgba(255,253,248,.93);color:#23211f;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35;max-width:74%;pointer-events:none}
-.badge b{font-size:15px}
+.bar{font-size:13px;line-height:1.4;padding:0 2px 7px}
+.bar b{font-size:16px}
 .state{font-weight:650}
-.state.pass{color:#1f7a45}.state.fail{color:#b3261e}.state.unresolved,.state.missing{color:#8a5a00}
-#gapbox{top:auto;bottom:10px}
-#gapbox{max-width:92%;padding:5px 9px;font-size:12.5px}#gapbox b{font-size:15px;font-variant-numeric:tabular-nums}#gapbox .w{color:#5b554d}
+.state.pass{color:var(--ok)}.state.fail{color:var(--bad)}.state.unresolved,.state.missing{color:var(--odd)}
+#gapbox{padding:7px 2px 0;min-height:66px}#gapbox b{font-size:15px;font-variant-numeric:tabular-nums}#gapbox .w{color:var(--soft)}#gapbox .low{color:var(--bad)}
 #part{position:absolute;right:10px;top:10px;max-width:46%;background:#23211f;color:#fffdf8;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.35;display:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;align-items:center}
 button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:6px 12px}
@@ -44,6 +43,7 @@ select{flex:1 1 140px;min-width:0}
 .card p{margin:6px 0}
 .note{color:var(--soft);font-size:13px}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft);margin:2px 0 4px}
+.key[hidden]{display:none}
 .key i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
 .key i.dash{border-top-style:dashed}
 .key i.dot{width:12px;height:12px;border:0;border-radius:3px}
@@ -52,7 +52,7 @@ svg text{fill:var(--soft);font-size:11px}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--soft);font-size:12.5px}
-td.n,th.n{text-align:right}
+td.n,th.n{text-align:right;white-space:nowrap;padding-left:8px}
 .wide{overflow-x:auto}
 .bad{color:var(--bad);font-weight:600}.good{color:var(--ok)}.odd{color:var(--odd);font-weight:600}
 #banner{display:none;border:1px solid var(--odd);color:var(--odd);border-radius:10px;padding:8px 12px;margin-bottom:8px;font-weight:600}
@@ -65,13 +65,13 @@ td.n,th.n{text-align:right}
 <header><h1>Kibi upper body</h1><span class="sim">Simulation only. Nothing here has been built or measured.</span></header>
 <div id="banner" role="status"></div>
 <div class="top">
-<div id="stage"><canvas id="gl" aria-label="Three-dimensional view of Kibi. Drag to turn, pinch or scroll to zoom."></canvas><canvas id="over"></canvas>
-<div class="badge" id="badge"></div><div class="badge" id="gapbox"></div><div id="part" role="status"></div></div>
+<div><div class="bar" id="badge"></div><div id="stage"><canvas id="gl" aria-label="Three-dimensional view of Kibi. Drag to turn, pinch or scroll to zoom."></canvas><canvas id="over"></canvas>
+<div id="part" role="status"></div></div><div class="bar" id="gapbox"></div></div>
 <div class="side">
 <div class="row"><div class="seg" id="designs" role="group" aria-label="Shoulder design"></div></div>
 <div class="row"><select id="gesture" aria-label="Gesture"></select><select id="case" aria-label="Load and errors"></select></div>
 <div class="row"><button id="play" aria-label="Play">▶</button><input id="at" type="range" min="0" value="0" step="1" aria-label="Time"><span id="clock">0.00 s</span><button id="slow" aria-pressed="false" style="padding:0 10px">Slow</button></div>
-<div class="row chips" id="jumps"><button data-jump="gap">Worst gap</button><button data-jump="track">Worst tracking</button><button data-jump="contact">First contact</button></div>
+<div class="row chips" id="jumps"><button data-jump="head">Worst head gap</button><button data-jump="body">Worst body gap</button><button data-jump="track">Worst tracking</button><button data-jump="contact">First contact</button></div>
 <div class="row chips" id="views"><button data-view="hello">Greeting view</button><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="shoulder">Inside the shoulder</button><button data-view="close">Closest point</button></div>
 <div class="row chips" id="looks"><button id="shells">Shells: on</button><button id="want" aria-pressed="true">Requested pose</button><button id="names" aria-pressed="false">Labels</button><button id="kinds" aria-pressed="false">Part types</button><button id="legs" aria-pressed="true">Legs</button></div>
 <div class="key" id="kindkey" hidden></div>
@@ -81,7 +81,7 @@ td.n,th.n{text-align:right}
 <section class="card"><h2>Clearance over time</h2><div class="key"><span><i style="border-color:var(--want)"></i>Head to shoulder and arm</span><span><i style="border-color:var(--body)"></i>Torso, legs and arm to arm</span></div><svg id="gaps" viewBox="0 0 520 170" role="img" aria-label="Clearance over time"></svg><p class="note" id="gapnote"></p></section>
 <section class="card"><h2><label for="joint">Joint</label> <select id="joint" style="min-height:34px;padding:2px 8px"></select></h2><div class="key"><span><i class="dash" style="border-color:var(--want)"></i>Requested</span><span><i style="border-color:var(--got)"></i>Achieved in simulation</span></div><svg id="angles" viewBox="0 0 520 170" role="img" aria-label="Requested and achieved angle"></svg><p class="note" id="jointnote"></p></section>
 <section class="card"><h2>This gesture against its limits</h2><div class="wide"><table id="gates"></table></div><p class="note" id="gatenote"></p></section>
-<section class="card"><h2>The two shoulders</h2><div class="wide"><table id="compare"></table></div><p class="note" id="answer"></p></section>
+<section class="card"><h2>The designs side by side</h2><div class="wide"><table id="compare"></table></div><p class="note" id="answer"></p></section>
 </div>
 </main>
 <script>
@@ -154,7 +154,7 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 function camera(){
   const a=cam.az*RAD,e=cam.el*RAD,dir=[Math.sin(a)*Math.cos(e),Math.cos(a)*Math.cos(e),Math.sin(e)],eye=cam.t.map((v,i)=>v+dir[i]*cam.d);
   const f=dir.map(v=>-v),r=[-Math.cos(a),Math.sin(a),0],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
-  const z=1/Math.tan(13*RAD),n=cam.d*.2,far=cam.d*4+400,asp=W/H,sx=asp>.86?z/asp:z*.86/asp*(1/ .86),sy=asp>.86?z:z*asp/ .86;
+  const z=1/Math.tan(13*RAD),n=cam.d*.06,far=cam.d*4+400,asp=W/H,sx=asp>.86?z/asp:z*.86/asp*(1/ .86),sy=asp>.86?z:z*asp/ .86;
   const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],A=(far+n)/(n-far),B=2*far*n/(n-far),kx=asp>.86?sx:z/ .86;
   const m=[];for(let c=0;c<3;c++)m.push(r[c]*kx,u[c]*sy,-A*f[c],f[c]);
   m.push(-dot(r,eye)*kx,-dot(u,eye)*sy,A*dot(f,eye)+B,-dot(f,eye));
@@ -181,17 +181,18 @@ function draw(){
     const paint=(x,where,ink,flat,grow)=>{const[m,p]=where[x.link];gl.uniformMatrix3fv(U.rot,true,m);gl.uniform3fv(U.pos,p);gl.uniform1f(U.flip,x.flip);gl.uniform4fv(U.ink,ink);gl.uniform1f(U.flat_,flat);gl.uniform1f(U.grow,grow);
       gl.frontFace((x.flip>0)===(grow===0)?gl.CCW:gl.CW);mesh(x.p.mesh)};
     const dressed=!shell&&!on("kinds"),hue=x=>{const c=rgb(on("kinds")?KINDS[x.p.kind][0]:dressed&&DRESSED[x.p.colour]||D.colours[x.p.colour]);if(x.name===picked)return[1,.78,.2];
-      if(near&&limiting(x,near))return[c[0]*.45+.5,c[1]*.45+.13,c[2]*.45+.08];return c};
+      if(near&&limiting(x,near))return[c[0]*.62+.36,c[1]*.62+.10,c[2]*.62+.06];return c};
     const solid=all.filter(x=>!(shell&&x.p.shell));
     gl.disable(gl.BLEND);gl.depthMask(true);
     for(const x of solid)paint(x,F,[...hue(x),1],0,0);
     for(const x of solid)if(!/screw|bearing|^face$/.test(x.name))paint(x,F,[.11,.1,.11,1],1,thin);
     gl.enable(gl.BLEND);
     if(shell===1){gl.depthMask(false);for(const x of all)if(x.p.shell){paint(x,F,[...hue(x),.16],0,0)}for(const x of all)if(x.p.shell&&!/eye|smile|blush|face/.test(x.name)){paint(x,F,[.11,.1,.11,.35],1,thin)}gl.depthMask(true)}
-    if(on("want")&&Math.max(...q.map((v,i)=>Math.abs(v-ask[i])))>.35){ // where the command wanted the arms and head to be
+    const off=Math.max(...q.map((v,i)=>Math.abs(v-ask[i])));if(on("want")&&off>.35){ // where the command wanted the arms and head to be
       const c=[.10,.44,.86],moved=x=>x.link!=="torso"&&x.p.shell&&!/eye|smile|blush/.test(x.name)&&Math.max(...apply(F[x.link],[20,20,-70]).map((v,i)=>Math.abs(v-apply(R[x.link],[20,20,-70])[i])))>.4;
       const ghost=all.filter(moved);gl.colorMask(false,false,false,false);for(const x of ghost)paint(x,R,[0,0,0,1],1,0); // depth first, so only its front surface shows
-      gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);for(const x of ghost)paint(x,R,[...c,.26],1,0);for(const x of ghost)paint(x,R,[...c,.95],1,thin*1.4);gl.depthFunc(gl.LESS)}
+      gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);for(const x of ghost)if(x.link!=="head")paint(x,R,[...c,Math.min(.32,.06+.07*off)],1,0); // the requested head is an outline, so the face stays readable
+      for(const x of ghost)paint(x,R,[...c,.95],1,thin*1.4);gl.depthFunc(gl.LESS)}
   }
   overlay(g,F);panel(g,q,ask);cursor();
 }
@@ -199,15 +200,15 @@ function limiting(x,pair){ // collision shapes carry short names, solids carry w
   const same=(shape,link)=>{if(x.link!==link)return false;const n=shape.replace(/^(right|left) /,""),m=x.p.name;
     const map={"head shell":/hair shell|face$/,"right ear":/right ear/,"left ear":/left ear/,"bow":/bow/,"torso shell":/torso/,"neck post":/cassette/,"lower body space":/^$/,"arm shell":/arm shell|forearm|hand|band/,"arm neck":/arm root|yoke$/,"servo case":/shoulder servo/,"servo tabs":/shoulder servo/,"fork base":/^fork$/,"front tine":/^fork$|front shoulder cap/,"rear tine":/^fork$|rear shoulder cap/,"front lug":/arm root/,"rear lug":/arm root/,"arm bridge":/arm root/,"drive gear":/drive miter gear/,"front tube":/front tube/,"cradle plate":/cradle/,"cradle back":/cradle/,"cradle shelf":/cradle/,"servo lead":/servo lead/,"servo lead rise":/servo lead/,"drive tine":/drive plate/,"idler tine":/yoke/,"yoke bridge":/yoke/,"front cheek":/front shoulder cap/,"rear cheek":/rear shoulder cap/};
     return map[link==="head"?shape:n]?.test(m)};
-  return same(pair[0],pair[2])||same(pair[1],pair[3]);
+  return x.p.kind!=="placeholder"&&same(pair[0],pair[2])||x.p.kind!=="placeholder"&&same(pair[1],pair[3]);
 }
 function overlay(g,F){
   pen.setTransform(pixel,0,0,pixel,0,0);pen.clearRect(0,0,W,H);if(!view)return;
   const wide=(a,b,w,c)=>{pen.strokeStyle=c;pen.lineWidth=w;pen.beginPath();pen.moveTo(a[0],a[1]);pen.lineTo(b[0],b[1]);pen.stroke()};
   if(on("names"))labels(F);
-  const tag=(x,name)=>{const a=project(x.points.slice(0,3)),b=project(x.points.slice(3)),c=x.mm<D.info.limit_mm?"#b3261e":"#23211f";
-    wide(a,b,5,"#fffdf8");wide(a,b,2,c);for(const p of[a,b]){pen.beginPath();pen.arc(p[0],p[1],4,0,7);pen.fillStyle=c;pen.fill();pen.lineWidth=2;pen.strokeStyle="#fffdf8";pen.stroke()}
-    const t=`${name} ${x.mm.toFixed(2)} mm`,y=(a[1]+b[1])/2;pen.font="600 12px system-ui";const w=pen.measureText(t).width+12,px=Math.min(W-w-4,Math.max(4,(a[0]+b[0])/2+12)),py=Math.max(16,y-24);
+  const tag=(x,name)=>{const a=project(x.points.slice(0,3)),b=project(x.points.slice(3)),c=x.mm<D.info.limit_mm?"#b3261e":"#23211f",dot=Math.max(2.2,Math.min(4,Math.hypot(a[0]-b[0],a[1]-b[1])/3));
+    wide(a,b,5,"#fffdf8");wide(a,b,2,c);for(const p of[a,b]){pen.beginPath();pen.arc(p[0],p[1],dot,0,7);pen.fillStyle=c;pen.fill();pen.lineWidth=1.5;pen.strokeStyle="#fffdf8";pen.stroke()}
+    const t=`${name} ${x.mm.toFixed(2)} mm`,y=(a[1]+b[1])/2;pen.font="600 12px system-ui";const w=pen.measureText(t).width+12,mid=(a[0]+b[0])/2,px=Math.min(W-w-4,Math.max(4,mid<W/2?mid-w-10:mid+10)),py=Math.max(16,y-20);
     pen.fillStyle="rgba(255,253,248,.95)";pen.beginPath();pen.roundRect(px,py-10,w,20,6);pen.fill();pen.fillStyle=c;pen.textBaseline="middle";pen.fillText(t,px+6,py+1)};
   if(!on("names")||close){if(g.head.mm<15)tag(g.head,"Head");if(g.body.mm<D.info.limit_mm||(g.head.mm>=15||close)&&g.body.mm<15)tag(g.body,"Body")}
 }
@@ -217,8 +218,8 @@ function labels(F){
   for(const x of pieces())if(INSIDE[key].some(n=>x.name==="right "+n||x.name===n)){const p=project(apply(F[x.link],centre(x.p.mesh)));if(p[0]>0&&p[0]<W&&p[1]>0&&p[1]<H)items.push({t:x.name.replace("right ",""),p})}
   pen.font="600 12px system-ui";pen.textBaseline="middle";
   const mid=items.reduce((s,x)=>s+x.p[0],0)/(items.length||1);
-  for(const right of[false,true]){const side=items.filter(x=>x.p[0]>mid===right).sort((a,b)=>a.p[1]-b.p[1]);let y=right?30:84;
-    for(const x of side){const w=pen.measureText(x.t).width+12;y=Math.max(y,Math.min(x.p[1],H-90-side.length*4));const px=right?W-w-6:6;
+  for(const right of[false,true]){const side=items.filter(x=>x.p[0]>mid===right).sort((a,b)=>a.p[1]-b.p[1]);let y=16;
+    for(const x of side){const w=pen.measureText(x.t).width+12;y=Math.max(y,Math.min(x.p[1],H-10-side.length*12));const px=right?W-w-6:6;
       pen.strokeStyle="rgba(35,33,31,.75)";pen.lineWidth=1.2;pen.beginPath();pen.moveTo(right?px:px+w,y);pen.lineTo(x.p[0],x.p[1]);pen.stroke();pen.beginPath();pen.arc(x.p[0],x.p[1],2.6,0,7);pen.fillStyle="#23211f";pen.fill();
       pen.fillStyle="rgba(255,253,248,.95)";pen.beginPath();pen.roundRect(px,y-10,w,20,6);pen.fill();pen.fillStyle="#23211f";pen.fillText(x.t,px+6,y+1);y+=24}}
 }
@@ -227,39 +228,41 @@ const say=p=>p?`${p[0]} and ${p[1]}`:"";
 const WORD={pass:"✓ Passes",fail:"✕ Fails",unresolved:"? Unresolved",missing:"? Missing evidence"};
 function panel(g,q,ask){
   const d=D.info.designs[S.design],e=q.map((v,i)=>v-ask[i]),j=e.reduce((b,v,i)=>Math.abs(v)>Math.abs(e[b])?i:b,0);
-  $("badge").innerHTML=`<b>${S.design}</b> ${d.title}<br><span class="state ${d.status}">${WORD[d.status]}</span> ${d.status_note}`;
-  const line=(n,x)=>`<span class="g">${n}</span> <b${x.mm<D.info.limit_mm?' style="color:#b3261e"':""}>${x.mm<0?"overlap "+(-x.mm).toFixed(2):x.mm.toFixed(2)} mm</b> <span class="w">${say(x.pair)}</span>`;
+  $("badge").innerHTML=`<b>${S.design}</b> ${d.title}. <span class="state ${d.status}">${WORD[d.status]}</span> ${d.status_note}`;
+  const line=(n,x)=>`<span class="g">${n}</span> <b${x.mm<D.info.limit_mm?' class="low"':""}>${x.mm<0?"overlap "+(-x.mm).toFixed(2):x.mm.toFixed(2)} mm</b> <span class="w">${say(x.pair)}</span>`;
   $("gapbox").innerHTML=line("Head",g.head)+"<br>"+line("Body",g.body)+`<br><span class="w">Joint error ${Math.abs(e[j]).toFixed(1)}°, ${JOINTS[j].toLowerCase()}${low!==null&&low<g.mm-.005?`. Passed ${low.toFixed(2)} mm`:""}</span>`;
   $("clock").textContent=(k*D.info.step_s).toFixed(2)+" s";$("at").value=k;
   const n=+$("joint").value;$("jointnote").textContent=`Now requested ${ask[n].toFixed(1)}°, achieved ${q[n].toFixed(1)}°. Drive torque ${(run.at(10+n,k)/10).toFixed(0)} mN·m.`;
 }
-const X=i=>38+474*i/(run.samples-1);
+let wide_=520;const X=i=>34+(wide_-42)*i/(run.samples-1);
 function curve(c,y,step){let s="";for(let i=0;i<run.samples;i+=step){let v=run.at(c,i);if(c>10)for(let j=i;j<Math.min(run.samples,i+step);j++)v=Math.min(v,run.at(c,j));s+=(i?"L":"M")+X(i).toFixed(1)+" "+y(v/100).toFixed(1)}return s}
 function charts(){
-  const step=Math.ceil(run.samples/520),top=20,low_=Math.min(0,...[15,23].map(c=>run.low[c])),bot=Math.floor(low_/2)*2,y=v=>150-140*(Math.min(v,top)-bot)/(top-bot);
-  let s="";for(let v=bot<0?bot:0;v<=top;v+=bot<0?Math.max(2,Math.round((top-bot)/5)):5)s+=`<line x1="38" x2="512" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="32" y="${y(v)+4}" text-anchor="end">${v}</text>`;
-  s+=`<line x1="38" x2="512" y1="${y(D.info.limit_mm)}" y2="${y(D.info.limit_mm)}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="510" y="${y(D.info.limit_mm)-5}" text-anchor="end" style="fill:var(--bad)">${D.info.limit_mm} mm target</text>`;
+  wide_=Math.max(240,Math.round($("gaps").clientWidth||520)); // drawn at real width, so the type stays readable on a phone
+  for(const i of["gaps","angles"])$(i).setAttribute("viewBox",`0 0 ${wide_} 170`);
+  const step=Math.ceil(run.samples/wide_),top=20,low_=Math.min(0,...[15,23].map(c=>run.low[c])),bot=Math.floor(low_/2)*2,y=v=>150-140*(Math.min(v,top)-bot)/(top-bot);
+  let s="";for(let v=bot<0?bot:0;v<=top;v+=bot<0?Math.max(2,Math.round((top-bot)/5)):5)s+=`<line x1="34" x2="${wide_-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="29" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  s+=`<line x1="34" x2="${wide_-8}" y1="${y(D.info.limit_mm)}" y2="${y(D.info.limit_mm)}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${wide_-10}" y="${y(D.info.limit_mm)-5}" text-anchor="end" style="fill:var(--bad)">${D.info.limit_mm} mm target</text>`;
   s+=`<path d="${curve(15,y,step)}" fill="none" stroke="var(--want)" stroke-width="2"/><path d="${curve(23,y,step)}" fill="none" stroke="var(--body)" stroke-width="2"/>`;
   const ticks=()=>{let o="";for(let t=0;t<=run.samples*D.info.step_s;t++)o+=`<text x="${X(t/D.info.step_s)}" y="166" text-anchor="middle">${t} s</text>`;return o};
   $("gaps").innerHTML=s+ticks()+`<line class="cur" y1="8" y2="152" stroke="var(--ink)" stroke-width="1.5"/>`;
   const n=+$("joint").value;let lo=1e9,hi=-1e9;for(let i=0;i<run.samples;i+=5)for(const c of[n,n+5]){lo=Math.min(lo,angle(c,i));hi=Math.max(hi,angle(c,i))}
   const st=[1,2,5,10,20,30,40].find(v=>(hi-lo)/v<=5)||40;lo=Math.floor((lo-.5)/st)*st;hi=Math.max(lo+st,Math.ceil((hi+.5)/st)*st);const z=v=>150-140*(v-lo)/(hi-lo);
-  s="";for(let v=lo;v<=hi;v+=st)s+=`<line x1="38" x2="512" y1="${z(v)}" y2="${z(v)}" stroke="var(--line)"/><text x="32" y="${z(v)+4}" text-anchor="end">${v}°</text>`;
+  s="";for(let v=lo;v<=hi;v+=st)s+=`<line x1="34" x2="${wide_-8}" y1="${z(v)}" y2="${z(v)}" stroke="var(--line)"/><text x="29" y="${z(v)+4}" text-anchor="end">${v}°</text>`;
   s+=`<path d="${curve(n+5,z,step)}" fill="none" stroke="var(--got)" stroke-width="2.4"/><path d="${curve(n,z,step)}" fill="none" stroke="var(--want)" stroke-width="2" stroke-dasharray="6 4"/>`;
   $("angles").innerHTML=s+ticks()+`<line class="cur" y1="8" y2="152" stroke="var(--ink)" stroke-width="1.5"/>`;
-  $("gapnote").textContent=`Smallest saved gap in this run ${(Math.min(run.low[15],run.low[23])).toFixed(2)} mm at ${(run.worst*D.info.step_s).toFixed(3)} s. Values above ${top} mm are drawn at ${top} mm.`;
+  $("gapnote").textContent=`Smallest saved gap ${run.low[15].toFixed(2)} mm at the head (${(run.worst.head*D.info.step_s).toFixed(3)} s) and ${run.low[23].toFixed(2)} mm at the body (${(run.worst.body*D.info.step_s).toFixed(3)} s). Values above ${top} mm are drawn at ${top} mm.`;
 }
 function cursor(){for(const l of document.querySelectorAll(".cur")){l.setAttribute("x1",X(k));l.setAttribute("x2",X(k))}}
 function tables(){
   const rows=D.info.gates[S.design]?.[S.gesture]||[];
-  $("gates").innerHTML=`<tr><th>Check</th><th class="n">Worst</th><th class="n">Limit</th><th>Where</th></tr>`+rows.map(r=>`<tr><td>${r.name}</td><td class="n ${r.status==="pass"?"":r.status==="fail"?"bad":"odd"}">${r.value}${r.status==="pass"?"":r.status==="fail"?" ✕":" ?"}</td><td class="n">${r.limit}</td><td class="note">${r.where}</td></tr>`).join("");
+  $("gates").innerHTML=`<tr><th>Check</th><th class="n">Worst</th><th class="n">Limit</th></tr>`+rows.map(r=>`<tr><td>${r.name}<div class="note" style="margin:0">${r.where}</div></td><td class="n ${r.status==="pass"?"":r.status==="fail"?"bad":"odd"}">${r.value}${r.status==="pass"?"":r.status==="fail"?" ✕":" ?"}</td><td class="n">${r.limit}</td></tr>`).join("");
   $("gatenote").textContent=D.info.gate_note;
   $("compare").innerHTML=`<tr><th></th>${D.info.compare.ids.map(i=>`<th class="n">${i}</th>`).join("")}</tr>`+D.info.compare.rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class="n">${v}</td>`).join("")}</tr>`).join("");
   $("answer").textContent=D.info.answer;
 }
 function stat(){ // facts about a run, all from its saved samples
-  if(run.low)return;const n=run.samples;run.low={};run.contact=null;let best=1e9;
-  for(const c of[15,23]){let m=1e9;for(let i=0;i<n;i++){const v=run.at(c,i);if(v<m)m=v;if(v<best){best=v;run.worst=i}if(v<0&&(run.contact===null||i<run.contact))run.contact=i}run.low[c]=m/100}
+  if(run.low)return;const n=run.samples;run.low={};run.worst={};run.contact=null;
+  for(const c of[15,23]){let m=1e9;for(let i=0;i<n;i++){const v=run.at(c,i);if(v<m){m=v;run.worst[c===15?"head":"body"]=i}if(v<0&&(run.contact===null||i<run.contact))run.contact=i}run.low[c]=m/100}
   let e=-1;for(let c=0;c<5;c++)for(let i=0;i<n;i++){const v=Math.abs(run.at(c,i)-run.at(c+5,i));if(v>e){e=v;run.track=i;run.joint=c}}run.error=e/100;
 }
 const list=(d,g)=>D.runs.filter(r=>r.design===d&&r.gesture===g);
@@ -274,13 +277,13 @@ async function choose(change={}){
   document.querySelector("[data-jump=contact]").disabled=run.contact===null;document.querySelector("[data-jump=contact]").style.opacity=run.contact===null?.4:1;
   $("say").textContent=run.note||"";charts();tables();draw();
 }
-const VIEWS={hello:[-28,8,560,[4,0,-10]],front:[0,2,560,[0,0,-10]],side:[-90,2,560,[0,0,-10]],shoulder:[-52,14,210,[22,2,-8]]};
+const VIEWS={hello:[-28,8,600,[4,0,-9]],front:[0,2,600,[0,0,-9]],side:[-90,2,600,[0,0,-9]],shoulder:[-52,14,210,[22,2,-8]]};
 function look(n){
   close=n==="close";
-  if(n==="close"){const g=gapAt(k).head.mm<15?gapAt(k).head:gapAt(k),c=[0,1,2].map(i=>(g.points[i]+g.points[i+3])/2);cam.t=c;cam.d=150;cam.az=c[1]>=0?(c[0]>0?-50:50):(c[0]>0?-120:120);cam.el=6;draw();return}
+  if(n==="close"){if(shell){shell=0;$("shells").textContent="Shells: on"}$("names").setAttribute("aria-pressed","false");const g=gapAt(k).head.mm<15?gapAt(k).head:gapAt(k),c=[0,1,2].map(i=>(g.points[i]+g.points[i+3])/2);cam.t=c;cam.d=Math.max(130,Math.min(190,g.mm*30));cam.az=(c[1]>=0?18:162)*Math.sign(c[0]||1);cam.el=2;draw();return}
   const v=VIEWS[n];[cam.az,cam.el,cam.d]=v;cam.t=[...v[3]];
   if(n==="shoulder"&&!shell){shell=2;$("shells").textContent="Shells: off";if(!on("names"))$("names").setAttribute("aria-pressed","true")}
-  if(n==="hello"&&shell){shell=0;$("shells").textContent="Shells: on";$("names").setAttribute("aria-pressed","false")}
+  if(n!=="shoulder"&&shell===2){shell=0;$("shells").textContent="Shells: on";$("names").setAttribute("aria-pressed","false")}
   draw();
 }
 function seek(i){k=Math.max(0,Math.min(run.samples-1,Math.round(i)));low=null;draw()}
@@ -290,7 +293,7 @@ function step(now){ // shows the last saved sample that has been reached and the
   let m=1e9;for(let i=k+1;i<=to;i++)m=Math.min(m,run.at(15,i),run.at(23,i));low=m<1e9?m/100:null;k=to;draw();
   if(k>=run.samples-1){clockAt=0;k=0}requestAnimationFrame(step);
 }
-function jump(w){play(false);const i=w==="gap"?run.worst:w==="track"?run.track:run.contact;if(i===null)return;if(w==="track"){$("joint").value=run.joint;charts()}seek(i)}
+function jump(w){play(false);const i=w==="track"?run.track:w==="contact"?run.contact:run.worst[w];if(i===null)return;if(w==="track"){$("joint").value=run.joint;charts()}seek(i)}
 function size(){const b=$("stage").getBoundingClientRect();pixel=Math.min(3,devicePixelRatio||1);W=b.width;H=b.height;for(const c of[canvas,$("over")]){c.width=Math.round(W*pixel);c.height=Math.round(H*pixel)}if(run)draw()}
 function pick(x,y){ // draws part numbers off screen and reads the one under the finger
   if(!prog)return;const all=pieces().filter(p=>!(shell&&p.p.shell)),F=frames([5,6,7,8,9].map(c=>angle(c,k)));
@@ -306,11 +309,11 @@ function hands(){
   canvas.addEventListener("pointermove",e=>{const p=on_.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];on_.set(e.pointerId,[e.offsetX,e.offsetY]);moved+=Math.abs(dx)+Math.abs(dy);
     close=false;if(on_.size===1&&!e.shiftKey){cam.az+=dx*.45;cam.el=Math.max(-85,Math.min(85,cam.el+dy*.4))}
     else{const a=[...on_.values()],s=a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):0,c=a.length>1?[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2]:[e.offsetX,e.offsetY];
-      if(span&&s)cam.d=Math.max(60,Math.min(1500,cam.d*span/s));if(mid&&(span||e.shiftKey)){const u=cam.d*.46/H;cam.t=cam.t.map((v,i)=>v-view.r[i]*(c[0]-mid[0])*u+view.u[i]*(c[1]-mid[1])*u)}span=s;mid=c}
+      if(span&&s)cam.d=Math.max(40,Math.min(1500,cam.d*span/s));if(mid&&(span||e.shiftKey)){const u=cam.d*.46/H;cam.t=cam.t.map((v,i)=>v-view.r[i]*(c[0]-mid[0])*u+view.u[i]*(c[1]-mid[1])*u)}span=s;mid=c}
     if(!playing)draw()});
   const up=e=>{if(on_.size===1&&moved<6&&e.type==="pointerup")pick(e.offsetX,e.offsetY);on_.delete(e.pointerId);span=0;mid=null};
   canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);
-  canvas.addEventListener("wheel",e=>{e.preventDefault();cam.d=Math.max(60,Math.min(1500,cam.d*Math.exp(e.deltaY*.001)));if(!playing)draw()},{passive:false});
+  canvas.addEventListener("wheel",e=>{e.preventDefault();cam.d=Math.max(40,Math.min(1500,cam.d*Math.exp(e.deltaY*.001)));if(!playing)draw()},{passive:false});
 }
 async function main(){
   if(!D)throw Error("This is the template. Open Kibi-Upper-Body.html instead.");
@@ -327,14 +330,14 @@ async function main(){
   $("slow").onclick=e=>{const v=!on("slow");$("slow").setAttribute("aria-pressed",v);speed=v?.2:1};
   $("shells").onclick=()=>{shell=(shell+1)%3;$("shells").textContent="Shells: "+["on","see-through","off"][shell];draw()};
   for(const i of["want","names","kinds","legs"])$(i).onclick=()=>{$(i).setAttribute("aria-pressed",!on(i));$("kindkey").hidden=!on("kinds");draw()};
-  for(const i of["gaps","angles"]){const f=e=>{if(e.type==="pointermove"&&!e.buttons)return;const b=$(i).getBoundingClientRect();play(false);seek(((e.clientX-b.left)/b.width*520-38)/474*(run.samples-1))};$(i).addEventListener("pointerdown",f);$(i).addEventListener("pointermove",f)}
-  hands();addEventListener("resize",size);
+  for(const i of["gaps","angles"]){const f=e=>{if(e.type==="pointermove"&&!e.buttons)return;const b=$(i).getBoundingClientRect();play(false);seek(((e.clientX-b.left)/b.width*wide_-34)/(wide_-42)*(run.samples-1))};$(i).addEventListener("pointerdown",f);$(i).addEventListener("pointermove",f)}
+  hands();addEventListener("resize",()=>{size();charts();cursor()});
   const f=D.info.first;Object.assign(S,f);[cam.az,cam.el,cam.d]=VIEWS.hello;cam.t=[...VIEWS.hello[3]];
   await choose();size();if(trouble){$("say").textContent=trouble}seek(Math.round(D.info.first_s/D.info.step_s));
   if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&!location.hash.includes("still")){k=0;play(true)}
   // For the automatic checks: read what the page shows and place the camera exactly.
-  window.kibi={ready:true,choose,seek,jump,look,play,cam,draw,state:()=>{const g=gapAt(k),F=frames([5,6,7,8,9].map(c=>angle(c,k))),L=[0,0,-run.reach];return{design:S.design,gesture:S.gesture,choice:S.choice,sample:k,samples:run.samples,gap:g,requested:[0,1,2,3,4].map(c=>angle(c,k)),achieved:[5,6,7,8,9].map(c=>angle(c,k)),right_hand:apply(F.right_arm,L),left_hand:apply(F.left_arm,L),worst:run.worst,track:run.track,contact:run.contact,error:run.error,az:cam.az,dist:cam.d,trouble}},
-    set:o=>{if("shell"in o){shell=o.shell;$("shells").textContent="Shells: "+["on","see-through","off"][shell]}for(const i of["want","names","kinds","legs"])if(i in o)$(i).setAttribute("aria-pressed",o[i]);if("speed"in o)speed=o.speed;if(o.cam){Object.assign(cam,o.cam)}draw()}};
+  window.kibi={ready:true,choose,seek,jump,look,play,cam,draw,state:()=>{const g=gapAt(k),F=frames([5,6,7,8,9].map(c=>angle(c,k))),L=[0,0,-run.reach];return{design:S.design,gesture:S.gesture,choice:S.choice,sample:k,samples:run.samples,gap:g,requested:[0,1,2,3,4].map(c=>angle(c,k)),achieved:[5,6,7,8,9].map(c=>angle(c,k)),right_hand:apply(F.right_arm,L),left_hand:apply(F.left_arm,L),asked_right_hand:apply(frames([0,1,2,3,4].map(c=>angle(c,k))).right_arm,L),worst:run.worst,track:run.track,contact:run.contact,error:run.error,passed:low,lows:run.low,playing,az:cam.az,dist:cam.d,trouble}},
+    set:o=>{if("shell"in o){shell=o.shell;$("shells").textContent="Shells: "+["on","see-through","off"][shell]}$("kindkey").hidden=!(o.kinds??on("kinds"));for(const i of["want","names","kinds","legs"])if(i in o)$(i).setAttribute("aria-pressed",o[i]);if("speed"in o)speed=o.speed;if(o.cam){Object.assign(cam,o.cam)}draw()}};
 }
 main().catch(e=>{$("banner").textContent=e.message;$("banner").style.display="block";window.kibi={failed:e.message}});
 </script>

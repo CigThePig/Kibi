@@ -15,7 +15,7 @@ CHANNELS = ("yaw", "right_front", "right_side", "left_front", "left_side")
 LINKS = ("torso", "head", "right_carrier", "right_arm", "left_carrier", "left_arm")
 # Names a phone user may change, with the range the study can represent.
 INPUTS = {
-    "hand_load_g": (0, 40), "arm_length_mm": (55, 85), "chamfer_depth_mm": (0, 8), "head_depth_mm": (50, 110),
+    "hand_load_g": (5, 100), "arm_length_mm": (55, 85), "chamfer_depth_mm": (0, 8), "head_depth_mm": (50, 110),
     "edge_mm": (22, 30), "overhang_mm": (14, 22), "supply_v": (4.8, 7.4),
 }
 

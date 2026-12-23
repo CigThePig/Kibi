@@ -154,6 +154,12 @@
    "when": "After both redesigns had been scored once, before the shortlist was frozen",
    "change": "B2's yoke is 0.8 mm slimmer on each side than in its first scoring. No rule or limit changed.",
    "effect": "This changes the winner, so it is stated here. With the wider yoke B2's head gap bound was 1.30 mm against A2's 1.80 mm and the scoring order picked A2. With the slimmer yoke B2 reaches 1.62 mm. That is inside the 0.25 mm tie band, and hand error then decides for B2. A2 has no matching change to make, because its smallest head gap is set by the shared arm and head."
+  },
+  {
+   "date": "2026-12-23",
+   "when": "After a full run on the known gestures, before the shortlist was frozen",
+   "change": "Adds B.hub_lash_deg to the parameters, for slack between the shoulder servo's spline and the yoke. It is 0 in both B designs, because the hub is clamped.",
+   "effect": "No score changed. The first version gave A's gears their slack and could not ask what a loose hub would do to B."
   }
  ]
 }
