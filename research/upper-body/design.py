@@ -242,7 +242,6 @@ def build(key, spec=None):
             shape = shape if side == "right" else shape.mirrored()
             parts.append(Part(f"{side} {name}", f"{side}_{link}", shape, group))
     pairs = []
-    still = {"head": 0, "torso": 1}
     for i, a in enumerate(parts):
         for j in range(i):
             b = parts[j]

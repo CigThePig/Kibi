@@ -14,8 +14,9 @@
     },
     "B2": {
       "key": "B", "host": true, "waves": {"eased": true, "slower": 1.0},
-      "changes": {"B.id": "B2", "B.side_servo": "STS3032", "B.drive_fix": "clamp", "B.tine": 3.2, "B.back": 1.8, "B.idler_tine": 2.6, "B.cheek": 0.95, "B.cheek_radius": 7.5},
-      "note": "The shoulder carries an STS3032 in place of the SCS0009. PR 1's waves are eased at their full speed."
+      "changes": {"B.id": "B2", "B.side_servo": "STS3032", "B.drive_fix": "clamp", "B.tine": 3.2, "B.back": 1.8, "B.idler_tine": 2.6, "B.cheek": 0.95, "B.cheek_radius": 7.5,
+        "B.tine_half": 4.2, "B.plate_screws": [2.4, -25.8, 0.8]},
+      "note": "The shoulder carries an STS3032 in place of the SCS0009, in a yoke 0.8 mm slimmer on each side. PR 1's waves are eased at their full speed."
     }
   }
 }
