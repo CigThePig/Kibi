@@ -301,11 +301,11 @@
   "optimizer/study.py": "5a664c14a101e778707af3dd8938bc6238121b96f58795851e79627b61abfb57",
   "optimizer/model.py": "463e0b72db93806eedbbf18fa7c4c7b87ef5d34d52df5e28a0802b8d3d920650",
   "optimizer/motion.py": "0cea4d49f0c6c73334b783602ca68cc89692b08a94b188f02e8c7c4bbb2bac1c",
-  "optimizer/search.py": "0088643ffa88db012011b96b6de7b5bec4ee56d2654fe15ec90236cc4b3b131f",
+  "optimizer/search.py": "19fbf58e8fe4526e78c518dff56e5c8885c0e4962822276b34d820f7440b26bc",
   "optimizer/certify.py": "161115d11dcb8540453c324b2ed02c3d931e1c621a0ce699c1a092f5a1074933",
   "optimizer/checks.py": "5ce722c89a8a4c4bf2744a04710df92c6677e9880b66045867f15943ad4b0e3b",
   "optimizer/report.py": "7dcea225e899a5fa323ed9d955535de104f3f1a474b6ae824a06d65df8bce5a7",
-  "optimizer/optimize.py": "c4e7e6d9da23a57871264443ec462b974f16cbd68e62f4e8eda90939a83b7176",
+  "optimizer/optimize.py": "8fae9aa1dddc044d516536ef1a1c89c9b1c6c053290849fad2e24e0f11793c1c",
   "shoulder/sweep.py": "d595dc819ac3077d4584eeb170099b3b31931ee5216825d73eeb191a28eb56ab",
   "shoulder/calibrate.py": "8278e8d6e2ac9eb2e87caf2b05aad8dd90913a0cf4fb461e36a31712a2f05ec0",
   "wave/run.py": "9c4affb24d79e2ee328e6f79aa0716348436d76c4df344fb62bf191fe18156e7",
@@ -313,9 +313,9 @@
   "wave/bridges.py": "6aee668de92f6fc127c8e7e439a65f7b92b3a09d6d4b68147e36c25b26fe3a72",
   "mango/pinned.py": "7b2fb46ac4c0ee194713a5c6f62a4f3723b2d2b7ba9283223989a281be152738"
  },
- "inputs_id": "60ca4fa445243eec131bf377009d1f05a433afd2843b7a523fafc8b1e9222cdb",
+ "inputs_id": "0bb9bddeacaf63f70d594f86a7f3f98234a66be4758f7344da0f097e0f1baa80",
  "commit": {
-  "revision": "a3bdc028db832eecd9d882f8ec662c9bc6528699",
+  "revision": "d11192d787f45908267b948de6444e1a41813b84",
   "clean": true
  },
  "versions": {
@@ -410,7 +410,8 @@
   ],
   "impossible": 0,
   "clipped": 0,
-  "extrapolated_candidates": 0,
+  "candidates_with_any_tail_replay": 200,
+  "candidates_whose_worst_case_uses_tail": 0,
   "not_modelled": [
    "neck and torso width",
    "drive envelopes",
@@ -1044,6 +1045,7 @@
     "yaw_error": 1.5,
     "overshoot": null,
     "extrapolated": false,
+    "any_case_uses_tail": false,
     "ear_gap_mm": -1.086922053384086,
     "ear_pair": "head-arm",
     "ear_status": "fail",
@@ -1359,6 +1361,7 @@
     "yaw_error": 1.5,
     "overshoot": "arm",
     "extrapolated": false,
+    "any_case_uses_tail": false,
     "ear_gap_mm": 1.0371986187153137,
     "ear_pair": "head-arm",
     "ear_status": "pass",
@@ -1674,6 +1677,7 @@
     "yaw_error": 1.5,
     "overshoot": null,
     "extrapolated": false,
+    "any_case_uses_tail": false,
     "ear_gap_mm": 1.9125617850043675,
     "ear_pair": "head-arm",
     "ear_status": "pass",
@@ -1989,6 +1993,7 @@
     "yaw_error": 1.5,
     "overshoot": "arm",
     "extrapolated": false,
+    "any_case_uses_tail": true,
     "ear_gap_mm": 4.686228596236319,
     "ear_pair": "ear-arm",
     "ear_status": "pass",
@@ -2304,6 +2309,7 @@
     "yaw_error": 1.5,
     "overshoot": null,
     "extrapolated": false,
+    "any_case_uses_tail": false,
     "ear_gap_mm": 0.29121916965925365,
     "ear_pair": "head-arm",
     "ear_status": "fail",
@@ -2619,6 +2625,7 @@
     "yaw_error": 1.5,
     "overshoot": null,
     "extrapolated": false,
+    "any_case_uses_tail": false,
     "ear_gap_mm": 1.1018904773318159,
     "ear_pair": "head-arm",
     "ear_status": "pass",
@@ -3687,11 +3694,11 @@
  },
  "runtime_s": {
   "historical regression": 0.08,
-  "search": 21.32,
+  "search": 18.35,
   "shortlist frozen": 0.05,
-  "reserved gesture": 1.39,
-  "finalist bounds, limits and audit": 43.85,
-  "external engines": 12.0,
-  "total": 78.85
+  "reserved gesture": 1.04,
+  "finalist bounds, limits and audit": 40.13,
+  "external engines": 11.84,
+  "total": 71.64
  }
 }
