@@ -1,0 +1,133 @@
+{
+  "schema": "kibi-upper-body-experiment-1",
+  "status": "Written and committed before either shoulder was scored. Later changes are listed in amendments.",
+  "base_commit": "e7e58a822b6c0242c84a5bd601982ad61d3856e6",
+  "question": "Which shoulder mechanism, if either, deserves a first physical prototype?",
+  "units": {"length": "mm", "angle": "deg", "time": "s", "mass": "g", "torque": "mN*m"},
+  "frame": {
+    "origin": "yaw axis at the height of both shoulder pivots",
+    "axes": ["+X robot's right", "+Y forward", "+Z up"],
+    "yaw": "about +Z, positive turns the face to the robot's left",
+    "front": "about +X on both sides, positive lifts a hanging arm forward",
+    "side": "about the carried -Y on the right and the carried +Y on the left, positive lifts the arm outward",
+    "order": "front, then side. Zero is both arms straight down, as in research/workflow/proposed-record.json"
+  },
+  "channels": ["yaw", "right_front", "right_side", "left_front", "left_side"],
+  "path": "Minimum-jerk between listed [time, angle] points. Commands are sampled and held at 100 Hz.",
+  "gestures": {
+    "wave": {
+      "status": "known test",
+      "source": "research/shoulder/fixtures/wave.csv with the head peak at 0.44 s, as in PR 1. The requested path is PR 1's predicted arm response. PR 1's synthetic arm trace stays a separate prescribed replay.",
+      "loads_g": [[0, 0], [20, 0]]
+    },
+    "double_wave": {
+      "status": "known test",
+      "source": "PR 1's former reserved gesture, regenerated from research/optimizer/inputs.json. No longer unseen.",
+      "loads_g": [[0, 0], [20, 0]]
+    },
+    "greeting": {
+      "status": "design gesture",
+      "story": "Notice, look, raise, wave, relax. The head leads the arm by 250 ms and the left arm counterbalances.",
+      "end_s": 5.0,
+      "yaw": [[0.30, 0], [0.64, 26], [3.60, 26], [4.20, 0]],
+      "right_front": [[0.55, 0], [1.25, 6], [3.30, 6], [4.20, 0]],
+      "right_side": [[0.55, 10], [1.25, 120], [1.40, 120], [1.68, 98], [1.96, 120], [2.24, 98], [2.52, 120], [3.20, 120], [4.20, 10]],
+      "left_front": [[0.70, 0], [1.35, 20], [3.30, 20], [4.10, 0]],
+      "left_side": [[0.70, 10], [1.35, 18], [3.30, 18], [4.10, 10]],
+      "loads_g": [[0, 0], [20, 0]]
+    },
+    "reach": {
+      "status": "design gesture",
+      "story": "Both arms reach forward. The right hand takes an object while the left steadies it.",
+      "end_s": 4.2,
+      "yaw": [[0.20, 0], [0.55, -14], [2.60, -14], [3.10, 0]],
+      "right_front": [[0.45, 0], [1.15, 85], [2.40, 85], [3.30, 0]],
+      "right_side": [[0.45, 10], [1.15, 4], [2.40, 4], [3.30, 10]],
+      "left_front": [[0.60, 0], [1.35, 65], [2.40, 65], [3.40, 0]],
+      "left_side": [[0.60, 10], [1.35, 24], [2.40, 24], [3.40, 10]],
+      "loads_g": [[0, 0], [20, 0]]
+    },
+    "point_and_present": {
+      "status": "design gesture",
+      "story": "Asymmetric. The right arm points up and out while the left presents something forward, then the head sweeps from one side to the other.",
+      "end_s": 4.6,
+      "yaw": [[0.20, 0], [0.55, -26], [1.70, -26], [2.25, 26], [3.10, 26], [3.55, 0]],
+      "right_front": [[0.40, 0], [1.10, 28], [2.90, 28], [3.80, 0]],
+      "right_side": [[0.40, 10], [1.10, 114], [2.90, 114], [3.80, 10]],
+      "left_front": [[0.55, 0], [1.30, 80], [2.90, 80], [3.90, 0]],
+      "left_side": [[0.55, 10], [1.30, 40], [1.90, 40], [2.40, 75], [2.90, 75], [3.90, 10]],
+      "loads_g": [[0, 0], [20, 20]]
+    }
+  },
+  "reserved_gesture": {
+    "name": "loaded_look_back",
+    "status": "Reserved. Not simulated or inspected until the shortlist, parameters and predictions are saved and hashed. Scored once.",
+    "why": "The old waves use one arm in one plane without a described load. This one lifts both arms at once, moves front and side together near the top, carries 20 g in both hands and reverses the head while both arms are up.",
+    "end_s": 4.4,
+    "yaw": [[0.25, 0], [0.60, 26], [1.50, 26], [2.00, -26], [2.70, -26], [3.20, 0]],
+    "right_front": [[0.40, 0], [1.10, 24], [1.50, 24], [1.95, -8], [2.40, 12], [2.90, 12], [3.80, 0]],
+    "right_side": [[0.40, 10], [1.10, 118], [1.50, 118], [1.95, 104], [2.40, 120], [2.90, 120], [3.80, 10]],
+    "left_front": [[0.50, 0], [1.20, 55], [1.60, 55], [2.10, 10], [2.90, 10], [3.80, 0]],
+    "left_side": [[0.50, 10], [1.20, 60], [1.60, 60], [2.10, 117], [2.90, 117], [3.80, 10]],
+    "loads_g": [[20, 20]]
+  },
+  "gates": {
+    "minimum_gap_mm": {"value": 1.0, "why": "Carried over from PR 1 so results stay comparable. A study target with no established safety meaning."},
+    "running_gap_mm": {"value": 0.3, "why": "Between a rotating part and its own support inside one shoulder. Twice a typical 0.15 mm printed or machined tolerance."},
+    "peak_error_deg": {"value": 8.0, "why": "Largest joint error at any instant. Half of the smallest wave stroke in PR 1, 16 deg, so a wave cannot be lost."},
+    "rms_error_deg": {"value": 3.0, "why": "3 deg moves the hand 3.7 mm, about a quarter of the arm's width."},
+    "peak_shortfall_deg": {"value": 4.0, "why": "A raise that stops more than 4 deg low misses its pose by 5 mm at the hand and is a failed gesture, however much space it leaves."},
+    "overshoot_deg": {"value": 2.5, "why": "Beyond the highest requested angle. PR 1 assumed 1.5 deg and its synthetic trace reached 3.0 deg."},
+    "settle_s": {"value": 0.4, "why": "Time to stay within 1.5 deg after the last requested movement. Longer reads as a wobble."},
+    "saturated_share": {"value": 0.05, "why": "Share of the gesture spent at the voltage limit, where the controller has no authority left."},
+    "rated_torque": "RMS output torque over the gesture must not exceed the published rated torque. Where none is published the needed rating is reported and suitability stays open.",
+    "gear_torque": "Peak torque through a catalogued gear must not exceed its published allowable torque.",
+    "fit": "At rest nothing overlaps outside the declared contacts, and every part stays inside the common packaging allowance."
+  },
+  "packaging_allowance": {
+    "shoulder": {"radius_about_side_axis_mm": 12, "half_width_mm": 19, "why": "12 mm is PR 1's shoulder cover. The half width is shared by both mechanisms."},
+    "arm": {"length_mm": 70, "radius_mm": 7},
+    "torso": {"half_width_mm": 20.5, "half_depth_mm": 22, "top_mm": 12, "bottom_mm": -62, "why": "About the torso proportions in Ross's sketch at this scale."},
+    "height_mm": {"total_without_bow": 250, "pivot_above_floor": 145}
+  },
+  "uncertainty": {
+    "evidence": "Assumed ranges unless a source is named. None is a measurement of Kibi.",
+    "geometry": {"edge_mm": 1, "overhang_mm": 1, "arm_radius_mm": 0.5, "cut_shallow_mm": 0.3, "source": "PR 1"},
+    "assembly": {"fore_aft_mm": 1, "side_zero_deg": 1.5, "front_zero_deg": 1.5, "why": "A pinned zero reference with a 2 mm pin at 10 mm radius and 0.2 mm of slop gives 1.1 deg."},
+    "schedule": {"timing_s": 0.02, "turn_deg": 1.5, "source": "PR 1"},
+    "drive": {
+      "lash": "Zero, half and all of the published maximum",
+      "stiffness_factor": [0.5, 2],
+      "rotor_inertia_factor": [0.5, 2.5],
+      "friction_factor": [0.3, 2],
+      "supply_v": [5.0, 6.0],
+      "moving_mass_factor": [0.85, 1.25]
+    },
+    "no_double_counting": "Overshoot, lag, droop, play and flex come out of the simulated drive. PR 1's separate 1.5 deg overshoot allowance is therefore not added to simulated motion. Zero error, timing and turn error are added, because the controller cannot see them."
+  },
+  "exclusions": [
+    "Neck and head share the yaw joint",
+    "Each part and the shaft, bearing, gear, screw or pin it is mounted on",
+    "Meshing gear teeth, which are drawn as pitch solids",
+    "The arm and its own drive or idler support, checked against the running gap instead of the moving gap"
+  ],
+  "numerics": {
+    "gap_precision_mm": 0.005,
+    "engine_agreement_mm": 0.01,
+    "step_dimension_mm": 0.001,
+    "simulation_step_s": 0.0001,
+    "step_halving_peak_angle_deg": 0.05,
+    "static_hold_relative": 0.001,
+    "second_method_peak_angle_deg": 0.25,
+    "near_threshold": "A result closer to its limit than its numerical band is unresolved. It is never rounded to a pass."
+  },
+  "scoring": {
+    "written_before_search": true,
+    "feasible": "Every gate holds for the requested path and the simulated path, on every known gesture, both load cases and every declared uncertainty case.",
+    "order": ["feasible", "head_gap_mm", "hand_error_mm", "service_operations", "lifted_mass_g", "cost_cad"],
+    "tie_bands": {"head_gap_mm": 0.25, "hand_error_mm": 0.5, "service_operations": 1, "lifted_mass_g": 3, "cost_cad": 15},
+    "why": "A design that cannot do the gesture is out. After that, space at the head and accuracy of the hand matter most for this question, then whether it can be repaired, then mass and price. A difference inside its band counts as equal.",
+    "no_winner": "If neither is feasible, report the smallest change that makes one feasible and score that as a redesign. If the order is decided by a value with no source, report the decision as unresolved."
+  },
+  "amendments": []
+}
