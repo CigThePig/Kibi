@@ -71,7 +71,7 @@ def worst_angles(key, spec, body, moves, cases, exp):
         state = judge.grade(found, exp["gates"])
         for k, s in state.items():
             v = found[k]["value"]
-            v = -np.inf if v is None else v
+            v = np.inf if v is None else v
             if k not in out or v > out[k]["value"]:
                 out[k] = dict(value=float(v), gesture=name, load_g=list(moves[name].loads[li]), case=case, joint=found[k]["joint"], status=s)
         for tag, v in (("hand_error_mm", found["info"]["hand_rms_mm"]),):
@@ -110,16 +110,16 @@ def boundary(key, spec, exp, moves, cases, change, values):
     return dict(last_passing=last, first_failing=rows[-1]["value"] if rows[-1]["status"] != "pass" else None, rows=rows)
 
 
-def load_limit(name, exp, moves, cases, grams):
-    key, spec, _ = dm.candidate(name)
+def load_limit(name, exp, moves, cases, grams, *, overrides=None):
+    key, spec, _ = dm.candidate(name, overrides)
     change = lambda v: (spec, with_load(moves, v))
     change.body = drive.bodies(key, spec)
     return boundary(key, spec, exp, moves, cases, change, grams)
 
 
-def play_limit(name, exp, moves, cases, values):
+def play_limit(name, exp, moves, cases, values, *, overrides=None):
     """A's own weak point: backlash in the miter pair, in mm at the pitch circle."""
-    key, spec, _ = dm.candidate(name)
+    key, spec, _ = dm.candidate(name, overrides)
     body = drive.bodies(key, spec)
     def change(v):
         s = copy.deepcopy(spec)
@@ -142,9 +142,9 @@ def play_limit(name, exp, moves, cases, values):
     return dict(last_passing=last, first_failing=rows[-1] if rows[-1]["status"] != "pass" else None, rows=rows)
 
 
-def hub_limit(name, exp, moves, cases, values):
+def hub_limit(name, exp, moves, cases, values, *, overrides=None):
     """B's own weak point: slack between the servo spline and the yoke's hub. The design assumes a clamp with none."""
-    key, spec, _ = dm.candidate(name)
+    key, spec, _ = dm.candidate(name, overrides)
     body, rows = drive.bodies(key, spec), []
     greeting = {"greeting": copy.copy(moves["greeting"])}
     greeting["greeting"].loads = [(0., 0.)]
@@ -158,9 +158,9 @@ def hub_limit(name, exp, moves, cases, values):
     return dict(rows=rows)
 
 
-def extra_drift(name, exp, moves, values=(1., 1.2, 1.3, 1.5, 2., 3.)):
-    """Head gap when this design's hand sits further fore or aft than the 1 mm assumed for both. Flex of the yoke or fork would show up here."""
-    key, spec, _ = dm.candidate(name)
+def extra_drift(name, exp, moves, values=(1., 1.2, 1.3, 1.5, 2., 3.), *, overrides=None):
+    """Shift the whole shoulder relative to the head. Hand flex alone is a different disturbance."""
+    key, spec, _ = dm.candidate(name, overrides)
     body, rows = drive.bodies(key, spec), []
     m = copy.copy(moves["greeting"])
     m.loads = [(0., 0.)]            # the empty hand leaves the smallest gap for both designs
@@ -171,7 +171,7 @@ def extra_drift(name, exp, moves, values=(1., 1.2, 1.3, 1.5, 2., 3.)):
     return dict(design=name, rows=rows)
 
 
-def ablation(name, exp, cases):
+def ablation(name, exp, cases, *, overrides=None):
     """What each part of a redesign buys, from simulation alone. Each row adds one change to the row above."""
     listed = dm.candidates()
     row = listed["designs"][name]
@@ -185,7 +185,7 @@ def ablation(name, exp, cases):
         steps.append((f"+ waves {round(100*(row['waves']['slower']-1))}% slower", {**host, **own}, row["waves"]))
     out = []
     for label, changes, how in steps:
-        spec = dm.load(changes)
+        spec = dm.load({**changes, **(overrides or {})})
         w = worst_angles(key, spec, drive.bodies(key, spec), plain if how is None else mv.known(exp, how), cases, exp)
         out.append(dict(step=label, status=status_of(w), broken={k: dict(x) for k, x in w.items() if x.get("status") not in (None, "pass")},
                         hand_error_mm=w["hand_error_mm"]["value"]))
@@ -211,7 +211,7 @@ def geometry_job(job):
                 pair=worst.get("names"))
 
 
-def geometry_jobs(exp, moves, names=("A2", "B2"), quick=False):
+def geometry_jobs(exp, moves, names=("A2", "B2"), quick=False, *, overrides=None):
     """One variable at a time around each redesign, then the pairs most likely to interact."""
     some = [moves[k] for k in ("greeting", "point_and_present", "double_wave")]
     grid = [("base", {}, {})]
@@ -226,26 +226,27 @@ def geometry_jobs(exp, moves, names=("A2", "B2"), quick=False):
               [("yoke half width", {"B.tine_half": v}, {}) for v in (3.5, 5.)]
         pairs = [("overhang and chamfer", {"head.overhang": 16, "head.chamfer_depth": 3, "head.chamfer_width": 6}, {})]
         for label, c, e in (grid+own+pairs if not quick else grid[:1]+own[:1]):
-            out.append((name, c, {"variable": label, **e}, exp, some))
+            out.append((name, {**(overrides or {}), **c}, {"variable": label, **e}, exp, some))
     return out
 
 
-def reference_arm(name, exp, moves, cases, grams=50.):
-    """The earlier 50 g arm with 20 g in the hand, as a uniform rod in place of the designed arm."""
-    key, spec, _ = dm.candidate(name)
+def reference_arm(name, exp, moves, cases, grams=50., *, overrides=None):
+    """The earlier 50 g arm with the selected hand load, as a uniform rod in place of the designed arm."""
+    key, spec, _ = dm.candidate(name, overrides)
     body = copy.deepcopy(drive.bodies(key, spec))
     own, length, r = body["arm"]["mass_g"], spec["arm"]["length"], spec["arm"]["radius"]
     across = grams*(3*r*r+length**2)/12+grams*(length/2)**2
     body["arm"] = dict(mass_g=grams, centre_mm=[0., 0., -length/2], inertia_kgm2=(np.diag([across, across, grams*r*r/2])*1e-9).tolist())
     w = worst_angles(key, spec, body, moves, cases, exp)
-    hold = 9.80665e-3*(grams*length/2+20*length)
+    hand = max(load[0] for m in moves.values() for load in m.loads)
+    hold = 9.80665e-3*(grams*length/2+hand*length)
     return dict(design=name, designed_arm_g=own, reference_arm_g=grams, static_moment_mnm=hold, status=status_of(w),
                 broken={k: v for k, v in w.items() if v.get("status") not in (None, "pass")}, hand_error_mm=w["hand_error_mm"]["value"])
 
 
-def held_object(name, moves, radius=8.5):
+def held_object(name, moves, radius=8.5, *, overrides=None):
     """The load is a point in the dynamics. This asks whether a 20 g steel ball of real size would touch the head or body."""
-    key, spec, _ = dm.candidate(name)
+    key, spec, _ = dm.candidate(name, overrides)
     d = dm.build(key, spec)
     ball = g.ball((0, 0, -spec["arm"]["length"]), radius)
     best = {}
@@ -262,9 +263,9 @@ def held_object(name, moves, radius=8.5):
     return dict(design=name, radius_mm=radius, sampled_every_ms=4, **{k: dict(gap_mm=v[0], gesture=v[1], other=v[2]) for k, v in best.items()})
 
 
-def error_scale(name, exp, moves, factors=(1., 1.1, 1.2, 1.3, 1.4, 1.6, 1.8, 2.)):
+def error_scale(name, exp, moves, factors=(1., 1.1, 1.2, 1.3, 1.4, 1.6, 1.8, 2.), *, overrides=None):
     """All placement, schedule and size errors grow together, on the requested path. When is 1 mm gone?"""
-    key, spec, how = dm.candidate(name)
+    key, spec, how = dm.candidate(name, overrides)
     rows, last = [], None
     for f in factors:
         err = {k: ({a: b*f for a, b in v.items()} if isinstance(v, dict) else v*f) for k, v in judge.errors(exp).items()}
@@ -277,9 +278,9 @@ def error_scale(name, exp, moves, factors=(1., 1.1, 1.2, 1.3, 1.4, 1.6, 1.8, 2.)
     return dict(design=name, last_passing=last, first_failing=rows[-1]["factor"] if rows[-1]["lower_mm"] < 1 else None, rows=rows)
 
 
-def hand_errors(name, exp, moves, zero_gear_play=False):
+def hand_errors(name, exp, moves, zero_gear_play=False, *, overrides=None):
     """Hand error in every drive case, because it decides the order when the head gaps tie."""
-    key, spec, _ = dm.candidate(name)
+    key, spec, _ = dm.candidate(name, overrides)
     spec = copy.deepcopy(spec)
     if zero_gear_play:
         for gear in ("DM05", "spur26"):

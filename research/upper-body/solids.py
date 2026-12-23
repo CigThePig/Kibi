@@ -201,8 +201,11 @@ def side_b(spec):
     add("idler pin", "carrier", cyl("y", 1.5, zi0, back), "designed", "metal", st)
     ribbon = join(box((x0-.35, rear+1, -14-1.6), (x0+.95, 1.6, -14+1.6)), box((x0-.35, -1.6, -14), (x0+.95, 1.6, 1.6)))
     add("servo lead", "carrier", ribbon, "provisional", "cable", mass=.6, note="Three leads. They turn into the hollow front shaft.")
-    tube = ring("x", d["tube_radius"], d["bore_radius"], -14, x0)
-    tube = join(tube, ring("x", 4, d["bore_radius"], d["tube_end"], -14)).cut(ribbon)
+    # Extend the 10 mm land under the entire gear, leaving the 8 mm journal
+    # inside the inner bearing. The gear plane is in the torso frame.
+    land = d["front_plane"][0] - (spec["head"]["width"]/2-spec["head"]["overhang"])
+    tube = ring("x", d["tube_radius"], d["bore_radius"], land, x0)
+    tube = join(tube, ring("x", 4, d["bore_radius"], d["tube_end"], land)).cut(ribbon)
     add("front tube", "carrier", tube, "designed", "metal", al, note="Two bearings 9.7 mm apart. The servo lead passes through.")
     ty0, ty1 = lo("drive tine")[1], hi("drive tine")[1]
     leg = lambda a_, b_: join(cyl("y", d["tine_radius"], a_, b_), box((-d["tine_half"], a_, -d["bridge"][1]), (d["tine_half"], b_, 0)))
@@ -215,8 +218,8 @@ def side_b(spec):
     clamp = d["drive_fix"] == "clamp"
     plate = leg(ty0, ty1).cut(cyl("y", a["spline_radius"], ty0-1, ty1+1), *holes, *[cyl("y", 1.5, ty1-.9, ty1+1, (x, sz)) for x in (-sx, sx)])
     if clamp:                   # split hub, because the spline fills the whole plate and leaves no room for a screw head
-        mid = (ty0+ty1)/2
-        plate = plate.cut(box((-.3, ty0-1, 0), (.3, ty1+1, 9)), cyl("x", .8, -9, 9, (mid, 3.95)), cyl("y", 4.8, ty0-1, face+a["boss"]+.4))
+        mid = (ty0+ty1)/2+d["clamp_offset"]
+        plate = plate.cut(box((-.3, ty0-1, 0), (.3, ty1+1, 9)), cyl("x", .8, -9, 9, (mid, 3.95)), cyl("y", 4.5+d["boss_clearance"], ty0-1, face+a["boss"]+d["boss_clearance"]))
         add("clamp screw", "arm", cyl("x", .8, -2.6, 2.6, (mid, 3.95)), "supplier", "metal", st, note="M1.6 x 5 across the split hub")
     add("drive plate", "arm", plate, "designed", "frame", pa, note="Separate front tine with the spline moulded or a metal insert")
     add("plate screws", "arm", cq.Compound.makeCompound([join(cyl("y", sr, ty0-5, ty1-.9), cyl("y", 1.5, ty1-.9, ty1)).moved(cq.Location(V(x, 0, sz))) for x in (-sx, sx)]),
@@ -283,6 +286,13 @@ def torso_parts(key, spec):
         body = join(body, *everything).cut(*cuts, *[turned(c) for c in cuts], *[h for _, h in pads], *[turned(h) for _, h in pads])
         body = body.cut(cyl("z", n-3, -1, 40).cut(box((-20, -20, -2), (20, 20, z1-wall-2))), *rib_hole,
                         *drill, *[cyl("x", 1., *sorted((x*4, x*13)), (0, up)) for x in (-1, 1)])
+        # Integral socket in the stationary neck. The bore represents the
+        # spline pitch surface, with clearance to the rotating servo boss.
+        top = spec["head"]["edge"]
+        yaw = spec["actuators"]["STS3032"]
+        socket_top = top + spec["head"]["wall"] + .3 - spec["neck"]["socket_clearance"]
+        body = join(body, ring("z", n-3, yaw["spline_radius"], top-5, top-.6),
+                    ring("z", n-3.2, yaw["spline_radius"], top-.6, socket_top))
         solids = sorted(body.Solids(), key=lambda s: -s.Volume())
         if len(solids) > 1 and solids[1].Volume() > 1:
             raise ValueError(f"The cassette falls into {len(solids)} pieces")
@@ -320,7 +330,7 @@ def torso_parts(key, spec):
             note="Spine, servo pads, inner bearing seats and neck in one part")
     else:
         pair("front servo gear", spur(g, "x", p0, p1, (y, z), sts["spline_radius"]), "provisional", "gear", mat["acetal"], note="0.5 module, 26 teeth, pitch solid")
-        pair("front tube gear", spur(g, "x", p0, p1, bore=d["tube_radius"]), "provisional", "gear", mat["acetal"])
+        pair("front tube gear", spur(g, "x", p0, p1, bore=d["tube_radius"]), "provisional", "gear", mat["acetal"], note="Pitch solid bonded to tube land. Bond strength unverified.")
         pair("inner bearing", ring("x", 6, 4, 8, 11.5), "supplier", "metal", mass=1.1, note="MR128, 8 x 12 x 3.5")
         rib = join(box((-11.5, -6.8, -7), (-8, 6.8, 7)), box((8, -6.8, -7), (11.5, 6.8, 7)), box((-11.5, -6.8, 7), (11.5, 6.8, z1-wall)))
         add("cassette", frame(rib, [((y, z), p0-sts["boss"]-.1)], [cyl("x", 6, -12, 12)]), "designed", "frame", pa,
@@ -362,7 +372,20 @@ def head_parts(spec):
     shell = solid.cut(hollow).cut(neck)
     lines = [box((x-.3, dy-.5, z0+46), (x+.3, dy+1, z0+66)) for x in (-26, -9, 9, 26)]
     hair = shell.cut(face_box, *lines)
-    add("hair shell", hair, "cosmetic", "hair", pa, note="Rounded shell inside the 96 x 64 x 80 mm envelope")
+    # Two integral rails bridge the neck opening. Both tab undersides
+    # are bonded to seats, clear of the case when inserted from above.
+    a = spec["actuators"]["STS3032"]
+    case, tab = dm.servo_box(a, 0.)
+    floor = z0+h["wall"]
+    seat = floor+a["boss"]+.3-tab[1][1]
+    inner = spec["neck"]["radius"]+1.5
+    outer = inner+spec["neck"]["rail_width"]
+    lo, hi = tab[0][2]+.3, tab[1][2]-.3
+    rails = [box((x, lo, floor), (x+spec["neck"]["rail_width"], hi, seat)) for x in (-outer, inner)]
+    pads = [box((-outer, y, floor+2), (outer, end, seat))
+            for y, end in ((lo, case[0][2]-.4), (case[1][2]+.4, hi))]
+    hair = join(hair, *rails, *pads)
+    add("hair shell", hair, "designed", "hair", pa, note="Shell with integral seats for both yaw servo tabs. Bond strength unverified.")
     add("face", solid.intersect(box((-w+13, dy-1, z0+4), (w-13, dy-.35, z0+46))), "cosmetic", "skin", pa)
     def slot(x, z, half_w, half_h, a, b):
         r = half_w
@@ -390,7 +413,7 @@ def head_parts(spec):
     add("bow knot", box((-5.5, b0-.0, bz-4), (5.5, b1, bz+4)), "cosmetic", "bow", mass=.6)
     a = spec["actuators"]["STS3032"]
     yaw = turn(servo(a, 0), "x", -90).moved(cq.Location(V(0, 0, z0+h["wall"]+a["boss"]+.3)))
-    add("yaw servo", yaw, "supplier", "servo", mass=a["mass"], note="STS3032, output down into the neck post")
+    add("yaw servo", yaw, "supplier", "servo", mass=a["mass"], note="STS3032, fixed to head rails. Spline seats in the stationary neck socket.")
     q = h["display"]
     add("face display space", box((-q["half_width"], q["y"][0], z0+q["z"][0]), (q["half_width"], q["y"][1], z0+q["z"][1])),
         "provisional", "board", mass=h["contents_g"], note="Reserved volume with driver")

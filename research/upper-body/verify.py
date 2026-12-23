@@ -237,6 +237,12 @@ def step_roundtrip(rows, design, path):
     for r, s in zip(rows, placed):
         assembly.add(s, name=r.name, color=cq.Color(*(int(sd.COLOURS[r.colour][i:i+2], 16)/255 for i in (1, 3, 5))))
     assembly.export(str(path), mode="default")
+    import fit, moves
+    loaded = cq.Assembly.importStep(str(path)).objects
+    named = {r.name: loaded[r.name].toCompound() for r in rows}
+    interfaces = fit.interfaces(named, design.key, design.spec, moves.experiment()["gates"]["running_gap_mm"]["value"])
+    if interfaces["problems"]:
+        raise ValueError(f"STEP interface failure: {interfaces['problems']}")
     back = cq.importers.importStep(str(path))
     found = [s for v in back.vals() for s in v.Solids()]
     want = [s for p in placed for s in p.Solids()]
@@ -251,8 +257,8 @@ def step_roundtrip(rows, design, path):
     # Dimensions a person would check first, read from the reimported shapes.
     whole = box(cq.Compound.makeCompound(found))
     spec, h = design.spec, design.spec["head"]
-    bearings = sorted((s.Center().x for s, n in zip(placed, rows) if n.name.endswith("outer bearing")))
-    return dict(solids=len(found), largest_shift_mm=worst, largest_volume_change=volume,
+    bearings = sorted(s.Center().x for n, s in named.items() if n.endswith("outer bearing"))
+    return dict(interfaces=interfaces, solids=len(found), largest_shift_mm=worst, largest_volume_change=volume,
                 width_across_ears_mm=float(max(whole[1]-whole[0], 0)), arm_tip_z_mm=float(min(box(s)[4] for s in found)),
                 bearing_centres_mm=bearings, expected=dict(arm_tip_z_mm=-(spec["arm"]["length"]+spec["arm"]["radius"]),
                                                            width_across_ears_mm=h["width"]+2*h["ear_out"]))

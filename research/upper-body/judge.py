@@ -29,8 +29,8 @@ def workers():
     return min(4, os.cpu_count() or 1)
 
 
-def pool():
-    return ProcessPoolExecutor(workers(), mp_context=get_context("spawn"))
+def pool(initializer=None, initargs=()):
+    return ProcessPoolExecutor(workers(), mp_context=get_context("spawn"), initializer=initializer, initargs=initargs)
 
 
 def errors(exp):
@@ -113,11 +113,14 @@ def response(move, channel, q, path):
     for t0, t1, want, sign in plateaus(knots, move.smooth):
         inside = (t >= t0) & (t <= t1)
         short.append(sign*want-(sign*q[inside]).max())
+    # Replayed waves have only peak landmarks, not a final knot. Use
+    # the actual end of each requested stroke, including eased/slowed waves.
+    changed = np.flatnonzero(np.abs(path-path[-1]) > 1e-8)
+    last = knots[-1][0] if move.smooth else t[changed[-1]+1] if len(changed) else t[0]
+    bad = np.flatnonzero((abs(e) > 1.5) & (t >= last))
     settle = None
-    if move.smooth:
-        last = knots[-1][0]
-        bad = np.flatnonzero((abs(e) > 1.5) & (t > last))
-        settle = 0. if not len(bad) else (np.inf if bad[-1] >= len(t)-2 else float(t[bad[-1]]-last))
+    if t[-1]-last >= .4-1e-9:
+        settle = 0. if not len(bad) else (np.inf if bad[-1] >= len(t)-2 else float(t[bad[-1]+1]-last))
     return dict(peak_error_deg=float(abs(e).max()), peak_error_at=float(t[abs(e).argmax()]), rms_error_deg=float(np.sqrt((e**2).mean())),
                 peak_shortfall_deg=float(max(short, default=0.)), overshoot_deg=float(max(q.max()-path.max(), path.min()-q.min(), 0.)),
                 settle_s=settle)
@@ -176,7 +179,7 @@ def measure(key, spec, move, run, exp):
     worst = lambda k: max(range(5), key=lambda i: -np.inf if rows[i][k] is None else rows[i][k])
     out = {}
     for k in ("peak_error_deg", "rms_error_deg", "peak_shortfall_deg", "overshoot_deg", "settle_s"):
-        i = worst(k)
+        i = next((j for j, row in enumerate(rows) if row[k] is None), worst(k))
         out[k] = dict(value=rows[i][k], joint=dm.CHANNELS[i], **({"time_s": rows[i]["peak_error_at"]} if k == "peak_error_deg" else {}))
     i = int(np.argmax(run["saturated"]))
     out["saturated_share"] = dict(value=float(run["saturated"][i]), joint=dm.CHANNELS[i])
@@ -220,7 +223,7 @@ def grade(found, gates):
     out = {}
     for k, band in BANDS.items():
         v = found[k]["value"]
-        out[k] = "pass" if k == "settle_s" and v is None else verdict(v, gates[k]["value"], band)
+        out[k] = verdict(v, gates[k]["value"], band)
     out["rated_torque"] = verdict(found["rated_torque"]["value"], found["rated_torque"]["limit"], .1)
     if "gear_torque" in found:
         out["gear_torque"] = verdict(found["gear_torque"]["value"], found["gear_torque"]["limit"], .5)
@@ -314,7 +317,9 @@ def failures(result, stressed=True):
         tag = f"{r['gesture']} {r['load_g'][0]:g}/{r['load_g'][1]:g} g"
         for k, w in (r["worst"] if stressed else {k: dict(r["metrics"][k], status=s, case="nominal") for k, s in r["status"].items()}).items():
             if w["status"] != "pass":
-                out.append(f"{tag}: {k} {w['value'] if w['value'] is None else round(w['value'], 2)} ({w.get('joint')}, {w['case']}) {w['status']}")
+                v = w["value"]
+                shown = "missing" if v is None else "never" if not np.isfinite(v) else round(v, 2)
+                out.append(f"{tag} {k} {shown} ({w.get('joint')}, {w['case']}) {w['status']}")
         for s, block in r["gap_status"].items():
             if stressed or s in ("nominal", "requested"):
                 for c, state in block.items():

@@ -160,6 +160,12 @@
    "when": "After a full run on the known gestures, before the shortlist was frozen",
    "change": "Adds B.hub_lash_deg to the parameters, for slack between the shoulder servo's spline and the yoke. It is 0 in both B designs, because the hub is clamped.",
    "effect": "No score changed. The first version gave A's gears their slack and could not ask what a loose hub would do to B."
+  },
+  {
+   "date": "2026-12-23",
+   "when": "After the first reserved score, in response to review",
+   "change": "Correct the miter sign, seat the front gear, support the yaw servo and clear the fixed boss. Require positive contact areas in CAD and STEP, measure the final hold for both replayed waves, and run the full checks on trials.",
+   "effect": "The original rules and thresholds remain. The reserved motion is now an exploratory replay. Fore/aft means rigid shoulder offset relative to the head, not isolated bending of the hand."
   }
  ]
 }

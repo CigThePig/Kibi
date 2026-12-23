@@ -223,7 +223,7 @@ def shared(spec):
             ("right ear", "head", g.prism(yz, "x", w, w+h["ear_out"]), "ear"),
             ("left ear", "head", g.prism(yz, "x", -w-h["ear_out"], -w), "ear"),
             ("bow", "head", g.box((-b, h["bow_y"][0], top-2), (b, h["bow_y"][1], top+h["bow_height"])), "bow"),
-            ("neck post", "torso", g.prism(g.disc(n["radius"]), "z", n["bottom"], z0), "neck"),
+            ("neck post", "torso", g.prism(g.disc(n["radius"]), "z", n["bottom"], z0+h["wall"]+.3-n["socket_clearance"]), "neck"),
             ("torso shell", "torso", g.box((-t["half_width"], -t["half_depth"], t["bottom"]),
                                            (t["half_width"], t["half_depth"], t["top"]), t["round"]), "torso"),
             ("lower body space", "torso", g.box((-legs["half_width"], -legs["half_depth"], legs["floor"]),
@@ -259,12 +259,18 @@ def build(key, spec=None):
             if "torso" in links and {"gear", "front tube"} & {a.group, b.group}:
                 continue                       # turns inside its own torso bearing
             pairs.append((j, i, "running" if running else "moving"))
-    if key == "A":
-        s = spec["A"]["gear_side"]
-        t = np.array([[1., 0.], [1., float(s)]])
-    else:
-        t = np.eye(2)
-    return Design(key, spec, parts, pairs, pivot, t)
+    return Design(key, spec, parts, pairs, pivot, transmission(key, spec))
+
+
+def transmission(key, spec):
+    """Right shaft angles, downstream of the spur pair. Left uses mirrored coordinates.
+
+    In the fork frame the pitch point is (-r, sign*r, 0). Rolling requires
+    sign*(shaft-front) = -side, since the raised arm rotates about -Y.
+    """
+    if key == "B":
+        return np.eye(2)
+    return np.array([[1., 0.], [1., -float(spec["A"]["gear_side"])]])
 
 
 def frames(q, pivot, fore_aft=0., links=LINKS):

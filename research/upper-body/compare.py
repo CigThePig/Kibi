@@ -43,12 +43,13 @@ import view
 HERE = Path(__file__).resolve().parent
 SHORTLIST = ("A2", "B2")
 # Everything that decides a score. The report, the viewer and the tests may change without touching a result.
-DECIDES = ("design.json", "candidates.json", "experiment.json", "design.py", "gaps.py", "solids.py", "drive.py", "moves.py", "scan.py", "judge.py")
+DECIDES = ("design.json", "candidates.json", "experiment.json", "design.py", "gaps.py", "solids.py", "drive.py", "moves.py", "scan.py", "judge.py",
+           "fit.py", "verify.py", "compare.py", "explore.py", "parts.py", "parts.json")
 FROZEN, FIRST = HERE/"frozen.json", HERE/"results"/"reserved.json"
 TITLES = {"A1": ("Torso drive, short fork", "torso, first"), "A2": ("Torso drive, short fork", "torso drive"),
           "B1": ("Servo at the shoulder", "servo, first"), "B2": ("Servo at the shoulder", "shoulder servo")}
 GESTURES = {"greeting": "Greeting", "reach": "Reach forward", "point_and_present": "Point and present", "wave": "Wave from PR 1",
-            "double_wave": "Double wave from PR 1", "loaded_look_back": "Reserved: loaded look back"}
+            "double_wave": "Double wave from PR 1", "loaded_look_back": "Replay of loaded look back"}
 GATES = {"peak_error_deg": ("Largest joint error", "°", 1), "rms_error_deg": ("RMS joint error", "°", 2), "peak_shortfall_deg": ("Raise falls short by", "°", 1),
          "overshoot_deg": ("Overshoot", "°", 2), "settle_s": ("Settling time", " s", 2), "saturated_share": ("Time at full voltage", "", 3),
          "rated_torque": ("RMS torque", " mN·m", 0), "gear_torque": ("Peak gear torque", " mN·m", 0)}
@@ -77,6 +78,8 @@ def fit_job(name, changes):
     blocked = [s["step"] for s in out["assembly"] if s["blocked"]]+[k for k, v in out["service"].items() if v["blocked"]]
     out["problems"] = [f"{len(out['overlaps'])} undeclared overlaps"]*bool(out["overlaps"])+[f"{len(out['outside_collision_shapes'])} solids outside their collision shape"]*bool(out["outside_collision_shapes"]) \
         + [f"outside the packaging allowance by {pack['amended']['excess_mm']} mm"]*(pack["amended"]["excess_mm"] > 0)+[f"blocked: {b}" for b in blocked]
+    out["interfaces"] = fit.interfaces(fit.at_home(rows, spec), key, spec, exp["gates"]["running_gap_mm"]["value"])
+    out["problems"].extend(out["interfaces"]["problems"])
     out["status"] = "fail" if out["problems"] else "pass"
     out["operations"] = max(v["operations"] for v in out["service"].values())
     table, cost, _ = parts.listing(key, spec)
@@ -84,22 +87,23 @@ def fit_job(name, changes):
     return out
 
 
-def step_job(name, folder):
-    key, spec, _ = dm.candidate(name)
+def step_job(name, folder, changes):
+    key, spec, _ = dm.candidate(name, changes)
     return verify.step_roundtrip(sd.assembly(key, spec), dm.build(key, spec), Path(folder)/f"Kibi-{name}.step")
 
 
-def dynamics_job(name):
-    key, spec, how = dm.candidate(name)
+def dynamics_job(name, changes, load):
+    key, spec, how = dm.candidate(name, changes)
     body, moves = drive.bodies(key, spec), mv.known(waves_as=how)
-    return dict(static=verify.static_hold(key, spec, body), step_halving_deg=verify.step_halving(key, spec, body, moves["greeting"], ("nominal", "lively")),
-                second_method=[verify.second_method(key, spec, body, moves["greeting"]),
-                               verify.second_method(key, spec, body, moves["reach"], 20., dict(lash=1., friction=.3, rotor=2.5))])
+    return dict(load_g=load, supply_v=drive.NOMINAL["supply"], static=verify.static_hold(key, spec, body, load),
+                step_halving_deg=verify.step_halving(key, spec, body, moves["greeting"], ("nominal", "lively"), (load, 0)),
+                second_method=[verify.second_method(key, spec, body, moves["greeting"], load),
+                               verify.second_method(key, spec, body, moves["reach"], load, dict(lash=1., friction=.3, rotor=2.5))])
 
 
-def engines_job(name, limiting):
+def engines_job(name, limiting, changes):
     """Distances again, at random poses and at this design's own limiting ones, in MuJoCo and in the CAD kernel."""
-    key, spec, _ = dm.candidate(name)
+    key, spec, _ = dm.candidate(name, changes)
     err = judge.errors(mv.experiment())
     tight = dm.build(key, dm.stressed(spec, **err["dims"]))
     plain = dm.build(key, spec)
@@ -116,32 +120,31 @@ def engines_job(name, limiting):
     return out
 
 
-def study_job(what, name):
-    exp = mv.experiment()
+def study_job(what, name, overrides, exp):
     if what == "drift":
-        return explore.drift(*dm.candidate(name)[:2], exp)
-    how = dm.candidate(name)[2]
+        return explore.drift(*dm.candidate(name, overrides)[:2], exp)
+    how = dm.candidate(name, overrides)[2]
     moves = mv.known(exp, how)
     if what == "load":
-        return explore.load_limit(name, exp, moves, judge.QUICK, [20, 30, 40, 50, 60, 70, 80, 90, 100])
+        return explore.load_limit(name, exp, moves, judge.QUICK, [20, 30, 40, 50, 60, 70, 80, 90, 100], overrides=overrides)
     if what == "play":
-        return explore.play_limit(name, exp, moves, judge.QUICK, [0., .03, .05, .06, .07, .08, .10])
+        return explore.play_limit(name, exp, moves, judge.QUICK, [0., .03, .05, .06, .07, .08, .10], overrides=overrides)
     if what == "hub":
-        return explore.hub_limit(name, exp, moves, judge.QUICK, [0., .5, 1., 1.5, 2., 2.5])
+        return explore.hub_limit(name, exp, moves, judge.QUICK, [0., .5, 1., 1.5, 2., 2.5], overrides=overrides)
     if what == "ablation":
-        return explore.ablation(name, exp, judge.QUICK)
+        return explore.ablation(name, exp, judge.QUICK, overrides=overrides)
     if what == "reference arm":
-        return explore.reference_arm(name, exp, moves, judge.QUICK)
+        return explore.reference_arm(name, exp, moves, judge.QUICK, overrides=overrides)
     if what == "held object":
-        return explore.held_object(name, moves)
+        return explore.held_object(name, moves, overrides=overrides)
     if what == "error scale":
-        return explore.error_scale(name, exp, moves)
+        return explore.error_scale(name, exp, moves, overrides=overrides)
     if what == "extra drift":
-        return explore.extra_drift(name, exp, moves)
+        return explore.extra_drift(name, exp, moves, overrides=overrides)
     if what == "hand error":
-        return explore.hand_errors(name, exp, moves)
+        return explore.hand_errors(name, exp, moves, overrides=overrides)
     if what == "hand error without gear play":
-        return explore.hand_errors(name, exp, moves, True)
+        return explore.hand_errors(name, exp, moves, True, overrides=overrides)
     raise ValueError(what)
 
 
@@ -171,9 +174,9 @@ def rank(results, order, bands):
 
 
 def decision(record, rules):
-    """Would another drive case, or a little more drift at one hand, change the order?"""
+    """Would changing the hand error or a whole-shoulder offset affect the ranking of feasible designs?"""
     d = {n: record["designs"][n] for n in SHORTLIST}
-    order = lambda **new: (lambda r: r["winner"] or r["tied"])(rank({n: {**v, **{k: x[n] for k, x in new.items() if n in x}} for n, v in d.items()}, rules["order"], rules["tie_bands"]))
+    order = lambda **new: (lambda r: r["winner"] or r.get("tied"))(rank({n: {**v, **{k: x[n] for k, x in new.items() if n in x}} for n, v in d.items()}, rules["order"], rules["tie_bands"]))
     s = record["studies"]
     return dict(by_drive_case={c: order(hand_error_mm={n: s["hand error"][n]["mm"][c] for n in SHORTLIST}) for c in s["hand error"][SHORTLIST[0]]["mm"]},
                 by_extra_drift={n: {f"{r['fore_aft_mm']:g} mm": order(head_gap_mm={n: r["head_gap_mm"]}) for r in s["extra drift"][n]["rows"]} for n in SHORTLIST},
@@ -189,16 +192,15 @@ def orders(record, new, rules):
     return dict(order_on_this_gesture=rank(alone, rules["order"], rules["tie_bands"]), order_with_known_gestures=rank(joined, rules["order"], rules["tie_bands"]))
 
 
-def with_inputs(name, moves):
-    """Apply a changed hand load. Everything else goes through design parameters."""
-    out = {}
-    for k, m in moves.items():
-        m = mv.Move(m.name, m.time, m.path, m.rate, m.knots, [tuple(CHANGED["hand_load_g"] if v else 0. for v in l) for l in m.loads], m.smooth)
-        out[k] = m
-    return out
-
-
-CHANGED = {}
+def with_inputs(exp, trial):
+    """Set every loaded hand, including the historical gesture and sensitivity jobs."""
+    if "hand_load_g" not in trial:
+        return exp
+    from copy import deepcopy
+    exp = deepcopy(exp)
+    for gesture in [*exp["gestures"].values(), exp["reserved_gesture"]]:
+        gesture["loads_g"] = [[trial["hand_load_g"] if v else 0 for v in pair] for pair in gesture["loads_g"]]
+    return exp
 
 
 def set_supply(volts):
@@ -213,8 +215,6 @@ def set_supply(volts):
 def score(name, exp, crew, cases, changes, moves=None, runs=False):
     key, spec, how = dm.candidate(name, changes)
     moves = moves or mv.known(exp, how)
-    if "hand_load_g" in CHANGED:
-        moves = with_inputs(name, moves)
     result, sims = judge.evaluate(key, spec, exp, moves, cases=cases, crew=crew, keep_runs=True)
     return result, sims, moves
 
@@ -291,6 +291,11 @@ def viewer(out, exp, scored, record, quick, trial):
         gates[name] = {}
         for gesture, m in moves.items():
             gates[name][gesture] = gate_rows(result, exp, gesture)
+            for pair, gap in record["designs"][name]["fit"]["interfaces"]["running_mm"].items():
+                target = exp["gates"]["running_gap_mm"]["value"]
+                gates[name][gesture].append(dict(name=pair.capitalize(), value=f"{gap:.2f} mm", limit=f"{target:g} mm",
+                                                where="CAD, constant about the side axis",
+                                                status="pass" if gap >= target else "fail"))
             common = dict(design=name, gesture=gesture, reach=spec["arm"]["length"])
             for li in reversed(range(len(m.loads))):
                 load, r = m.loads[li], sims[gesture, li, "nominal"]
@@ -368,13 +373,17 @@ def answer(record):
     if record["mode"] == "quick":
         broken = [n for n in d if d[n]["status"] == "fail"]
         return ("Quick check with four of fourteen drive cases. " + (f"{' and '.join(broken)} already fail{'s' if len(broken) == 1 else ''}." if broken else "Nothing failed, but no design can pass without the full run."))
+    if record.get("skipped") or not record.get("reserved"):
+        return "Incomplete evidence. No recommendation."
     if not r["winner"]:
         return "No design meets every gate." if not r.get("tied") else f"{' and '.join(r['tied'])} tie on every measure."
-    names = {"head_gap_mm": "head gap", "hand_error_mm": "hand error", "service_operations": "service", "lifted_mass_g": "moving mass", "cost_cad": "cost", "feasible": "being the only one that passes"}
-    text = f"{r['winner']} comes first under the rules fixed before scoring, decided by {names[r['decided_by']]}."
+    names = {"head_gap_mm": "head gap", "hand_error_mm": "hand error", "service_operations": "service", "lifted_mass_g": "moving mass", "cost_cad": "cost", "feasible": "feasibility"}
+    text = (f"{r['winner']} alone passes every gate on the known gestures." if r["decided_by"] == "feasible"
+            else f"{r['winner']} comes first on the known gestures, decided by {names[r['decided_by']]}.")
     if record["reserved"]:
         failed = [n for n, v in record["reserved"]["designs"].items() if v["status"] != "pass"]
-        text += f" On the reserved gesture {' and '.join(failed)} did not pass." if failed else " Both also pass the reserved gesture."
+        text += " The historical gesture is an exploratory replay."
+        text += f" {' and '.join(failed)} did not pass it." if failed else " Both redesigns pass it."
         alone = record["reserved"]["order_on_this_gesture"]
         if alone["winner"] and alone["winner"] != r["winner"]:
             text += f" Judged on that gesture alone, {alone['winner']} would come first on {names[alone['decided_by']]}."
@@ -430,13 +439,13 @@ def frozen(path=FROZEN):
     return f, [n for n, h in source_hashes().items() if f["files"].get(n) != h]
 
 
-def reserved(crew, exp, path=FROZEN):
+def reserved(crew, exp, path=FROZEN, changes=None):
     """Score the reserved gesture for the frozen shortlist."""
     f, changed = frozen(path)
     move = mv.reserved(exp, f["digest"])
     out, scored = {}, {}
     for name in f["shortlist"]:
-        result, sims, moves = score(name, exp, crew, tuple(judge.CASES), None, {move.name: move})
+        result, sims, moves = score(name, exp, crew, tuple(judge.CASES), changes, {move.name: move})
         out[name] = dict(status=result["status"], head_gap_mm=result["head_gap_mm"], hand_error_mm=result["hand_error_mm"], failures=judge.failures(result), limiting=limiting(result, 2), rows=result["rows"])
         scored[name] = (result, sims, moves)
     p = f["predictions"]
@@ -484,9 +493,10 @@ def main(argv=None):
             trial[n] = float(v)
         except ValueError as e:
             a.error(str(e))
-    CHANGED.update(trial)
-    if "supply_v" in trial:
-        set_supply(trial["supply_v"])
+    exp = with_inputs(exp, trial)
+    supply = trial.get("supply_v", drive.VOLTS)
+    load = trial.get("hand_load_g", 20.)
+    set_supply(supply)
     out, quick = o.out, o.mode == "quick"
     out.mkdir(parents=True, exist_ok=True)
     dm.landmarks()
@@ -504,7 +514,7 @@ def main(argv=None):
     nested.section(out/"nested-section.svg", dm.load(changes), exp)
     (out/"views.svg").write_text(drawing.views(dm.load(changes)), encoding="utf-8")
     scored, record = {}, dict(schema="kibi-upper-body-record-1", mode=o.mode, changed=trial, legacy=old, nested=ring, designs={})
-    with judge.pool() as crew:
+    with judge.pool(set_supply, (supply,)) as crew:
         fits = {n: crew.submit(run_job, ("fit_job", n, changes)) for n in names}
         for n in names:
             result, sims, moves = score(n, exp, crew, cases, changes)
@@ -522,36 +532,38 @@ def main(argv=None):
                 fit={k: v for k, v in f.items() if k != "parts"}, rows=result["rows"])
             record["designs"][n]["cases"] = list(cases)
         parts.write(out/"parts.csv", {n: fits[n].result()[0]["parts"] for n in names})
-        record["ranking"] = rank(record["designs"], exp["scoring"]["order"], exp["scoring"]["tie_bands"])
         record["reserved"] = None
-        if quick or trial:
-            skipped += ["second opinions and STEP files", "sensitivity studies", "reserved gesture"]
-            if quick:
-                skipped += ["ten of fourteen drive cases", "the first layouts A1 and B1"]
+        if quick:
+            skipped += ["second opinions and STEP files", "sensitivity studies", "reserved gesture",
+                        "ten of fourteen drive cases", "the first layouts A1 and B1"]
         else:
             jobs = {}
             for n in SHORTLIST:
                 (out/"step").mkdir(exist_ok=True)
-                jobs["step", n] = crew.submit(run_job, ("step_job", n, str(out/"step")))
-                jobs["dynamics", n] = crew.submit(run_job, ("dynamics_job", n))
-                jobs["engines", n] = crew.submit(run_job, ("engines_job", n, judge.plain(record["designs"][n]["limiting"])))
+                jobs["step", n] = crew.submit(run_job, ("step_job", n, str(out/"step"), changes))
+                jobs["dynamics", n] = crew.submit(run_job, ("dynamics_job", n, changes, load))
+                jobs["engines", n] = crew.submit(run_job, ("engines_job", n, judge.plain(record["designs"][n]["limiting"]), changes))
                 for what in ("drift", "load", "ablation", "reference arm", "held object", "error scale", "hand error", "extra drift"):
-                    jobs[what, n] = crew.submit(run_job, ("study_job", what, n))
-            jobs["play", "A2"] = crew.submit(run_job, ("study_job", "play", "A2"))
-            jobs["hub", "B2"] = crew.submit(run_job, ("study_job", "hub", "B2"))
-            jobs["hand error without gear play", "A2"] = crew.submit(run_job, ("study_job", "hand error without gear play", "A2"))
-            grid = [crew.submit(run_job, ("geometry", j)) for j in explore.geometry_jobs(exp, mv.known(exp))]
+                    jobs[what, n] = crew.submit(run_job, ("study_job", what, n, changes, exp))
+            jobs["play", "A2"] = crew.submit(run_job, ("study_job", "play", "A2", changes, exp))
+            jobs["hub", "B2"] = crew.submit(run_job, ("study_job", "hub", "B2", changes, exp))
+            jobs["hand error without gear play", "A2"] = crew.submit(run_job, ("study_job", "hand error without gear play", "A2", changes, exp))
+            grid = [crew.submit(run_job, ("geometry", j)) for j in explore.geometry_jobs(exp, mv.known(exp), overrides=changes)]
             record["studies"], record["second_opinions"] = {}, {}
             for (what, n), f in jobs.items():
                 record["second_opinions" if what in ("step", "dynamics", "engines") else "studies"].setdefault(what, {})[n] = f.result()[0]
             record["decision"] = decision(record, exp["scoring"])
             record["studies"]["one change at a time"] = [f.result()[0] for f in grid]
             say("second opinions and sensitivity finished")
-            check_opinions(record["second_opinions"], exp["numerics"])
+            check_opinions(record["second_opinions"], exp["numerics"], required=SHORTLIST)
             if FROZEN.exists():
-                found, more = reserved(crew, exp)
-                first = json.loads(FIRST.read_text(encoding="utf-8")) if FIRST.exists() else None
-                found["matches_first_score"] = None if first is None else all(abs(first["designs"][n][k]-found["designs"][n][k]) < 1e-3 for n in found["designs"] for k in ("head_gap_mm", "hand_error_mm"))
+                found, more = reserved(crew, exp, changes=changes)
+                first = json.loads(FIRST.read_text(encoding="utf-8"))
+                if first["frozen"] != found["frozen"]:
+                    raise RuntimeError("The historical result is for a different shortlist")
+                found["matches_first_score"] = all(first["designs"][n]["status"] == found["designs"][n]["status"] and
+                    all(abs(first["designs"][n][k]-found["designs"][n][k]) < 1e-3 for k in ("head_gap_mm", "hand_error_mm"))
+                    for n in found["designs"])
                 record["reserved"] = found
                 found.update(orders(record, found["designs"], exp["scoring"]))
                 for n, (result, sims, moves) in more.items():
@@ -560,8 +572,10 @@ def main(argv=None):
                     scored[n] = (full, {**scored[n][1], **sims}, {**scored[n][2], **moves}, scored[n][3])
                 say("reserved gesture " + ", ".join(f"{n} {v['status']}" for n, v in found["designs"].items()))
             else:
-                skipped.append("reserved gesture, because no shortlist is frozen")
-        record["skipped"], record["answer"] = skipped, answer(record)
+                raise RuntimeError("A full comparison requires the original frozen shortlist")
+        record["skipped"] = skipped
+        record["ranking"] = rank(record["designs"], exp["scoring"]["order"], exp["scoring"]["tie_bands"])
+        record["answer"] = answer(record)
         meshes, designs, jobs, tags, gates = viewer(out, exp, scored, record, quick, trial)
         runs = [{**t, "block": b, "pairs": p} for t, (b, p) in zip(tags, crew.map(view.trace, jobs))]
     save_traces(out/"traces", runs)
@@ -589,21 +603,29 @@ def main(argv=None):
     return 0
 
 
-def check_opinions(o, limits):
-    """A disagreement stops the run. A design result must not rest on a method that failed its own check."""
+def check_opinions(o, limits, required=()):
+    """A missing check or disagreement stops the run before any recommendation."""
+    for n in required:
+        for method in ("engines", "dynamics", "step"):
+            if not o.get(method, {}).get(n):
+                raise RuntimeError(f"Missing {method} verification for {n}")
+        d = o["dynamics"][n]
+        if len(d["second_method"]) < 2 or not {"nominal", "lively"} <= d["step_halving_deg"].keys():
+            raise RuntimeError(f"Incomplete motion verification for {n}")
     bad = []
     for n, v in o["engines"].items():
         if not v["largest_mm"] <= limits["engine_agreement_mm"] or v["random"]["overlap_disagreements"]:
             bad.append(f"{n}: distance engines differ by {v['largest_mm']} mm")
     for n, v in o["dynamics"].items():
-        if v["static"]["relative"] > limits["static_hold_relative"]:
+        if not v["static"]["relative"] <= limits["static_hold_relative"]:
             bad.append(f"{n}: static hold is off by {v['static']['relative']:.2%}")
-        if max(v["step_halving_deg"].values()) > limits["step_halving_peak_angle_deg"]:
+        if not all(x <= limits["step_halving_peak_angle_deg"] for x in v["step_halving_deg"].values()):
             bad.append(f"{n}: the time step is too coarse")
-        if max(max(s["front_deg"], s["side_deg"]) for s in v["second_method"]) > limits["second_method_peak_angle_deg"]:
+        if not all(s[axis] <= limits["second_method_peak_angle_deg"] for s in v["second_method"] for axis in ("front_deg", "side_deg")):
             bad.append(f"{n}: MuJoCo moves differently")
     for n, v in o["step"].items():
-        if v["largest_shift_mm"] > limits["step_dimension_mm"] or abs(v["width_across_ears_mm"]-v["expected"]["width_across_ears_mm"]) > .02 or abs(v["arm_tip_z_mm"]-v["expected"]["arm_tip_z_mm"]) > .02:
+        if not (v["largest_shift_mm"] <= limits["step_dimension_mm"] and
+                all(abs(v[k]-v["expected"][k]) <= .02 for k in ("width_across_ears_mm", "arm_tip_z_mm"))):
             bad.append(f"{n}: the STEP file differs from the design")
     if bad:
         raise RuntimeError("Second opinions disagree. "+"; ".join(bad))

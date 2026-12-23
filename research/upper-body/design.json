@@ -9,7 +9,7 @@
     "boss": {"x": 35, "y": 26, "radius": 2.5, "height": 8},
     "contents_g": 30
   },
-  "neck": {"radius": 9, "bottom": 12},
+  "neck": {"radius": 9, "bottom": 12, "socket_clearance": 0.6, "rail_width": 2.0},
   "torso": {"half_width": 20.5, "half_depth": 22, "top": 12, "bottom": -62, "round": 3, "wall": 1.4,
             "controller": [34, 4.8, 24], "controller_g": 12, "power": [34, 4.8, 6], "power_g": 3, "spine": 3, "low_screws": [12, -58]},
   "legs": {"half_width": 22, "half_depth": 20, "floor": -145},
@@ -39,7 +39,7 @@
     "front_servo_at": [13, 0], "rib_screw_from": 8.2, "front_plane": [12.7, 15.5],
     "outer_bearing": {"name": "6700", "od": 15, "width": 4, "mass": 1.9, "seat": 1.0},
     "cable": {"radius": 1.2, "leads": 3},
-    "shelf": 3, "drive_fix": "screw", "hub_lash_deg": 0
+    "shelf": 3, "drive_fix": "screw", "clamp_offset": 0.3, "boss_clearance": 0.4, "hub_lash_deg": 0
   },
   "actuators": {
     "STS3032": {

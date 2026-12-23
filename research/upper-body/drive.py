@@ -73,7 +73,7 @@ class Batch:
             arm = (arm[0]+m, arm[1]+m*tip, arm[2]+m*((tip@tip)*np.eye(3)-np.outer(tip, tip)))
         # The host plans with nominal masses and does not know about the object in the hand.
         plan = None if yaw else [np.array(body[k]["centre_mm"])*MM*body[k]["mass_g"]*GR for k in ("carrier", "arm")]
-        t = np.eye(2) if yaw or key == "B" else np.array([[1., 0.], [1., float(spec["A"]["gear_side"])]])
+        t = np.eye(2) if yaw else dm.transmission(key, spec)
         lim = spec["limits"]
         self.rows.append(dict(
             key=key, tag=tag, yaw=yaw, path=np.radians(path), rate=np.radians(rate), T=t,

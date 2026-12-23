@@ -3,6 +3,7 @@ import itertools
 import math
 
 import cadquery as cq
+from OCP.BRepAdaptor import BRepAdaptor_Surface
 import numpy as np
 
 import design as dm
@@ -318,3 +319,70 @@ def connector(key, spec):
     w, h = CONNECTOR["size"]
     return dict(needed=True, bore_mm=bore, plug_diagonal_mm=round(math.hypot(w, h), 2), passes=math.hypot(w, h) <= bore,
                 note="The plug must come off and the lead be crimped again after threading", source=CONNECTOR["source"])
+
+
+def interfaces(placed, key, spec, running_mm):
+    """Positive evidence for torque paths, using the actual named solids at zero.
+
+    Coincident cylindrical area measures engagement, so a touching end face
+    or a gear that only covers part of its seat cannot pass. This tests the
+    geometry, not bond strength, spline tolerances or bearing capacity.
+    """
+    areas, gaps, problems = {}, {}, []
+    def engagement(label, a, b, radius, length, axis):
+        def surfaces(name):
+            for f in placed[name].Faces():
+                if f.geomType() != "CYLINDER":
+                    continue
+                c = BRepAdaptor_Surface(f.wrapped).Cylinder()
+                if abs(c.Radius()-radius) < 1e-5 and abs(c.Axis().Direction().Coord()[axis]) > .999999:
+                    yield f
+        area = sum(x.intersect(y).Area() for x in surfaces(a) for y in surfaces(b))
+        needed = 2*math.pi*radius*length
+        areas[label] = dict(contact_mm2=round(area, 5), minimum_mm2=round(needed, 5))
+        if not area >= needed-1e-4:
+            problems.append(f"{label} has insufficient cylindrical engagement")
+
+    yaw = spec["actuators"]["STS3032"]
+    # Require an actual support on each side of the yaw axis.
+    shell, servo = placed["hair shell"], placed["yaw servo"]
+    if len(shell.Solids()) != 1 or len(placed["cassette"].Solids()) != 1:
+        problems.append("disconnected head or neck structure")
+    plane = lambda s: cq.Compound.makeCompound([f for f in s.Faces() if f.geomType() == "PLANE"])
+    pads = plane(shell).intersect(plane(servo)).Faces()
+    for label, sign in (("front yaw tab", 1), ("rear yaw tab", -1)):
+        area = sum(f.Area() for f in pads if f.Center().y*sign > 0 and abs(f.normalAt().z) > .999)
+        areas[label] = dict(contact_mm2=round(area, 5), minimum_mm2=30.)
+        if not area >= 30.:
+            problems.append(f"{label} is unsupported")
+    engagement("yaw socket", "yaw servo", "cassette", yaw["spline_radius"], 2.5, 2)
+    d = spec[key]
+    for side in ("right", "left"):
+        prefix = side+" "
+        gear = "front tube pulley" if key == "A" else "front tube gear"
+        p0, p1 = d["front_plane"]
+        engagement(prefix+gear, prefix+gear, prefix+"front tube", d["tube_radius"], p1-p0, 0)
+        if key == "A":
+            s0, s1 = d["side_plane"]
+            engagement(prefix+"side shaft", prefix+"side drive shaft", prefix+"side shaft gear", d["axle_radius"], s1-s0, 0)
+            continue
+        if d["drive_fix"] != "clamp":
+            continue
+        # The screw and plate turn around Y. The fixed boss is a cylinder
+        # coaxial with Y so the gaps to it are invariant through the sweep.
+        # Exclude only the spline, which intentionally engages the plate.
+        servo = placed[prefix+"shoulder servo"]
+        motor = spec["actuators"][d["side_servo"]]
+        face = servo.BoundingBox().ymax-motor["spline"]-motor["boss"]
+        boss = servo.intersect(sd.box((-100, face, -50), (100, face+motor["boss"], 50)))
+        if not boss.Volume() > 0:
+            raise ValueError("Missing shoulder servo boss")
+        for part in ("clamp screw", "drive plate"):
+            name = prefix+part
+            gap = placed[name].distance(boss)
+            gaps[name+" to boss"] = round(gap, 6)
+            if not gap >= running_mm-1e-6:
+                problems.append(f"{name} to fixed boss {gap:.3f} mm below {running_mm:g} mm")
+        engagement(prefix+"clamp on spline", prefix+"drive plate", prefix+"shoulder servo",
+                   motor["spline_radius"], 1.8, 1)
+    return dict(seats=areas, running_mm=gaps, problems=problems)
