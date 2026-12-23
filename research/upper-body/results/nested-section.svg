@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 400" font-family="system-ui,sans-serif"><rect width="740" height="400" fill="#fff"/>
+<line x1="20.0" x2="390.0" y1="170.0" y2="170.0" stroke="#777" stroke-dasharray="9 4 2 4"/>
+<polygon points="205.0,170.0 205.0,395.0 175.0,395.0 175.0,170.0" fill="#c0392b" fill-opacity=".35" stroke="#c0392b" stroke-width="1.5" />
+<polygon points="201.7,160.6 342.6,336.0 319.2,354.8 178.3,179.4" fill="#2f7d55" fill-opacity=".35" stroke="#2f7d55" stroke-width="1.5" />
+<polygon points="178.3,160.6 319.2,-14.8 342.6,4.0 201.7,179.4" fill="#2f7d55" fill-opacity=".35" stroke="#2f7d55" stroke-width="1.5" />
+<rect x="149.0" y="45.0" width="82.0" height="50.0" fill="#8b939c" stroke="#2b2f36"/><rect x="149.0" y="245.0" width="82.0" height="50.0" fill="#8b939c" stroke="#2b2f36"/>
+<rect x="175.0" y="245.0" width="30.0" height="50.0" fill="#c0392b"/>
+<circle cx="190.0" cy="170.0" r="62.5" fill="#c9d6ea" stroke="#2b2f36" fill-opacity=".85"/>
+<circle cx="190.0" cy="170.0" r="29.0" fill="#fff" stroke="#2b2f36"/>
+<text x="190.0" y="174.0" font-size="11" text-anchor="middle" fill="#22262c">inner</text>
+<text x="190.0" y="218.0" font-size="11" text-anchor="middle" fill="#22262c">motor</text>
+<text x="145.0" y="75.0" font-size="13" text-anchor="end" fill="#22262c">ring motor</text>
+<text x="395" y="40" font-size="16" text-anchor="start" fill="#22262c">Nested frameless shoulder, section</text>
+<text x="395" y="66" font-size="13" text-anchor="start" fill="#22262c">Green: a 6 mm link clears the ring only</text>
+<text x="395" y="84" font-size="13" text-anchor="start" fill="#22262c">within 51° of the front axis, 102° in all.</text>
+<text x="395" y="112" font-size="13" text-anchor="start" fill="#22262c">Red: a hanging arm runs through the ring.</text>
+<text x="395" y="140" font-size="13" text-anchor="start" fill="#22262c">The greeting needs 120° plus a zero error.</text>
+<text x="395" y="158" font-size="13" text-anchor="start" fill="#22262c">A bent link moves the window. It does not widen it.</text>
+<text x="395" y="186" font-size="13" text-anchor="start" fill="#22262c">Ring 50 mm outside, 30 mm bore, 16.4 mm wide.</text>
+</svg>

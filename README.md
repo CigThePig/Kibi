@@ -4,6 +4,14 @@ Kibi is a research project for an expressive humanoid robot about **25 cm tall**
 
 [Read the 20-page report](research/workflow/Kibi-Workflow.pdf) · [Watch the 15-second comparison](research/workflow/out/Kibi-Reach.mp4) · [Replay the experiments](research/workflow/README.md)
 
+## Which shoulder should be built first?
+
+[Read the upper-body study](research/upper-body/) · [Watch the 20-second video](research/upper-body/results/Kibi-Upper-Body.mp4) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/upper-body.yml)
+
+**The one with the servo at the joint, by a narrow margin and in simulation only.** The study compares a drive in the torso with a servo carried on the shoulder, using the same head, arms, gestures and loads. Both redesigns finish every gesture with more than 1 mm at the head. The shoulder servo places the hand about twice as accurately. If that hand drifts 0.3 mm further than assumed, the torso drive wins instead, so [the first measurement](research/upper-body/measurements/) checks exactly that.
+
+[![Kibi waving, the closest moment, and both shoulders from inside](research/upper-body/results/preview.png)](research/upper-body/)
+
 ## Can Kibi turn and wave at the same time?
 
 [Read the optimizer study](research/optimizer/) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/optimizer.yml) · [Earlier timing study](research/wave/)

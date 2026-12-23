@@ -180,6 +180,15 @@ def decision(record, rules):
                 by_hub_slack={f"{r['hub_lash_deg']:g} deg": order(hand_error_mm={"B2": r["hand_error_mm"]}, head_gap_mm={"B2": r["head_gap_mm"]}) for r in s["hub"]["B2"]["rows"]})
 
 
+def orders(record, new, rules):
+    """The order on the reserved gesture alone, and with it added to the known ones."""
+    d = record["designs"]
+    keys = ("head_gap_mm", "hand_error_mm")
+    alone = {n: {**d[n], **{k: v[k] for k in keys}, "feasible": d[n]["fit"]["status"] == v["status"] == "pass"} for n, v in new.items()}
+    joined = {n: {**d[n], "head_gap_mm": min(d[n]["head_gap_mm"], v["head_gap_mm"]), "hand_error_mm": max(d[n]["hand_error_mm"], v["hand_error_mm"]), "feasible": d[n]["feasible"] and v["status"] == "pass"} for n, v in new.items()}
+    return dict(order_on_this_gesture=rank(alone, rules["order"], rules["tie_bands"]), order_with_known_gestures=rank(joined, rules["order"], rules["tie_bands"]))
+
+
 def with_inputs(name, moves):
     """Apply a changed hand load. Everything else goes through design parameters."""
     out = {}
@@ -190,6 +199,15 @@ def with_inputs(name, moves):
 
 
 CHANGED = {}
+
+
+def set_supply(volts):
+    """Move the nominal supply, and with it every drive case that names its own, so the worst cases stay worse."""
+    step = volts-drive.NOMINAL["supply"]
+    drive.NOMINAL["supply"] = volts
+    for case in judge.CASES.values():
+        if "supply" in case:
+            case["supply"] += step
 
 
 def score(name, exp, crew, cases, changes, moves=None, runs=False):
@@ -357,6 +375,9 @@ def answer(record):
     if record["reserved"]:
         failed = [n for n, v in record["reserved"]["designs"].items() if v["status"] != "pass"]
         text += f" On the reserved gesture {' and '.join(failed)} did not pass." if failed else " Both also pass the reserved gesture."
+        alone = record["reserved"]["order_on_this_gesture"]
+        if alone["winner"] and alone["winner"] != r["winner"]:
+            text += f" Judged on that gesture alone, {alone['winner']} would come first on {names[alone['decided_by']]}."
     return text
 
 
@@ -465,7 +486,7 @@ def main(argv=None):
             a.error(str(e))
     CHANGED.update(trial)
     if "supply_v" in trial:
-        drive.NOMINAL["supply"] = trial["supply_v"]
+        set_supply(trial["supply_v"])
     out, quick = o.out, o.mode == "quick"
     out.mkdir(parents=True, exist_ok=True)
     dm.landmarks()
@@ -532,6 +553,7 @@ def main(argv=None):
                 first = json.loads(FIRST.read_text(encoding="utf-8")) if FIRST.exists() else None
                 found["matches_first_score"] = None if first is None else all(abs(first["designs"][n][k]-found["designs"][n][k]) < 1e-3 for n in found["designs"] for k in ("head_gap_mm", "hand_error_mm"))
                 record["reserved"] = found
+                found.update(orders(record, found["designs"], exp["scoring"]))
                 for n, (result, sims, moves) in more.items():
                     full = dict(scored[n][0])
                     full["rows"] = full["rows"]+result["rows"]

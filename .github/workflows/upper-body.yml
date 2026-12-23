@@ -45,6 +45,7 @@ jobs:
           .venv/bin/python -m unittest discover -s research/upper-body -p test_checks.py & first=$!
           .venv/bin/python -m unittest discover -s research/upper-body -p test_solids.py
           wait $first
+          (cd research/upper-body/results && sha256sum --quiet -c SHA256SUMS)
 
   compare:
     # The label full-search runs the complete comparison on a pull request.

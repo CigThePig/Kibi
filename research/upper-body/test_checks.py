@@ -288,6 +288,19 @@ class Inputs(unittest.TestCase):
         self.assertEqual(out["point_and_present"].loads[1], (35., 35.))
         self.assertEqual(moves["wave"].loads[1], (20, 0))
 
+    def test_supply_reaches_every_drive_case(self):
+        """Regression. A lower supply once changed the nominal case and left the worst cases at 5 and 6 V."""
+        volts = lambda: {n: c.get("supply", drive.NOMINAL["supply"]) for n, c in judge.CASES.items()}
+        before = volts()
+        compare.set_supply(4.8)
+        try:
+            after = volts()
+        finally:
+            compare.set_supply(6.)
+        for n in before:
+            self.assertAlmostEqual(before[n]-after[n], 1.2, msg=n)
+        self.assertEqual({n: round(v, 9) for n, v in volts().items()}, before)
+
     def test_eased_and_slower_waves_keep_their_size(self):
         a, b = mv.known(EXP)["double_wave"], mv.known(EXP, dict(eased=True, slower=1.1))["double_wave"]
         self.assertAlmostEqual(a.path[:, 2].max(), b.path[:, 2].max(), places=2)
@@ -313,6 +326,23 @@ class Reserve(unittest.TestCase):
             p.write_text(json.dumps(f))
             with self.assertRaisesRegex(ValueError, "edited"):
                 compare.frozen(p)
+
+
+class Published(unittest.TestCase):
+    """The committed result must belong to the committed sources."""
+
+    def test_record_and_freeze_match_the_sources(self):
+        record = json.loads((compare.HERE/"results"/"record.json").read_text(encoding="utf-8"))
+        self.assertEqual(record["files"], compare.source_hashes())
+        self.assertEqual(record["experiment"], dm.digest(EXP))
+        self.assertEqual((record["mode"], record["changed"], record["skipped"]), ("full", {}, []))
+        f, changed = compare.frozen()
+        self.assertEqual(changed, [])
+        first = json.loads(compare.FIRST.read_text(encoding="utf-8"))
+        self.assertEqual({first["frozen"], record["reserved"]["frozen"]}, {f["digest"]})
+        self.assertTrue(record["reserved"]["matches_first_score"])
+        body = {k: v for k, v in record.items() if k not in ("result_digest", "commit", "versions", "runtime_s")}
+        self.assertEqual(dm.digest(body), record["result_digest"])
 
 
 class Display(unittest.TestCase):
