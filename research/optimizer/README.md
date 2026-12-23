@@ -49,7 +49,7 @@ On four cores, a quick run without engines takes about 40 s and the full run wit
 
 [inputs.json](inputs.json) was committed before any candidate was scored. It sets the grid, the cut, the error ranges, the selection rule and the unseen gesture. One line on overshoot placement was added afterwards, also before scoring. Existing dimensions are read from the [project record](../workflow/proposed-record.json) and the [earlier study](../wave/study.json).
 
-- **Pass.** A lower bound of at least 1 mm in every case, on both the predicted and the synthetic arm. Values within the 0.005 mm numerical band stay unresolved. Three of 2,800 did.
+- **Pass.** A lower bound of at least 1 mm in every case, on both the predicted and the synthetic arm. Values within the 0.005 mm numerical band stay unresolved. Three of 2,800 did. Delays of 260 and 270 ms need up to 30 ms of held arm angle after the recording ends in their late-timing cases. The tables flag them.
 - **Choice.** Least delay, then fewest grid steps from the reference, then fewest changed dimensions. One step is 1 mm of edge, 1 mm of overhang or 2 mm of cut.
 - **Errors.** Nominal size, the existing stress and all eight combinations of ±1 mm edge, ±1 mm overhang and ±0.5 mm arm radius with a cut 0.3 mm too shallow. Each is combined with ±20 ms timing, ±1.5° turn and a 1.5° arm overshoot. These ranges are assumptions.
 - **No double counting.** Overshoot applies to the prediction only. The synthetic arm already contains its own disturbance.
@@ -71,7 +71,7 @@ The scheduled delay is a label. At 0 ms the head peaks exactly with the syntheti
 
 ## Why this could be wrong
 
-The strongest reason is the arm. The study keeps it in one plane beside the head. At the limiting moment the corner sits behind that plane, and part of the gap comes from that offset. About 2.4 mm of arm drift forward or back would use up the margin. An arm peak near 124° would too. The highest arm angle in these synthetic motions is 123.0°.
+The strongest reason is the arm. The study keeps it in one plane beside the head. At the limiting moment the closest point of the head is 2.5 mm behind that plane, or 2.5 mm in front when the head turns the other way. Moving the arm towards it costs about 0.27 mm of gap per millimetre. About 2.4 mm of arm drift forward or back would use up the margin. An arm peak near 124° would too. The highest arm angle in these synthetic motions is 123.0°.
 
 **Measure this first.** Record the loaded arm's real peak angle while the head turns. Above about 124°, the 4 mm cut is no longer enough when the other errors are at their worst.
 

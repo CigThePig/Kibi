@@ -256,7 +256,9 @@ def table(result, study):
                        existing_stress_gap_mm=scenario(result, study, i, j, only=existing)["gap_mm"],
                        frames_only_gap_mm=float(result["frames"][i, j][..., pairs].min()),
                        **{k: worst[k] for k in ("gap_mm", "lower_mm", "status", "pair", "time_s", "dimensions",
-                                                "source", "timing", "yaw_error", "overshoot", "extrapolated")})
+                                                "source", "timing", "yaw_error", "overshoot", "extrapolated")},
+                       any_case_uses_tail=any(mv.extrapolated(result["gesture"], study, delay, c["timing"])
+                                              for c in result["cases"]))
             for name in ("ear", "cable", "both"):
                 extra = scenario(result, study, i, j, name)
                 row.update({f"{name}_gap_mm": extra["gap_mm"], f"{name}_pair": extra["pair"],

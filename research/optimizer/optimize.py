@@ -11,6 +11,7 @@ from pathlib import Path
 import platform
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import time
 
 for name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):
@@ -340,7 +341,8 @@ def evaluate(study, args, out, mark):
         counts=dict(search=result["counts"], reserved=fresh_counts, status=states,
                     hidden_between_frames=sum(r["frames_only_gap_mm"] >= study.minimum and r["status"] == "fail" for r in rows)),
         exclusions=dict(failed=states["fail"], unresolved=[r["id"] for r in rows if r["status"] == "unresolved"],
-                        impossible=0, clipped=0, extrapolated_candidates=sum(r["extrapolated"] for r in rows),
+                        impossible=0, clipped=0, candidates_with_any_tail_replay=sum(r["any_case_uses_tail"] for r in rows),
+                        candidates_whose_worst_case_uses_tail=sum(r["extrapolated"] for r in rows),
                         not_modelled=study.spec["limits"]["packaging_unknown"]),
         tradeoffs=front, zero_delay_tradeoffs=se.pareto([r for r in passing if r["delay_ms"] == 0]),
         shortlist=dict(sha256=frozen_hash, **frozen), keepouts=keepout_roles,
@@ -363,12 +365,10 @@ def recalculate(path, candidate=None):
         raise ValueError("Incomplete run. Nothing to compare")
     name = candidate or record["lead"]
     saved = record["finalists"][name]["row"]
-    spec = path.parent/"recalculate-inputs.json"
-    spec.write_text(json.dumps(record["inputs"]), encoding="utf-8")
-    try:
+    with TemporaryDirectory() as folder:     # never write beside a saved record
+        spec = Path(folder)/"inputs.json"
+        spec.write_text(json.dumps(record["inputs"]), encoding="utf-8")
         study = load(spec)
-    finally:
-        spec.unlink()
     now = source_hashes(study)
     changed = [k for k, v in record["input_hashes"].items() if now.get(k) != v]
     wave = mv.original(study, mv.predictor(study), saved["delay_ms"])

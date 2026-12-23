@@ -111,6 +111,22 @@ class CompleteRun(unittest.TestCase):
 
 
 class OtherRuns(unittest.TestCase):
+    def test_published_result_still_reproduces(self):
+        saved = st.HERE/"results/record.json"
+        record = json.loads(saved.read_text(encoding="utf-8"))
+        for name in ("recommendation", "near_failure"):
+            got = op.recalculate(saved, record["shortlist"]["roles"][name])
+            self.assertTrue(got["matches"])
+            self.assertAlmostEqual(got["saved_gap_mm"], got["recalculated_gap_mm"], places=9)
+        self.assertEqual(op.digest(saved.with_name("shortlist.json")), record["shortlist"]["sha256"])
+        readme = (st.HERE/"README.md").read_text(encoding="utf-8")
+        for name, title in (("baseline", "Baseline"), ("recommendation", "**Recommended"), ("near_failure", "Nearest failure"),
+                            ("timing_alone", "Delay only"), ("runner_up", "Runner-up"), ("largest_margin", "Largest margin")):
+            f = record["finalists"][record["shortlist"]["roles"][name]]
+            line = next(x for x in readme.splitlines() if x.startswith(f"| {title}"))
+            for value in (f["row"]["nominal_gap_mm"], f["row"]["gap_mm"], f["reserved"]["bare"]["gap_mm"]):
+                self.assertIn(report.mm(value), line)
+
     def test_reserved_gesture_cannot_influence_the_shortlist(self):
         hashes, scores = [], []
         for seed in (1, 2):

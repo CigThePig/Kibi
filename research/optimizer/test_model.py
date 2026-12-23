@@ -252,6 +252,10 @@ class Ranking(unittest.TestCase):
                          sorted(json.dumps(r, sort_keys=True) for r in self.rows))
         self.assertEqual(se.roles(rows, STUDY), se.roles(self.rows, STUDY))
 
+    def test_tail_use_is_counted_even_when_it_is_not_the_worst_case(self):
+        late = se.table(se.score(STUDY, WAVE, [CUT], [0, 270], workers=1), STUDY)
+        self.assertEqual([r["any_case_uses_tail"] for r in late], [False, True])
+
     def test_roles_follow_the_written_rule(self):
         got = se.roles(self.rows, STUDY)
         self.assertEqual(got["recommendation"], "e25-o18-r4-d0")
