@@ -4,6 +4,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -17,6 +18,7 @@ import fixtures
 import mass
 import replay
 import robot as rb
+import sweeps
 from upper import sd
 
 
@@ -78,6 +80,21 @@ class Fit(unittest.TestCase):
         self.assertGreater(min(ends), .2, "the post must be clear at both ends")
         self.assertFalse(clearances.between(self.robot, rows, a, b, pairs=[(0, 1)])["ok"])
         self.assertTrue(clearances.between(self.robot, plate+[cad.Solid("post", "right_foot", cad.shift(post.shape, 30.), "designed", "ink", 1., "")], a, b, pairs=[(0, 1)])["ok"])
+
+    def test_a_gap_that_only_closes_between_two_poses_is_found(self):
+        """A gap of 0.2 mm halfway and wide open at both ends. Nothing touches, but it is too close when 0.3 mm is required."""
+        a, b = ({**self.rest, "squat": float(q)} for q in (2, 50))
+        rows = [r for r in self.lower if r.name in ("right outer knee plate", "right foot")]
+        curve = lambda robot, rows, q, limit=1.5, pairs=None: dict(gap_mm=round(min(limit, .2+.1*abs(q["squat"]-26.3)), 3), a="plate", b="post")
+        each = lambda robot, rows, q, pairs, limit: {p: curve(robot, rows, q, limit)["gap_mm"] for p in pairs}
+        with mock.patch.object(clearances, "gap", curve), mock.patch.object(sweeps, "gaps", each), mock.patch.object(sweeps, "candidates", lambda *_: [(0, 1)]):
+            self.assertTrue(clearances.between(self.robot, rows, a, b)["ok"], "the older sweep only looks for contact")
+            found = sweeps.between(self.robot, rows, a, b, .3)
+            self.assertEqual((found["ok"], found["why"]), (False, "too close"))
+            loose = sweeps.between(self.robot, rows, a, b, .15)
+            self.assertTrue(loose["ok"])
+            self.assertTrue(.15 <= loose["proven_mm"] <= .2, loose)
+            self.assertEqual(sweeps.between(self.robot, rows, a, b, .19, budget=9)["why"], "not proven")
 
     def test_every_part_has_a_place_in_the_exploded_view(self):
         for lower in rb.LOWER:

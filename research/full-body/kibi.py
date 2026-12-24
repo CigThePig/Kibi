@@ -18,7 +18,6 @@ import numpy as np
 
 import audit
 import bench
-import clearances
 import costs
 import host
 import mass
@@ -26,14 +25,18 @@ import plant as pl
 import robot as rb
 import score
 import screen
+import sweeps
 import trials
 from upper import judge
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FROZEN = HERE/"frozen.json"
+FROZEN_UPPER = HERE/"frozen-upper.json"      # kept apart because the checksum of frozen.json is the seed of the challenge
 LEAST_GAP = .3          # mm, from research/upper-body/measurements
 SOURCES = ("experiment.json", "design.json", "candidates.json", "components.json", "robot.py", "cad.py", "mass.py", "plant.py", "host.py", "trials.py", "score.py", "bench.py", "upper.py", "clearances.py", "audit.py")
+# Everything of PR 2 that decides a dimension, a servo, a gesture or a score here.
+UPPER_SOURCES = ("design.json", "candidates.json", "experiment.json", "design.py", "drive.py", "gaps.py", "judge.py", "moves.py", "scan.py", "solids.py")
 SWEEPS = {"link_play_deg": [.2, .8, 1.5, 2., 3., 4., 5.], "lash_deg": [0., .5, 1., 1.5, 2.5, 3.5], "servo_gain_factor": [.25, .35, .5, 1., 1.5], "mass_factor": [.9, 1., 1.2, 1.4, 1.6],
           "floor_friction": [.1, .15, .2, .3, .4, .7], "delay_ms": [10, 40, 60, 80, 120], "supply_v": [3.5, 4., 4.5, 5., 6.]}
 SWEEP_WHY = "One setting at a time on the greeting with 20 g, everything else nominal. Values beyond the declared ranges look for the edge and do not count in any verdict."
@@ -125,15 +128,27 @@ def limits(rows, gates):
 
 
 def numerics(rows, exp):
-    """How much the greeting changes with a finer step and with softer or harder contact."""
+    """How much the greeting changes with a finer step and with softer or harder contact. A run without numbers proves nothing."""
     lim = exp["numerics"]["step_change_limits"]
     base = rows[0]["metrics"]
+    keys = dict(torso_deg="tilt_error_deg", share="hello_share_reached", depth_mm="depth_reached_mm")
     out = []
     for r in rows[1:]:
-        m = r["metrics"]
-        d = dict(torso_deg=abs(m["tilt_error_deg"]-base["tilt_error_deg"]), share=abs(m["hello_share_reached"]-base["hello_share_reached"]), depth_mm=abs(m["depth_reached_mm"]-base["depth_reached_mm"]))
-        out.append(dict(label=r["label"], status=r["status"], change=d, inside={k: bool(d[k] <= lim[k]) for k in d}))
+        pairs = {k: (r["metrics"].get(v), base.get(v)) for k, v in keys.items()}
+        d = {k: None if None in p else abs(p[0]-p[1]) for k, p in pairs.items()}
+        out.append(dict(label=r["label"], status=r["status"], change=d, inside={k: None if v is None else bool(v <= lim[k]) for k, v in d.items()}))
     return out
+
+
+def compared(checks):
+    """Did every numerical variant finish and give something to compare?"""
+    return all(v is not None for n in checks for v in n["inside"].values())
+
+
+def largest(values):
+    """The maximum, or None when any value is missing."""
+    values = list(values)
+    return None if None in values else max(values)
 
 
 def numeric_jobs(build, control, exp):
@@ -173,14 +188,14 @@ def score_one(crew, cid, c, exp, out, quick=False):
     held = found["numerics"]
     result = dict(id=r.id, label=c["label"], build=build, why=c.get("why", ""), dof=dict(lower=len(r.driven)-5, whole=len(r.driven)), dims=facts(r, t), mass_g=round(t["total_g"], 1), required=need, adverse=hard,
                   feasible=score.overall([x["status"] for x in need]), robust_share=sum(x["status"] == "pass" for x in hard)/len(hard), numerics=numerics(held, exp), cost={k: v for k, v in costs.robot_cost(r, t).items() if k != "rows"},
-                  hand_wobble_mm=max(x["metrics"]["hand_wobble_mm"] for x in need if x["trial"] == "hello"))
+                  hand_wobble_mm=largest(x["metrics"].get("hand_wobble_mm") for x in need if x["trial"] == "hello"))
     result["trials_pass"] = result["feasible"]
     if not quick:
         result["fits"] = fits(build)
         result["feasible"] = score.overall([result["feasible"], "pass" if result["fits"]["ok"] else "fail"])
     result["audit"] = crew.submit(audit.job, build).result()
-    if not result["audit"]["ok"]:
-        result["feasible"] = "missing"                  # a model that contradicts itself proves nothing
+    if not result["audit"]["ok"] or not compared(result["numerics"]):
+        result["feasible"] = "missing"                  # a model that contradicts itself, or was never compared, proves nothing
     if not quick:
         best, bare = bench.pushes(found["push"]), bench.pushes(found["push off"])
         over, bare_over = knocked(found["push"]), knocked(found["push off"])
@@ -196,8 +211,8 @@ def score_one(crew, cid, c, exp, out, quick=False):
 
 
 def fits(build):
-    """Do the drawn parts fit, standing and over the working poses?"""
-    r = clearances.report(**build)
+    """Do the drawn parts fit, standing, in the working poses and with the smallest allowed gap all the way between them?"""
+    r = sweeps.report(LEAST_GAP, **build)
     through = [dict(pose=m["pose"], parts=m["passing_through"]) for m in r["poses"] if m["passing_through"]]
     swept_clear = all(b["ok"] for b in r["between"])
     return dict(ok=not r["rest_overlaps"] and not through and swept_clear and r["smallest"]["gap_mm"] >= LEAST_GAP, between=r["between"], least_mm=LEAST_GAP, looked_up_to_mm=1.5, rest_overlaps=r["rest_overlaps"], passing_through=through, smallest={k: r["smallest"][k] for k in ("pose", "gap_mm", "a", "b")},
@@ -242,8 +257,12 @@ def swept(crew, build):
 
 def header(mode, exp):
     import mujoco
-    return dict(schema="kibi-full-body-record-1", mode=mode, evidence="simulation only, nothing here was measured on hardware", revision=revision(), amendments=len(exp["amendments"]), sources={n: digest(HERE/n) for n in SOURCES if (HERE/n).exists()},
+    return dict(schema="kibi-full-body-record-1", mode=mode, evidence="simulation only, nothing here was measured on hardware", revision=revision(), amendments=len(exp["amendments"]), sources={n: digest(HERE/n) for n in SOURCES if (HERE/n).exists()}, upper_sources=upper_digests(),
                 tools=dict(python=platform.python_version(), mujoco=mujoco.__version__, numpy=np.__version__))
+
+
+def upper_digests():
+    return {n: digest(HERE.parent/"upper-body"/n) for n in UPPER_SOURCES}
 
 
 def warm(crew, cs):
@@ -305,7 +324,8 @@ def freeze():
 def unfrozen():
     """Names of frozen sources that no longer match."""
     f = json.loads(FROZEN.read_text(encoding="utf-8"))
-    return [n for n, h in f["sources"].items() if digest(HERE/n) != h]
+    upper, now = json.loads(FROZEN_UPPER.read_text(encoding="utf-8"))["sources"], upper_digests()
+    return [n for n, h in f["sources"].items() if digest(HERE/n) != h]+[f"upper-body/{n}" for n in sorted({*upper, *now}) if upper.get(n) != now.get(n)]
 
 
 def draws(exp, seed=None):

@@ -22,7 +22,7 @@ def main(run):
     record = json.loads((run/"record.json").read_text(encoding="utf-8"))
     late = json.loads((run/"challenge.json").read_text(encoding="utf-8"))
     step = json.loads((run/"step.json").read_text(encoding="utf-8"))
-    if "+changes" in record["revision"]+late["revision"]+step["revision"] or record["sources"] != late["sources"]:
+    if "+changes" in record["revision"]+late["revision"]+step["revision"] or record["sources"] != late["sources"] or record["upper_sources"] != late["upper_sources"]:
         raise SystemExit("The run and the challenge have to come from committed code with the same frozen files")
     summary.write(run)
     out.mkdir(exist_ok=True)

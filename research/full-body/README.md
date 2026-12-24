@@ -98,7 +98,7 @@ Printed parts, wiring and small hardware are estimates. Duties, failed prints, s
 
 ![Cuts through both leg types at their tightest poses](results/sections.svg)
 
-The 83 mm for the legs, the 74 mm torso, the 13 mm neck and the 80 mm head stay as they were. Both leg types fit with SC09 servos. The two-servo legs keep at least 1.5 mm between moving parts. The ten-servo legs come down to 0.54 mm at the pelvis. With STS3032 servos in every joint, the ten-servo hips grow into the resting hands by 7.8 mm³ each.
+The 83 mm for the legs, the 74 mm torso, the 13 mm neck and the 80 mm head stay as they were. Both leg types fit with SC09 servos. The two-servo legs keep at least 1.5 mm between moving parts in every pose checked. The ten-servo legs come down to 0.54 mm at the pelvis. Between the poses, the check proves the required 0.3 mm along the whole way. With STS3032 servos in every joint, the ten-servo hips grow into the resting hands by 7.8 mm³ each.
 
 Making the legs taller would not help. With 15 mm more, the two-servo Kibi tips over at 8.5° instead of 9.4°, and the hands hang 15 mm higher. A battery anywhere from none to 60 g changes that angle by less than 0.2°.
 
@@ -140,13 +140,14 @@ With Node, Playwright and ffmpeg installed, `node research/full-body/film.cjs ru
 | --- | --- |
 | `offer.py`, `offering/`, `test_offer.py` | Hina, Microban and MiniLoong research, crank and cup reach, static tipping and tests |
 | `experiment.json` | Trials, limits, uncertainty, hard cases and ranking, committed before tuning |
-| `frozen.json` | Checksums of everything that decides a score, committed before the random cases were drawn |
+| `frozen.json` | Checksums of everything here that decides a score, committed before the random cases were drawn |
+| `frozen-upper.json` | The same for PR 2's files as they stood at that commit, added after a review |
 | `design.json`, `candidates.json`, `components.json` | Dimensions, servo choices, and every bought part with mass, price and link |
 | `robot.py`, `cad.py`, `mass.py` | Joint frames, solids, and mass and inertia counted from those solids |
 | `plant.py`, `host.py`, `trials.py`, `score.py` | Physics, the robot's own controller, one trial, its verdict |
 | `kibi.py`, `bench.py`, `summary.py` | The whole run and its report |
 | `screen.py`, `costs.py`, `upper.py`, `tune.py`, `step.py` | Paper checks, prices, servo swaps in B2, the search for the stance, one step with the ten-servo legs |
-| `clearances.py`, `build_order.py`, `fixtures.py`, `exports.py`, `sections.py` | Fit, assembly order, first-test parts, workshop files, section drawings |
+| `clearances.py`, `sweeps.py`, `build_order.py`, `fixtures.py`, `exports.py`, `sections.py` | Fit, assembly order, first-test parts, workshop files, section drawings |
 | `first_test.py`, `measurements/` | What the unpowered legs should read, and how to measure it |
 | `audit.py`, `test_robot.py`, `test_fit.py` | Second methods and tests |
 | `replay.py`, `replay.html`, `replay_check.cjs`, `film.cjs` | The phone page, its browser check and the video |

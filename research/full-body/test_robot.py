@@ -3,8 +3,11 @@ import copy
 import json
 import math
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -308,6 +311,34 @@ class Ranking(unittest.TestCase):
         rows = [dict(label=f"push {i} toward 0", recovered=ok, status="pass") for i, ok in ((20, True), (40, False), (60, True))]
         self.assertEqual(bench.pushes(rows), {0: 20})
 
+    def test_a_changed_upper_body_breaks_the_freeze(self):
+        self.assertEqual(kibi.unfrozen(), [])
+        real = kibi.upper_digests
+        for name in ("design.json", "judge.py"):
+            with mock.patch.object(kibi, "upper_digests", lambda: dict(real(), **{name: "changed"})):
+                self.assertEqual(kibi.unfrozen(), [f"upper-body/{name}"])
+                with self.assertRaisesRegex(SystemExit, name):
+                    kibi.challenge(Path("never-written"))
+        # Every upper-body module the trials load has to be listed.
+        folder = HERE.parent/"upper-body"
+        code = "import sys, kibi; print(*[m.__file__ for m in list(sys.modules.values()) if getattr(m, '__file__', None)], sep=chr(10))"
+        loaded = {p.name for p in map(Path, subprocess.run([sys.executable, "-c", code], cwd=HERE, capture_output=True, text=True, check=True).stdout.split()) if p.parent == folder}
+        self.assertIn("design.py", loaded)
+        self.assertEqual(loaded-set(kibi.UPPER_SOURCES), set())
+
+    def test_an_aborted_numerical_run_is_missing_evidence(self):
+        exp = trials.experiment()
+        good = dict(tilt_error_deg=1., hello_share_reached=.7, depth_reached_mm=5.)
+        rows = [dict(label="a", status="pass", metrics=good), dict(label="b", status="missing", metrics=dict(complete=None)), dict(label="c", status="pass", metrics=good)]
+        checks = kibi.numerics(rows, exp)
+        self.assertEqual(checks[0]["inside"], dict(torso_deg=None, share=None, depth_mm=None))
+        self.assertTrue(all(checks[1]["inside"].values()))
+        self.assertFalse(kibi.compared(checks))
+        self.assertTrue(kibi.compared(kibi.numerics([rows[0], rows[2]], exp)))
+        self.assertFalse(kibi.compared(kibi.numerics([rows[1], rows[0]], exp)))         # the baseline itself can be the one that failed
+        self.assertIsNone(kibi.largest([1., None]))
+        self.assertEqual(replay.say(None, "{:.1f} mm"), "no evidence")
+
     def test_first_push_that_knocks_kibi_over(self):
         row = lambda i, a, ok: dict(label=f"push {i} toward {a}", states=dict(fall_tilt_deg="pass" if ok else "fail"))
         rows = [row(20, 0, True), row(40, 0, False), row(60, 0, True), row(20, 90, True)]
@@ -388,6 +419,7 @@ class Published(unittest.TestCase):
         self.assertEqual(kibi.unfrozen(), [])
         frozen = json.loads(kibi.FROZEN.read_text(encoding="utf-8"))["sources"]
         self.assertEqual(self.record["sources"], frozen)
+        self.assertEqual(self.record["upper_sources"], kibi.upper_digests())
         late = json.loads((HERE/"results"/"challenge.json").read_text(encoding="utf-8"))
         self.assertEqual(late["frozen_sha256"], kibi.digest(kibi.FROZEN))
         self.assertEqual(late["cases"], json.loads(json.dumps(kibi.draws(trials.experiment())[1])))
@@ -403,7 +435,8 @@ class Published(unittest.TestCase):
                 self.assertEqual(again, x["states"], (cid, x["label"]))
                 self.assertEqual(score.overall(again), x["status"])
             trials_ok = all(x["status"] == "pass" for x in c["required"])
-            self.assertEqual(c["feasible"] == "pass", trials_ok and c["fits"]["ok"] and c["audit"]["ok"])
+            self.assertEqual(c["feasible"] == "pass", trials_ok and c["fits"]["ok"] and c["audit"]["ok"] and kibi.compared(c["numerics"]))
+            self.assertTrue(not c["fits"]["ok"] or all(b["proven_mm"] >= kibi.LEAST_GAP for b in c["fits"]["between"]))
         again = kibi.rank(list(self.record["candidates"].values()), exp)
         self.assertEqual(again["winner"], self.record["ranking"]["winner"])
 

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 
+import kibi
 import replay
 
 MARK = {"pass": "✓", "fail": "✗", "missing": "?"}
@@ -86,8 +87,8 @@ def write(folder):
             ("Drawn parts", fit), ("Required trials", lambda c: passed(c["required"])), ("Hard cases", lambda c: passed(c["adverse"]))]
     if late:
         rows += [("Fresh cases passed", lambda c: f"{late['candidates'][c['id']]['passed']}/{late['candidates'][c['id']]['total']}"), ("Fresh cases standing", lambda c: f"{late['candidates'][c['id']]['stood']}/{late['candidates'][c['id']]['total']}")]
-    rows += [("First push that knocks it over, corrected / not", push("first_fall_active", "first_fall_passive")), ("Quiet within 1 s after pushes up to, corrected / not", push("smallest_active", "smallest_passive")), ("Electrical input, servos only, greeting", lambda c: f"{hello(c)['electric_j']/11:.2f} W"), ("Mechanical output of the servos, greeting", lambda c: f"{hello(c)['mechanical_j']/11:.3f} W"), ("Peak supply current", lambda c: f"{hello(c)['supply_a']:.2f} A"),
-             ("Hand wobble while waving", lambda c: f"{c['hand_wobble_mm']:.1f} mm"), ("Hardest worked motor, 10 mm bend", lambda c: f"{100*next(r for r in c['required'] if r['label'] == 'bend')['metrics']['rated_torque']:.0f}% of rated")]
+    rows += [("First push that knocks it over, corrected / not", push("first_fall_active", "first_fall_passive")), ("Quiet within 1 s after pushes up to, corrected / not", push("smallest_active", "smallest_passive")), ("Electrical input, servos only, greeting", lambda c: replay.say(hello(c).get("electric_j"), "{:.2f} W", 1/11)), ("Mechanical output of the servos, greeting", lambda c: replay.say(hello(c).get("mechanical_j"), "{:.3f} W", 1/11)), ("Peak supply current", lambda c: replay.say(hello(c).get("supply_a"), "{:.2f} A")),
+             ("Hand wobble while waving", lambda c: replay.say(c["hand_wobble_mm"], "{:.1f} mm")), ("Hardest worked motor, 10 mm bend", lambda c: replay.say(next(r for r in c["required"] if r["label"] == "bend")["metrics"].get("rated_torque"), "{:.0f}% of rated", 100))]
     out += ["## Side by side", ""]+table(["", *ids], [(n, *(f(cs[i]) for i in ids)) for n, f in rows])
     out += ["Pushes are in mN·s, in the weakest of eight directions, with and without the balance correction. Landed means parts, shipping and tax, expected with low and high. A nominal pass uses assumed play and friction.", ""]
     out += ["## What fails", ""]
@@ -121,7 +122,7 @@ def write(folder):
     rows = []
     for i in ids:
         a = cs[i]["audit"]["checks"]
-        rows.append((i, f"{a['weight_on_floor']['floor_n']:.3f} / {a['weight_on_floor']['weight_n']:.3f} N", f"{a['centre']['apart_mm']:.3f} mm", f"{a['holding_torque']['apart_mNm']:.2f} mN·m", f"{max(n['change']['torso_deg'] for n in cs[i]['numerics']):.2f}°", "yes" if all(all(n["inside"].values()) for n in cs[i]["numerics"]) else "no"))
+        rows.append((i, f"{a['weight_on_floor']['floor_n']:.3f} / {a['weight_on_floor']['weight_n']:.3f} N", f"{a['centre']['apart_mm']:.3f} mm", f"{a['holding_torque']['apart_mNm']:.2f} mN·m", replay.say(kibi.largest(n["change"]["torso_deg"] for n in cs[i]["numerics"]), "{:.2f}°"), "no evidence" if not kibi.compared(cs[i]["numerics"]) else "yes" if all(all(n["inside"].values()) for n in cs[i]["numerics"]) else "no"))
     out += table(["Design", "Floor force / weight", "Centre of mass, CAD against physics", "Holding torque, hand calculation against physics", "Tilt change, finer steps or other contact", "Within the declared change"], rows)
     (folder/"summary.md").write_text("\n".join(out), encoding="utf-8")
     seal(folder)
