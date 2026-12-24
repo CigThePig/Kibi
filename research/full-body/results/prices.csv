@@ -1,0 +1,64 @@
+design,section,item,count,low,expected,high,kind,group,source,note
+L2-SC09,upper body,"B2 prints, bearings, gears, shafts, screws and leads",1,90.77,151.28,226.92,estimate,upper parts,research/upper-body/results/parts.csv,All estimates of PR 2
+L2-SC09,upper body,STS3032 servo,5,38.0,57.51,57.51,search,servos,https://aifitlab.com/products/feetech-sts3032-servo-motor,"Back-ordered. RobotShop US$41.66, druav US$38.68, US$27 for three or more on Made-in-China."
+L2-SC09,electronics,Waveshare ESP32-S3-Zero,1,7.89,7.89,11.49,listed,controller,https://www.waveshare.com/esp32-s3-zero.htm,
+L2-SC09,electronics,"Half-duplex buffer, connectors and carrier board, hand wired",1,7.2,12.0,19.2,estimate,bus,https://files.waveshare.com/upload/d/d3/Bus_servo_control_circuit.pdf,Circuit from Waveshare's published schematic. A ready-made Bus Servo Adapter (A) is US$4.99 but measures 42 x 33 mm and does not fit the 34 x 24 mm space.
+L2-SC09,electronics,Adafruit LSM6DSOX breakout,1,17.18,17.18,17.18,listed,imu,https://www.adafruit.com/product/4438,
+L2-SC09,electronics,"Waveshare 2inch LCD module, 240 x 320",1,15.8,15.8,15.8,listed,display,https://www.waveshare.com/2inch-lcd-module.htm,Mass is the shipping weight. PR 2 reserves 60 x 36 x 8 mm and 30 g.
+L2-SC09,electronics,"Pololu D30V30F6, 6 V",1,12.0,64.62,64.62,listed,regulator,https://www.pololu.com/product/4893,The low figure stands for a generic 3 A module and needs its own load test.
+L2-SC09,electronics,"2S 200 mAh 20C LiPo, 35 x 20 x 10 mm",1,10.8,18.0,28.8,estimate,battery,https://www.hyperflight.co.uk/products.asp?code=HF-2S200-20&name=giant-power-lipo-2s-200mah-7-4v-20c-jst,Size and mass from the listing. The more common E-flite 200 mAh pack is 40 mm long and does not fit the torso.
+L2-SC09,electronics,"Wire, crimp terminals, switch and fuse",1,9.0,15.0,24.0,estimate,harness,,
+L2-SC09,lower body,Feetech SCS0009 servo,2,12.92,12.92,32.98,listed,servos,https://www.waveshare.com/sc09-servo.htm,"US$8.31 at the largest quantity break. Horns, screws, a 15 cm lead and a T-piece are included."
+L2-SC09,lower body,waist yoke,1,0.63,3.14,5.03,estimate,prints,,"PA12, 2.7 g. The low figure is home printing."
+L2-SC09,lower body,squat servo keeper,1,0.4,1.98,3.17,estimate,prints,,"PA12, 0.8 g. The low figure is home printing."
+L2-SC09,lower body,pelvis,1,0.8,4.0,6.4,estimate,prints,,"PA12, 4.2 g. The low figure is home printing."
+L2-SC09,lower body,thighs,1,0.66,3.28,5.25,estimate,prints,,"PA12, 3.0 g. The low figure is home printing."
+L2-SC09,lower body,right inner knee plate,1,0.32,1.61,2.58,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+L2-SC09,lower body,right outer knee plate,1,0.35,1.74,2.78,estimate,prints,,"PA12, 0.4 g. The low figure is home printing."
+L2-SC09,lower body,right shin,1,0.38,1.91,3.06,estimate,prints,,"PA12, 0.7 g. The low figure is home printing."
+L2-SC09,lower body,right upper rod,1,0.33,1.63,2.6,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+L2-SC09,lower body,right lower rod,1,0.33,1.63,2.6,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+L2-SC09,lower body,right foot,1,0.67,3.35,5.36,estimate,prints,,"PA12, 3.1 g. The low figure is home printing."
+L2-SC09,lower body,left inner knee plate,1,0.32,1.61,2.58,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+L2-SC09,lower body,left outer knee plate,1,0.35,1.74,2.78,estimate,prints,,"PA12, 0.4 g. The low figure is home printing."
+L2-SC09,lower body,left shin,1,0.38,1.91,3.06,estimate,prints,,"PA12, 0.7 g. The low figure is home printing."
+L2-SC09,lower body,left upper rod,1,0.33,1.63,2.6,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+L2-SC09,lower body,left lower rod,1,0.33,1.63,2.6,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+L2-SC09,lower body,left foot,1,0.67,3.35,5.36,estimate,prints,,"PA12, 3.1 g. The low figure is home printing."
+L2-SC09,lower body,"3 mm ground steel pin, cut to length",2,0.25,0.5,2.0,estimate,hardware,,PR 2 allows CA$2.00 a piece for short shafts. A 100 mm rod costs about CA$4 and yields ten.
+L2-SC09,lower body,2 mm steel dowel pin,14,0.15,0.3,1.2,estimate,hardware,,
+L2-SC09,lower body,M1.6 or M2 screw,14,0.07,0.15,0.3,estimate,hardware,,
+L2-SC09,lower body,M2 nut,4,0.04,0.08,0.16,estimate,hardware,,
+L2-SC09,bought once,Waveshare Bus Servo Adapter (A),1,7.17,7.17,10.76,listed,bench_adapter,https://www.waveshare.com/bus-servo-adapter-a.htm,Not part of a robot
+L2-SC09,bought once,2S balance charger,1,30.0,30.0,45.0,estimate,charger,,Not part of a robot
+L10-SC09,upper body,"B2 prints, bearings, gears, shafts, screws and leads",1,90.77,151.28,226.92,estimate,upper parts,research/upper-body/results/parts.csv,All estimates of PR 2
+L10-SC09,upper body,STS3032 servo,5,38.0,57.51,57.51,search,servos,https://aifitlab.com/products/feetech-sts3032-servo-motor,"Back-ordered. RobotShop US$41.66, druav US$38.68, US$27 for three or more on Made-in-China."
+L10-SC09,electronics,Waveshare ESP32-S3-Zero,1,7.89,7.89,11.49,listed,controller,https://www.waveshare.com/esp32-s3-zero.htm,
+L10-SC09,electronics,"Half-duplex buffer, connectors and carrier board, hand wired",1,7.2,12.0,19.2,estimate,bus,https://files.waveshare.com/upload/d/d3/Bus_servo_control_circuit.pdf,Circuit from Waveshare's published schematic. A ready-made Bus Servo Adapter (A) is US$4.99 but measures 42 x 33 mm and does not fit the 34 x 24 mm space.
+L10-SC09,electronics,Adafruit LSM6DSOX breakout,1,17.18,17.18,17.18,listed,imu,https://www.adafruit.com/product/4438,
+L10-SC09,electronics,"Waveshare 2inch LCD module, 240 x 320",1,15.8,15.8,15.8,listed,display,https://www.waveshare.com/2inch-lcd-module.htm,Mass is the shipping weight. PR 2 reserves 60 x 36 x 8 mm and 30 g.
+L10-SC09,electronics,"Pololu D30V30F6, 6 V",1,12.0,64.62,64.62,listed,regulator,https://www.pololu.com/product/4893,The low figure stands for a generic 3 A module and needs its own load test.
+L10-SC09,electronics,"2S 200 mAh 20C LiPo, 35 x 20 x 10 mm",1,10.8,18.0,28.8,estimate,battery,https://www.hyperflight.co.uk/products.asp?code=HF-2S200-20&name=giant-power-lipo-2s-200mah-7-4v-20c-jst,Size and mass from the listing. The more common E-flite 200 mAh pack is 40 mm long and does not fit the torso.
+L10-SC09,electronics,"Wire, crimp terminals, switch and fuse",1,9.0,15.0,24.0,estimate,harness,,
+L10-SC09,lower body,Feetech SCS0009 servo,10,12.92,12.92,32.98,listed,servos,https://www.waveshare.com/sc09-servo.htm,"US$8.31 at the largest quantity break. Horns, screws, a 15 cm lead and a T-piece are included."
+L10-SC09,lower body,pelvis,1,0.98,4.92,7.86,estimate,prints,,"PA12, 5.7 g. The low figure is home printing."
+L10-SC09,lower body,pelvis cap,1,0.53,2.67,4.27,estimate,prints,,"PA12, 1.9 g. The low figure is home printing."
+L10-SC09,lower body,right thigh,1,0.76,3.79,6.07,estimate,prints,,"PA12, 3.8 g. The low figure is home printing."
+L10-SC09,lower body,right shin,1,0.59,2.97,4.75,estimate,prints,,"PA12, 2.4 g. The low figure is home printing."
+L10-SC09,lower body,right shin plate,1,0.44,2.19,3.5,estimate,prints,,"PA12, 1.1 g. The low figure is home printing."
+L10-SC09,lower body,right ankle block,1,0.42,2.11,3.38,estimate,prints,,"PA12, 1.0 g. The low figure is home printing."
+L10-SC09,lower body,right hip block,1,0.4,1.99,3.19,estimate,prints,,"PA12, 0.8 g. The low figure is home printing."
+L10-SC09,lower body,right foot,1,0.8,4.02,6.44,estimate,prints,,"PA12, 4.2 g. The low figure is home printing."
+L10-SC09,lower body,right toe cap,1,0.57,2.87,4.59,estimate,prints,,"PA12, 2.3 g. The low figure is home printing."
+L10-SC09,lower body,left thigh,1,0.76,3.79,6.07,estimate,prints,,"PA12, 3.8 g. The low figure is home printing."
+L10-SC09,lower body,left shin,1,0.59,2.97,4.75,estimate,prints,,"PA12, 2.4 g. The low figure is home printing."
+L10-SC09,lower body,left shin plate,1,0.44,2.19,3.5,estimate,prints,,"PA12, 1.1 g. The low figure is home printing."
+L10-SC09,lower body,left ankle block,1,0.42,2.11,3.38,estimate,prints,,"PA12, 1.0 g. The low figure is home printing."
+L10-SC09,lower body,left hip block,1,0.4,1.99,3.19,estimate,prints,,"PA12, 0.8 g. The low figure is home printing."
+L10-SC09,lower body,left foot,1,0.8,4.02,6.44,estimate,prints,,"PA12, 4.2 g. The low figure is home printing."
+L10-SC09,lower body,left toe cap,1,0.57,2.87,4.59,estimate,prints,,"PA12, 2.3 g. The low figure is home printing."
+L10-SC09,lower body,"3 mm ground steel pin, cut to length",6,0.25,0.5,2.0,estimate,hardware,,PR 2 allows CA$2.00 a piece for short shafts. A 100 mm rod costs about CA$4 and yields ten.
+L10-SC09,lower body,M1.6 or M2 screw,52,0.07,0.15,0.3,estimate,hardware,,
+L10-SC09,lower body,M2 nut,4,0.04,0.08,0.16,estimate,hardware,,
+L10-SC09,bought once,Waveshare Bus Servo Adapter (A),1,7.17,7.17,10.76,listed,bench_adapter,https://www.waveshare.com/bus-servo-adapter-a.htm,Not part of a robot
+L10-SC09,bought once,2S balance charger,1,30.0,30.0,45.0,estimate,charger,,Not part of a robot

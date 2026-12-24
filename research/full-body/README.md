@@ -27,7 +27,7 @@ Everything here is simulation. Nothing has been built, bought or measured.
 | Required trials | 26 of 26 | 26 of 26 | 26 of 26 | 21 of 26 |
 | Hard cases | 17 of 20 | 17 of 20 | 16 of 20 | 0 of 20 |
 | Fresh random cases | 31 of 40 | 34 of 40 | 8 of 40 | 0 of 40 |
-| First push that knocks it over | @PUSH@ |
+| First push that knocks it over | 100 mN·s | 100 mN·s | 150 mN·s | none up to 150 mN·s |
 | Servo power during the greeting | 0.50 W | 0.36 W | 1.42 W | 0.91 W |
 | Hand wobble while waving | 1.9 mm | 1.9 mm | 1.4 mm | 1.3 mm |
 | How it fails | Settles too slowly on a sloped table with everything worn | The same | Falls in the two worst combinations | The arms strike the wider thighs |
@@ -42,7 +42,7 @@ The fresh cases were not part of that rule, but they point the same way more str
 
 Three results speak against the choice or complicate it:
 
-- **The ten-servo legs take harder pushes.** @PUSHTEXT@ They can also take a step.
+- **The ten-servo legs take harder pushes.** The first push that knocks them over is 150 mN·s, against 100 for the two-servo legs. They can also take a step.
 - **The balance correction is a trade.** It raises the hard cases from 11 to 17. After a push it keeps Kibi busy longer, so the largest push followed by calm within a second drops from 60 to 40 mN·s.
 - **Stronger servos do not rescue the ten-servo legs.** They widen the thighs, the hanging arms strike them, and the resting hands overlap the hips. Keeping Kibi's proportions rules that version out.
 
@@ -55,7 +55,7 @@ Two mixed versions were tried as well. A stronger squat servo alone settles in 1
 | Shifts weight | Leans the torso over a foot at the waist | Slides the hips sideways over a level torso |
 | Bends and returns | One servo turns both thighs. Gears at the knees mirror the shins, and rods keep the feet level | Hip, knee and ankle turn together |
 | Gives up | Standing on one foot, stepping, leaning forward or back, and any correction at the ankles | Price, 139 g more weight, slim legs, and room to service the servos |
-| Falls when | Pushed too hard forward or back. Only the length of the foot resists | Worn gears, weak servos and extra weight add up in ten joints |
+| Falls when | Pushed backward with 100 mN·s. Only the length of the foot resists | Worn gears, weak servos and extra weight add up in ten joints |
 
 Kibi turns its head toward someone. Neither leg type turns the whole body. Six other layouts were ruled out on paper for space, price or missing motion ([layout table](results/screen.json)).
 
