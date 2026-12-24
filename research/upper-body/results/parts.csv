@@ -1,0 +1,169 @@
+design,where,part,per_robot,kind,item,size_mm,mass_g,cad_each,confidence,date,note
+A2,shared,hair shell,1,designed,PA12 print,96.0 x 64.0 x 80.0,34.71,22.33,estimate,2026-12-23,Shell with integral seats for both yaw servo tabs. Bond strength unverified.
+A2,shared,face,1,cosmetic,PA12 print,68.5 x 0.7 x 42.0,1.83,2.6,estimate,2026-12-23,
+A2,shared,left ear,1,cosmetic,PA12 print,6.5 x 30.0 x 30.0,1.62,2.47,estimate,2026-12-23,"Hollow pod, 35 percent of solid"
+A2,shared,right ear,1,cosmetic,PA12 print,6.5 x 30.0 x 30.0,1.62,2.47,estimate,2026-12-23,"Hollow pod, 35 percent of solid"
+A2,shared,left bow wing,1,cosmetic,PA12 print,32.3 x 12.0 x 20.4,1.5,2.4,estimate,2026-12-23,Hollow
+A2,shared,right bow wing,1,cosmetic,PA12 print,32.3 x 12.0 x 20.4,1.5,2.4,estimate,2026-12-23,Hollow
+A2,shared,bow knot,1,cosmetic,PA12 print,11.0 x 12.0 x 8.0,0.6,1.86,estimate,2026-12-23,
+A2,shared,yaw servo,1,supplier,Feetech STS3032,12.0 x 32.0 x 31.9,20.6,38.0,estimate,2026-12-23,"STS3032, fixed to head rails. Spline seats in the stationary neck socket."
+A2,shared,face display space,1,provisional,reserved volume,60.0 x 8.0 x 36.0,30,,open,2026-12-23,Reserved volume with driver
+A2,shared,head boss,4,designed,moulded into the hair shell,5.0 x 5.0 x 8.0,0.14,0.0,open,2026-12-23,
+A2,shared,torso right shell,1,designed,PA12 print,20.5 x 44.0 x 74.0,10.64,7.88,estimate,2026-12-23,Carries its own bearing. Comes off sideways with the arm.
+A2,shared,torso left shell,1,designed,PA12 print,20.5 x 44.0 x 74.0,10.64,7.88,estimate,2026-12-23,Mirror of the right shell
+A2,shared,right shell screws,1,supplier,"M1.6 and M2 screws, each group",20.2 x 26.0 x 68.4,1.33,0.2,estimate,2026-12-23,Three M2 into the cassette
+A2,shared,left shell screws,1,supplier,"M1.6 and M2 screws, each group",20.2 x 26.0 x 68.4,1.33,0.2,estimate,2026-12-23,Three M2 into the cassette
+A2,per_shoulder,outer bearing,2,supplier,"MR128 bearing, 8 x 12 x 3.5 mm",3.5 x 12.0 x 12.0,1.1,2.5,estimate,2026-12-23,MR128
+A2,per_shoulder,front servo,2,supplier,Feetech STS3032,31.9 x 12.0 x 32.0,20.6,38.0,estimate,2026-12-23,STS3032
+A2,per_shoulder,front tube pulley,2,provisional,"GT2 pulley, 18 teeth, machined bore",2.8 x 10.7 x 10.7,0.3,4.0,estimate,2026-12-23,"GT2, 18 teeth, pitch solid"
+A2,per_shoulder,front servo pulley,2,provisional,"GT2 pulley, 18 teeth, machined bore",2.8 x 10.7 x 10.7,0.54,4.0,estimate,2026-12-23,"GT2, 18 teeth, pitch solid"
+A2,per_shoulder,front belt,2,provisional,"GT2 belt, 3 mm wide",2.8 x 21.1 x 45.9,0.6,3.0,estimate,2026-12-23,3 mm belt envelope
+A2,per_shoulder,side servo,2,supplier,Feetech STS3032,31.9 x 12.0 x 32.0,20.6,38.0,estimate,2026-12-23,"STS3032, fixed in the torso"
+A2,per_shoulder,side servo gear,2,provisional,"0.5 module acetal gear, 26 teeth, machined bore",2.8 x 13.0 x 13.0,0.45,3.0,estimate,2026-12-23,"0.5 module, 26 teeth, pitch solid"
+A2,per_shoulder,side shaft gear,2,provisional,"0.5 module acetal gear, 26 teeth, machined bore",2.8 x 13.0 x 13.0,0.5,3.0,estimate,2026-12-23,
+A2,per_shoulder,side drive shaft,2,designed,"3 mm ground steel, cut to length",22.0 x 3.0 x 3.0,1.22,2.0,estimate,2026-12-23,3 mm steel through the hollow front tube
+A2,per_shoulder,inner shaft bearing,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",2.5 x 6.0 x 6.0,0.33,1.5,estimate,2026-12-23,MR63 in the centre rib
+A2,shared,cassette,1,designed,PA12 print,18.0 x 39.0 x 86.3,7.9,6.24,estimate,2026-12-23,"Spine, servo pads, inner bearing seats and neck in one part"
+A2,shared,controller space,1,provisional,reserved volume,34.0 x 4.8 x 24.0,12,,open,2026-12-23,Reserved volume
+A2,shared,power connector space,1,provisional,reserved volume,34.0 x 4.8 x 6.0,3,,open,2026-12-23,Reserved volume
+A2,per_shoulder,fork,2,designed,PA12 print,17.1 x 25.0 x 18.0,1.42,2.35,estimate,2026-12-23,PA12. 2 mm pin holes set both zeros.
+A2,per_shoulder,front shoulder cap,2,cosmetic,PA12 print,17.1 x 1.5 x 18.0,0.38,1.73,estimate,2026-12-23,
+A2,per_shoulder,rear shoulder cap,2,cosmetic,PA12 print,17.1 x 1.5 x 18.0,0.38,1.73,estimate,2026-12-23,
+A2,per_shoulder,front axle bearing,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",6.0 x 2.5 x 6.0,0.33,1.5,estimate,2026-12-23,"MR63, 3 x 6 x 2.5"
+A2,per_shoulder,rear axle bearing,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",6.0 x 2.5 x 6.0,0.33,1.5,estimate,2026-12-23,"MR63, 3 x 6 x 2.5"
+A2,per_shoulder,front tube,2,designed,Turned aluminium tube,10.5 x 10.0 x 10.0,0.66,6.0,estimate,2026-12-23,Flared to clear the gear hub. Runs in one MR128 bearing and on the inner shaft.
+A2,per_shoulder,shaft bearing 1,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",2.5 x 6.0 x 6.0,0.33,1.5,estimate,2026-12-23,MR63
+A2,per_shoulder,shaft bearing 2,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",2.5 x 6.0 x 6.0,0.33,1.5,estimate,2026-12-23,MR63
+A2,per_shoulder,drive miter gear,2,supplier,KHK DM0.5-20 miter gear,6.7 x 10.0 x 10.0,0.57,9.0,estimate,2026-12-23,"KHK DM0.5-20 as a pitch solid, hub shortened 1.1 mm"
+A2,per_shoulder,arm root,2,designed,PA12 print,10.4 x 19.0 x 21.5,1.61,2.47,estimate,2026-12-23,Two lugs straddle the drive gear.
+A2,per_shoulder,side axle,2,designed,"3 mm ground steel, cut to length",3.0 x 25.0 x 3.0,1.39,2.0,estimate,2026-12-23,"3 mm steel, pinned to the gear and both lugs"
+A2,per_shoulder,driven miter gear,2,supplier,KHK DM0.5-20 miter gear,10.0 x 6.3 x 10.0,0.57,9.0,estimate,2026-12-23,Hub trimmed to the lug
+A2,per_shoulder,upper arm shell,2,designed,PA12 print,14.0 x 14.0 x 22.9,1.2,2.22,estimate,2026-12-23,
+A2,per_shoulder,elbow band,2,designed,PA12 print,12.6 x 12.6 x 4.0,0.08,1.55,estimate,2026-12-23,Rigid. Drawn as a joint only.
+A2,per_shoulder,forearm shell,2,designed,PA12 print,14.0 x 14.0 x 13.1,0.64,1.88,estimate,2026-12-23,
+A2,per_shoulder,wrist band,2,designed,PA12 print,12.6 x 12.6 x 2.4,0.05,1.53,estimate,2026-12-23,
+A2,per_shoulder,hand,2,designed,PA12 print,14.0 x 14.0 x 22.8,1.05,2.13,estimate,2026-12-23,Finger lines are 0.6 mm grooves.
+B2,shared,hair shell,1,designed,PA12 print,96.0 x 64.0 x 80.0,34.71,22.33,estimate,2026-12-23,Shell with integral seats for both yaw servo tabs. Bond strength unverified.
+B2,shared,face,1,cosmetic,PA12 print,68.5 x 0.7 x 42.0,1.83,2.6,estimate,2026-12-23,
+B2,shared,left ear,1,cosmetic,PA12 print,6.5 x 30.0 x 30.0,1.62,2.47,estimate,2026-12-23,"Hollow pod, 35 percent of solid"
+B2,shared,right ear,1,cosmetic,PA12 print,6.5 x 30.0 x 30.0,1.62,2.47,estimate,2026-12-23,"Hollow pod, 35 percent of solid"
+B2,shared,left bow wing,1,cosmetic,PA12 print,32.3 x 12.0 x 20.4,1.5,2.4,estimate,2026-12-23,Hollow
+B2,shared,right bow wing,1,cosmetic,PA12 print,32.3 x 12.0 x 20.4,1.5,2.4,estimate,2026-12-23,Hollow
+B2,shared,bow knot,1,cosmetic,PA12 print,11.0 x 12.0 x 8.0,0.6,1.86,estimate,2026-12-23,
+B2,shared,yaw servo,1,supplier,Feetech STS3032,12.0 x 32.0 x 31.9,20.6,38.0,estimate,2026-12-23,"STS3032, fixed to head rails. Spline seats in the stationary neck socket."
+B2,shared,face display space,1,provisional,reserved volume,60.0 x 8.0 x 36.0,30,,open,2026-12-23,Reserved volume with driver
+B2,shared,head boss,4,designed,moulded into the hair shell,5.0 x 5.0 x 8.0,0.14,0.0,open,2026-12-23,
+B2,shared,torso right shell,1,designed,PA12 print,20.5 x 44.0 x 74.0,10.6,7.86,estimate,2026-12-23,Carries its own bearing. Comes off sideways with the arm.
+B2,shared,torso left shell,1,designed,PA12 print,20.5 x 44.0 x 74.0,10.6,7.86,estimate,2026-12-23,Mirror of the right shell
+B2,shared,right shell screws,1,supplier,"M1.6 and M2 screws, each group",20.2 x 26.0 x 69.0,1.25,0.2,estimate,2026-12-23,Three M2 into the cassette
+B2,shared,left shell screws,1,supplier,"M1.6 and M2 screws, each group",20.2 x 26.0 x 69.0,1.25,0.2,estimate,2026-12-23,Three M2 into the cassette
+B2,per_shoulder,outer bearing,2,supplier,"6700 bearing, 10 x 15 x 4 mm",4.0 x 15.0 x 15.0,1.9,4.0,estimate,2026-12-23,6700
+B2,per_shoulder,front servo,2,supplier,Feetech STS3032,31.9 x 12.0 x 32.0,20.6,38.0,estimate,2026-12-23,STS3032
+B2,per_shoulder,front servo gear,2,provisional,"0.5 module acetal gear, 26 teeth, machined bore",2.8 x 13.0 x 13.0,0.45,3.0,estimate,2026-12-23,"0.5 module, 26 teeth, pitch solid"
+B2,per_shoulder,front tube gear,2,provisional,"0.5 module acetal gear, 26 teeth, machined bore",2.8 x 13.0 x 13.0,0.21,3.0,estimate,2026-12-23,Pitch solid bonded to tube land. Bond strength unverified.
+B2,per_shoulder,inner bearing,2,supplier,"MR128 bearing, 8 x 12 x 3.5 mm",3.5 x 12.0 x 12.0,1.1,2.5,estimate,2026-12-23,"MR128, 8 x 12 x 3.5"
+B2,shared,cassette,1,designed,PA12 print,23.0 x 39.0 x 86.3,9.18,7.01,estimate,2026-12-23,"Spine, servo pads, inner bearing seats and neck in one part"
+B2,per_shoulder,servo lead in the shaft,2,provisional,Servo lead with crimp terminals,19.6 x 3.2 x 3.2,0.4,2.0,estimate,2026-12-23,Twists with the front axis
+B2,shared,controller space,1,provisional,reserved volume,34.0 x 4.8 x 24.0,12,,open,2026-12-23,Reserved volume
+B2,shared,power connector space,1,provisional,reserved volume,34.0 x 4.8 x 6.0,3,,open,2026-12-23,Reserved volume
+B2,per_shoulder,shoulder servo,2,supplier,Feetech STS3032,12.0 x 31.9 x 32.0,20.6,38.0,estimate,2026-12-23,STS3032. Rides on the front axis.
+B2,per_shoulder,cradle,2,designed,PA12 print,14.0 x 25.3 x 32.0,1.94,2.67,estimate,2026-12-23,PA12. Holds the servo by its tabs and the rear idler pin.
+B2,per_shoulder,idler pin,2,designed,"3 mm ground steel, cut to length",3.0 x 4.9 x 3.0,0.27,2.0,estimate,2026-12-23,
+B2,per_shoulder,servo lead,2,provisional,Servo lead with crimp terminals,1.3 x 15.5 x 17.2,0.6,2.0,estimate,2026-12-23,Three leads. They turn into the hollow front shaft.
+B2,per_shoulder,front tube,2,designed,Turned aluminium tube,14.0 x 10.0 x 10.0,1.53,6.0,estimate,2026-12-23,Two bearings 9.7 mm apart. The servo lead passes through.
+B2,per_shoulder,yoke,2,designed,PA12 print,11.0 x 32.8 x 39.1,2.11,2.77,estimate,2026-12-23,PA12. Open at the front so it can pass the servo spline.
+B2,per_shoulder,clamp screw,2,supplier,"M1.6 and M2 screws, each group",5.2 x 1.6 x 1.6,0.08,0.2,estimate,2026-12-23,M1.6 x 5 across the split hub
+B2,per_shoulder,drive plate,2,designed,PA12 print,11.0 x 3.2 x 33.1,0.76,1.96,estimate,2026-12-23,Separate front tine with the spline moulded or a metal insert
+B2,per_shoulder,plate screws,2,supplier,"M1.6 and M2 screws, each group",7.8 x 8.2 x 3.0,0.33,0.2,estimate,2026-12-23,Two M1.6 x 8
+B2,per_shoulder,idler bearing,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",6.0 x 2.5 x 6.0,0.33,1.5,estimate,2026-12-23,MR63
+B2,per_shoulder,front shoulder cap,2,cosmetic,PA12 print,15.0 x 0.9 x 15.0,0.15,1.59,estimate,2026-12-23,
+B2,per_shoulder,rear shoulder cap,2,cosmetic,PA12 print,15.0 x 0.9 x 15.0,0.17,1.6,estimate,2026-12-23,
+B2,per_shoulder,upper arm shell,2,designed,PA12 print,14.0 x 14.0 x 15.2,0.83,2.0,estimate,2026-12-23,
+B2,per_shoulder,elbow band,2,designed,PA12 print,12.6 x 12.6 x 4.0,0.08,1.55,estimate,2026-12-23,Rigid. Drawn as a joint only.
+B2,per_shoulder,forearm shell,2,designed,PA12 print,14.0 x 14.0 x 3.7,0.18,1.61,estimate,2026-12-23,
+B2,per_shoulder,wrist band,2,designed,PA12 print,12.6 x 12.6 x 2.4,0.05,1.53,estimate,2026-12-23,
+B2,per_shoulder,hand,2,designed,PA12 print,14.0 x 14.0 x 22.8,1.05,2.13,estimate,2026-12-23,Finger lines are 0.6 mm grooves.
+A1,shared,hair shell,1,designed,PA12 print,96.0 x 64.0 x 80.0,34.71,22.33,estimate,2026-12-23,Shell with integral seats for both yaw servo tabs. Bond strength unverified.
+A1,shared,face,1,cosmetic,PA12 print,68.5 x 0.7 x 42.0,1.83,2.6,estimate,2026-12-23,
+A1,shared,left ear,1,cosmetic,PA12 print,6.5 x 30.0 x 30.0,1.62,2.47,estimate,2026-12-23,"Hollow pod, 35 percent of solid"
+A1,shared,right ear,1,cosmetic,PA12 print,6.5 x 30.0 x 30.0,1.62,2.47,estimate,2026-12-23,"Hollow pod, 35 percent of solid"
+A1,shared,left bow wing,1,cosmetic,PA12 print,32.3 x 12.0 x 20.4,1.5,2.4,estimate,2026-12-23,Hollow
+A1,shared,right bow wing,1,cosmetic,PA12 print,32.3 x 12.0 x 20.4,1.5,2.4,estimate,2026-12-23,Hollow
+A1,shared,bow knot,1,cosmetic,PA12 print,11.0 x 12.0 x 8.0,0.6,1.86,estimate,2026-12-23,
+A1,shared,yaw servo,1,supplier,Feetech STS3032,12.0 x 32.0 x 31.9,20.6,38.0,estimate,2026-12-23,"STS3032, fixed to head rails. Spline seats in the stationary neck socket."
+A1,shared,face display space,1,provisional,reserved volume,60.0 x 8.0 x 36.0,30,,open,2026-12-23,Reserved volume with driver
+A1,shared,head boss,4,designed,moulded into the hair shell,5.0 x 5.0 x 8.0,0.14,0.0,open,2026-12-23,
+A1,shared,torso right shell,1,designed,PA12 print,20.5 x 44.0 x 74.0,10.64,7.88,estimate,2026-12-23,Carries its own bearing. Comes off sideways with the arm.
+A1,shared,torso left shell,1,designed,PA12 print,20.5 x 44.0 x 74.0,10.64,7.88,estimate,2026-12-23,Mirror of the right shell
+A1,shared,right shell screws,1,supplier,"M1.6 and M2 screws, each group",20.2 x 26.0 x 68.4,1.33,0.2,estimate,2026-12-23,Three M2 into the cassette
+A1,shared,left shell screws,1,supplier,"M1.6 and M2 screws, each group",20.2 x 26.0 x 68.4,1.33,0.2,estimate,2026-12-23,Three M2 into the cassette
+A1,per_shoulder,outer bearing,2,supplier,"MR128 bearing, 8 x 12 x 3.5 mm",3.5 x 12.0 x 12.0,1.1,2.5,estimate,2026-12-23,MR128
+A1,per_shoulder,front servo,2,supplier,Feetech STS3032,31.9 x 12.0 x 32.0,20.6,38.0,estimate,2026-12-23,STS3032
+A1,per_shoulder,front tube pulley,2,provisional,"GT2 pulley, 18 teeth, machined bore",2.8 x 10.7 x 10.7,0.3,4.0,estimate,2026-12-23,"GT2, 18 teeth, pitch solid"
+A1,per_shoulder,front servo pulley,2,provisional,"GT2 pulley, 18 teeth, machined bore",2.8 x 10.7 x 10.7,0.54,4.0,estimate,2026-12-23,"GT2, 18 teeth, pitch solid"
+A1,per_shoulder,front belt,2,provisional,"GT2 belt, 3 mm wide",2.8 x 21.1 x 45.9,0.6,3.0,estimate,2026-12-23,3 mm belt envelope
+A1,per_shoulder,side servo,2,supplier,Feetech STS3032,31.9 x 12.0 x 32.0,20.6,38.0,estimate,2026-12-23,"STS3032, fixed in the torso"
+A1,per_shoulder,side servo gear,2,provisional,"0.5 module acetal gear, 26 teeth, machined bore",2.8 x 13.0 x 13.0,0.45,3.0,estimate,2026-12-23,"0.5 module, 26 teeth, pitch solid"
+A1,per_shoulder,side shaft gear,2,provisional,"0.5 module acetal gear, 26 teeth, machined bore",2.8 x 13.0 x 13.0,0.5,3.0,estimate,2026-12-23,
+A1,per_shoulder,side drive shaft,2,designed,"3 mm ground steel, cut to length",22.0 x 3.0 x 3.0,1.22,2.0,estimate,2026-12-23,3 mm steel through the hollow front tube
+A1,per_shoulder,inner shaft bearing,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",2.5 x 6.0 x 6.0,0.33,1.5,estimate,2026-12-23,MR63 in the centre rib
+A1,shared,cassette,1,designed,PA12 print,18.0 x 39.0 x 86.3,7.9,6.24,estimate,2026-12-23,"Spine, servo pads, inner bearing seats and neck in one part"
+A1,shared,controller space,1,provisional,reserved volume,34.0 x 4.8 x 24.0,12,,open,2026-12-23,Reserved volume
+A1,shared,power connector space,1,provisional,reserved volume,34.0 x 4.8 x 6.0,3,,open,2026-12-23,Reserved volume
+A1,per_shoulder,fork,2,designed,PA12 print,17.1 x 25.0 x 18.0,1.42,2.35,estimate,2026-12-23,PA12. 2 mm pin holes set both zeros.
+A1,per_shoulder,front shoulder cap,2,cosmetic,PA12 print,17.1 x 1.5 x 18.0,0.38,1.73,estimate,2026-12-23,
+A1,per_shoulder,rear shoulder cap,2,cosmetic,PA12 print,17.1 x 1.5 x 18.0,0.38,1.73,estimate,2026-12-23,
+A1,per_shoulder,front axle bearing,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",6.0 x 2.5 x 6.0,0.33,1.5,estimate,2026-12-23,"MR63, 3 x 6 x 2.5"
+A1,per_shoulder,rear axle bearing,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",6.0 x 2.5 x 6.0,0.33,1.5,estimate,2026-12-23,"MR63, 3 x 6 x 2.5"
+A1,per_shoulder,front tube,2,designed,Turned aluminium tube,10.5 x 10.0 x 10.0,0.66,6.0,estimate,2026-12-23,Flared to clear the gear hub. Runs in one MR128 bearing and on the inner shaft.
+A1,per_shoulder,shaft bearing 1,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",2.5 x 6.0 x 6.0,0.33,1.5,estimate,2026-12-23,MR63
+A1,per_shoulder,shaft bearing 2,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",2.5 x 6.0 x 6.0,0.33,1.5,estimate,2026-12-23,MR63
+A1,per_shoulder,drive miter gear,2,supplier,KHK DM0.5-20 miter gear,6.7 x 10.0 x 10.0,0.57,9.0,estimate,2026-12-23,"KHK DM0.5-20 as a pitch solid, hub shortened 1.1 mm"
+A1,per_shoulder,arm root,2,designed,PA12 print,10.4 x 19.0 x 21.5,1.61,2.47,estimate,2026-12-23,Two lugs straddle the drive gear.
+A1,per_shoulder,side axle,2,designed,"3 mm ground steel, cut to length",3.0 x 25.0 x 3.0,1.39,2.0,estimate,2026-12-23,"3 mm steel, pinned to the gear and both lugs"
+A1,per_shoulder,driven miter gear,2,supplier,KHK DM0.5-20 miter gear,10.0 x 6.3 x 10.0,0.57,9.0,estimate,2026-12-23,Hub trimmed to the lug
+A1,per_shoulder,upper arm shell,2,designed,PA12 print,14.0 x 14.0 x 22.9,1.2,2.22,estimate,2026-12-23,
+A1,per_shoulder,elbow band,2,designed,PA12 print,12.6 x 12.6 x 4.0,0.08,1.55,estimate,2026-12-23,Rigid. Drawn as a joint only.
+A1,per_shoulder,forearm shell,2,designed,PA12 print,14.0 x 14.0 x 13.1,0.64,1.88,estimate,2026-12-23,
+A1,per_shoulder,wrist band,2,designed,PA12 print,12.6 x 12.6 x 2.4,0.05,1.53,estimate,2026-12-23,
+A1,per_shoulder,hand,2,designed,PA12 print,14.0 x 14.0 x 22.8,1.05,2.13,estimate,2026-12-23,Finger lines are 0.6 mm grooves.
+B1,shared,hair shell,1,designed,PA12 print,96.0 x 64.0 x 80.0,34.71,22.33,estimate,2026-12-23,Shell with integral seats for both yaw servo tabs. Bond strength unverified.
+B1,shared,face,1,cosmetic,PA12 print,68.5 x 0.7 x 42.0,1.83,2.6,estimate,2026-12-23,
+B1,shared,left ear,1,cosmetic,PA12 print,6.5 x 30.0 x 30.0,1.62,2.47,estimate,2026-12-23,"Hollow pod, 35 percent of solid"
+B1,shared,right ear,1,cosmetic,PA12 print,6.5 x 30.0 x 30.0,1.62,2.47,estimate,2026-12-23,"Hollow pod, 35 percent of solid"
+B1,shared,left bow wing,1,cosmetic,PA12 print,32.3 x 12.0 x 20.4,1.5,2.4,estimate,2026-12-23,Hollow
+B1,shared,right bow wing,1,cosmetic,PA12 print,32.3 x 12.0 x 20.4,1.5,2.4,estimate,2026-12-23,Hollow
+B1,shared,bow knot,1,cosmetic,PA12 print,11.0 x 12.0 x 8.0,0.6,1.86,estimate,2026-12-23,
+B1,shared,yaw servo,1,supplier,Feetech STS3032,12.0 x 32.0 x 31.9,20.6,38.0,estimate,2026-12-23,"STS3032, fixed to head rails. Spline seats in the stationary neck socket."
+B1,shared,face display space,1,provisional,reserved volume,60.0 x 8.0 x 36.0,30,,open,2026-12-23,Reserved volume with driver
+B1,shared,head boss,4,designed,moulded into the hair shell,5.0 x 5.0 x 8.0,0.14,0.0,open,2026-12-23,
+B1,shared,torso right shell,1,designed,PA12 print,20.5 x 44.0 x 74.0,10.6,7.86,estimate,2026-12-23,Carries its own bearing. Comes off sideways with the arm.
+B1,shared,torso left shell,1,designed,PA12 print,20.5 x 44.0 x 74.0,10.6,7.86,estimate,2026-12-23,Mirror of the right shell
+B1,shared,right shell screws,1,supplier,"M1.6 and M2 screws, each group",20.2 x 26.0 x 69.0,1.25,0.2,estimate,2026-12-23,Three M2 into the cassette
+B1,shared,left shell screws,1,supplier,"M1.6 and M2 screws, each group",20.2 x 26.0 x 69.0,1.25,0.2,estimate,2026-12-23,Three M2 into the cassette
+B1,per_shoulder,outer bearing,2,supplier,"6700 bearing, 10 x 15 x 4 mm",4.0 x 15.0 x 15.0,1.9,4.0,estimate,2026-12-23,6700
+B1,per_shoulder,front servo,2,supplier,Feetech STS3032,31.9 x 12.0 x 32.0,20.6,38.0,estimate,2026-12-23,STS3032
+B1,per_shoulder,front servo gear,2,provisional,"0.5 module acetal gear, 26 teeth, machined bore",2.8 x 13.0 x 13.0,0.45,3.0,estimate,2026-12-23,"0.5 module, 26 teeth, pitch solid"
+B1,per_shoulder,front tube gear,2,provisional,"0.5 module acetal gear, 26 teeth, machined bore",2.8 x 13.0 x 13.0,0.21,3.0,estimate,2026-12-23,Pitch solid bonded to tube land. Bond strength unverified.
+B1,per_shoulder,inner bearing,2,supplier,"MR128 bearing, 8 x 12 x 3.5 mm",3.5 x 12.0 x 12.0,1.1,2.5,estimate,2026-12-23,"MR128, 8 x 12 x 3.5"
+B1,shared,cassette,1,designed,PA12 print,23.0 x 39.0 x 86.3,9.18,7.01,estimate,2026-12-23,"Spine, servo pads, inner bearing seats and neck in one part"
+B1,per_shoulder,servo lead in the shaft,2,provisional,Servo lead with crimp terminals,19.6 x 3.2 x 3.2,0.4,2.0,estimate,2026-12-23,Twists with the front axis
+B1,shared,controller space,1,provisional,reserved volume,34.0 x 4.8 x 24.0,12,,open,2026-12-23,Reserved volume
+B1,shared,power connector space,1,provisional,reserved volume,34.0 x 4.8 x 6.0,3,,open,2026-12-23,Reserved volume
+B1,per_shoulder,shoulder servo,2,supplier,Feetech SCS0009,12.1 x 28.4 x 32.5,13.2,32.98,listed,2026-12-23,SCS0009. Rides on the front axis.
+B1,per_shoulder,cradle,2,designed,PA12 print,14.1 x 21.8 x 32.5,1.77,2.56,estimate,2026-12-23,PA12. Holds the servo by its tabs and the rear idler pin.
+B1,per_shoulder,idler pin,2,designed,"3 mm ground steel, cut to length",3.0 x 5.3 x 3.0,0.29,2.0,estimate,2026-12-23,
+B1,per_shoulder,servo lead,2,provisional,Servo lead with crimp terminals,1.3 x 14.3 x 17.2,0.6,2.0,estimate,2026-12-23,Three leads. They turn into the hollow front shaft.
+B1,per_shoulder,front tube,2,designed,Turned aluminium tube,13.9 x 10.0 x 10.0,1.53,6.0,estimate,2026-12-23,Two bearings 9.7 mm apart. The servo lead passes through.
+B1,per_shoulder,yoke,2,designed,PA12 print,11.0 x 31.0 x 39.1,2.35,2.91,estimate,2026-12-23,PA12. Open at the front so it can pass the servo spline.
+B1,per_shoulder,drive plate,2,designed,PA12 print,11.0 x 3.0 x 33.1,0.93,2.06,estimate,2026-12-23,Separate front tine with the spline moulded or a metal insert
+B1,per_shoulder,plate screws,2,supplier,"M1.6 and M2 screws, each group",8.2 x 8.0 x 3.0,0.32,0.2,estimate,2026-12-23,Two M1.6 x 8
+B1,per_shoulder,idler bearing,2,supplier,"MR63 bearing, 3 x 6 x 2.5 mm",6.0 x 2.5 x 6.0,0.33,1.5,estimate,2026-12-23,MR63
+B1,per_shoulder,horn screw,2,supplier,"M1.6 and M2 screws, each group",3.8 x 3.8 x 3.8,0.17,0.2,estimate,2026-12-23,"M2 x 4, reached from outside"
+B1,per_shoulder,front shoulder cap,2,cosmetic,PA12 print,16.0 x 1.2 x 16.0,0.23,1.64,estimate,2026-12-23,
+B1,per_shoulder,rear shoulder cap,2,cosmetic,PA12 print,16.0 x 1.2 x 16.0,0.24,1.65,estimate,2026-12-23,
+B1,per_shoulder,upper arm shell,2,designed,PA12 print,14.0 x 14.0 x 15.2,0.83,2.0,estimate,2026-12-23,
+B1,per_shoulder,elbow band,2,designed,PA12 print,12.6 x 12.6 x 4.0,0.08,1.55,estimate,2026-12-23,Rigid. Drawn as a joint only.
+B1,per_shoulder,forearm shell,2,designed,PA12 print,14.0 x 14.0 x 3.7,0.18,1.61,estimate,2026-12-23,
+B1,per_shoulder,wrist band,2,designed,PA12 print,12.6 x 12.6 x 2.4,0.05,1.53,estimate,2026-12-23,
+B1,per_shoulder,hand,2,designed,PA12 print,14.0 x 14.0 x 22.8,1.05,2.13,estimate,2026-12-23,Finger lines are 0.6 mm grooves.

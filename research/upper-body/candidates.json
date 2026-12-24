@@ -1,0 +1,22 @@
+{
+  "schema": "kibi-upper-body-candidates-1",
+  "host": {
+    "why": "A planned gesture is known in advance, so the host can send each command 20 ms early and add the voltage its nominal speed and rotor need. It uses no measurement and costs no parts.",
+    "changes": {"controller.preview_s": 0.02, "controller.speed_lead": 1.0, "controller.inertia_lead": 1.0}
+  },
+  "designs": {
+    "A1": {"key": "A", "changes": {}, "host": false, "waves": {}, "note": "First layout of the torso drive with a short fork"},
+    "B1": {"key": "B", "changes": {}, "host": false, "waves": {}, "note": "First layout with an SCS0009 at the shoulder"},
+    "A2": {
+      "key": "A", "host": true, "waves": {"eased": true, "slower": 1.1},
+      "changes": {"A.id": "A2", "gears.DM05.lash_mm": [0, 0.05], "gears.spur26.lash_mm": [0.02, 0.05]},
+      "note": "Both gear pairs of the side drive are shimmed at assembly. PR 1's waves are eased and play 10 percent slower."
+    },
+    "B2": {
+      "key": "B", "host": true, "waves": {"eased": true, "slower": 1.0},
+      "changes": {"B.id": "B2", "B.side_servo": "STS3032", "B.drive_fix": "clamp", "B.tine": 3.2, "B.back": 1.8, "B.idler_tine": 2.6, "B.cheek": 0.95, "B.cheek_radius": 7.5,
+        "B.tine_half": 4.2, "B.plate_screws": [2.4, -25.8, 0.8]},
+      "note": "The shoulder carries an STS3032 in place of the SCS0009, in a yoke 0.8 mm slimmer on each side. PR 1's waves are eased at their full speed."
+    }
+  }
+}
