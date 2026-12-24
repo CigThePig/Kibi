@@ -5,6 +5,7 @@ stand-ins. Gravity rests the legs on the front stop of their free play. Shims un
 back until Kibi rocks onto the back stop, and the pointer jumps by the free play. This file predicts that jump.
 
     python first_test.py OUT.json
+    python first_test.py decide OUT.json      which jump would change the recommendation, about 5 minutes
 """
 import json
 import math
@@ -100,7 +101,34 @@ def save(path, r):
     Path(path).write_text(json.dumps(r, separators=(",", ":")).replace('{"play_deg"', '\n {"play_deg"')+"\n", encoding="utf-8")
 
 
+def decide(values=(.8, 2., 3., 4., 5., 6.)):
+    """The 20 hard cases of the recommended legs again, each with at least this much play in the feet."""
+    import bench
+    import kibi
+    exp = bench.trials.experiment()
+    best, cs = kibi.candidates()
+    jobs = []
+    for v in values:
+        for j in bench.adverse(kibi.build_of(cs[best]), exp=exp):
+            jobs.append(dict(j, case=dict(j["case"], link_play_deg=max(v, j["case"].get("link_play_deg", 0))), gaps=False))
+    with bench.pool() as crew:
+        rows = bench.run(jobs, crew)
+    n = len(jobs)//len(values)
+    out = []
+    for k, v in enumerate(values):
+        mine = rows[k*n:(k+1)*n]
+        good = lambda r: all(s == "pass" for g, s in r["states"].items() if g != "head_gap_mm")
+        out.append(dict(play_deg=v, passed=sum(map(good, mine)), total=n, stood=sum(r["states"].get("fall_tilt_deg") == "pass" for r in mine), failing=[dict(case=r["label"], gates=[g for g, s in r["states"].items() if s != "pass" and g != "head_gap_mm"]) for r in mine if not good(r)]))
+    return dict(schema="kibi-first-test-decision-1", evidence="simulation only", design=best, trial="hello with 20 g", rows=out)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["decide"]:
+        r = decide()
+        Path(sys.argv[2]).write_text(json.dumps(r, indent=1)+"\n", encoding="utf-8")
+        for row in r["rows"]:
+            print(row["play_deg"], row["passed"], "of", row["total"], "stood", row["stood"], [(f["case"], f["gates"]) for f in row["failing"]])
+        raise SystemExit
     r = predict()
     if len(sys.argv) > 1:
         save(sys.argv[1], r)

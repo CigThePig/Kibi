@@ -196,7 +196,9 @@ def comparison(record, late, ids):
         rows.append(("Fresh challenge cases passed", [f"{late['candidates'][i]['passed']} of {late['candidates'][i]['total']}" for i in ids]))
         rows.append(("Fresh cases still standing", [f"{late['candidates'][i]['stood']} of {late['candidates'][i]['total']}" for i in ids]))
     if all("push" in c for c in cs):
-        rows.append(("Weakest push recovered, with and without correction", [f"{c['push']['smallest_active']} / {c['push']['smallest_passive']} mN·s" for c in cs]))
+        push = lambda c, k: f"{c['push'][k]} mN·s" if c["push"][k] else f"none up to {c['push']['tested'][-1]} mN·s"
+        rows.append(("First push that knocks it over", [push(c, "first_fall_active") for c in cs]))
+        rows.append(("Quiet again within 1 s after pushes up to", [push(c, "smallest_active") for c in cs]))
     hello = [next(r for r in c["required"] if r["label"] == "hello, 20 g")["metrics"] for c in cs]
     rows += [("Hand wobble during the wave", [f"{c['hand_wobble_mm']:.1f} mm" for c in cs]), ("Electrical power of the servos, greeting", [f"{m['electric_j']/11:.2f} W" for m in hello]), ("Hardest worked lower motor, bending 10 mm", [f"{100*next(r for r in c['required'] if r['label'] == 'bend')['metrics']['rated_torque']:.0f}% of rated" for c in cs]),
              ("Lifts a foot", ["no" if c["build"]["lower"] == "L2" else "not tried" for c in cs])]
@@ -222,7 +224,7 @@ def write(folder, out, ids=None, late=None, extra=()):
         if first:
             wanted[f"reach-reach-with-{first['load_g']}-g"] = f"Reach with {first['load_g']} g: {first['limit']}"
         for r in c.get("edge", []):
-            wanted[Path(r["trace"]).stem] = f"Push of {r['push']['impulse_mNs']} mN·s toward {r['push']['direction_deg']}°, "+("recovered" if r["recovered"] else "too much")
+            wanted[Path(r["trace"]).stem] = f"Push of {r['push']['impulse_mNs']} mN·s toward {r['push']['direction_deg']}°, "+("stays up" if r["states"]["fall_tilt_deg"] == "pass" else "falls")
         for key, title in wanted.items():
             if key not in rows:
                 continue

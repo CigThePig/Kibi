@@ -61,6 +61,7 @@ jobs:
             .venv/bin/python -u research/full-body/kibi.py challenge runs/result
             .venv/bin/python research/full-body/exports.py runs/result/workshop
             .venv/bin/python research/full-body/upper.py runs/result/swaps.json
+            .venv/bin/python research/full-body/first_test.py decide runs/result/first-test-decision.json
           fi
       - name: Build the replay and drive it in a browser
         run: |

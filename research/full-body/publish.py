@@ -13,7 +13,7 @@ import zipfile
 import summary
 
 HERE = Path(__file__).resolve().parent
-FILES = ["record.json", "challenge.json", "summary.md", "screen.json", "swaps.json", "preview.png", "Kibi-Full-Body.html", "Kibi-Full-Body.mp4"]
+FILES = ["record.json", "challenge.json", "summary.md", "screen.json", "swaps.json", "first-test-decision.json", "preview.png", "Kibi-Full-Body.html", "Kibi-Full-Body.mp4"]
 WORKSHOP = ["prices.csv", "parts-L2-SC09.csv", "parts-L10-SC09.csv", "sections.svg", "first-test.json", "first-test.svg", "first-experiment.csv", "assembly.md", "workshop.json"]
 
 

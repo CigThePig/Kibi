@@ -1,5 +1,7 @@
 """Parts for the first physical checks: lockable stand-ins for both servo families and a load stand for the two-servo legs.
 
+    python fixtures.py stand.png      draws the loaded stand
+
 Nothing here has been printed. Fits assume 0.1 to 0.2 mm of clearance on a well set up printer.
 """
 import math
@@ -12,7 +14,8 @@ import mass as mass_mod
 import robot as rb
 from upper import sd
 
-box, cyl, join, shift = cad.box, cad.cyl, cad.join, cad.shift
+box, cyl, join, shift, turn = cad.box, cad.cyl, cad.join, cad.shift, cad.turn
+SCALE_GAP = 3.                      # the pointer dips by up to 2 mm when Kibi leans
 POINTER = 200.                      # mm above the floor where the readings are taken
 COIN = dict(name="CA$2 coin", mass_g=6.92, across_mm=28., thick_mm=1.75, source="https://laws.justice.gc.ca/eng/acts/R-9/section-sched429122-20111216.html")
 
@@ -87,13 +90,16 @@ def stand(robot, table):
     cup = cup.cut(*[box((-5, -40, low+4), (5, 40, POINTER-8))])                                     # coins stay visible and can be pushed out
     plate = box((-13, y0-10.5, deck), (13, y0+10.5, deck+3))
     post = join(box((-5, y-5, deck+1), (5, y+5, low-1)), box((-9, y-1.5, deck+1), (9, y+1.5, low-1)))
-    fingers = join(box((-1.2, y-r-wall-14, POINTER-3), (1.2, y-r-wall+.6, POINTER)), box((r+wall-.6, y-1.2, POINTER-3), (r+wall+30, y+1.2, POINTER)))
+    # Each pointer ends in a 1 mm tip above the middle of its scale, so both are read from straight above.
+    finger = lambda reach: join(box((-1.2, -reach+3, POINTER-3), (1.2, 0, POINTER)), box((-.5, -reach, POINTER-3), (.5, -reach+3.1, POINTER)))
+    fingers = join(shift(finger(-slots["behind"][1]+y-r-wall+.6), 0, y-r-wall+.6), shift(turn(finger(slots["beside"][0]-r-wall+.6), "z", 90), r+wall-.6, slots["beside"][1]))
     mast = join(plate, post, cup, fingers).cut(*[cyl("z", 1.1, deck-1, deck+4, (sx*9, y0+sy*5.5)) for sx in (-1, 1) for sy in (-1, 1)], *[cyl("z", 2.3, deck+3, deck+6, (sx*9, y0+sy*5.5)) for sx in (-1, 1) for sy in (-1, 1)])
-    # A post with 1 mm grooves. One stands behind for the forward reading and one beside for the sideways reading.
-    ruler = join(box((-6, -3, -4), (6, 3, POINTER+3)), box((-15, -3, POINTER-9), (15, 0, POINTER+3)))
-    ruler = ruler.cut(*[box((k-.2, -3.1, POINTER+3-(6 if k % 5 == 0 else 3.5)), (k+.2, -2.5, POINTER+4)) for k in range(-14, 15)])
+    # A post with 1 mm grooves across its top. The one beside Kibi shows forward and backward motion, the one behind shows sideways motion.
+    top = POINTER-3-SCALE_GAP
+    ruler = join(box((-6, -3, -4), (6, 3, top)), box((-15, -3, top-8), (15, 3, top)))
+    ruler = ruler.cut(*[box((k-.2, -3.1, top-.6), (k+.2, 3.1 if k % 5 == 0 else 0, top+1)) for k in range(-14, 15)])
     rows = [("stand base", base, "Both feet drop into 1.2 mm deep pockets at their designed spacing"), ("coin cup", mast, f"Bolts to the waist yoke in place of the torso. {coins} CA$2 coins put {coins*COIN['mass_g']+cup_mass:.0f} g at the height of the upper body's centre."),
-            ("scale post", ruler, "Print two. Grooves are 1 mm apart.")]
+            ("scale post", ruler, "Print two. Grooves on top are 1 mm apart, and every fifth runs all the way across.")]
     facts = dict(coins=coins, coin=COIN, upper_g=round(load, 1), centre_mm=[round(float(v), 2) for v in centre], stack_mm=round(stack, 1), cup_assumed_g=cup_mass, cup_g=round(mast.Volume()*1.24e-3, 1), pointer_mm=POINTER, mm_per_deg=round(POINTER*math.pi/180, 2), slots=slots)
     return rows, facts
 
@@ -110,7 +116,65 @@ def everything(robot, table):
     return out, facts
 
 
+def assembled(robot, table):
+    """The loaded stand as it is used: (solid, colour) with heights from the floor of the pockets."""
+    import clearances
+    parts, facts = everything(robot, table)
+    up = cq.Location(cad.V(0, 0, 145))
+    rows = [r for r in cad.everything(robot) if r.group == "lower"]
+    out = [(s.moved(up), sd.COLOURS.get(r.colour, "#cccccc")) for r, s in zip(rows, clearances.posed(robot, rows, rb.rest(robot)))]
+    out += [(parts["stand base"][0], "#7d8fa8"), (parts["coin cup"][0], "#e0dccf")]
+    for where, angle in (("behind", 0), ("beside", 90)):
+        out.append((turn(parts["scale post"][0], "z", angle).moved(cq.Location(cad.V(*facts["stand"]["slots"][where], 0))), "#9fb3a0"))
+    return out
+
+
+def picture(path):
+    """Draw the loaded stand. Needs a display, or xvfb-run."""
+    import vtk
+    from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
+    robot = rb.build("L2")
+    scene = vtk.vtkRenderer()
+    scene.SetBackground(.996, .992, .973)
+    for solid, colour in assembled(robot, mass_mod.table(robot)):
+        v, t = solid.tessellate(.1, .25)
+        v, t = np.array([p.toTuple() for p in v]), np.array(t)
+        points, cells, data = vtk.vtkPoints(), vtk.vtkCellArray(), vtk.vtkPolyData()
+        points.SetData(numpy_to_vtk(v, deep=1))
+        cells.SetCells(len(t), numpy_to_vtkIdTypeArray(np.hstack([np.full((len(t), 1), 3), t]).astype(np.int64).ravel(), deep=1))
+        data.SetPoints(points)
+        data.SetPolys(cells)
+        mapper, actor = vtk.vtkPolyDataMapper(), vtk.vtkActor()
+        mapper.SetInputData(data)
+        actor.SetMapper(mapper)
+        actor.GetProperty().SetColor(*[int(colour[i:i+2], 16)/255 for i in (1, 3, 5)])
+        actor.GetProperty().SetAmbient(.35)
+        actor.GetProperty().SetDiffuse(.7)
+        scene.AddActor(actor)
+    eye = scene.GetActiveCamera()
+    eye.SetPosition(420, -380, 330)
+    eye.SetFocalPoint(0, 0, 97)
+    eye.SetViewUp(0, 0, 1)
+    eye.ParallelProjectionOn()
+    eye.SetParallelScale(125)
+    scene.ResetCameraClippingRange()
+    window, grab, out = vtk.vtkRenderWindow(), vtk.vtkWindowToImageFilter(), vtk.vtkPNGWriter()
+    window.SetOffScreenRendering(1)
+    window.SetMultiSamples(8)
+    window.SetSize(900, 1080)
+    window.AddRenderer(scene)
+    window.Render()
+    grab.SetInput(window)
+    out.SetFileName(str(path))
+    out.SetInputConnection(grab.GetOutputPort())
+    out.Write()
+
+
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1:
+        picture(sys.argv[1])
+        raise SystemExit
     r = rb.build("L2")
     parts, f = everything(r, mass_mod.table(r))
     for n, (s, note) in parts.items():

@@ -1,6 +1,6 @@
 # Which legs should Kibi get first?
 
-**Build the two-servo legs with SC09 servos first.** One servo leans the body from foot to foot. The other bends both knees through a linkage that keeps the feet level. In simulation this Kibi stands on its own feet, shifts its weight, turns its head, waves and settles. A complete robot comes to about **CA$@LANDED@**, somewhere between CA$@LOW@ and CA$@HIGH@.
+**Build the two-servo legs with SC09 servos first.** One servo leans the body from foot to foot. The other bends both knees through a linkage that keeps the feet level. In simulation this Kibi stands on its own feet, shifts its weight, turns its head, waves and settles. A complete robot comes to about **CA$906**, somewhere between CA$512 and CA$1,248.
 
 Everything here is simulation. Nothing has been built, bought or measured.
 
@@ -8,21 +8,45 @@ Everything here is simulation. Nothing has been built, bought or measured.
 
 [![Kibi waving on its own feet, the same moment from the side, and the two-servo legs from inside](results/preview.png)](results/Kibi-Full-Body.mp4)
 
-- **Biggest uncertainty.** Free play in the printed leg joints. The model assumes 0.8° at each foot. @PLAY@
+- **Biggest uncertainty.** Free play in the printed leg joints. The model assumes 0.8° at each foot. The simulated greeting survives up to 5° on its own. Play also tips Kibi forward, and from 3° on it costs the first hard case.
 - **First test.** Print the legs without motors, load them with coins and tip the stand until Kibi rocks. The pointer should jump **2.7 mm**, between 1.4 and 5.4 mm. It costs about CA$32 with a printer at hand.
-- **What would change the plan.** @THRESHOLD@
+- **What would change the plan.** Kibi falling over instead of rocking. That means 3° of play or more, where the two-servo legs lose their lead in the hard cases. Tighten the pins and repeat. If it still falls, move to the ten-servo legs.
 
 **On a phone.** Download the interactive model and open it in a browser. It works offline. Drag to turn, pinch to zoom, and drag the time bar. Pick a design and a trial, tap *Inside* to see the mechanism or *Balance* to see the forces on each foot. The blue outline is the requested pose and the solid robot is the simulated one.
 
 ## Result
 
-@TABLE@
+| | Two servos, SC09 | Two servos, STS3032 | Ten servos, SC09 | Ten servos, STS3032 |
+| --- | ---: | ---: | ---: | ---: |
+| Verdict | **feasible, chosen** | feasible | feasible | out |
+| Motors in the legs / whole robot | 2 / 7 | 2 / 7 | 10 / 15 | 10 / 15 |
+| Mass | 334 g | 350 g | 473 g | 552 g |
+| Each foot | 48 × 24 mm | 48 × 24 mm | 50 × 31 mm | 53 × 31 mm |
+| Leg parts | **CA$70** | CA$165 | CA$188 | CA$667 |
+| Whole robot, shipped and taxed | **CA$906** | CA$1,012 | CA$1,036 | CA$1,563 |
+| Required trials | 26 of 26 | 26 of 26 | 26 of 26 | 21 of 26 |
+| Hard cases | 17 of 20 | 17 of 20 | 16 of 20 | 0 of 20 |
+| Fresh random cases | 31 of 40 | 34 of 40 | 8 of 40 | 0 of 40 |
+| First push that knocks it over | @PUSH@ |
+| Servo power during the greeting | 0.50 W | 0.36 W | 1.42 W | 0.91 W |
+| Hand wobble while waving | 1.9 mm | 1.9 mm | 1.4 mm | 1.3 mm |
+| How it fails | Settles too slowly on a sloped table with everything worn | The same | Falls in the two worst combinations | The arms strike the wider thighs |
 
 Both leg types repeat the same trials under the same upper body. The hard cases play the full greeting with 20 g in the hand under worn gears, a weak supply, a slow link, a sloped table, extra weight or several of these at once. The fresh cases were drawn at random after the designs were frozen. The [summary](results/summary.md) lists every failure with its trace, and the [record](results/record.json) holds the code revision, seeds and settings.
 
 ### Why two servos
 
-@WHY@
+The ranking was fixed before tuning: meet every requirement, then survive the most hard cases, then cost the least. Three designs meet every requirement. Their hard-case scores of 17, 17 and 16 count as equal under the rule, so price decides.
+
+The fresh cases were not part of that rule, but they point the same way more strongly. The ten-servo legs load their feet unevenly once their servos are zeroed more than about 0.5° off. Careful calibration would narrow that gap. Nobody falls in any of the 40.
+
+Three results speak against the choice or complicate it:
+
+- **The ten-servo legs take harder pushes.** @PUSHTEXT@ They are also the only ones that could ever step.
+- **The balance correction is a trade.** It raises the hard cases from 11 to 17. After a push it keeps Kibi busy longer, so the largest push followed by calm within a second drops from 60 to 40 mN·s.
+- **Stronger servos do not rescue the ten-servo legs.** They widen the thighs, the hanging arms strike them, and the resting hands overlap the hips. Keeping Kibi's proportions rules that version out.
+
+Two mixed versions were tried as well. A stronger squat servo alone settles in 1.43 s instead of 1 s from one starting lean. Stronger hips and ankles alone meet the same arm problem.
 
 ### What each design gives up
 
@@ -74,7 +98,7 @@ Printed parts, wiring and small hardware are estimates. Duties, failed prints, s
 
 The 83 mm for the legs, the 74 mm torso, the 13 mm neck and the 80 mm head stay as they were. Both leg types fit with SC09 servos. The two-servo legs keep at least 1.5 mm between moving parts. The ten-servo legs come down to 0.54 mm at the pelvis. With STS3032 servos in every joint, the ten-servo hips grow into the resting hands by 7.8 mm³ each.
 
-@HEIGHT@
+Making the legs taller would not help. With 15 mm more, the two-servo Kibi tips over at 8.5° instead of 9.4°, and the hands hang 15 mm higher. A battery anywhere from none to 60 g changes that angle by less than 0.2°.
 
 The upper body changes in one way: four screw holes in the bottom of the torso shell. The battery, regulator, IMU and controller sit in the space PR 2 left empty.
 
@@ -95,7 +119,7 @@ From the repository root with Python 3.12.
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r research/full-body/requirements.txt
 .venv/bin/python research/full-body/kibi.py quick runs/quick               # about 2 minutes
-.venv/bin/python research/full-body/kibi.py full runs/full                 # about @FULL@ minutes on four cores
+.venv/bin/python research/full-body/kibi.py full runs/full                 # about 20 minutes on four cores
 .venv/bin/python research/full-body/kibi.py challenge runs/full            # the frozen random cases
 .venv/bin/python research/full-body/exports.py runs/full/workshop          # STEP, STL, parts and prices
 .venv/bin/python research/full-body/replay.py runs/full runs/full/Kibi-Full-Body.html

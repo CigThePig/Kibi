@@ -307,6 +307,11 @@ class Ranking(unittest.TestCase):
         rows = [dict(label=f"push {i} toward 0", recovered=ok, status="pass") for i, ok in ((20, True), (40, False), (60, True))]
         self.assertEqual(bench.pushes(rows), {0: 20})
 
+    def test_first_push_that_knocks_kibi_over(self):
+        row = lambda i, a, ok: dict(label=f"push {i} toward {a}", states=dict(fall_tilt_deg="pass" if ok else "fail"))
+        rows = [row(20, 0, True), row(40, 0, False), row(60, 0, True), row(20, 90, True)]
+        self.assertEqual(kibi.knocked(rows), {0: 40, 90: None})
+
     def test_fresh_cases_follow_from_the_frozen_file(self):
         exp = trials.experiment()
         a, b, c = (kibi.draws(exp, s)[1] for s in (1, 1, 2))

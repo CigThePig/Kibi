@@ -177,6 +177,14 @@ class Files(unittest.TestCase):
         self.assertAlmostEqual(placed.BoundingBox().zmin, 0, delta=.01)
         self.assertLess(placed.intersect(shapes["stand base"][0]).Volume(), .01)
 
+    def test_both_pointers_end_above_their_scales(self):
+        shapes, facts = fixtures.everything(self.robot, self.table)
+        cup = shapes["coin cup"][0]
+        for where, angle in (("behind", 0), ("beside", 90)):
+            post = cad.turn(shapes["scale post"][0], "z", angle).moved(cad.cq.Location(cad.V(*facts["stand"]["slots"][where], 0)))
+            self.assertAlmostEqual(cup.distance(post), fixtures.SCALE_GAP, delta=.05)
+            self.assertGreater(cup.moved(cad.cq.Location(cad.V(0, 0, -fixtures.SCALE_GAP-1))).intersect(post).Volume(), .5)
+
 
 if __name__ == "__main__":
     unittest.main()

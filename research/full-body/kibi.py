@@ -142,6 +142,17 @@ def numeric_jobs(build, control, exp):
             dict(base, label="harder contact", contact=exp["numerics"]["contact_variants"]["harder"])]
 
 
+def knocked(rows):
+    """Smallest impulse in mN.s that knocks Kibi over in each direction, or None if none tested does."""
+    out = {}
+    for r in rows:
+        i, a = r["label"].split()[1], int(r["label"].split()[3])
+        out.setdefault(a, [])
+        if r["states"].get("fall_tilt_deg") != "pass":
+            out[a].append(int(i))
+    return {a: min(v) if v else None for a, v in out.items()}
+
+
 def score_one(crew, cid, c, exp, out, quick=False):
     """Everything declared for one candidate."""
     build, off = build_of(c), dict(balance=False)
@@ -172,12 +183,14 @@ def score_one(crew, cid, c, exp, out, quick=False):
         result["feasible"] = "missing"                  # a model that contradicts itself proves nothing
     if not quick:
         best, bare = bench.pushes(found["push"]), bench.pushes(found["push off"])
-        # Two pushes toward the weakest side are kept as traces: the last one it recovers from and the first one it does not.
+        over, bare_over = knocked(found["push"]), knocked(found["push off"])
+        # Two pushes toward the weakest side are kept as traces: the hardest one it stands and the first that knocks it over.
         steps = exp["trials"]["push"]["impulses_mNs"]
-        weak = min(best, key=best.get)
-        chosen = sorted({max(best[weak], steps[0]), min([i for i in steps if i > best[weak]] or [steps[-1]])})
+        weak = min(over, key=lambda a: (over[a] or 1e9, best[a]))
+        last = over[weak] or steps[-1]
+        chosen = sorted({max([i for i in steps if i < last] or [last]), last})
         edge = go(crew, tagged([dict(build=build, trial="push", label=f"push {i} toward {weak}", push=bench.nudge(exp, i, weak), gaps=False) for i in chosen], "edge", out, cid))["edge"]
-        result.update(edge=edge, push=dict(active=best, passive=bare, smallest_active=min(best.values()), smallest_passive=min(bare.values()), tested=exp["trials"]["push"]["impulses_mNs"]),
+        result.update(edge=edge, push=dict(active=best, passive=bare, smallest_active=min(best.values()), smallest_passive=min(bare.values()), falls_active=over, falls_passive=bare_over, first_fall_active=min([v for v in over.values() if v] or [None]), first_fall_passive=min([v for v in bare_over.values() if v] or [None]), tested=exp["trials"]["push"]["impulses_mNs"]),
                       reach=dict(rows=found["reach"], **limits(found["reach"], exp["gates"])), without_balance=dict(passed=sum(x["status"] == "pass" for x in found["hello off"]), total=len(found["hello off"]), rows=found["hello off"]))
     return result
 

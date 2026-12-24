@@ -26,7 +26,7 @@ async function phone(browser){
     const badge=await page.textContent("#badge");assert(badge.includes(c.design)&&badge.includes(WORD[c.status]),tag+" badge "+badge);
   }
   // The comparison above only means something if another design's motion would have failed it.
-  for(const a of points)for(const b of points)if(a.trial===b.trial&&a.design<b.design)assert(Math.hypot(...a.right_hand.map((v,i)=>v-b.right_hand[i]))>.7||Math.abs(a.load[0]-b.load[0])>4e-3,`${a.design} and ${b.design} look alike in ${a.trial}`);
+  for(const a of points)for(const b of points)if(a.trial===b.trial&&a.design<b.design)assert(Math.hypot(...a.right_hand.map((v,i)=>v-b.right_hand[i]))>.7||Math.max(...a.load.map((v,i)=>Math.abs(v-b.load[i])))>4e-3,`${a.design} and ${b.design} look alike in ${a.trial}`);
   // Two quick choices: the later one wins.
   const ids=[...new Set(points.map(p=>p.design))];
   if(ids.length>1){

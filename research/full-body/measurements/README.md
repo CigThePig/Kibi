@@ -8,6 +8,8 @@ The recommendation rests on small, loose joints. The simulated feet have 0.8° o
 
 ## What to make
 
+<img src="stand.png" width="360" alt="The printed legs on the load stand with the coin cup, seen from behind">
+
 The printable files are in the *workshop* folder of the full run. They follow the same measurements the simulation uses.
 
 - The two-servo legs, `print-L2-SC09`. Follow the [assembly order](../results/assembly.md).
@@ -21,11 +23,12 @@ Printed at home, the parts and one small hardware order come to about **CA$32**.
 
 1. Weigh the legs, the cup and the coins. Measure five pins and their holes with calipers.
 2. Set the squat output so the top of the waist yoke is 83 mm above the pocket floor, and the waist output so the yoke is level. Tighten both screws. Stand the legs in the foot pockets. Load the coins. Check with paper that both soles sit flat.
-3. Note where the pointer sits on the scale **behind** Kibi. Photograph every reading square to the scale.
-4. Slide CA$2 coins under the front edge of the base, one at a time. Each adds about 0.95°. Hold a hand behind the cup, because a loose build will fall.
+3. Note where the pointer sits on the scale **beside** Kibi, which shows forward and backward motion. Read and photograph it from straight above.
+4. Slide CA$2 coins under the front edge of the base, one at a time. Each adds about 0.95°. A loose build falls back against the post behind it, so keep a hand there too.
 5. Record the coin that makes Kibi rock back, and the pointer just before and just after. Remove the coins one at a time and record when Kibi rocks home.
 6. Repeat ten times. Lift and replace the legs between repeats.
-7. On the level stand, read the scale **beside** Kibi. Push the cup lightly to each side with a 5 g weight on a thread. The reading should move less than 2 mm in total, because both flat feet lock the legs sideways.
+7. Bend the legs by 10 mm, tighten the squat output again and leave the full load on for ten minutes. Look for skipped or cracked knee teeth.
+8. On the level stand, upright again, read the scale **behind** Kibi, which shows sideways motion. Pull the cup to each side with a 5 g weight on a thread. The reading should move less than 2 mm in total, because both flat feet lock the legs sideways.
 
 ## What to expect
 
@@ -39,7 +42,15 @@ Divide the jump by 3.4 mm to get the play in degrees. Gear play in a real servo 
 
 ## What would change the plan
 
-THRESHOLDS
+| What happens | What it means | What to do |
+| --- | --- | --- |
+| Rocks with a jump under 7 mm | Less than 2° of play. All the simulated verdicts hold | Go on to one powered servo |
+| Falls over instead of rocking | 3° of play or more. The two-servo legs drop from 17 to 16 of 20 hard cases, level with the ten-servo legs | Ream less, fit tighter pins or add a light spring at each rod. Repeat |
+| Still falls with tight pins | The linkage does not work at this size | Move to the ten-servo legs |
+| Slow drift of more than 2 mm before the jump | Bending, not play. The simulation leaves it out | Add it to the model before trusting the balance results |
+| A knee tooth skips or breaks, or a sole lifts | The printed knee does not carry the load | Redesign the knee before buying servos |
+
+In simulation the greeting still works with 5° of play and fails in every hard case at 6° ([figures](../results/first-test-decision.json)).
 
 ## Then one powered servo
 
