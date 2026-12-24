@@ -9,7 +9,7 @@ import numpy as np
 import host
 import plant as pl
 import robot as rb
-from upper import dm, mv
+from upper import mv
 
 HERE = Path(__file__).resolve().parent
 EVERY = 4                       # physics steps between records at 0.5 ms, so 2 ms
@@ -38,20 +38,64 @@ def grid(end):
     return np.arange(round(end/MS)+1)*MS
 
 
+class OutOfReach(ValueError):
+    """The body cannot take a pose the trial asks for. That is a result, not a crash."""
+
+
+def palm(a, b, lateral, forward, down):
+    """Shoulder front and side angles and elbow bend, in deg, that put the palm at a point. Arrays are allowed.
+
+    The point is given from the shoulder: outward, forward and down, in mm. The upper arm hangs on the near branch.
+    """
+    lateral, forward, down = np.broadcast_arrays(*(np.asarray(v, float) for v in (lateral, forward, down)))
+    k = (lateral**2+forward**2+down**2-a*a-b*b)/(2*a*b)
+    if np.abs(k).max() > 1:
+        raise OutOfReach(f"the palm would have to be {np.sqrt(lateral**2+forward**2+down**2).max():.0f} mm from the shoulder and the arm is {a+b:.0f} mm long")
+    bend = np.arccos(k)
+    along = a+b*np.cos(bend)
+    if along.min() <= 0 or (np.abs(lateral) > along).any():
+        raise OutOfReach("the palm would have to be too close to the shoulder")
+    side = np.arcsin(lateral/along)
+    front = np.arctan2(forward, down)-np.arctan2(b*np.sin(bend), along*np.cos(side))
+    return np.degrees(front), np.degrees(side), np.degrees(bend)
+
+
+def offering(robot, e):
+    """Both palms carry the cup out and back, and the head turns to the person first."""
+    t = grid(e["end_s"])
+    rest = rb.rest_upper(robot)
+    out, speed = mv.minimum_jerk(e["reach"], t)
+    lateral = e["between_palms_mm"]/2-robot.dims["span"]/2
+    front, side, bend = palm(*robot.dims["arm"], lateral, e["near_mm"]+out*(e["far_mm"]-e["near_mm"]), e["down_mm"])
+    path = {c: np.full(len(t), float(rest[c])) for c in robot.channels}
+    path["yaw"] = mv.minimum_jerk(e["yaw"], t)[0]
+    for s, _ in rb.SIDES:
+        path.update({f"{s}_front": front, f"{s}_side": side, f"{s}_elbow": bend})
+    for j in robot.joints:                                  # a command beyond a stop would only be clipped later
+        if j.name in path and (path[j.name].min() < j.limits[0]-1e-9 or path[j.name].max() > j.limits[1]+1e-9):
+            raise OutOfReach(f"the {j.name.replace('_', ' ')} joint would have to go from {path[j.name].min():.0f} to {path[j.name].max():.0f} deg and turns from {j.limits[0]:.0f} to {j.limits[1]:.0f}")
+    upper = np.stack([path[c] for c in robot.channels], 1)
+    move = mv.Move("offer", t, upper, np.gradient(upper, MS, axis=0), {"yaw": [tuple(p) for p in e["yaw"]]}, [(0, 0)])
+    return host.Motion("offer", t, upper=upper, move=move, marks=dict(last=max(e["yaw"][-1][0], e["reach"][-1][0]), hold=e["hold_s"]))
+
+
 def motion(robot, table, trial, variant=None, exp=None, stretch=1.):
     """Turn a declared trial into a requested motion for this robot."""
-    e = (exp or experiment())["trials"]
+    e = (exp or robot.exp or experiment())["trials"]
+    rest = rb.rest_upper(robot)
     if trial in ("stand", "push"):
-        return host.Motion(trial, grid(e[trial]["end_s"]))
+        return host.Motion(trial, grid(e[trial]["end_s"]), rest=rest)
+    if trial == "offer":
+        return offering(robot, e["offer"])
     if trial == "shift":
         s = e["shift"]
         t, w = grid(s["end_s"]), s["times_s"]
         a = host.sway_for_share(robot, table, s["sway_share"])
         points = [(w["to_right"][0], 0), (w["to_right"][1], a), (w["to_left"][0], a), (w["to_left"][1], -a), (w["home"][0], -a), (w["home"][1], 0)]
-        return host.Motion(trial, t, sway=mv.minimum_jerk(points, t)[0], marks=dict(last=w["home"][1], sway=a))
+        return host.Motion(trial, t, rest=rest, sway=mv.minimum_jerk(points, t)[0], marks=dict(last=w["home"][1], sway=a))
     if trial == "bend":
         t = grid(e["bend"]["end_s"])
-        return host.Motion(trial, t, depth=mv.minimum_jerk(e["bend"]["depth"], t)[0], marks=dict(last=e["bend"]["depth"][-1][0], depth=max(p[1] for p in e["bend"]["depth"])))
+        return host.Motion(trial, t, rest=rest, depth=mv.minimum_jerk(e["bend"]["depth"], t)[0], marks=dict(last=e["bend"]["depth"][-1][0], depth=max(p[1] for p in e["bend"]["depth"])))
     if trial in ("wave", "reach"):
         m = gestures()[variant or "reach"]
         extra = 1.4                                     # PR 2's traces end soon after the arm stops
@@ -60,14 +104,18 @@ def motion(robot, table, trial, variant=None, exp=None, stretch=1.):
         moved = np.flatnonzero(np.abs(path-path[-1]).max(1) > 1e-8)
         return host.Motion(f"{trial} {m.name}", t, upper=path, move=m, marks=dict(last=float(t[min(moved[-1]+1, len(t)-1)]), own_end=float(m.time[-1])))
     if trial == "hello":
-        s = e["hello"]
+        s = dict(e["hello"])
+        for c in robot.channels:                        # a joint the story does not mention stays where it rests
+            s.setdefault(c, [(0., rest[c])])
+        if robot.legs == "stand":                       # nothing below the waist to take part
+            s.update(sway_share=.5, sway_fraction=[(0., 0.)], depth=[(0., 0.)])
         pts = lambda k: [(a*stretch, b) for a, b in s[k]]
         t = grid(round(s["end_s"]*stretch, 3))
         a = host.sway_for_share(robot, table, s["sway_share"])
-        upper = np.stack([mv.minimum_jerk(pts(c), t)[0] for c in dm.CHANNELS], 1)
-        rate = np.stack([mv.minimum_jerk(pts(c), t)[1] for c in dm.CHANNELS], 1)
-        move = mv.Move("hello", t, upper, rate, {c: pts(c) for c in dm.CHANNELS}, [(0, 0)])
-        last = max(pts(k)[-1][0] for k in ("sway_fraction", "depth", *dm.CHANNELS))
+        upper = np.stack([mv.minimum_jerk(pts(c), t)[0] for c in robot.channels], 1)
+        rate = np.stack([mv.minimum_jerk(pts(c), t)[1] for c in robot.channels], 1)
+        move = mv.Move("hello", t, upper, rate, {c: pts(c) for c in robot.channels}, [(0, 0)])
+        last = max(pts(k)[-1][0] for k in ("sway_fraction", "depth", *robot.channels))
         return host.Motion("hello", t, upper=upper, sway=a*mv.minimum_jerk(pts("sway_fraction"), t)[0], depth=mv.minimum_jerk(pts("depth"), t)[0], move=move,
                            marks=dict(last=last, sway=-a, depth=max(p[1] for p in s["depth"])))
     raise ValueError(f"Unknown trial {trial}")
@@ -98,8 +146,7 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
     electric = mechanical = 0.
     amps_fine = np.zeros(steps, np.float32)
     commands = [plan.command[0].copy()]
-    point = np.array([0, 0, -.025])
-    hit = p.robot.dims.get("push_point")
+    point = np.array([0, 0, robot.dims.get("push_z", -25.)*1e-3])
     com = p.d.subtree_com
 
     def save(k, out, duty, amps, cmd):
@@ -160,7 +207,7 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
     run_mean = np.convolve(amps_fine, np.ones(window)/window, "valid")
     rec.update(time=np.arange(saves)*every*step, names=p.names, ended=ended, declared=steps//every+1, down=down, strays=strays, rms_torque=np.sqrt(square/steps), peak_torque=peak, peak_speed=fast,
                saturated=sat/steps, electric_j=electric, mechanical_j=mechanical, peak_amps_50ms=float(run_mean.max()), mean_amps=float(amps_fine.mean()), case=p.case, weight=p.mass*pl.G,
-               joints={**p.all_q, **{f"{b} roll play": int(p.m.jnt_qposadr[p.m.joint(f'{b} roll play').id]) for b in ("right_foot", "left_foot") if robot.lower == "L2"}},
+               joints={**p.all_q, **{f"{j.child} roll play": int(p.m.jnt_qposadr[p.m.joint(f'{j.child} roll play').id]) for j in robot.joints if j.play}},
                rated=np.array([s["rated"] for s in p.servos]), placed=placed, push=push, tilt=list(tilt), joint_error=joint_error, seed=seed, step=step, contact=contact, sabotaged=sabotage is not None,
                path=plan.path, control=plan.c, plan_roll=np.degrees(plan.lean), plan_pitch=np.degrees(plan.nod))
     return rec

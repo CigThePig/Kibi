@@ -1,6 +1,6 @@
-"""Checks the quick numbers against the retired 25 cm model, other robots and hand calculations.
+"""Checks the quick numbers against the detailed 25 cm model, other robots and hand calculations.
 
-The 25 cm figures come from the CAD masses and full-body physics at commit 094c014, research/full-body.
+The 25 cm figures come from the CAD masses and full-body physics in engine/whole-body.
 """
 import io
 from contextlib import redirect_stderr, redirect_stdout
@@ -25,15 +25,16 @@ class AgainstTheOldModel(unittest.TestCase):
                    "Microban": (819-19*18-95, .30)}                 # two 18650 cells, assumed to be 95 g together
         for name, (grams, metres) in weights.items():
             with self.subTest(name):
-                low, high = size.REST
+                low, high = size.RANGE["rest"]
                 self.assertLess(low*.98, grams/metres**2)
                 self.assertLess(grams/metres**2, high)
 
     def test_centre_of_mass(self):
+        low, high = size.RANGE["com"]
         for legs, servo, height in (("linked", "SC09", 136.2), ("ten", "SC09", 107.0), ("ten", "STS3032", 97.7)):
             with self.subTest(legs=legs, servo=servo):
                 _, com = size.weigh(old(legs, servo, 37), 3300)
-                self.assertAlmostEqual(com, height, delta=.08*height)
+                self.assertTrue(low < height/com < high, height/com)            # so the range that every verdict uses covers the real error
 
     def test_squat_torque(self):
         thigh = size.body(old("linked", "SC09", 30))[0]["thigh"]
@@ -47,11 +48,13 @@ class AgainstTheOldModel(unittest.TestCase):
 
     def test_static_tip(self):
         r = size.study(old("linked", "SC09", 30))
-        self.assertAlmostEqual(r["tip_rest"], 9.42, delta=1.0)
+        low, high = r["tips"]["backward"]
+        # The old body tipped at 9.42 deg because its feet sat 1.4 mm off centre. Centred ones would have given 10.0.
+        self.assertTrue(low < size.degrees(size.atan(24/136.2)) < high, r["tips"])
 
     def test_the_old_choice_still_works_at_its_own_size(self):
         c = old("linked", "SC09", 34)
-        self.assertEqual([s for s in size.study(c)["stops"] if "quat" in s or "aist" in s], [])
+        self.assertEqual([s for s in size.study(c)["fails"] if "quat" in s or "aist" in s], [])
 
     def test_arm_and_head(self):
         self.assertAlmostEqual(size.arm_torque(70, 0, 50, 20), 30.9, places=1)
@@ -66,8 +69,8 @@ class AgainstTheOldModel(unittest.TestCase):
         self.assertGreater(size.arm_pose(upper, 110-upper, 45-half, 90, 35)[1], 0)
         far = size.hypot(90, 35, 45-43)                         # straight line from shoulder to grip at full reach
         for arm, ok in ((far-1, False), (far+1, True), (110, True)):
-            self.assertEqual(size.reach(size.load("bust", [f"arm_mm={arm}"]))["cradle"]["ok"], ok)
-        self.assertAlmostEqual(size.reach(size.load("bust"))["direct"]["inward"], 16.1, places=1)
+            self.assertEqual(size.reach(size.load("bust", [f"arm_mm={arm}"]), "cradle")["ok"], ok)
+        self.assertAlmostEqual(size.reach(size.load("bust"), "direct")["inward"], 16.1, places=1)
 
 
 class Geometry(unittest.TestCase):
@@ -95,15 +98,18 @@ class Configurations(unittest.TestCase):
         for name in size.BOOK["configs"]:
             r = size.study(size.load(name))
             self.assertLess(r["mass_g"][0], r["mass_g"][1])
-            self.assertEqual("tip_rest" in r, r["config"]["legs"] != "stand")
+            self.assertEqual(set(r["tips"]), {"forward", "backward", "sideways"})
+            self.assertNotEqual(r["verdict"], "ruled out")
+            self.assertTrue(r["unproven"], "nothing has been built, so something always rests on trust")
 
     def test_planted_faults_are_caught(self):
-        faults = [("linked", "servos.squat=SC09", "squat needs"), ("ten", "servos.legs=SC09", "hip roll needs"), ("ten", "look=chibi", "thigh is"), ("ten", "hip_spacing_mm=40", "legs collide"),
-                  ("linked", 'look={"head":0.28,"shoulder":0.71,"hip":0.385}', "arm meets the head"), ("linked", "arm_mm=70", "cannot hold the cup out"), ("linked", "foot_mm=[30,40]", "tips forward"),
-                  ("twelve", "servos.neck=SC09", "two kinds of servo bus"), ("ten", "foot_mm=[70,60]", "feet overlap")]
+        faults = [("linked", "servos.squat=SC09", "Squat needs"), ("ten", "servos.legs=SC09", "Hip roll needs"), ("ten", "look=chibi", "thigh is"), ("ten", "hip_spacing_mm=40", "legs collide"),
+                  ("linked", "limits.waist=[-6,6]", "Waist has to turn"), ("bust", "stand_mm=[30,120]", "tips forward"), ("linked", "hip_spacing_mm=20", "feet overlap"),
+                  ("linked", 'look={"head":0.28,"shoulder":0.71,"hip":0.385}', "arm meets the head"), ("linked", "arm_mm=70", "cannot hold the cup out"), ("linked", "arm_mm=96.7", "almost straight"), ("linked", "foot_mm=[30,40]", "tips forward"),
+                  ("ten", "foot_mm=[70,60]", "feet overlap")]
         for name, change, words in faults:
             with self.subTest(change=change):
-                before, after = (" ".join(size.study(size.load(name, x))["stops"]) for x in ([], [change]))
+                before, after = (" ".join(size.study(size.load(name, x))["fails"]) for x in ([], [change]))
                 self.assertNotIn(words, before)
                 self.assertIn(words, after)
 
@@ -111,11 +117,12 @@ class Configurations(unittest.TestCase):
         plain, more = (size.study(size.load("bust", x)) for x in ([], ['extras=["nod","wrist"]']))
         self.assertEqual(more["servo_count"], plain["servo_count"]+3)
         self.assertGreater(more["mass_g"][0], plain["mass_g"][0])
-        self.assertGreater(more["loads"][0]["torque"], plain["loads"][0]["torque"])
+        self.assertGreater(more["loads"][0]["high"], plain["loads"][0]["high"])
+        self.assertIn("nod", {f["joint"] for f in more["loads"]})
 
     def test_typing_mistakes_are_refused(self):
         for bad in ("height=350", "height_mm", "height_mm=tall", "height_mm=-1", "height_mm=true", "servos.kneee=SC09", "servos.squat=XL430", "look=cute", 'extras=["tail"]', "legs=eight",
-                    "servos=1", "foot_mm=70", "base.legs=ten", 'look={"head":0.3}', 'look={"head":0.3,"shoulder":0.8,"hip":0.4}'):
+                    "servos=1", "foot_mm=70", "base.legs=ten", "limits=1", "limits.shoulder_roll=16", "limits.shoulder_roll=[16,-16]", "limits.tail=[0,1]", "grip=teeth", "stand_mm=[0,5]", 'look={"head":0.3}', 'look={"head":0.3,"shoulder":0.8,"hip":0.4}'):
             with self.subTest(bad), self.assertRaises(ValueError):
                 size.load("linked", [bad])
         with self.assertRaises(ValueError):
@@ -127,6 +134,70 @@ class Configurations(unittest.TestCase):
         self.assertEqual(before, size.study(size.load("ten")))
 
 
+class Certainty(unittest.TestCase):
+    """The two faults found in review, and the same kind of fault anywhere else."""
+
+    def test_wide_shoulders_need_more_turn_than_the_limit(self):
+        # Shoulders 120 mm apart need 22 deg inward for the cradle. The target is 16 and the B2 shoulder reached 3.
+        wide = "shoulder_span_mm=120"
+        r = size.study(size.load("linked", [wide]))
+        self.assertAlmostEqual(r["reach"]["cradle"]["inward"], 22, delta=.5)
+        self.assertEqual(r["verdict"], "ruled out")
+        self.assertIn("Shoulder roll has to turn 22° inward, and its limit is 16°", r["fails"])
+        for limit, level in ((21, "doubts"), (23, "doubts"), (30, "unproven")):
+            with self.subTest(limit=limit):
+                r = size.study(size.load("linked", [wide, f"limits.shoulder_roll=[-{limit},126]"]))
+                self.assertEqual([k for k in ("fails", "doubts", "unproven") if any(s.lower().startswith(("shoulder roll", "the shoulder roll")) for s in r[k])], sorted({level, "unproven"}))
+                self.assertIn("from -3° to 126°", " ".join(r["unproven"]))
+
+    def test_the_lighter_body_can_be_the_one_that_tips(self):
+        c = size.load("linked", ["foot_mm=[56,40]"])
+        tip = lambda rest, com=1.: next(n.value for n in size.demands(c, dict(rest=rest, com=com, shell=.18)) if n.say.startswith("it tips forward"))
+        self.assertAlmostEqual(tip(4300), 6.53, delta=.05)
+        self.assertAlmostEqual(tip(3000), 6.21, delta=.05)
+        self.assertLess(tip(3000), size.TIP_NEEDED)
+        r = size.study(c)
+        self.assertEqual(r["verdict"], "in doubt")
+        self.assertIn("tips forward", " ".join(r["doubts"]))
+        self.assertLess(r["tips"]["forward"][0], 6.21)
+        self.assertGreater(r["tips"]["forward"][1], 6.53)
+        self.assertIn("tips forward", " ".join(size.study(size.load("linked", ["foot_mm=[46,40]"]))["fails"]))
+
+    def test_no_guess_that_fails_is_left_out_of_a_verdict(self):
+        tries = [[], ["foot_mm=[56,40]"], ["height_mm=325", "look=slim"], ["servos.elbow=STS3215"], ["arm_mm=125"], ["grip=direct"]]
+        for name in size.BOOK["configs"]:
+            for change in tries:
+                c = size.load(name, change)
+                r = size.study(c)
+                for rest in (3000, 3400, 3900, 4300):
+                    for com in (.94, 1, 1.06):
+                        for n in size.demands(c, dict(rest=rest, com=com, shell=.18)):
+                            if n.value < n.limit if n.least else n.value > n.limit:
+                                self.assertNotEqual(r["verdict"], "not ruled out", (name, change, n.say))
+
+    def test_every_joint_is_held_to_its_limit(self):
+        for name in size.BOOK["configs"]:
+            for joint, (low, high) in size.study(size.load(name))["turns"].items():
+                if max(-low, high) > 6:
+                    with self.subTest(name, joint=joint):
+                        r = size.study(size.load(name, [f"limits.{joint}=[-1,1]"]))
+                        self.assertTrue(any(s.lower().startswith(joint.replace("_", " ")+" has to turn") for s in r["fails"]), r["fails"])
+
+    def test_a_passing_verdict_never_claims_success(self):
+        text = size.table([size.study(size.load("ten"))])
+        self.assertIn("**not ruled out**", text)
+        self.assertIn("Nothing has been built", text)
+        for word in ("feasible", "works.", "nothing rules it out"):
+            self.assertNotIn(word, text)
+
+    def test_an_idea_for_a_drive_stays_an_idea(self):
+        r = size.study(size.load("bust", ["servos.shoulder=STRAIN5"]))
+        self.assertIn("STRAIN5 does not exist", " ".join(r["unproven"]))
+        self.assertIn("2 kinds of drive electronics", " ".join(r["unproven"]))
+        self.assertIn("4 STRAIN5 without a price", size.table([r]))
+        self.assertIn("our guess", " ".join(size.study(size.load("twelve"))["unproven"]))
+
+
 class Output(unittest.TestCase):
     def test_command_line_and_drawing(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -135,6 +206,9 @@ class Output(unittest.TestCase):
                 size.main(["linked", "--try", "look=slim", "height_mm=325", "--try", "servos.squat=SC09", "--draw", str(path)])
             self.assertIn("| | linked | linked, look=slim, height_mm=325 | linked, servos.squat=SC09 |", text.getvalue())
             self.assertEqual(ET.parse(path).getroot().tag, "{http://www.w3.org/2000/svg}svg")
+        with redirect_stdout(io.StringIO()) as text:
+            size.main(["twelve", "--needs"])
+        self.assertRegex(text.getvalue(), r"\| hip roll \| 2 \| -17 to 17° \| – \| 347 mN·m \| XL330")
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             size.main(["linked", "--try", "nonsense=1"])
 

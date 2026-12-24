@@ -1,0 +1,85 @@
+{
+  "note": "What every configuration has to do, and what counts as passing. Agree on this file before tuning a design. Angles in deg, lengths in mm, times in s, impulses in mN.s. depth_share is a share of the height. The 25 cm benchmark has its own frozen file in reference/kibi-25cm/whole-body.",
+  "gates": {
+    "fall_tilt_deg": {"value": 30, "why": "Beyond this Kibi is falling."},
+    "stray_contact": {"value": 0, "why": "Anything on the floor except a sole, or one body part against another."},
+    "tilt_error_deg": {"value": 5, "why": "Largest gap between the asked and achieved torso direction. 5 deg moves the head 25 mm and is where a stance starts to look wrong."},
+    "rest_tilt_deg": {"value": 3, "why": "Mean lean at the end. A comfortable stance looks upright."},
+    "rest_speed_mm_s": {"value": 3, "why": "Speed of the centre of mass at the end. Slower than the eye notices."},
+    "settle_s": {"value": 1.0, "why": "Until the body stays within 1 mm and 5 mm/s of where it ends."},
+    "slip_mm": {"value": 3, "why": "Largest travel of a sole along the floor."},
+    "share_reached": {"value": 0.7, "why": "Load on one foot as a share of both, held for 0.3 s. Standing still scores 0.5 and fails."},
+    "hello_share_reached": {"value": 0.62, "why": "The same in the greeting, where 0.70 is asked."},
+    "share_home": {"value": 0.1, "why": "Distance from an even split at the end."},
+    "depth_reached_mm": {"value": 7, "why": "70 percent of the dip that was asked, written as mm of a 10 mm dip."},
+    "depth_home_mm": {"value": 1.5, "why": "Height lost after coming back up."},
+    "raise_shortfall_deg": {"value": 4.0, "why": "How far an arm or head joint stays short of a pose it should reach."},
+    "wave_stroke_deg": {"value": 23, "why": "Smallest swing of the wave. 30 is asked, and an arm held still scores zero."},
+    "head_turn_deg": {"value": 15, "why": "The offer asks for 18 and the greeting for 26. A head held still scores zero."},
+    "joint_rms_error_deg": {"value": 3.0, "why": "How well every joint above the waist follows its path."},
+    "joint_settle_s": {"value": 0.4, "why": "Until every joint above the waist stays within 1.5 deg after its last move."},
+    "cup_error_mm": {"value": 8, "why": "Largest distance of a palm from where it should be. The cradle can bridge a few mm between the hands, and more would spill or twist the cup."},
+    "head_gap_mm": {"value": 1.0, "why": "Between an arm and the head, on the path that was really taken."},
+    "body_gap_mm": {"value": 0.5, "why": "Between an arm and the torso, legs or other arm."},
+    "saturated_share": {"value": 0.05, "why": "Share of the time a drive is asked for more voltage than there is."},
+    "rated_torque": "RMS torque of each drive over a trial must stay below its rated torque.",
+    "supply_a": {"value": 5, "why": "Highest 50 ms average current. No supply is chosen yet, and 6 V at 5 A is the size we are willing to carry."}
+  },
+  "trials": {
+    "stand": {
+      "end_s": 6.0, "observe_last_s": 2.0,
+      "variants": [{"name": "as placed"}, {"name": "leaning forward", "tilt_pitch_deg": 2}, {"name": "leaning back", "tilt_pitch_deg": -2}, {"name": "leaning right", "tilt_roll_deg": 2}, {"name": "joints off by 1 deg", "joint_error_deg": 1}]
+    },
+    "shift": {
+      "end_s": 7.0, "observe_last_s": 1.5, "sway_share": 0.75,
+      "times_s": {"to_right": [0.6, 1.4], "hold_right": [1.4, 2.2], "to_left": [2.2, 3.6], "hold_left": [3.6, 4.4], "home": [4.4, 5.2]}
+    },
+    "bend": {"end_s": 5.0, "observe_last_s": 1.5, "depth_share": [[0.5, 0], [1.5, 0.04], [2.3, 0.04], [3.3, 0]]},
+    "hello": {
+      "story": "Shift onto the left foot, turn to the person, dip, lift the right arm and wave from the elbow, lower it and come back to rest.",
+      "end_s": 11.0, "observe_last_s": 2.0, "right_hand_g": [0, 20], "sway_share": 0.7,
+      "wave": {"joint": "right_elbow", "high": 105, "low": 75, "during_s": [3.4, 5.4]},
+      "sway_fraction": [[0.6, 0], [1.4, -1], [6.4, -1], [7.4, 0]],
+      "depth_share": [[1.6, 0], [2.2, 0.02], [2.8, 0], [7.4, 0], [8.0, 0.016], [8.6, 0]],
+      "yaw": [[1.2, 0], [1.7, 26], [6.2, 26], [7.0, 0]],
+      "right_front": [[2.2, 0], [3.2, 90], [5.4, 90], [6.5, 0]],
+      "right_side": [[2.2, 10], [3.2, 90], [5.4, 90], [6.5, 10]],
+      "right_elbow": [[2.2, 10], [3.2, 105], [3.4, 105], [3.8, 75], [4.2, 105], [4.6, 75], [5.0, 105], [5.4, 105], [6.5, 10]],
+      "left_front": [[2.3, 0], [3.0, 15], [5.4, 15], [6.4, 0]],
+      "left_elbow": [[2.3, 10], [3.0, 30], [5.4, 30], [6.4, 10]]
+    },
+    "offer": {
+      "story": "The six-second offer from reference/inspiration.md, after the cup is already in the hands. It is held close, the head turns to the person, the cup goes out, waits, and comes back.",
+      "end_s": 7.5, "observe_last_s": 1.0, "cup_g": 20,
+      "between_palms_mm": {"cradle": 90, "direct": 64}, "near_mm": 55, "far_mm": 90, "down_mm": 35,
+      "yaw": [[0.75, 0], [1.25, 18], [4.6, 18], [5.4, 0]],
+      "reach": [[1.0, 0], [2.5, 1], [4.5, 1], [6.0, 0]],
+      "hold_s": [2.5, 4.5]
+    },
+    "push": {
+      "at_s": 1.5, "duration_s": 0.1, "end_s": 5.0, "observe_last_s": 1.5, "directions_deg": [0, 45, 90, 135, 180, 225, 270, 315], "required_mNs": 40, "impulses_mNs": [20, 40, 60, 80, 120, 160, 200, 300],
+      "why": "The same tap for every body: 40 mN.s is a 40 g object arriving at 1 m/s, and starts a 700 g Kibi moving about as fast as the required push did at 25 cm. 0 deg pushes to Kibi's right and 90 forward."
+    }
+  },
+  "cases": {
+    "nominal": {},
+    "slippery": {"floor_friction": 0.4},
+    "sloped forward": {"floor_slope_deg": 1.5, "slope_toward_deg": 90},
+    "sloped sideways": {"floor_slope_deg": 1.5, "slope_toward_deg": 0},
+    "heavy": {"mass_factor": 1.2},
+    "light": {"mass_factor": 0.85},
+    "contents forward": {"com_shift_mm": [0, 4]},
+    "contents back": {"com_shift_mm": [0, -4]},
+    "worn": {"lash_deg": 1.5, "link_play_deg": 2.0},
+    "soft servo": {"servo_gain_factor": 0.5},
+    "stiff servo": {"servo_gain_factor": 1.5},
+    "sticky": {"friction_factor": 2.0, "rotor_factor": 2.5},
+    "free": {"friction_factor": 0.3, "rotor_factor": 0.5},
+    "weak supply": {"supply_v": 5.0, "source_ohm": 0.4},
+    "slow link": {"delay_ms": 40},
+    "zeroed badly": {"zero_error_deg": 1.5},
+    "worst forward": {"floor_slope_deg": 1.5, "slope_toward_deg": 90, "mass_factor": 1.2, "com_shift_mm": [0, 4], "lash_deg": 1.5, "link_play_deg": 2.0, "servo_gain_factor": 0.5, "supply_v": 5.0, "source_ohm": 0.4, "delay_ms": 40, "zero_error_deg": 1.5},
+    "worst sideways": {"floor_slope_deg": 1.5, "slope_toward_deg": 0, "mass_factor": 1.2, "com_shift_mm": [4, 0], "lash_deg": 1.5, "link_play_deg": 2.0, "servo_gain_factor": 0.5, "friction_factor": 2.0, "rotor_factor": 2.5, "supply_v": 5.0, "source_ohm": 0.4, "delay_ms": 40, "zero_error_deg": -1.5},
+    "worst lively": {"floor_friction": 0.4, "mass_factor": 0.85, "com_shift_mm": [-4, -4], "lash_deg": 1.5, "link_play_deg": 2.0, "friction_factor": 0.3, "rotor_factor": 2.5, "servo_gain_factor": 1.5, "delay_ms": 40}
+  }
+}

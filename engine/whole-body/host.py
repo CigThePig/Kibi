@@ -24,11 +24,11 @@ CHANNELS = ("sway", "depth", "pitch")
 class Motion:
     """A requested motion on a 1 ms grid: five upper joints in deg and three body channels."""
 
-    def __init__(self, name, time, upper=None, sway=None, depth=None, pitch=None, move=None, marks=None):
+    def __init__(self, name, time, upper=None, sway=None, depth=None, pitch=None, move=None, marks=None, rest=None):
         n = len(time)
         flat = lambda v: np.zeros(n) if v is None else np.asarray(v, float)
         self.name, self.time = name, time
-        self.upper = np.tile([mv.REST[c] for c in dm.CHANNELS], (n, 1)).astype(float) if upper is None else np.asarray(upper, float)
+        self.upper = np.tile(list((rest or mv.REST).values()), (n, 1)).astype(float) if upper is None else np.asarray(upper, float)
         self.sway, self.depth, self.pitch = flat(sway), flat(depth), flat(pitch)
         self.move, self.marks = move, marks or {}
         for v in (self.upper, self.sway, self.depth, self.pitch):
@@ -42,9 +42,9 @@ class Motion:
 
 def static_state(robot, table, sway, depth, upper=None, pitch=0.):
     """Nominal pose resting on level feet: centre of mass over the floor, foot centres and link frames, in mm."""
-    a = dict(rb.rest_upper())
+    a = rb.rest_upper(robot)
     if upper is not None:
-        a.update(zip(dm.CHANNELS, upper))
+        a.update(zip(robot.channels, upper))
     a = rb.complete(robot, {**a, **{k: float(v) for k, v in rb.leg_pose(robot, sway, depth, pitch).items()}})
     f = rb.frames(robot, a)
     r, p = f["right_foot"]
@@ -64,11 +64,13 @@ def static_share(state):
 
 def sway_limit(robot):
     """The largest sway request the joints allow, with 0.5 deg kept free at the stop."""
+    if robot.legs == "stand":
+        return 0.
     d = robot.dims["d"]
-    if robot.lower == "L2":
+    if robot.legs == "linked":
         return d["limits"]["waist"][1]-.5
     rest = d["hip_roll_z"]-d["ankle_roll_z"]
-    straight = (d["hip_roll_z"]-d["hip_pitch_z"])+(d["ankle_pitch_z"]-d["ankle_roll_z"])+2*robot.dims["half"]
+    straight = 2*robot.dims["half"] if robot.legs == "six" else (d["hip_roll_z"]-d["hip_pitch_z"])+(d["ankle_pitch_z"]-d["ankle_roll_z"])+2*robot.dims["half"]
     return min(rest*math.tan(math.radians(d["limits"]["hip_roll"][1]-.5)), math.sqrt(straight**2-rest**2)-.1)
 
 
@@ -92,8 +94,10 @@ def sway_for_share(robot, table, share, depth=0.):
 def holding(robot, table, sway, depth, upper=None):
     """Torque in N.m each lower servo must hand to its link to hold a pose, by moments about its axis."""
     g = drive.G*1e-6                # g.mm to N.m
+    if robot.legs == "stand":
+        return {}
     st = static_state(robot, table, sway, depth, upper)
-    if robot.lower == "L2":
+    if robot.legs == "linked":
         # Virtual work: turning a servo raises or lowers the centre of mass while both feet stay flat.
         w = st["masses"].sum()
         def height(dw=0., ds=0.):
@@ -112,7 +116,7 @@ def holding(robot, table, sway, depth, upper=None):
     index = {k: i for i, k in enumerate(robot.links)}
     order = [j for j in robot.joints]
     for side, load, foot in (("right", share, st["feet"][0]), ("left", 1-share, st["feet"][1])):
-        chain = [j for j in order if j.child.startswith(f"{side}_") and j.name not in rb.UPPER_JOINTS]
+        chain = [j for j in order if j.child.startswith(f"{side}_") and j.name not in robot.channels]
         push = np.array([foot[0], st["com"][1], foot[2]])
         for k, j in enumerate(chain):
             at = st["frames"][j.child][1]
@@ -121,7 +125,22 @@ def holding(robot, table, sway, depth, upper=None):
             for q in chain[k:]:
                 i = index[q.child]
                 moment = moment+np.cross(st["centres"][i]-at, [0, 0, -st["masses"][i]])
-            out[j.name] = -float(axis@moment)*g
+            # A linked joint has no motor. By virtual work its torque reaches the motor that drives it, times the ratio.
+            motor, ratio = j.follows or (j.name, 1.)
+            out[motor] = out.get(motor, 0.)-ratio*float(axis@moment)*g
+    return out
+
+
+def carrying(robot, table, angles):
+    """Torque in N.m each joint above the waist must hand to its link to carry the arms or head, with the torso upright."""
+    f = rb.frames(robot, rb.complete(robot, angles))
+    at = {k: f[k][0]@np.array(table["links"][k]["centre_mm"])+f[k][1] for k in robot.links}
+    out = {}
+    for n in robot.channels:
+        j = robot.joint(n)
+        axis = f[j.parent][0]@np.array(j.axis, float)
+        moment = sum(np.cross(at[k]-f[j.child][1], [0, 0, -table["links"][k]["mass_g"]]) for k in robot.below(n))
+        out[n] = -float(axis@moment)*drive.G*1e-6
     return out
 
 
@@ -139,8 +158,9 @@ class Plan:
         self.names = [j.name for j in robot.driven]
         look = np.minimum(ticks+round(c["preview_s"]*1e3), n-1)
         after = np.minimum(look+every, n-1)
-        pose = rb.leg_pose(robot, motion.sway, motion.depth, motion.pitch) if robot.lower == "L10" else rb.leg_pose(robot, motion.sway, motion.depth)
-        path = np.stack([motion.upper[:, dm.CHANNELS.index(k)] if k in dm.CHANNELS else np.broadcast_to(pose[k], n) for k in self.names], 1)
+        pose = rb.leg_pose(robot, motion.sway, motion.depth, motion.pitch) if robot.legs in ("ten", "twelve") else rb.leg_pose(robot, motion.sway, motion.depth)
+        up = list(robot.channels)
+        path = np.stack([motion.upper[:, up.index(k)] if k in up else np.broadcast_to(pose[k], n) for k in self.names], 1)
         self.path = path                                    # requested angle of every servo, deg
         q = np.radians(path)
         rate = np.gradient(q, MS, axis=0)
@@ -151,7 +171,7 @@ class Plan:
         rotor = np.array([a["rotor_inertia"] for a in servos])
         # Weight to carry. The arms use PR 2's formula and the legs the static model, sampled every 40 ms.
         coarse = np.unique(np.r_[np.arange(0, n, 40), n-1])
-        legs = [k for k in self.names if k not in dm.CHANNELS]
+        legs = [k for k in self.names if k not in up]
         found, seen = [], {}
         for i in coarse:
             key = (round(float(motion.sway[i]), 3), round(float(motion.depth[i]), 3), tuple(np.round(motion.upper[i], 1)))
@@ -165,28 +185,39 @@ class Plan:
             hold[:, self.names.index(k)] = np.interp(motion.time, motion.time[coarse], found[:, m])
         links = table["links"]
         moment = lambda k: np.array(links[k]["centre_mm"])*1e-3*links[k]["mass_g"]*1e-3
-        for side, s in rb.SIDES:
+        if up != list(dm.CHANNELS):                         # any arm that is not B2's straight one
+            seen, found = {}, []
+            for i in coarse:
+                key = tuple(np.round(motion.upper[i], 1))
+                if key not in seen:
+                    h = carrying(robot, table, dict(rb.rest(robot), **dict(zip(up, motion.upper[i]))))
+                    seen[key] = [h[k] for k in up]
+                found.append(seen[key])
+            for m, k in enumerate(up):
+                hold[:, self.names.index(k)] = np.interp(motion.time, motion.time[coarse], np.array(found)[:, m])
+        for side, s in rb.SIDES if up == list(dm.CHANNELS) else ():
             f, d = (self.names.index(f"{side}_{k}") for k in ("front", "side"))
             flip = np.array([s, 1, 1])                      # PR 2 plans a left shoulder as a mirrored right one
             hc, ha = moment(f"{side}_carrier")*flip, moment(f"{side}_arm")*flip
             hold[:, [f, d]] = -drive.gravity(q[:, f], q[:, d], np.tile(hc, (n, 1)), np.tile(ha, (n, 1)))
         self.hold = hold
-        upper = np.array([k in dm.CHANNELS for k in self.names])
+        upper = np.array([k in up for k in self.names])
         gravity = np.where(upper, ctl["gravity_lead"], c["leg_gravity_lead"])
         lead = ctl["speed_lead"]*slope*rate[look]+gravity*hold[look]+ctl["inertia_lead"]*rotor*(rate[after]-rate[look])/(every*MS)
         self.command = q[look]+lead/(kp*electric)
         lash = np.radians([a["lash_deg"] for a in servos])
         self.command += np.where(upper, 0., c["lash_lead"]*lash/2*np.tanh(hold[look]/5e-3))
-        if robot.lower == "L2":
+        if robot.legs == "linked":
             self.lean = np.radians(motion.sway)             # torso direction asked for, about +Y
         else:
             self.lean = np.zeros(n)
         self.nod = -np.radians(motion.pitch)                # about +X
         self.target_roll, self.target_pitch = self.lean[ticks], self.nod[ticks]
-        if robot.lower == "L2":
+        if robot.legs == "linked":
             # Leaning the torso by this much per unit of pelvis lean keeps the whole centre of mass over the feet.
             st = static_state(robot, table, 0., 0.)
-            above = np.array([k in ("torso", "head") or k.endswith(("_carrier", "_arm")) for k in robot.links])
+            legs = robot.below("waist")
+            above = np.array([k not in legs for k in robot.links])
             pivot = robot.dims["d"]["waist_z"]
             height = st["masses"][above]@(st["centres"][above][:, 2]-robot.dims["sole_z"]-pivot)
             self.counter = float(st["masses"].sum()*pivot/height)
@@ -225,26 +256,28 @@ class Balance:
             self.tilt = level.copy()
         blend = dt/(self.c["tau_s"]+dt)
         self.tilt = (1-blend)*(self.tilt+g[:2]*dt)+blend*level
-        if not self.c["balance"]:
+        if not self.c["balance"] or self.p.robot.legs == "stand":
             return out
         k = min(k, len(self.p.target_roll)-1)
         error = self.tilt-np.array([self.p.target_pitch[k], self.p.target_roll[k]])
         c, lim = self.c, math.radians(self.c["limit_deg"])
-        if self.p.robot.lower == "L2" and c["recentre"]:
+        family = self.p.robot.legs
+        if family == "linked" and c["recentre"]:
             # The pelvis hangs on the waist servo, so torso lean plus waist angle tells how far the legs lean.
             self.slope += (self.tilt[1]+seen[self.at["waist"]]-self.slope)*dt/(c["recentre_tau_s"]+dt)
             error[1] += c["recentre"]*self.p.counter*self.slope
-        roll = ("roll" if self.p.robot.lower == "L10" else "waist")
+        roll = "waist" if family == "linked" else "roll"
         gains = np.array([[c["ankle_p"], c["ankle_d"], c["ankle_i"]], [c[f"{roll}_p"], c[f"{roll}_d"], c[f"{roll}_i"]]])
         self.sum = np.clip(self.sum+error*dt*gains[:, 2], -lim, lim)
         want = np.clip(gains[:, 0]*error+gains[:, 1]*g[:2]+self.sum, -lim, lim)
         most = math.radians(self.c["slew_deg"])
         want = self.last+np.clip(want-self.last, -most, most)
         self.last = want
-        if self.p.robot.lower == "L10":
+        if family in rb.HIP_ROLL:
             for side, _ in rb.SIDES:
-                out[self.at[f"{side}_ankle_pitch"]] += want[0]
-                out[self.at[f"{side}_hip_pitch"]] += c["hip_p"]*error[0]
+                if family != "six":                                  # linked knees leave nothing to correct a forward lean with
+                    out[self.at[f"{side}_ankle_pitch"]] += want[0]
+                    out[self.at[f"{side}_hip_pitch"]] += c["hip_p"]*error[0]
                 out[self.at[f"{side}_hip_roll"]] += want[1]          # levels the torso
                 out[self.at[f"{side}_ankle_roll"]] += c["sway_d"]*g[1]  # damps sideways swing
         else:

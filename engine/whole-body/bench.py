@@ -36,19 +36,23 @@ def ready(build):
 
 
 def regulator_a(robot):
-    parts = rb.read("components")["parts"]
-    return parts["regulator"]["amps"]
+    if robot.exp:
+        return robot.exp["gates"]["supply_a"]["value"]
+    return rb.read("components")["parts"]["regulator"]["amps"]
 
 
 def one(job):
     """job: build, trial, variant, case, control, push, tilt, joint_error, seed, step, contact, stretch, keep, gaps."""
     robot, table = ready(job["build"])
-    exp = trials.experiment()
-    move = trials.motion(robot, table, job["trial"], job.get("variant"), exp, job.get("stretch", 1.))
+    exp = robot.exp or trials.experiment()
+    try:
+        move = trials.motion(robot, table, job["trial"], job.get("variant"), exp, job.get("stretch", 1.))
+    except trials.OutOfReach as e:
+        return dict(label=job.get("label", ""), trial=job["trial"], case=job.get("case_name", "nominal"), status="fail", states=dict(within_reach="fail"), metrics=dict(within_reach=str(e)), recovered=False)
     rec = trials.run(robot, table, move, job.get("case"), job.get("control"), job.get("push"), job.get("tilt", (0., 0.)), job.get("joint_error", 0.), job.get("seed", 0),
                      job.get("step", pl.STEP), job.get("contact", 1.))
     found = score.measure(rec, move, job["trial"], robot, table, exp, job.get("gaps", True))
-    states = score.grade(found, job["trial"], exp, regulator_a(robot))
+    states = score.grade(found, job["trial"], exp, regulator_a(robot), robot.legs != "stand")
     row = dict(label=job.get("label", ""), trial=job["trial"], case=job.get("case_name", "nominal"), status=score.overall(states), states=states, metrics=judge.plain(found),
                recovered=score.recovered(states))
     if job.get("keep"):

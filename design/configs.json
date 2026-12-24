@@ -1,4 +1,5 @@
 {
+  "note": "Every version of Kibi. A configuration is base plus its own changes. Lengths in mm, joint limits in degrees. Limits are targets for the design: shoulder_roll is negative inward, and knees and elbows are 0 when straight.",
   "looks": {
     "chibi": {"head": 0.32, "shoulder": 0.58, "hip": 0.285, "note": "The 25 cm Kibi, scaled up"},
     "middle": {"head": 0.29, "shoulder": 0.645, "hip": 0.385, "note": "Halfway between the other two"},
@@ -15,7 +16,18 @@
     "battery_g": 60,
     "legs": "stand",
     "extras": [],
-    "servos": {"neck": "STS3032", "shoulder": "STS3032", "elbow": "SC09"}
+    "servos": {"neck": "STS3032", "shoulder": "STS3032", "elbow": "SC09"},
+    "grip": "cradle",
+    "stand_mm": [120, 120],
+    "stand_g": 500,
+    "limits": {
+      "neck": [-45, 45], "nod": [-20, 20], "shoulder_pitch": [-60, 120], "shoulder_roll": [-16, 126], "arm_twist": [-90, 90], "elbow": [0, 135], "wrist": [-45, 45], "waist_turn": [-30, 30],
+      "waist": [-16, 16], "squat": [0, 60], "bend": [0, 60], "hip_yaw": [-30, 30], "hip_roll": [-20, 20], "hip_pitch": [-30, 90], "knee": [0, 120], "ankle_pitch": [-30, 60], "ankle_roll": [-20, 20]
+    }
+  },
+  "drawn": {
+    "note": "How far each joint turned in the 25 cm CAD without parts touching. No joint at all has been built. A joint that is missing here was never drawn.",
+    "neck": [-45, 45], "shoulder_pitch": [-25, 120], "shoulder_roll": [-3, 126], "waist": [-12, 12], "squat": [0, 52], "hip_roll": [-14, 14], "hip_pitch": [-15, 42], "knee": [0, 76], "ankle_pitch": [-15, 38], "ankle_roll": [-14, 14]
   },
   "configs": {
     "bust": {

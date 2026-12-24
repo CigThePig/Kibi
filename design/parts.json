@@ -1,27 +1,47 @@
 {
   "read_on": "2026-12-24",
   "usd_cad": 1.4377,
-  "note": "One unit, before tax and shipping. Torque in mN.m at 6 V, or 5 V for the XL330. rated is what a servo can hold for a long time. ROBOTIS publishes no rated torque, so a third of stall is assumed, the ratio Feetech gives for its two smallest servos here.",
+  "note": "One unit, before tax and shipping. Sizes in mm with the output along the last one, torque in mN.m at volts. rated is what a drive can hold for a long time. guess lists every figure of ours that no maker states. usd is null while no price is known.",
+  "motor": "Only the simulator uses motor. coulomb is dry friction in mN.m and rotor_inertia is in kg.m2, both at the output. lash_factor scales the gear play of a test case. The STS3215 friction and inertia are the values in TheRobotStudio's SO-101 model. The XL330 values are the middle of what BAM measured for servos of that class. The two small Feetech values are guesses carried over from the 25 cm study.",
   "servos": {
     "SC09": {
       "name": "Feetech SCS0009, sold as Waveshare SC09", "size_mm": [12.1, 23.3, 25.25], "mass_g": 13.2, "rated": 73.5, "stall": 225.6, "rpm": 100, "usd": 8.99, "bus": "Feetech",
       "note": "10-bit potentiometer, 0.29 deg steps. Horns included. Rated for 50,000 cycles at a fifth of stall.",
+      "motor": {"volts": 6, "stall_a": 1.0, "coulomb": 15, "rotor_inertia": 0.0011, "resolution_deg": 0.293, "lash_deg": 0.5}, "guess": ["coulomb", "rotor_inertia"],
       "spec": "https://pages.switch-science.com/comparison/files/feetech/serial-scs/SCS0009_datasheet.pdf", "shop": "https://www.waveshare.com/sc09-servo.htm"
     },
     "STS3032": {
       "name": "Feetech STS3032", "size_mm": [12, 23, 27.5], "mass_g": 20.6, "rated": 147.1, "stall": 441.3, "rpm": 111, "usd": 40.00, "bus": "Feetech",
       "note": "12-bit magnetic encoder. Back-ordered, price from a search listing.",
+      "motor": {"volts": 6, "stall_a": 1.2, "coulomb": 15, "rotor_inertia": 0.0006, "resolution_deg": 0.088, "lash_deg": 0.5}, "guess": ["coulomb", "rotor_inertia"],
       "spec": "https://www.feetechrc.com/Data/feetechrc/upload/file/20211019/6377025719620052024350972.pdf", "shop": "https://aifitlab.com/products/feetech-sts3032-servo-motor"
     },
     "STS3215": {
       "name": "Feetech STS3215, 7.4 V version", "size_mm": [24.7, 45.2, 35], "mass_g": 55, "rated": 392.3, "stall": 1618, "rpm": 42, "usd": 17.90, "bus": "Feetech",
       "note": "12-bit magnetic encoder. Slow at 6 V. Input is limited to 7.4 V, below a full 2S battery at 8.4 V. Also sold in 12 V versions, so check the voltage when ordering.",
+      "motor": {"volts": 6, "stall_a": 2.0, "coulomb": 52, "rotor_inertia": 0.028, "resolution_deg": 0.088, "lash_deg": 0.5}, "guess": [],
       "spec": "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf", "shop": "https://www.dfrobot.com/product-2961.html"
     },
     "XL330": {
       "name": "ROBOTIS XL330-M288-T", "size_mm": [20, 34, 26], "mass_g": 18, "rated": 173.3, "stall": 520, "rpm": 103, "usd": 27.49, "bus": "Dynamixel",
-      "note": "12-bit magnetic encoder and current sensing. Runs at 5 V on a different bus. Sold out until the end of February 2027. Rated torque is an assumption.",
+      "note": "12-bit magnetic encoder and current sensing. Runs at 5 V on a different bus. Sold out until the end of February 2027. ROBOTIS publishes no rated torque, so a third of stall is assumed, the ratio Feetech gives for its two smallest servos.",
+      "motor": {"volts": 5, "stall_a": 1.47, "coulomb": 12, "rotor_inertia": 0.001, "resolution_deg": 0.088, "lash_deg": 0.5}, "guess": ["rated", "coulomb", "rotor_inertia", "lash_deg"],
       "spec": "https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/", "shop": "https://www.robotis.us/dxl-xl330/"
+    },
+    "STRAIN5": {
+      "name": "Idea for our own joint: small brushless motor, size 5 strain-wave gear, encoder and driver in one body", "concept": true,
+      "size_mm": [29, 29, 42], "mass_g": 50, "rated": 300, "stall": 900, "rpm": 60, "usd": null, "bus": "own",
+      "note": "Does not exist. The gear is real: Harmonic Drive CSF-5-100 as gearhead 2XH, 25 g and 29 mm across, rated 600 mN.m, 1400 in repeated peaks, 3 arc minutes of hysteresis. The other 25 g, the 42 mm length and the motor's torque and speed are guesses for a 3 to 5 W motor.",
+      "motor": {"volts": 6, "stall_a": 2.5, "coulomb": 30, "rotor_inertia": 0.004, "resolution_deg": 0.022, "lash_deg": 0.05, "lash_factor": 0.1}, "guess": ["size_mm", "mass_g", "rated", "stall", "rpm", "coulomb", "rotor_inertia", "stall_a"],
+      "spec": "https://www.electromate.com/media/assets/catalog-library/pdfs/harmonic-drive/harmonic_csf_mini_catalog.pdf", "shop": null
     }
+  },
+  "controller": {
+    "duty_per_rad": 5.31, "speed_lead": 0.8, "inertia_lead": 0.0, "gravity_lead": 0.8,
+    "note": "Position error to motor voltage inside the drive. BAM measured this gain on the STS3215 and it is assumed for the others. The leads are the host's, from the 25 cm study."
+  },
+  "imu": {
+    "part": "LSM6DSOX", "gyro_noise_dps": 0.07, "gyro_bias_dps": 0.1, "accel_noise_g": 0.002, "mount_error_deg": 0.3,
+    "note": "Noise near the data sheet. Bias after a calibration at rest and the mounting error are assumed."
   }
 }

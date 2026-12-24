@@ -6,16 +6,18 @@ import numpy as np
 import host
 import robot as rb
 import trials
-from upper import dm, judge
+from upper import judge
 
-UP = list(dm.CHANNELS)
 ORDER = ("missing", "fail", "pass")
 COMMON = ("complete", "fall_tilt_deg", "stray_contact", "tilt_error_deg", "rest_tilt_deg", "rest_speed_mm_s", "settle_s", "slip_mm", "saturated_share", "rated_torque", "supply_a")
 ARMS = ("raise_shortfall_deg", "joint_rms_error_deg", "joint_settle_s", "head_gap_mm")
 GATES = {"stand": COMMON, "push": COMMON, "shift": COMMON+("share_reached", "share_home"), "bend": COMMON+("depth_reached", "depth_home_mm"),
          "wave": COMMON+ARMS, "reach": COMMON+ARMS,
-         "hello": COMMON+ARMS+("hello_share_reached", "share_home", "depth_reached", "depth_home_mm", "wave_stroke_deg", "head_turn_deg")}
-LEAST = ("share_reached", "hello_share_reached", "depth_reached", "wave_stroke_deg", "head_turn_deg", "head_gap_mm")      # at least the limit
+         "hello": COMMON+ARMS+("hello_share_reached", "share_home", "depth_reached", "depth_home_mm", "wave_stroke_deg", "head_turn_deg"),
+         "offer": COMMON+("joint_rms_error_deg", "joint_settle_s", "head_gap_mm", "body_gap_mm", "cup_error_mm", "head_turn_deg")}
+LEGS_ONLY = ("hello_share_reached", "share_home", "depth_reached", "depth_home_mm")
+WAVE = dict(joint="right_side", high=120, low=98, during_s=(2.9, 5.2))        # the greeting of the 25 cm benchmark
+LEAST = ("share_reached", "hello_share_reached", "depth_reached", "wave_stroke_deg", "head_turn_deg", "head_gap_mm", "body_gap_mm")      # at least the limit
 
 
 def verdict(value, limit, least=False):
@@ -97,7 +99,7 @@ def measure(rec, move, trial, robot, table, exp, gaps=True):
         out.update(share_right=r, share_left=l, share_reached=min(r, l))
     if trial == "hello":
         out["hello_share_reached"] = held(np.nan_to_num(1-share, nan=0.), dt)
-    if trial in ("bend", "hello"):
+    if trial in ("bend", "hello") and robot.legs != "stand":
         height = rec["torso"][:, 2].astype(float)
         before = height[(t > .3) & (t <= .5)].mean()
         drop = before-height
@@ -105,52 +107,75 @@ def measure(rec, move, trial, robot, table, exp, gaps=True):
         out["depth_reached_mm"] = held(drop, dt, .3 if trial == "bend" else .05)
         out["depth_reached"] = out["depth_reached_mm"]/move.marks["depth"]
         out["depth_home_mm"] = float(abs(drop[last].mean()))
-    if trial in ("wave", "reach", "hello"):
+    if trial in ("wave", "reach", "hello", "offer"):
         arms(out, rec, move, trial, robot, table, exp, gaps)
     return out
 
 
 def arms(out, rec, move, trial, robot, table, exp, gaps):
-    """PR 2's own measures of the five upper joints, on achieved link angles."""
+    """PR 2's own measures of the joints above the waist, on achieved link angles."""
     m = move.move
     names = rec["names"]
-    q = np.stack([np.interp(m.time, rec["time"], rec["q"][:, names.index(c)].astype(float)) for c in UP], 1)
-    rows = [judge.response(m, c, q[:, i], m.path[:, i]) for i, c in enumerate(UP)]
+    q = np.stack([np.interp(m.time, rec["time"], rec["q"][:, names.index(c)].astype(float)) for c in robot.channels], 1)
+    rows = [judge.response(m, c, q[:, i], m.path[:, i]) for i, c in enumerate(robot.channels)]
     out["raise_shortfall_deg"] = max(r["peak_shortfall_deg"] for r in rows)
     out["joint_rms_error_deg"] = max(r["rms_error_deg"] for r in rows)
     settles = [r["settle_s"] for r in rows]
     out["joint_settle_s"] = None if None in settles else "never" if not np.isfinite(settles).all() else float(max(settles))
     if trial == "hello":
-        side, points = q[:, 2], m.knots["right_side"]
-        turns = [(t, a) for i, (t, a) in enumerate(points) if a in (120, 98) and points[max(i-1, 0)][1] != a]
+        w = {**WAVE, **exp["trials"]["hello"].get("wave", {})}
+        side, points = q[:, robot.channels.index(w["joint"])], m.knots[w["joint"]]
+        turns = [(t, a) for i, (t, a) in enumerate(points) if a in (w["high"], w["low"]) and points[max(i-1, 0)][1] != a]
         near = lambda t: side[(m.time >= t-.03) & (m.time <= t+.14)]
-        level = [near(t).max() if a == 120 else near(t).min() for t, a in turns]
+        level = [near(t).max() if a == w["high"] else near(t).min() for t, a in turns]
         out["wave_stroke_deg"] = float(min(abs(a-b) for a, b in zip(level, level[1:])))
         hold = (m.time >= m.knots["yaw"][1][0]+.15) & (m.time <= m.knots["yaw"][2][0])
         out["head_turn_deg"] = float(q[hold, 0].mean())
-        out["hand_wobble_mm"] = wobble(rec, move, robot, table)
+        out["hand_wobble_mm"] = wobble(rec, move, robot, table, w["during_s"])
+    if trial == "offer":
+        hold = (m.time >= m.knots["yaw"][1][0]+.15) & (m.time <= m.knots["yaw"][2][0])
+        out["head_turn_deg"] = float(q[hold, 0].mean())
+        out["cup_error_mm"] = palms_off(robot, q, m)
+        out["hand_wobble_mm"] = wobble(rec, move, robot, table, move.marks["hold"])
     out["head_gap_mm"] = None
-    if gaps:
+    if gaps and robot.shapes is not None:
+        import clear
+        found = clear.arms(robot, rec)
+        out["head_gap_mm"], out["body_gap_mm"] = found["head"]["lower"], found["body"]["lower"]
+        out["closest"] = {k: v["pair"] for k, v in found.items()}
+    elif gaps:
         spec = robot.upper_spec
         found = judge.smallest("B", spec, q, judge.sc.bend_of(q), None, False)
         out["head_gap_mm"] = float(found["head"]["lower"]) if not found["head"]["beyond"] else 6.
         out["arm_body_gap_mm"] = float(found["torso"]["lower"])
 
 
-def wobble(rec, move, robot, table):
-    """How far the waving hand strays from where the plan puts it, both seen from the floor. RMS over the wave, mm."""
-    keep = np.flatnonzero((rec["time"] > 2.9) & (rec["time"] < 5.2))[::20]
-    tip = np.array([0, 0, -robot.upper_spec["arm"]["length"]])
+def palms_off(robot, q, m):
+    """Largest distance of either palm from where the request puts it, seen from the torso, in mm."""
+    link, tip = robot.tip
+    most = 0.
+    for i in range(0, len(m.time), 20):
+        a, b = (rb.frames(robot, dict(zip(robot.channels, v))) for v in (q[i], m.path[i]))
+        for s, _ in rb.SIDES:
+            k = link.replace("right", s)
+            most = max(most, float(np.linalg.norm((a[k][0]-b[k][0])@np.array(tip)+a[k][1]-b[k][1])))
+    return most
+
+
+def wobble(rec, move, robot, table, during=(2.9, 5.2)):
+    """How far the right hand strays from where the plan puts it, both seen from the floor. RMS over that time, mm."""
+    keep = np.flatnonzero((rec["time"] > during[0]) & (rec["time"] < during[1]))[::20]
+    hand, tip = robot.tip[0], np.array(robot.tip[1])
     names, gone = rec["names"], []
     for k in keep:
         i = min(round(rec["time"][k]/host.MS), len(move.time)-1)
         st = host.static_state(robot, table, move.sway[i], move.depth[i], move.upper[i])
-        r, p = st["frames"]["right_arm"]
+        r, p = st["frames"][hand]
         want = r@tip+p-(st["feet"][0]+st["feet"][1])/2
         q = {n: float(rec["q"][k, j]) for j, n in enumerate(names)}
         x, y, z, *quat = rec["qpos"][k][:7].astype(float)
         f = rb.frames(robot, rb.complete(robot, q), (matrix(quat), np.array([x, y, z])*1e3))
-        r, p = f["right_arm"]
+        r, p = f[hand]
         gone.append(r@tip+p-rec["feet"][k].mean(0)-want)
     return float(np.sqrt((np.array(gone)**2).sum(1).mean()))
 
@@ -160,11 +185,13 @@ def matrix(q):
     return np.array([[1-2*(y*y+z*z), 2*(x*y-w*z), 2*(x*z+w*y)], [2*(x*y+w*z), 1-2*(x*x+z*z), 2*(y*z-w*x)], [2*(x*z-w*y), 2*(y*z+w*x), 1-2*(x*x+y*y)]])
 
 
-def grade(found, trial, exp, supply_a):
+def grade(found, trial, exp, supply_a, legs=True):
     """Verdict per gate."""
     g = exp["gates"]
     out = {}
     for k in GATES[trial]:
+        if not legs and k in LEGS_ONLY:
+            continue
         if k == "complete":
             out[k] = "pass" if found.get(k) == 0. else "missing"
             continue

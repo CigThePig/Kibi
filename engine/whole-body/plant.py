@@ -18,7 +18,7 @@ HARD = 'solimp="0.9995 0.9999 0.0001"'          # light links carry the whole ro
 HARD_L = 'solimplimit="0.9995 0.9999 0.0001"'
 IDLE_A = 0.006              # published idle current of the SCS0009, used for every servo
 CASE = dict(floor_friction=.7, floor_slope_deg=0., slope_toward_deg=0., mass_factor=1., com_shift_mm=[0., 0.], hand_load_g=0., lash_deg=.5, link_play_deg=.8,
-            servo_gain_factor=1., friction_factor=1., rotor_factor=1., supply_v=VOLTS, source_ohm=.1, delay_ms=10, zero_error_deg=0.)
+            servo_gain_factor=1., friction_factor=1., rotor_factor=1., supply_v=VOLTS, source_ohm=.1, delay_ms=10, zero_error_deg=0., cup_g=0.)          # cup_g is a cup held between both hands, half its weight in each
 SPUR_PLAY = math.degrees(.08/6.5)       # gear stage in front of each B2 shoulder's front axis
 
 
@@ -35,7 +35,12 @@ def rounded(x, y, r):
 
 
 def boxes(robot):
-    """Plain collision shapes used to notice contact that should not happen. (link, name, kind, size, position), mm."""
+    """Plain collision shapes used to notice contact that should not happen. (link, name, kind, size, position), mm.
+
+    A capsule runs down -Z of its link. Its size is (radius, start, end).
+    """
+    if robot.shapes is not None:
+        return robot.shapes
     spec, d = robot.upper_spec, robot.dims
     h, t, arm = spec["head"], spec["torso"], spec["arm"]
     out = [("head", "head", "box", (h["width"]/2, h["depth"]/2, h["height"]/2), (0, 0, h["edge"]+h["height"]/2)),
@@ -67,8 +72,8 @@ def servo_model(robot, joint, case):
     """Motor constants of one driven joint at its output, in SI."""
     a = rb.actuator(robot.upper_spec, joint.servo)
     stall, coulomb, speed = a["stall"]*MM, a["coulomb"]*MM, a["no_load_rpm"]*math.pi/30
-    play = case["lash_deg"]+(SPUR_PLAY if joint.name.endswith("_front") else 0.)
-    return dict(stall=stall, rated=a["rated"]*MM, electric=stall+coulomb, slope=stall/speed, friction=coulomb*case["friction_factor"], rotor=a["rotor_inertia"]*case["rotor_factor"],
+    play = case["lash_deg"]*a.get("lash_factor", 1.)+(robot.dims.get("front_gear_deg", SPUR_PLAY) if joint.name.endswith("_front") else 0.)
+    return dict(stall=stall, rated=a["rated"]*MM, electric=stall+coulomb, slope=stall/speed, friction=coulomb*case["friction_factor"], rotor=a["rotor_inertia"]*case["rotor_factor"], volts=a["volts"],
                 play=math.radians(play), amps=a["stall_a"], step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
 
 
@@ -110,13 +115,17 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
         if link.endswith("_foot"):
             s = 1 if link.startswith("right") else -1
             f = robot.dims["foot"]
-            for k, (x, y) in enumerate(rounded(f["x"], f["y"], 6.)):
+            for k, (x, y) in enumerate(rounded(f["x"], f["y"], f.get("corner", 6.))):
                 put(f'<geom name="{link} sole {k}" type="sphere" size="0.0005" pos="{fmt((s*x, y, robot.dims["sole_z"]+.5), MM)}"/>')
             put(f'<site name="{link}" pos="{fmt((s*sum(f["x"])/2, sum(f["y"])/2, robot.dims["sole_z"]), MM)}" size="0.001"/>')
         if link == "torso":
-            put('<site name="imu" pos="0 0 -0.046" size="0.001"/>')
+            put(f'<site name="imu" pos="0 0 {robot.dims.get("imu_z", -46.)*MM:.9g}" size="0.001"/>')
         for j in children.get(link, []):
             put(f'<body name="{j.child}" pos="{fmt(j.at, MM)}">')
+            if j.fixed:
+                body(j.child)
+                put('</body>')
+                continue
             put(f'<joint name="{j.name}" type="hinge" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.9g} {math.radians(j.limits[1]):.9g}" solreflimit="0.004 1" {HARD_L} armature="1e-7"/>')
             if j.play and not planner:
                 half = math.radians(c["link_play_deg"])/2
@@ -131,14 +140,17 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     put('<body name="torso" pos="0 0 0.145"><freejoint name="root"/>')
     body("torso")
     put('</body>')
-    if c["hand_load_g"] > 0 and not planner:
-        m = c["hand_load_g"]*1e-3
+    link, tip = robot.tip
+    for link, m in ([(link, c["hand_load_g"]*1e-3)] if c["hand_load_g"] > 0 else [])+([(link.replace("right", s), c["cup_g"]/2*1e-3) for s, _ in rb.SIDES] if c["cup_g"] > 0 else []):
+        if planner:
+            break
         text = "".join(out)
-        tag = '<body name="right_arm"'
+        tag = f'<body name="{link}"'
         a = text.index(tag)
         # After the arm's own joint and inertia, as a body of its own at the fingertip.
         b = text.index('/>', text.index('<inertial', a))+2
-        load = f'<body name="payload" pos="0 0 {-robot.upper_spec["arm"]["length"]*MM:.9g}"><inertial pos="0 0 0" mass="{m:.9g}" diaginertia="{m*2.5e-5:.9g} {m*2.5e-5:.9g} {m*2.5e-5:.9g}"/></body>'
+        what = "payload" if link.startswith("right") and "payload" not in text else f"payload {link}"
+        load = f'<body name="{what}" pos="0 0 {tip[2]*MM:.9g}"><inertial pos="0 0 0" mass="{m:.9g}" diaginertia="{m*2.5e-5:.9g} {m*2.5e-5:.9g} {m*2.5e-5:.9g}"/></body>'
         # MuJoCo wants geoms before bodies only by habit, not by rule.
         out[:] = [text[:b]+load+text[b:]]
     put('</worldbody>')
@@ -177,6 +189,8 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
 
 def stray_pairs(robot):
     """Shapes that must never meet. Neighbours along one leg are covered by the CAD clearances instead."""
+    if robot.clear_of is not None:
+        return robot.clear_of
     names = [n for _, n, *_ in boxes(robot)]
     floor = [("floor", n) for n in names if "shoe" not in n]
     legs = [n for n in names if n.split()[-1] in ("thigh", "shin", "shoe")]
@@ -201,20 +215,22 @@ class Plant:
         self.servos = [servo_model(robot, j, self.case) for j in self.joints]
         pick = lambda k: np.array([s[k] for s in self.servos])
         self.electric, self.slope, self.amps, self.rotor, self.grain = pick("electric"), pick("slope"), pick("amps"), pick("rotor"), pick("step")
+        self.rating = pick("volts")                     # the voltage each motor's published figures belong to
         jid = lambda n: self.m.joint(n).id
         self.rq = np.array([self.m.jnt_qposadr[jid(n+" rotor")] for n in self.names])
         self.rv = np.array([self.m.jnt_dofadr[jid(n+" rotor")] for n in self.names])
         self.lq = np.array([self.m.jnt_qposadr[jid(n)] for n in self.names])
-        self.all_q = {j.name: self.m.jnt_qposadr[jid(j.name)] for j in robot.joints}
+        self.all_q = {j.name: self.m.jnt_qposadr[jid(j.name)] for j in robot.joints if not j.fixed}
         self.friction_row = {int(v): k for k, v in enumerate(np.flatnonzero(self.m.dof_frictionloss > 0))}
         self.fr = np.array([self.friction_row[int(v)] for v in self.rv])
         self.kp = robot.upper_spec["controller"]["duty_per_rad"]*self.case["servo_gain_factor"]
         zero = math.radians(self.case["zero_error_deg"])
-        self.zero = np.array([zero if n not in rb.UPPER_JOINTS else 0. for n in self.names])
+        self.zero = np.array([zero if n not in robot.channels else 0. for n in self.names])
         self.torso = self.m.body("torso").id
         self.sites = [self.m.site(f"{s}_foot").id for s, _ in rb.SIDES]
         self.foot_bodies = [self.m.body(f"{s}_foot").id for s, _ in rb.SIDES]
-        self.volts = self.case["supply_v"]
+        self.supply = self.case["supply_v"]*(robot.volts/VOLTS)
+        self.volts = self.supply
         self.sole = np.zeros(self.m.ngeom, int)-1
         for i, (s, _) in enumerate(rb.SIDES):
             for k in range(8):
@@ -228,11 +244,11 @@ class Plant:
         full = rb.complete(self.robot, angles)
         sign = 1.
         for j in self.robot.joints:
-            q = math.radians(full[j.name])
-            self.d.qpos[self.all_q[j.name]] = q
+            if not j.fixed:
+                self.d.qpos[self.all_q[j.name]] = math.radians(full[j.name])
         for i, n in enumerate(self.names):
             q = math.radians(full[n])
-            if joint_error and n not in rb.UPPER_JOINTS:
+            if joint_error and n not in self.robot.channels:
                 q += math.radians(joint_error)*sign
                 sign = -sign
                 self.d.qpos[self.lq[i]] = q
@@ -270,14 +286,14 @@ class Plant:
         seen = self.encoders()
         want = self.kp*(command-seen)
         duty = np.clip(want, -1, 1)
-        force = self.electric*duty*self.volts/VOLTS
+        force = self.electric*duty*self.volts/self.rating
         d.ctrl[:] = force
         mujoco.mj_step(m, d)
         # The motor's current follows its torque, and the bridge draws duty times that from the supply.
         motor = (force-self.slope*w)/self.electric*self.amps
         draw = np.maximum(duty*motor, 0)
         amps = float(draw.sum())+IDLE_A*len(self.names)
-        target = max(self.case["supply_v"]-self.case["source_ohm"]*amps, 2.)
+        target = max(self.supply-self.case["source_ohm"]*amps, 2.)
         self.volts += (target-self.volts)*min(1., self.step_s/1e-3)
         out = self.output_torque()
         return want, duty, out, amps, w

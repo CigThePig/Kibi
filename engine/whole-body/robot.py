@@ -19,6 +19,8 @@ HERE = Path(__file__).resolve().parent
 UPPER_JOINTS = dm.CHANNELS                      # yaw, right_front, right_side, left_front, left_side
 SIDES = (("right", 1), ("left", -1))
 LOWER = ("L10", "L2")
+FAMILY = {"L10": "ten", "L2": "linked"}         # the 25 cm legs, by the names design/configs.json uses
+HIP_ROLL = ("six", "ten", "twelve")             # legs that sway by turning both hips sideways. "linked" leans its waist
 
 
 def read(name):
@@ -36,6 +38,7 @@ class Joint:
     servo: str | None = None    # component record that drives it
     follows: tuple | None = None        # (driving joint, ratio) for a linked joint without its own motor
     play: bool = False          # pinned linkage play acts here
+    fixed: bool = False         # bolted on, so it has no angle at all
 
 
 @dataclass
@@ -47,10 +50,32 @@ class Robot:
     joints: list
     origin: dict                # link -> position of its frame in the torso frame with every joint at zero
     dims: dict = field(default_factory=dict)
+    channels: tuple = UPPER_JOINTS      # joints above the waist, in the order requested motions list them
+    volts: float = 6.                   # supply that a case's supply_v of 6 stands for
+    shapes: list | None = None          # collision shapes, when the builder supplies its own
+    clear_of: list | None = None        # pairs of those shapes that must never touch
+    exp: dict | None = None             # trials and limits. None means those of the 25 cm benchmark
 
     @property
     def id(self):
         return self.dims["id"]
+
+    @property
+    def legs(self):
+        return FAMILY.get(self.lower, self.lower)
+
+    @property
+    def tip(self):
+        """The link and point that count as the right palm."""
+        return self.dims.get("tip") or ("right_arm", (0., 0., -self.upper_spec["arm"]["length"]))
+
+    def below(self, joint):
+        """Every link carried by a joint, however far down."""
+        out = {self.joint(joint).child}
+        for j in self.joints:
+            if j.parent in out:
+                out.add(j.child)
+        return out
 
     @property
     def driven(self):
@@ -92,8 +117,14 @@ def upper_joints(spec):
     return rows
 
 
-def build(lower, servos=None, changes=None):
-    """A complete robot. servos overrides design.json, as one name or a dict per joint kind."""
+def build(lower=None, servos=None, changes=None, config=None):
+    """A complete robot. config builds any configuration of design/configs.json from blocks.
+
+    Otherwise it is one of the two 25 cm bodies, where servos overrides design.json, as one name or a dict per joint kind.
+    """
+    if config:
+        import blocks
+        return blocks.build(config)
     if lower not in LOWER:
         raise ValueError(f"Unknown lower body {lower}")
     design = read("design")
@@ -194,7 +225,18 @@ def leg_pose(robot, sway=0., depth=0., pitch=0.):
     """
     sway, depth, pitch = np.broadcast_arrays(*(np.asarray(v, float) for v in (sway, depth, pitch)))
     d = robot.dims
-    if robot.lower == "L10":
+    if robot.legs == "stand":
+        if np.abs(sway).max() > 0 or np.abs(depth).max() > 0 or np.abs(pitch).max() > 0:
+            raise ValueError("A body on a stand cannot sway, dip or lean")
+        return {}
+    if robot.legs == "six":
+        if np.abs(pitch).max() > 0:
+            raise ValueError("Linked knees keep the body level, so these legs cannot lean it forward")
+        rest = d["d"]["hip_roll_z"]-d["d"]["ankle_roll_z"]
+        bend = np.degrees(np.arccos(np.clip(np.hypot(sway, rest-depth)/(2*d["half"]), -1, 1)))
+        roll = np.degrees(np.arctan2(sway, rest-depth))
+        return {f"{side}_{k}": v for side, _ in SIDES for k, v in (("hip_roll", roll), ("bend", bend), ("ankle_roll", -roll))}
+    if robot.legs in ("ten", "twelve"):
         fixed = (d["d"]["hip_roll_z"]-d["d"]["hip_pitch_z"])+(d["d"]["ankle_pitch_z"]-d["d"]["ankle_roll_z"])
         rest = d["d"]["hip_roll_z"]-d["d"]["ankle_roll_z"]
         reach = np.hypot(sway, rest-depth)
@@ -203,9 +245,11 @@ def leg_pose(robot, sway=0., depth=0., pitch=0.):
         out = {}
         for side, _ in SIDES:
             out.update({f"{side}_hip_roll": roll, f"{side}_hip_pitch": bend+pitch, f"{side}_knee": -2*bend, f"{side}_ankle_pitch": bend+0*pitch, f"{side}_ankle_roll": -roll})
+            if robot.legs == "twelve":
+                out[f"{side}_hip_yaw"] = 0*roll
         return out
     if np.abs(pitch).max() > 0:
-        raise ValueError("L2 cannot lean forward. It has no pitch joint at the hip or ankle")
+        raise ValueError("These legs cannot lean forward. It has no pitch joint at the hip or ankle")
     span = 2*d["half"]
     bend = np.degrees(np.arccos(np.clip(np.cos(np.radians(d["flex"]))-depth/span, -1, 1)))
     out = {"waist": -sway, "squat": bend}            # the pelvis turns under the torso, so leaning right is negative
@@ -237,9 +281,9 @@ def frames(robot, angles, torso=(np.eye(3), np.zeros(3))):
     return out
 
 
-def rest_upper():
-    return dict(upper.mv.REST)
+def rest_upper(robot=None):
+    return dict(robot.dims["rest_upper"] if robot and "rest_upper" in robot.dims else upper.mv.REST)
 
 
 def rest(robot):
-    return complete(robot, {**rest_upper(), **{k: float(v) for k, v in leg_pose(robot).items()}})
+    return complete(robot, {**rest_upper(robot), **{k: float(v) for k, v in leg_pose(robot).items()}})
