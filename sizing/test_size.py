@@ -1,0 +1,143 @@
+"""Checks the quick numbers against the retired 25 cm model, other robots and hand calculations.
+
+The 25 cm figures come from the CAD masses and full-body physics at commit 094c014, research/full-body.
+"""
+import io
+from contextlib import redirect_stderr, redirect_stdout
+from math import cos, radians, sin
+from pathlib import Path
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+
+import size
+
+
+def old(legs, servo, spacing):
+    """The 25 cm Kibi as closely as this tool can say it. It had no elbows, so this one is 26 g heavier."""
+    return size.check(size.merge(size.BOOK["base"], dict(name="old", height_mm=250, look="chibi", shoulder_span_mm=60, hip_spacing_mm=spacing, arm_mm=70, arm_radius_mm=7,
+                      foot_mm=[48, 24], battery_g=14.9, legs=legs, servos={"legs": servo})))
+
+
+class AgainstTheOldModel(unittest.TestCase):
+    def test_what_is_neither_servo_nor_battery(self):
+        weights = {"L2-SC09": (334.4-5*20.6-2*13.2-14.9, .25), "L10-SC09": (472.6-5*20.6-10*13.2-14.9, .25), "L10-STS": (552.0-15*20.6-14.9, .25),
+                   "Microban": (819-19*18-95, .30)}                 # two 18650 cells, assumed to be 95 g together
+        for name, (grams, metres) in weights.items():
+            with self.subTest(name):
+                low, high = size.REST
+                self.assertLess(low*.98, grams/metres**2)
+                self.assertLess(grams/metres**2, high)
+
+    def test_centre_of_mass(self):
+        for legs, servo, height in (("linked", "SC09", 136.2), ("ten", "SC09", 107.0), ("ten", "STS3032", 97.7)):
+            with self.subTest(legs=legs, servo=servo):
+                _, com = size.weigh(old(legs, servo, 37), 3300)
+                self.assertAlmostEqual(com, height, delta=.08*height)
+
+    def test_squat_torque(self):
+        thigh = size.body(old("linked", "SC09", 30))[0]["thigh"]
+        self.assertAlmostEqual(thigh, 19.53, delta=.8)
+        for dip, torque in ((0, 25.8), (10, 85.8)):
+            self.assertAlmostEqual(size.G*334.4*2*size.knee_out(19.53, dip), torque, delta=.05*torque)
+
+    def test_hip_roll_is_the_known_lever(self):
+        # 78 percent of 472.6 g on the right foot, hip axis 12 mm outside its middle, gave 35.9 mN.m after the leg's own weight.
+        self.assertAlmostEqual(size.G*472.6*.78*(15.4-(21.82-18.38)), 35.9, delta=8)
+
+    def test_static_tip(self):
+        r = size.study(old("linked", "SC09", 30))
+        self.assertAlmostEqual(r["tip_rest"], 9.42, delta=1.0)
+
+    def test_the_old_choice_still_works_at_its_own_size(self):
+        c = old("linked", "SC09", 34)
+        self.assertEqual([s for s in size.study(c)["stops"] if "quat" in s or "aist" in s], [])
+
+    def test_arm_and_head(self):
+        self.assertAlmostEqual(size.arm_torque(70, 0, 50, 20), 30.9, places=1)
+        self.assertAlmostEqual(size.arm_torque(110, 0, 40, 20), 43.2, delta=.1)
+        for edge, over, angle in ((15, 20, 110.6), (20, 20, 120.7), (22, 18, 126.5)):
+            self.assertAlmostEqual(size.raise_angle(edge, over, 7, 70), angle, places=1)
+
+    def test_cup(self):
+        upper = .5107*110                                       # the split measured from the Hina photo
+        half = 350*221/900/2                                    # and the shoulder width
+        self.assertAlmostEqual(size.arm_pose(upper, 110-upper, 32-half, 90, 35)[1], -7.30, places=1)
+        self.assertGreater(size.arm_pose(upper, 110-upper, 45-half, 90, 35)[1], 0)
+        far = size.hypot(90, 35, 45-43)                         # straight line from shoulder to grip at full reach
+        for arm, ok in ((far-1, False), (far+1, True), (110, True)):
+            self.assertEqual(size.reach(size.load("bust", [f"arm_mm={arm}"]))["cradle"]["ok"], ok)
+        self.assertAlmostEqual(size.reach(size.load("bust"))["direct"]["inward"], 16.1, places=1)
+
+
+class Geometry(unittest.TestCase):
+    def test_pose_reaches_its_target(self):
+        for target in ((10, 90, 35), (-11, 55, 35), (0, 75, 45)):
+            pitch, out, bend = map(radians, size.arm_pose(55, 55, *target))
+            along, ahead = 55+55*cos(bend), 55*sin(bend)
+            x, y, z = along*sin(out), ahead, along*cos(out)     # before the shoulder pitches
+            hand = (x, y*cos(pitch)+z*sin(pitch), z*cos(pitch)-y*sin(pitch))
+            for got, want in zip(hand, target):
+                self.assertAlmostEqual(got, want, places=6)
+        self.assertIsNone(size.arm_pose(55, 55, 0, 120, 0))
+
+    def test_microban_sets_the_allowance_for_one_foot(self):
+        self.assertAlmostEqual(size.G*819*72/2/size.SERVOS["XL330"]["stall"], .56, places=2)
+        self.assertLess(.56, size.BRIEF)
+
+    def test_knees_never_get_easier_by_bending(self):
+        levers = [size.knee_out(40, d) for d in range(0, 90, 5)]
+        self.assertEqual(levers, sorted(levers))
+
+
+class Configurations(unittest.TestCase):
+    def test_every_published_configuration_runs(self):
+        for name in size.BOOK["configs"]:
+            r = size.study(size.load(name))
+            self.assertLess(r["mass_g"][0], r["mass_g"][1])
+            self.assertEqual("tip_rest" in r, r["config"]["legs"] != "stand")
+
+    def test_planted_faults_are_caught(self):
+        faults = [("linked", "servos.squat=SC09", "squat needs"), ("ten", "servos.legs=SC09", "hip roll needs"), ("ten", "look=chibi", "thigh is"), ("ten", "hip_spacing_mm=40", "legs collide"),
+                  ("linked", 'look={"head":0.28,"shoulder":0.71,"hip":0.385}', "arm meets the head"), ("linked", "arm_mm=70", "cannot hold the cup out"), ("linked", "foot_mm=[30,40]", "tips forward"),
+                  ("twelve", "servos.neck=SC09", "two kinds of servo bus"), ("ten", "foot_mm=[70,60]", "feet overlap")]
+        for name, change, words in faults:
+            with self.subTest(change=change):
+                before, after = (" ".join(size.study(size.load(name, x))["stops"]) for x in ([], [change]))
+                self.assertNotIn(words, before)
+                self.assertIn(words, after)
+
+    def test_extras_count_and_weigh(self):
+        plain, more = (size.study(size.load("bust", x)) for x in ([], ['extras=["nod","wrist"]']))
+        self.assertEqual(more["servo_count"], plain["servo_count"]+3)
+        self.assertGreater(more["mass_g"][0], plain["mass_g"][0])
+        self.assertGreater(more["loads"][0]["torque"], plain["loads"][0]["torque"])
+
+    def test_typing_mistakes_are_refused(self):
+        for bad in ("height=350", "height_mm", "height_mm=tall", "height_mm=-1", "height_mm=true", "servos.kneee=SC09", "servos.squat=XL430", "look=cute", 'extras=["tail"]', "legs=eight",
+                    "servos=1", "foot_mm=70", "base.legs=ten", 'look={"head":0.3}', 'look={"head":0.3,"shoulder":0.8,"hip":0.4}'):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                size.load("linked", [bad])
+        with self.assertRaises(ValueError):
+            size.load("missing")
+
+    def test_a_change_leaves_the_original_alone(self):
+        before = size.study(size.load("ten"))
+        size.load("ten", ["servos.legs=SC09", "look=slim"])
+        self.assertEqual(before, size.study(size.load("ten")))
+
+
+class Output(unittest.TestCase):
+    def test_command_line_and_drawing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path, text = Path(folder)/"kibi.svg", io.StringIO()
+            with redirect_stdout(text):
+                size.main(["linked", "--try", "look=slim", "height_mm=325", "--try", "servos.squat=SC09", "--draw", str(path)])
+            self.assertIn("| | linked | linked, look=slim, height_mm=325 | linked, servos.squat=SC09 |", text.getvalue())
+            self.assertEqual(ET.parse(path).getroot().tag, "{http://www.w3.org/2000/svg}svg")
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            size.main(["linked", "--try", "nonsense=1"])
+
+
+if __name__ == "__main__":
+    unittest.main()

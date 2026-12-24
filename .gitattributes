@@ -1,7 +1,5 @@
 * text=auto eol=lf
-*.pdf binary
-*.mp4 binary
 *.png binary
+*.jpg binary
 *.stl binary
-# Preserve the archived outputs exactly, including CSV line endings.
-research/workflow/out/** -text
+*.step binary
