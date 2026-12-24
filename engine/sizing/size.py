@@ -32,7 +32,8 @@ HERE = Path(__file__).resolve().parent
 DESIGN = HERE.parents[1]/"design"
 PARTS = json.loads((DESIGN/"parts.json").read_text(encoding="utf-8"))
 BOOK = json.loads((DESIGN/"configs.json").read_text(encoding="utf-8"))
-JOBS = json.loads((DESIGN/"trials.json").read_text(encoding="utf-8"))["trials"]       # the poses that every body has to take
+TRIALS = json.loads((DESIGN/"trials.json").read_text(encoding="utf-8"))
+JOBS, GATES = TRIALS["trials"], TRIALS["gates"]         # the poses that every body has to take, and what counts as passing
 SERVOS = PARTS["servos"]
 G = 9.80665e-3                          # mN.m per g.mm
 
@@ -72,6 +73,7 @@ TIP_NEEDED = 6.5
 SHARE = JOBS["shift"]["sway_share"]     # weight on one foot when Kibi shifts over
 # Dips and one-foot loads are short. Microban walks at 0.56 of stall by this same estimate, so 0.6 is allowed.
 BRIEF = .6
+HEAD_GAP = GATES["head_gap_mm"]["value"]
 RAISE_NEEDED = max(v for _, v in JOBS["hello"]["right_side"])   # upper arm level. The elbow does the rest of a wave
 SPARE = 2.                              # deg by which free play and zeroing can shift a joint away from the angle worked out here
 LEVELS = ("ruled out", "in doubt", "not ruled out")
@@ -230,6 +232,14 @@ def raise_angle(edge, over, radius, arm):
     return 180. if over <= 0 or corner >= arm else 90+degrees(atan2(edge, over)-asin(min(1, radius/corner)))
 
 
+def under_head(c, z, head):
+    """The room in mm between a level upper arm and the head above it, and how much of it goes if the arm sits SPARE too high.
+    The head reaches furthest over the arm when it is turned."""
+    turn = radians(max(v for t in ("hello", "offer") for _, v in JOBS[t]["yaw"]))
+    over = head[0]/2*cos(turn)+head[1]/2*sin(turn)-c["shoulder_span_mm"]/2
+    return z["chin"]-z["shoulder"]-c["arm_radius_mm"], max(0., over)*sin(radians(SPARE))
+
+
 @dataclass
 class Need:
     """One requirement at one guess. say has {} where the value goes."""
@@ -371,7 +381,9 @@ def demands(c, guess):
 
     # Arms around the head, and hands to the cup.
     edge, over = z["chin"]-z["shoulder"], sizes["head"][0]/2-c["shoulder_span_mm"]/2
-    out += [Need(f"an arm meets the head at {{}}, and {RAISE_NEEDED}° is needed to wave", raise_angle(edge, over, c["arm_radius_mm"], c["arm_mm"]), RAISE_NEEDED, "°", True, spare=SPARE),
+    room, lost = under_head(c, z, sizes["head"])
+    out += [Need(f"a raised arm has {{}} of room under the head and needs {HEAD_GAP:.0f} mm", room, HEAD_GAP, " mm", True, spare=lost, digits=1),
+            Need(f"an arm meets the head at {{}}, and {RAISE_NEEDED}° is needed to wave", raise_angle(edge, over, c["arm_radius_mm"], c["arm_mm"]), RAISE_NEEDED, "°", True, spare=SPARE),
             Need(f"the arms cannot hold the cup out in a {c['grip']} grip: {hand['why']}", float(hand["ok"]), 1., "", True)]
     return out
 
@@ -386,7 +398,7 @@ def judge(needs):
     a, b = (f"{f(x.value for x in needs):.{n.digits}f}" for f in (min, max))
     text = n.say.format((a if a == b else f"{a} to {b}")+n.unit)
     if level == LEVELS[1] and a == b:
-        text += f", with {n.spare:.0f}{n.unit} either way for play"
+        text += f", with {n.spare:.{n.digits}f}{n.unit} either way for play"
     return dict(level=level, text=text[0].upper()+text[1:], low=min(x.value for x in needs), high=max(x.value for x in needs), limit=n.limit, joint=n.joint, brief=n.brief, unit=n.unit, say=n.say)
 
 
@@ -402,6 +414,7 @@ def study(c):
     r["loads"] = [f for f in found if f["unit"] == " mN·m"]
     r["tips"] = {k: (f["low"], f["high"]) for k in ("forward", "backward", "sideways") for f in found if f["say"].startswith(f"it tips {k}")}
     r["raise_deg"] = next(f["low"] for f in found if f["say"].startswith("an arm meets"))
+    r["under_head_mm"] = next(f["low"] for f in found if f["say"].startswith("a raised arm"))
     r["fails"], r["doubts"] = ([f["text"] for f in found if f["level"] == level] for level in LEVELS[:2])
     r["verdict"] = LEVELS[0] if r["fails"] else LEVELS[1] if r["doubts"] else LEVELS[2]
     count = {}
@@ -472,7 +485,7 @@ def table(results):
     row("Hardest sideways load", load_cell(("waist", "hip_roll", "ankle_roll")))
     row(f"Tips forward with the cup held out, {TIP_NEEDED}° wanted", lambda r: span(r["tips"]["forward"]))
     row("Tips backward / sideways at rest", lambda r: " / ".join(span(r["tips"][k]) for k in ("backward", "sideways")))
-    row("Arm raise before it meets the head", lambda r: f"{r['raise_deg']:.0f}°")
+    row("Arm raise before it meets the head / room under the head", lambda r: f"{r['raise_deg']:.0f}° / {r['under_head_mm']:.1f} mm")
     row("Shoulders turn inward, cup in a cradle", turn("cradle"))
     row("Shoulders turn inward, cup straight between the palms", turn("direct"))
     row("Elbow drive / arm, width", lambda r: f"{SERVOS[servo_of(r['config'], 'elbow')]['size_mm'][2]:.0f} / {2*r['config']['arm_radius_mm']:.0f} mm")

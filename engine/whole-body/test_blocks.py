@@ -148,6 +148,18 @@ class Reach(unittest.TestCase):
                 seen = path[1000:6001, robot.channels.index(channel)]
                 np.testing.assert_allclose((seen.min(), seen.max()), size.reach(c)[joint], atol=.05, err_msg=f"{grip} {name} {joint}")
 
+    def test_both_tools_see_how_close_a_raised_arm_comes_to_the_head(self):
+        for change in ("look=slim", "look=middle"):
+            c = size.load("bust", [change])
+            z, sizes = size.body(c)
+            room, lost = size.under_head(c, z, sizes["head"])
+            robot, table = ready("bust", change)
+            rec = trials.run(robot, table, trials.motion(robot, table, "hello"))
+            seen = clear.arms(robot, rec)["head"]["lower"]
+            self.assertLess(seen, room+.1, change)                      # the arm never has more room than sizing says
+            if change == "look=slim":
+                self.assertAlmostEqual(seen, room-lost, delta=.6)
+
 
 class Gaps(unittest.TestCase):
     def test_a_hanging_arm_beside_the_torso(self):

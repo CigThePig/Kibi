@@ -89,6 +89,7 @@ code{font-size:12px;overflow-wrap:anywhere}
 <script>
 "use strict";
 const D=/*DATA*/null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
 const $=id=>document.getElementById(id),RAD=Math.PI/180;
 const KINDS={designed:"Printed or cut for Kibi",supplier:"Bought part, drawn from published dimensions",provisional:"Reserved space or placeholder size",cosmetic:"Appearance only"};
 const DRESSED={servo:"#4b4a52",frame:"#5f5d66",cable:"#4b4a52",gear:"#5f5d66"};
@@ -237,7 +238,7 @@ function labels(F){
 const WORD={pass:"✓ Passes",fail:"✕ Fails",missing:"? Missing evidence"};
 function panel(){
   const d=D.designs[S.design],r=get("load",k,0),l=get("load",k,1),t=k*run.step_s,all=r+l,ev=[...run.events].reverse().find(e=>e.t<=t+1e-6);
-  $("badge").innerHTML=`<b>${S.design}</b> ${d.title}. <span class="state ${run.status}">${WORD[run.status]}</span> this trial. ${d.status_note}`;
+  $("badge").innerHTML=`<b>${esc(S.design)}</b> ${d.title}. <span class="state ${run.status}">${WORD[run.status]}</span> this trial. ${d.status_note}`;
   $("now").innerHTML=`Right foot <b>${all>.02?Math.round(100*r/all):0}%</b>, left foot <b>${all>.02?Math.round(100*l/all):0}%</b> <span class="w">of ${all.toFixed(2)} N</span><br>Torso tilt <b>${get("tilt",k).toFixed(1)}°</b> <span class="w">requested ${Math.abs(get("lean",k)).toFixed(1)}°, supply ${get("amps",k).toFixed(2)} A</span><br><span class="w">${ev?ev.text:""}</span>`;
   $("clock").textContent=t.toFixed(2)+" s";$("at").value=k;
   const n=+$("joint").value,name=d.driven[n],j=d.joints.findIndex(x=>x.name===name);if(j>=0)$("jointnote").textContent=`Now requested ${get("asked",k,n).toFixed(1)}°, achieved ${get("joints",k,j).toFixed(1)}°. Drive torque ${get("torque",k,n).toFixed(0)} mN·m of ${d.rated[n]} rated.`;
@@ -262,7 +263,7 @@ function cursor(){for(const l of document.querySelectorAll(".cur")){l.setAttribu
 function tables(){
   $("gates").innerHTML=`<tr><th>Check</th><th class="n">Result</th><th class="n">Limit</th></tr>`+run.gates.map(r=>`<tr><td>${r.name}</td><td class="n ${r.status==="pass"?"":r.status==="fail"?"bad":"odd"}">${r.value}${r.status==="pass"?"":r.status==="fail"?" ✕":" ?"}</td><td class="n">${r.limit}</td></tr>`).join("");
   $("source").innerHTML=`Trace <code>${run.trace}</code>, seed ${run.seed}, code <code>${D.info.revision.slice(0,12)}</code>.`;
-  $("compare").innerHTML=`<tr><th></th>${D.info.compare.ids.map(i=>`<th class="n">${i}</th>`).join("")}</tr>`+D.info.compare.rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class="n">${v}</td>`).join("")}</tr>`).join("");
+  $("compare").innerHTML=`<tr><th></th>${D.info.compare.ids.map(i=>`<th class="n">${esc(i)}</th>`).join("")}</tr>`+D.info.compare.rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class="n">${v}</td>`).join("")}</tr>`).join("");
   $("answer").textContent=D.info.answer;
 }
 async function choose({from,...change}={}){ // the page keeps showing the old run, under its own name, until the new one is unpacked
@@ -308,7 +309,7 @@ async function main(){
   if(D.info.banner){$("banner").textContent=D.info.banner;$("banner").style.display="block"}
   [V,I]=await Promise.all([unpack(D.vertices,Int16Array),unpack(D.indices,Uint32Array)]);
   let trouble=null;try{start()}catch(e){trouble=e.message;prog=null}
-  $("designs").innerHTML=Object.entries(D.designs).map(([i,d])=>`<button data-id="${i}" aria-pressed="false">${i}<small>${d.short}</small></button>`).join("");
+  $("designs").innerHTML=Object.entries(D.designs).map(([i,d])=>`<button data-id="${esc(i)}" aria-pressed="false">${esc(i)}<small>${d.short}</small></button>`).join("");
   $("designs").onclick=e=>{const b=e.target.closest("button");if(b)choose({design:b.dataset.id})};
   $("trial").onchange=e=>choose({trial:e.target.value,from:0});$("joint").onchange=()=>{charts();draw()};
   $("play").onclick=()=>play(!playing);$("at").oninput=e=>{play(false);seek(+e.target.value)};

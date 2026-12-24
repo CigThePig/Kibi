@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      IDEAS: ${{ inputs.ideas || 'bust; linked' }}
+      IDEAS: ${{ inputs.ideas || 'bust; linked; linked look=slim extras=["nod"]' }}
       DEPTH: ${{ inputs.depth || 'simulation' }}
       STEP: ${{ inputs.step }}
     steps:

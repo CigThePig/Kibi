@@ -34,6 +34,7 @@ async function phone(browser){
   for(const p of points)((runs[p.trial]??={})[p.design]??=[]).push(p);
   for(const a of designs)for(const b of designs)if(a<b)assert(Object.values(runs).some(by=>by[a]&&by[b]&&by[a].some((p,i)=>by[b][i]&&!same(p,by[b][i]))),`${a} and ${b} look alike in every trial, so a mix-up would go unseen`);
   // Two quick choices: the later one wins.
+  assert.deepEqual(await page.locator("#designs [data-id]").evaluateAll(b=>b.map(x=>x.dataset.id)),designs,"each button carries the full name of its design");
   if(designs.length>1){
     const r=await page.evaluate(async([a,b,trial])=>{await kibi.choose({design:a,trial});kibi.seek(150);const before=kibi.state();await Promise.all([kibi.choose({design:b}),kibi.choose({design:a})]);const s=kibi.state();return[s.design,s.sample,""+s.right_hand===""+before.right_hand]},[designs[0],designs[1],HELLO]);
     assert.deepEqual(r,[designs[0],150,true],"motion shown under another design's name");

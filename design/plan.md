@@ -90,7 +90,7 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 | --- | --- |
 | chibi | linked. Twelve is in doubt |
 | middle | all four |
-| slim | six and twelve. Linked is in doubt |
+| slim | None is free of doubt, because a raised arm has only 0.5 mm of room under the head. With arms of 16 mm instead of 20, six and twelve are fine |
 
 ![The linked legs in three looks at 35 cm, and at 32.5 cm](looks.svg)
 

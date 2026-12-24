@@ -39,7 +39,8 @@ The studies themselves are in [kibi-25cm](kibi-25cm/), and the [engine](../engin
 
 - **Test both ends of every guess.** The heavier body is not always the worse one. With 56 mm feet, the linked legs tip at 6.5° or more if Kibi is heavy and at 6.2° if it is light. A tool that only tried the heavy one saw no problem.
 - **A joint that was never drawn is not a fact.** Hold every pose against a limit, and say whether that limit was measured, drawn or wished for.
-- **Let two methods check each other.** The sizing sheet and the simulator now weigh and load the same body separately. The first comparison showed that the sheet charged the knees for the weight of the feet, up to a third too much.
+- **Let two methods check each other.** The sizing sheet and the simulator now weigh and load the same body separately. The first comparison showed that the sheet charged the knees for the weight of the feet, and so asked up to a third too much of them.
+- **Ask for room, not only for angle.** Sizing said that a slim Kibi can raise its arm far enough. In simulation the arm touched the head, because the chin sits 0.5 mm above it. Sizing now asks for the gap as well.
 - **Check the distance function too.** MuJoCo 3.3.7 reported two boxes 59 mm apart as touching. Clearances now come from our own exact code, with that case as a test.
 
 ### Parts and prices

@@ -165,6 +165,15 @@ class Certainty(unittest.TestCase):
         self.assertGreater(r["tips"]["forward"][1], 6.53)
         self.assertIn("tips forward", " ".join(size.study(size.load("linked", ["foot_mm=[46,40]"]))["fails"]))
 
+    def test_a_low_head_leaves_no_room_for_a_raised_arm(self):
+        # The raise alone looked fine at 92 deg, and in simulation the slim Kibi hit its head.
+        r = size.study(size.load("bust", ["look=slim"]))
+        self.assertGreater(r["raise_deg"], size.RAISE_NEEDED)
+        self.assertEqual(r["verdict"], "in doubt")
+        self.assertIn("room under the head", r["doubts"][0])
+        self.assertIn("room under the head", size.study(size.load("bust", ["look=slim", "arm_radius_mm=12"]))["fails"][0])
+        self.assertEqual(size.study(size.load("bust", ["look=slim", "arm_radius_mm=8"]))["doubts"], [])
+
     def test_no_guess_that_fails_is_left_out_of_a_verdict(self):
         tries = [[], ["foot_mm=[56,40]"], ["height_mm=325", "look=slim"], ["servos.elbow=STS3215"], ["arm_mm=125"], ["grip=direct"]]
         for name in size.BOOK["configs"]:
