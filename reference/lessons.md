@@ -1,8 +1,8 @@
 # What the 25 cm studies taught us
 
-Three rounds of studies in December 2026 worked on a 250 mm Kibi. The target is now about 350 mm. This page keeps what still helps. It was all simulation and calculation, and no part was ever built.
+Three rounds of studies in December 2026 worked on a 250 mm Kibi. The target is now about 350 mm. This page keeps what still helps, and adds what the first 350 mm runs taught us. It was all simulation and calculation, and no part was ever built.
 
-The full studies stay in the history at [commit 094c014](https://github.com/CigThePig/Kibi/tree/094c014c5f5c309552e3fc4f8d3e0f34a85c0dbb/research).
+The studies themselves are in [kibi-25cm](kibi-25cm/), and the [engine](../engine/) can run them again.
 
 ## Still useful
 
@@ -22,6 +22,8 @@ The full studies stay in the history at [commit 094c014](https://github.com/CigT
 - **More joints add up more errors.** Ten-servo legs took harder pushes but passed only 8 of 40 random cases, against 31 for two servos. The main cause was joints zeroed about half a degree off. Plan a way to set zero exactly, such as pins.
 - **Check resting hands against the hips.** Stronger leg servos made the thighs wider, and the hanging arms hit them.
 - **A battery up to 60 g hardly changes tipping.** Height and foot length matter far more.
+- **Legs without a forward ankle joint rock for a long time.** At 350 mm, the linked and the six-servo legs need more than 2 s to come to rest after being set down leaning 2° forward or back. A longer foot hardly helps, and 300 mm of height helps a little. The ten-servo legs, which can push back at the ankle, take 0.8 s.
+- **Hip spacing pulls two ways.** Hips further apart load the sideways joints more and put the thighs in the way of the hanging hands. At 350 mm, Microban's 72 mm was too much for the XL330.
 - **Keep commands quick and gears tight.** The full-body greeting passed with a 40 ms delay and failed with 60. It passed with 1.5° of gear play in every servo and failed with 2.5°.
 - **Test the legs unpowered first.** Load them, tip the stand until they rock and measure how far the top jumps. The jump shows the free play.
 
@@ -35,9 +37,14 @@ The full studies stay in the history at [commit 094c014](https://github.com/CigT
 - **Keep measured, published, calculated and simulated numbers apart.** Never write a simulated value into a measurement sheet.
 - **A green check means that the calculation finished.** It doesn't mean that the design passed.
 
+- **Test both ends of every guess.** The heavier body is not always the worse one. With 56 mm feet, the linked legs tip at 6.5° or more if Kibi is heavy and at 6.2° if it is light. A tool that only tried the heavy one saw no problem.
+- **A joint that was never drawn is not a fact.** Hold every pose against a limit, and say whether that limit was measured, drawn or wished for.
+- **Let two methods check each other.** The sizing sheet and the simulator now weigh and load the same body separately. The first comparison showed that the sheet charged the knees for the weight of the feet, up to a third too much.
+- **Check the distance function too.** MuJoCo 3.3.7 reported two boxes 59 mm apart as touching. Clearances now come from our own exact code, with that case as a test.
+
 ### Parts and prices
 
-Read in December 2026, for one piece, before tax and shipping. Servos are in [parts.json](../sizing/parts.json).
+Read in December 2026, for one piece, before tax and shipping. Servos are in [parts.json](../design/parts.json).
 
 | Part | Price | Note |
 | --- | ---: | --- |
@@ -51,7 +58,7 @@ The 25 cm robot came to about CA$906, and CA$247 of that was shipping and tax. O
 
 ## Has to be done again at 35 cm
 
-- Which legs, and every balance score. The old knee servo is now too weak to stand.
+- Which legs. The old knee servo is now too weak to stand. The first simulations are in the [plan](../design/plan.md).
 - Servo sizes, battery and power supply.
 - Head clearance, with the real head and a bent elbow.
 - All CAD, print files and assembly steps.
@@ -66,6 +73,6 @@ Six-servo legs were held in reserve before and now join the comparison.
 
 ## Dropped
 
-- **A motor nested inside a larger one at the shoulder.** The arm would cut through the outer motor for 19° of its travel.
+- **A motor nested inside a larger one at the shoulder.** The arm would cut through the outer motor for 19° of its travel. The check is in [nested.py](../engine/shoulder/nested.py), in case someone finds a better layout. Other [drives of our own](inspiration.md#our-own-joint-drives) stay open.
 - **Hobby servos without feedback, such as the MG90S.** They cannot report position, load or heat.
 - **Legs without knees, with three servos, or with a loose sideways joint.** They could not dip, added links without a gain, or had nothing to hold the body upright sideways.

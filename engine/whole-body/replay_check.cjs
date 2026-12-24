@@ -4,6 +4,10 @@ const path=require("path"),fs=require("fs"),assert=require("assert");
 const {chromium}=require(process.env.PLAYWRIGHT||"playwright");
 const page_=path.resolve(process.argv[2]),points=JSON.parse(fs.readFileSync(process.argv[3])),shots=path.resolve(process.argv[4]||"runs/shots");fs.mkdirSync(shots,{recursive:true});
 const WORD={pass:"Passes",fail:"Fails",missing:"Missing evidence"};
+// The same check serves the 25 cm study and every workbench page, so nothing here names a body or a trial.
+const designs=[...new Set(points.map(p=>p.design))],trials=d=>new Set(points.filter(p=>p.design===d).map(p=>p.trial)),file=d=>d.replace(/[^\w.-]+/g,"-");
+const shared=[...trials(designs[0])].filter(t=>designs.every(d=>trials(d).has(t))),HELLO=shared.find(t=>/hello-20-g$/.test(t))||shared.find(t=>/hello/.test(t))||shared[0];
+assert(HELLO,"every design on the page has at least one trial in common");
 const near=(a,b,by,what)=>assert(Math.abs(a-b)<=by,`${what}: page ${a}, export ${b}`);
 async function open(browser,width,height,phone){
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:2,hasTouch:phone,isMobile:phone,offline:true}),page=await context.newPage(),bad=[];
@@ -16,7 +20,7 @@ const pixels=p=>p.evaluate(()=>{const c=document.getElementById("gl"),g=c.getCon
 async function phone(browser){
   const{context,page,bad}=await open(browser,360,740,true);let s=await state(page);
   assert.equal(await page.evaluate(()=>document.scrollingElement.scrollWidth),360,"no sideways scrolling");
-  assert((await pixels(page)).drawn>.15,"Kibi and the floor are drawn");assert(s.right_hand[2]>150,"the page opens with the arm raised: "+s.right_hand);
+  assert((await pixels(page)).drawn>.15,"Kibi and the floor are drawn");const rest=await page.evaluate(n=>{kibi.seek(0);const h=kibi.state().right_hand;kibi.seek(n);return h},s.sample);assert(Math.hypot(...rest.map((v,i)=>v-s.right_hand[i]))>30,"the page opens in the middle of a gesture: "+s.right_hand);
   await page.screenshot({path:path.join(shots,"phone.png"),fullPage:true});
   // Every run: right name, right verdict, and the hand and loads where the trace has them.
   for(const c of points){
@@ -26,15 +30,14 @@ async function phone(browser){
     const badge=await page.textContent("#badge");assert(badge.includes(c.design)&&badge.includes(WORD[c.status]),tag+" badge "+badge);
   }
   // The comparison above only means something if another design's motion would have failed it.
-const same=(a,b)=>Math.hypot(...a.right_hand.map((v,i)=>v-b.right_hand[i]))<=.7&&Math.max(...a.load.map((v,i)=>Math.abs(v-b.load[i])))<=4e-3,runs={};
+  const same=(a,b)=>Math.hypot(...a.right_hand.map((v,i)=>v-b.right_hand[i]))<=.7&&Math.max(...a.load.map((v,i)=>Math.abs(v-b.load[i])))<=4e-3,runs={};
   for(const p of points)((runs[p.trial]??={})[p.design]??=[]).push(p);
-  for(const[trial,by]of Object.entries(runs)){const ids=Object.keys(by);for(const a of ids)for(const b of ids)if(a<b)assert(by[a].some((p,i)=>!same(p,by[b][i])),`${a} and ${b} look alike in ${trial}`)}
+  for(const a of designs)for(const b of designs)if(a<b)assert(Object.values(runs).some(by=>by[a]&&by[b]&&by[a].some((p,i)=>by[b][i]&&!same(p,by[b][i]))),`${a} and ${b} look alike in every trial, so a mix-up would go unseen`);
   // Two quick choices: the later one wins.
-  const ids=[...new Set(points.map(p=>p.design))];
-  if(ids.length>1){
-    const r=await page.evaluate(async([a,b])=>{await kibi.choose({design:a,trial:"required-hello-20-g"});kibi.seek(150);const before=kibi.state();await Promise.all([kibi.choose({design:b}),kibi.choose({design:a})]);const s=kibi.state();return[s.design,s.sample,""+s.right_hand===""+before.right_hand]},ids);
-    assert.deepEqual(r,[ids[0],150,true],"motion shown under another design's name");
-    await page.evaluate(()=>{kibi.cam.az=33});await page.locator(`#designs [data-id="${ids[1]}"]`).tap();await page.waitForFunction(i=>kibi.state().design===i,ids[1]);s=await state(page);assert.deepEqual([s.sample,s.az],[150,33],"switching keeps the moment and the view");
+  if(designs.length>1){
+    const r=await page.evaluate(async([a,b,trial])=>{await kibi.choose({design:a,trial});kibi.seek(150);const before=kibi.state();await Promise.all([kibi.choose({design:b}),kibi.choose({design:a})]);const s=kibi.state();return[s.design,s.sample,""+s.right_hand===""+before.right_hand]},[designs[0],designs[1],HELLO]);
+    assert.deepEqual(r,[designs[0],150,true],"motion shown under another design's name");
+    await page.evaluate(()=>{kibi.cam.az=33});await page.locator("#designs [data-id]").nth(1).tap();await page.waitForFunction(i=>kibi.state().design===i,designs[1]);s=await state(page);assert.deepEqual([s.sample,s.az],[150,33],"switching keeps the moment and the view");
   }
   // Playback runs at real speed and reaches the end.
   await page.evaluate(()=>{kibi.seek(0);kibi.play(true)});const t0=Date.now();await page.waitForFunction(()=>kibi.state().time>=1.5,null,{timeout:20000});const took=(Date.now()-t0)/1000;assert(took>1.2,"playback is not faster than real time: "+took);
@@ -53,8 +56,8 @@ const same=(a,b)=>Math.hypot(...a.right_hand.map((v,i)=>v-b.right_hand[i]))<=.7&
 }
 async function desktop(browser){
   const{context,page,bad}=await open(browser,1280,860,false);await page.screenshot({path:path.join(shots,"desktop.png")});
-  for(const d of new Set(points.map(p=>p.design))){await page.evaluate(async d=>{await kibi.choose({design:d,trial:"required-hello-20-g"});kibi.seek(160);kibi.set({shell:0,balance:false,names:false});kibi.look("hello")},d);await page.locator("#stage").screenshot({path:path.join(shots,`${d}-hello.png`)});
-    await page.evaluate(()=>{kibi.set({shell:2,names:true});kibi.look("feet")});await page.locator("#stage").screenshot({path:path.join(shots,`${d}-legs.png`)})}
+  for(const d of designs){await page.evaluate(async([design,trial])=>{await kibi.choose({design,trial});kibi.seek(160);kibi.set({shell:0,balance:false,names:false});kibi.look("hello")},[d,HELLO]);await page.locator("#stage").screenshot({path:path.join(shots,`${file(d)}-hello.png`)});
+    await page.evaluate(()=>{kibi.set({shell:2,names:true});kibi.look("feet")});await page.locator("#stage").screenshot({path:path.join(shots,`${file(d)}-legs.png`)})}
   const s=await state(page),b=await page.locator("#gl").boundingBox();await page.mouse.move(b.x+200,b.y+200);await page.mouse.down();await page.mouse.move(b.x+260,b.y+210);await page.mouse.up();assert.notEqual((await state(page)).az,s.az,"mouse turns the view");
   await page.mouse.wheel(0,-300);await page.waitForTimeout(100);assert((await state(page)).dist<s.dist,"wheel zooms");
   assert(await page.evaluate(()=>document.scrollingElement.scrollWidth<=innerWidth));assert.deepEqual(bad,[]);await context.close();

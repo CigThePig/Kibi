@@ -26,6 +26,9 @@ import summary
 import trials
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+import benchmark        # noqa: E402
+
 L2 = dict(lower="L2", servos=None)
 L10 = dict(lower="L10", servos=None)
 
@@ -459,6 +462,15 @@ class Page(unittest.TestCase):
         self.assertEqual(replay.opening(dict(recommended="L2-SC09"), ["L10-SC09", "L2-SC09"]), "L2-SC09")
         self.assertEqual(replay.opening(dict(recommended="L2-SC09"), ["L10-SC09"]), "L10-SC09")
 
+    def test_every_limit_on_the_page_is_a_number(self):
+        ours = json.loads((HERE.parents[1]/"design"/"trials.json").read_text(encoding="utf-8"))
+        for exp, amps in ((trials.experiment(), 3.3), (ours, 5)):
+            names = [k for k in replay.NAMES if k in exp["gates"]]
+            self.assertGreater(len(names), 15)
+            for k in names:
+                self.assertIsInstance(replay.limit_of(k, exp), (int, float), k)
+            self.assertEqual(replay.limit_of("supply_a", exp), amps)
+
     def test_a_fall_is_shown_as_a_failure(self):
         row = dict(trial="reach", status="missing", recovered=False, states=dict(fall_tilt_deg="fail", head_gap_mm="missing"))
         self.assertEqual(replay.verdict(row, "reach-reach-with-150-g"), "fail")
@@ -501,6 +513,11 @@ class Published(unittest.TestCase):
         late = json.loads((rb.DATA/"results"/"challenge.json").read_text(encoding="utf-8"))
         self.assertEqual(late["frozen_sha256"], kibi.digest(kibi.FROZEN))
         self.assertEqual(late["cases"], json.loads(json.dumps(kibi.draws(trials.experiment())[1])))
+
+    def test_published_files_are_as_they_were(self):
+        self.assertEqual(benchmark.altered(), [])
+        with mock.patch.object(benchmark, "REFERENCE", rb.DATA.parent/"shoulder"), mock.patch.object(Path, "read_bytes", lambda path: b"edited"):
+            self.assertIn("results/record.json", benchmark.altered())
 
     def test_verdicts_follow_from_the_stored_numbers(self):
         exp = trials.experiment()

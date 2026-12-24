@@ -1,0 +1,31 @@
+name: Engine tests
+on:
+  pull_request:
+    paths: ['design/*.json', 'engine/**', 'reference/kibi-25cm/**', '.github/workflows/tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Sizing works without installing anything
+        run: |
+          python3 -m unittest discover -s engine/sizing
+          python3 engine/sizing/size.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Install pinned tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet -r engine/requirements.txt
+      - name: Test everything, with the planted faults
+        run: .venv/bin/python -u engine/tests.py

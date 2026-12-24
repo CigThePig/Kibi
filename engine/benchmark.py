@@ -1,20 +1,27 @@
 """Does the engine still give the published results of the 25 cm Kibi? Run this after changing anything in the engine.
 
-    python engine/benchmark.py              the recommended body: every required trial and three hard cases, about 2 minutes
-    python engine/benchmark.py challenge    all six bodies on the 40 random cases, about 5 minutes
-    python engine/benchmark.py full         all six bodies on everything, about 20 minutes
-    python engine/benchmark.py compare NEW  only compare a record that was made before
+    python engine/benchmark.py                          the short form of all three studies, about 4 minutes
+    python engine/benchmark.py whole-body               the recommended legs on every required trial and three hard cases
+    python engine/benchmark.py whole-body challenge     all six legs on the 40 random cases, about 5 minutes
+    python engine/benchmark.py whole-body full          all six legs on everything, about 25 minutes
+    python engine/benchmark.py whole-body workshop      print files, the coin test, one step, cup reach and cheaper shoulder servos
+    python engine/benchmark.py shoulder [full]          two shoulders in four drive cases, or four in all fourteen (13 minutes)
+    python engine/benchmark.py head-turn [full]         the published finalists again, or the whole search (5 minutes)
+    python engine/benchmark.py compare NEW              only compare a whole-body record that was made before
 
 Every trial has to get the published verdict on every gate, and every number has to agree within the tolerance below.
-The published files are only read. A new record goes to runs/benchmark.
+The published files are only read. New records go to runs/benchmark.
 """
+import hashlib
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 
 ENGINE = Path(__file__).resolve().parent
-sys.path.insert(0, str(ENGINE/"whole-body"))
-PUBLISHED = ENGINE.parent/"reference"/"kibi-25cm"/"whole-body"/"results"
+REFERENCE = ENGINE.parent/"reference"/"kibi-25cm"
+PUBLISHED = REFERENCE/"whole-body"/"results"
 OUT = ENGINE.parent/"runs"/"benchmark"
 # Another processor rounds differently, and contact makes a little of that grow. A real change in the model is far larger.
 SHARE, LEAST = .02, .02
@@ -85,24 +92,137 @@ def compare(new, old):
     return out, count
 
 
+def read(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def altered():
+    """Published files that are not what they were. SHA256SUMS lists them, one folder at a time."""
+    out = []
+    for listing in sorted(REFERENCE.rglob("SHA256SUMS"))+sorted(REFERENCE.rglob("*.sha256")):
+        for line in listing.read_text(encoding="utf-8").splitlines():
+            digest, name = line.split(maxsplit=1)
+            path = listing.parent/name.lstrip("*")
+            if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                out.append(path.relative_to(REFERENCE).as_posix())
+    return out
+
+
+def whole_body(mode):
+    """Differences and the number of trials compared."""
+    sys.path.insert(0, str(ENGINE/"whole-body"))
+    import kibi
+    if mode == "workshop":
+        return workshop()
+    folder = OUT/"whole-body"/mode
+    new = kibi.challenge(folder) if mode == "challenge" else kibi.full(folder, mode == "quick")
+    return against(json.loads(json.dumps(kibi.judge.plain(new))))
+
+
+def against(new):
+    return compare(new, read(PUBLISHED/("challenge.json" if new["mode"] == "challenge" else "record.json")))
+
+
+def script(name, *arguments):
+    """Run one of the older studies as its own program. It writes to a new folder and fails on its own if a check breaks."""
+    subprocess.run([sys.executable, str(ENGINE/name), *map(str, arguments)], check=True)
+
+
+def facts(value, path=""):
+    """Every yes or no in a nested record, by its path."""
+    if isinstance(value, bool):
+        yield path, value
+    elif isinstance(value, (dict, list)):
+        for k, v in value.items() if isinstance(value, dict) else enumerate(value):
+            yield from facts(v, f"{path}.{k}")
+
+
+def workshop():
+    """What was worked out beside the ranking, each by its own script: cup reach, weaker shoulder servos, one step, the coin test, print files."""
+    folder = OUT/"whole-body"/"workshop"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    script("whole-body/offer.py", folder/"offer")
+    script("whole-body/upper.py", folder/"swaps.json")
+    script("whole-body/step.py", folder/"step.json")
+    script("whole-body/first_test.py", "decide", folder/"first-test-decision.json")
+    script("whole-body/exports.py", folder/"files", "L2-SC09")
+    out, seen = [], 0
+    for made, old in (("offer/screen.json", "offer/screen.json"), ("swaps.json", "results/swaps.json"), ("step.json", "results/step.json"),
+                      ("first-test-decision.json", "results/first-test-decision.json"), ("files/first-test.json", "results/first-test.json")):
+        a, b = read(folder/made), read(REFERENCE/"whole-body"/old)
+        out += apart(made, a, b)+([f"{made}: a yes or no changed"] if dict(facts(a)) != dict(facts(b)) else [])
+        seen += len(dict(numbers(a)))
+    for name in ("assembly.md", "first-experiment.csv", "parts-L2-SC09.csv"):
+        out += [] if (folder/"files"/name).read_text(encoding="utf-8") == (PUBLISHED/name).read_text(encoding="utf-8") else [f"{name} reads differently"]
+        seen += 1
+    out += [] if read(folder/"files"/"workshop.json")["ok"] else ["a print or CAD file failed its own check"]
+    return out, seen
+
+
+def shoulder(mode):
+    """A short run sees fewer drive cases, so only what does not depend on them is compared."""
+    folder = OUT/"shoulder"/mode
+    shutil.rmtree(folder, ignore_errors=True)
+    script("shoulder/compare.py", mode, folder)
+    new, old = read(folder/"record.json"), read(REFERENCE/"shoulder"/"results"/"record.json")
+    out = [d for k in ("legacy", "nested") for d in apart(k, new[k], old[k])]
+    seen = 0
+    for name, a in new["designs"].items():
+        b = old["designs"][name]
+        for k in ("head_gap_mm", "hand_error_mm", "lifted_mass_g", "arm_mass_g", "carrier_mass_g", "cost_cad", "shared_cost_cad", "strict_excess_mm", "sweeps", "fit"):
+            out += apart(f"{name} {k}", a[k], b[k])
+            seen += len(dict(numbers({k: a[k]})))
+        if mode == "full":
+            out += apart(f"{name} rows", a["rows"], b["rows"])+[f"{name}: a verdict changed" for _ in [0] if [r["status"] for r in a["rows"]] != [r["status"] for r in b["rows"]] or a["status"] != b["status"]]
+            seen += len(dict(numbers(a["rows"])))
+    if mode == "full" and new["ranking"]["winner"] != old["ranking"]["winner"]:
+        out.append(f"{new['ranking']['winner']} wins and it was {old['ranking']['winner']}")
+    return out, seen
+
+
+def head_turn(mode):
+    """A short run works the published finalists out again. A full one repeats the search that found them."""
+    saved = REFERENCE/"head-turn"/"results"
+    if mode == "quick":
+        sys.path.insert(0, str(ENGINE/"head-turn"))
+        import optimize
+        old = read(saved/"record.json")
+        rows = {role: optimize.recalculate(saved/"record.json", name) for role, name in old["shortlist"]["roles"].items()}
+        return [f"{role}: gap is {r['recalculated_gap_mm']:.4g} and was {r['saved_gap_mm']:.4g}" for role, r in rows.items() if not r["matches"]], len(rows)
+    folder = OUT/"head-turn"
+    shutil.rmtree(folder, ignore_errors=True)
+    mango = OUT.parent/"mango"          # a checkout of the pinned revision in head-turn/pinned.py, if there is one: one more opinion
+    script("head-turn/optimize.py", folder, "--mode", "full", "--mujoco", "--cad", *(("--mango", mango) if mango.exists() else ()))
+    new, old = read(folder/"record.json"), read(saved/"record.json")
+    out = [f"{role} is {name} and was {old['shortlist']['roles'].get(role)}" for role, name in new["shortlist"]["roles"].items() if name != old["shortlist"]["roles"].get(role)]
+    pick = lambda r: {k: dict(gap=f["row"]["gap_mm"], nominal=f["row"]["nominal_gap_mm"], reserved=f["reserved"]["bare"]["gap_mm"]) for k, f in r["finalists"].items()}
+    return out+apart("finalist", pick(new), pick(old)), len(dict(numbers(pick(new))))
+
+
+STUDIES = {"whole-body": (whole_body, ("quick", "challenge", "full", "workshop")), "shoulder": (shoulder, ("quick", "full")), "head-turn": (head_turn, ("quick", "full"))}
+
+
 def main(argv):
-    mode = argv[0] if argv else "quick"
-    if mode not in ("quick", "full", "challenge", "compare") or len(argv) != (2 if mode == "compare" else min(1, len(argv))):
-        raise SystemExit(__doc__)
-    if mode == "compare":
-        new = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+    if argv[:1] == ["compare"] and len(argv) == 2:
+        todo = {argv[1]: lambda: against(read(argv[1]))}
+    elif not argv:
+        todo = {f"{name}, quick": (lambda f=f: f("quick")) for name, (f, _) in STUDIES.items()}
+    elif argv[0] in STUDIES and len(argv) <= 2 and (argv[1:] or ["quick"])[0] in STUDIES[argv[0]][1]:
+        mode = (argv[1:] or ["quick"])[0]
+        todo = {f"{argv[0]}, {mode}": lambda: STUDIES[argv[0]][0](mode)}
     else:
-        import kibi
-        new = json.loads(json.dumps(kibi.judge.plain(kibi.challenge(OUT/mode) if mode == "challenge" else kibi.full(OUT/mode, mode == "quick"))))
-    old = json.loads((PUBLISHED/("challenge.json" if new["mode"] == "challenge" else "record.json")).read_text(encoding="utf-8"))
-    out, count = compare(new, old)
-    print(f"\nCompared {count} trials of {len(new['candidates'])} bodies with the published record.")
-    if not count:
-        raise SystemExit("Nothing was compared, so nothing is confirmed.")
-    if out:
-        print(f"{len(out)} differences:", *out[:60], sep="\n- ")
-        raise SystemExit(1)
-    print(f"Every verdict is the same, and every number agrees within {SHARE:.0%}.")
+        raise SystemExit(__doc__)
+    if altered():
+        raise SystemExit("The published files have changed, so there is nothing to compare with: "+", ".join(altered()))
+    bad = 0
+    for name, f in todo.items():
+        out, count = f()
+        if not count:
+            out = ["nothing was compared, so nothing is confirmed"]
+        print(f"\n{name}: compared {count} results with the published record. "+(f"{len(out)} differences:" if out else f"Every verdict is the same, and every number agrees within {SHARE:.0%}."), *out[:60], sep="\n- ", flush=True)
+        bad += bool(out)
+    raise SystemExit(bool(bad))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,80 @@
+name: 25 cm benchmark
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: ['engine/**', 'reference/kibi-25cm/**', '.github/workflows/benchmark.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Quick repeats a part of each study in about 5 minutes. Full repeats all of it in about an hour.
+        type: choice
+        options: [quick, full]
+        default: quick
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-${{ github.ref }}-${{ github.event_name }}-${{ inputs.mode }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  reproduce:
+    # The label full-search repeats the full studies on a pull request.
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-search'
+    strategy:
+      fail-fast: false
+      matrix:
+        study: [whole-body, shoulder, head-turn]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      MODE: ${{ inputs.mode || (github.event.action == 'labeled' && 'full') || 'quick' }}
+      STUDY: ${{ matrix.study }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: matrix.study == 'head-turn' && env.MODE == 'full'
+        with:
+          repository: keivalya/mango
+          ref: 46da2b5dad82918612321c8335a8a0e42a31316b
+          path: runs/mango
+          persist-credentials: false
+          sparse-checkout: .agents/skills/mango/scripts
+      - name: Install pinned tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet -r engine/requirements.txt
+      - name: Repeat the study and compare it with the published one
+        run: |
+          set -o pipefail
+          modes=("$MODE")
+          if [ "$STUDY-$MODE" = whole-body-full ]; then modes=(full challenge workshop); fi
+          for mode in "${modes[@]}"; do
+            .venv/bin/python -u engine/benchmark.py "$STUDY" "$mode" | tee -a benchmark.log
+          done
+      - name: Build the 25 cm pages and drive them in a browser
+        run: |
+          npm install --silent --no-save --prefix runs/browser playwright-core@1.56.1
+          export PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)"
+          case "$STUDY-$MODE" in
+            whole-body-*)
+              .venv/bin/python engine/whole-body/replay.py "runs/benchmark/whole-body/$MODE" runs/benchmark/Kibi-25cm.html
+              node engine/whole-body/replay_check.cjs runs/benchmark/Kibi-25cm.html runs/benchmark/replay-check.json runs/benchmark/shots ;;
+            shoulder-*) node engine/shoulder/check_viewer.cjs "runs/benchmark/shoulder/$MODE" ;;
+            head-turn-full) node engine/head-turn/check_review.cjs runs/benchmark/head-turn/Kibi-Turn.html ;;
+          esac
+      - name: Write the job summary
+        if: always()
+        run: |
+          printf '## %s, %s\n\n' "$STUDY" "$MODE" >> "$GITHUB_STEP_SUMMARY"
+          { grep -A 60 'results with the published record' benchmark.log || echo 'The run stopped before it could compare anything. Open the log for the reason.'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: Kibi-25cm-${{ matrix.study }}-${{ github.run_id }}
+          path: runs/benchmark/
+          if-no-files-found: warn
+          retention-days: 30

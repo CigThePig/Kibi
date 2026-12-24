@@ -42,7 +42,7 @@ TITLES = {"hello": "Greeting", "offer": "Offer a cup", "shift": "Shift weight to
 
 def limit_of(name, exp):
     g = exp["gates"]
-    if name == "supply_a" and name not in g:
+    if name == "supply_a" and not isinstance(g.get(name), dict):       # the 25 cm study describes this one in words
         return rb.read("components")["parts"]["regulator"]["amps"]
     if name == "rated_torque":
         return 1.
@@ -360,7 +360,9 @@ def why(row):
         return "Every limit holds."
     if row["metrics"].get("fall_at_s") is not None:
         return f"Kibi falls at {row['metrics']['fall_at_s']:.2f} s."
-    return "Outside its limit: "+", ".join(f"{NAMES[k][0].lower()} {shown(row['metrics'].get(k), NAMES[k][1])}" if k in NAMES else k for k in bad)+"."
+    never = {"settle_s": "Kibi never comes to rest", "joint_settle_s": "the arms never settle where they should"}
+    say = lambda k: never[k] if k in never and row["metrics"].get(k) == "never" else f"{NAMES[k][0].lower()} {shown(row['metrics'].get(k), NAMES[k][1])}" if k in NAMES else k
+    return "Outside its limit: "+", ".join(map(say, bad))+"."
 
 
 def undecided(ranking):

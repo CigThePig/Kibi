@@ -4,6 +4,7 @@
     python engine/workbench.py linked "linked look=slim height_mm=325"
                                                                the same next to a changed one
     python engine/workbench.py linked six --full               also every hard case, a ladder of pushes: about 3 minutes for each body
+    python engine/workbench.py linked --size                   only the sizing, in a second and without any packages
     python engine/workbench.py twelve --step                   also STEP files to open in CAD
     python engine/workbench.py six "six control.ankle_p=0.5"   another setting of the balance controller
 
@@ -104,7 +105,7 @@ def failing(rows):
     for r in rows:
         bad = [k for k, s in r["states"].items() if s != "pass"]
         if bad:
-            out.append(f"{replay.titled(r, 'required') if r['case'] == 'nominal' else r['label']}: {replay.why(r)[0].lower()+replay.why(r)[1:]}")
+            out.append(f"{replay.titled(r, 'required') if r['case'] == 'nominal' else r['label']}: {replay.why(r).removeprefix('Outside its limit: ')}")
     return out
 
 
@@ -179,6 +180,18 @@ def report(record):
     return "\n".join(lines)+"\n"
 
 
+def only_size(ideas, out):
+    """The sizing table and what each joint asks of its drive. Needs nothing but Python."""
+    import draw
+    studies = [size.study(size.load(w[0], w[1:])) for w in parse(ideas).values()]
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out/"sizes.svg").write_text(draw.svg(studies), encoding="utf-8")
+    text = "\n\n".join(["# Sizing", size.table(studies)]+[size.needs_table(r) for r in studies])+"\n"
+    (out/"report.md").write_text(text, encoding="utf-8")
+    print(text)
+
+
 def run(ideas, out, full=False, step=False, anyway=False):
     chosen = parse(ideas)
     out = Path(out)
@@ -228,6 +241,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("ideas", nargs="+", metavar="IDEA", help='a configuration with changes, such as "linked look=slim". Several can also be separated by ;')
     p.add_argument("--full", action="store_true", help="every hard case and the ladder of pushes")
+    p.add_argument("--size", action="store_true", help="stop after sizing, and show what each joint asks of its drive")
     p.add_argument("--step", action="store_true", help="also write STEP files")
     p.add_argument("--anyway", action="store_true", help="simulate even what sizing rules out")
     p.add_argument("--out", type=Path, default=ENGINE.parent/"runs"/"workbench", help="folder for the results")
@@ -236,6 +250,8 @@ def main(argv=None):
         parse(a.ideas)
     except (ValueError, TypeError) as e:
         p.error(str(e))
+    if a.size:
+        return only_size(a.ideas, a.out)
     run(a.ideas, a.out, a.full, a.step, a.anyway)
 
 

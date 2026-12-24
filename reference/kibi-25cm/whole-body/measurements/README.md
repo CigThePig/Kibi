@@ -10,7 +10,7 @@ The recommendation rests on small, loose joints. The simulated feet have 0.8° o
 
 <img src="stand.png" width="360" alt="The printed legs on the load stand with the coin cup, seen from behind">
 
-The printable files are in [first-test-stl.zip](../results/first-test-stl.zip), in millimetres. They follow the same measurements the simulation uses.
+Make the printable files with `python engine/whole-body/exports.py runs/workshop L2-SC09`. They are in millimetres and follow the same measurements the simulation uses.
 
 - The two-servo legs, `print-L2-SC09`. Follow the [assembly order](../results/assembly.md).
 - Two stand-in SC09 servos: case, output and clamp disc. One M2 × 30 mm screw and nut lock each output. They have the real case, tabs and horn position.
@@ -56,4 +56,4 @@ In simulation the greeting still works with 5° of play and fails in every hard 
 
 If the legs pass, buy one SC09 and the bench adapter, about CA$20 before shipping. Clamp the servo to a table with the trimmed horn on a 100 mm lever. Measure its play, its droop under 26 and 86 mN·m, and its case temperature after ten minutes at 26 mN·m. The squat joint needs 26 mN·m to stand and 86 mN·m at the bottom of a 10 mm bend, against a rating of 73.5 mN·m. If it overheats or droops by more than 3°, use the STS3032 in the squat joint. That costs about CA$45 more.
 
-Copy [template.csv](template.csv) to a dated file and keep the photographs. Leave unmeasured fields empty. Simulated numbers never go in that file. The [upper-body plan](../../upper-body/measurements/) uses the same rule and its own stand-ins for the shoulders.
+Copy [template.csv](template.csv) to a dated file and keep the photographs. Leave unmeasured fields empty. Simulated numbers never go in that file. The [upper-body plan](../../shoulder/measurements/) uses the same rule and its own stand-ins for the shoulders.

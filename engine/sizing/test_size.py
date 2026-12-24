@@ -6,6 +6,8 @@ import io
 from contextlib import redirect_stderr, redirect_stdout
 from math import cos, radians, sin
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -199,6 +201,17 @@ class Certainty(unittest.TestCase):
 
 
 class Output(unittest.TestCase):
+    def test_the_workbench_can_stop_after_sizing_without_any_packages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            command = [sys.executable, "-S", str(size.HERE.parent/"workbench.py"), "--size", "--out", folder, "--"]
+            done = subprocess.run(command+["linked; linked look=slim"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            text = (Path(folder)/"report.md").read_text(encoding="utf-8")
+            self.assertIn("linked, look=slim: in doubt", text)
+            self.assertEqual(text.count("asks of its drive"), 2)
+            self.assertTrue((Path(folder)/"sizes.svg").exists())
+            self.assertNotEqual(subprocess.run(command+["linkd"], capture_output=True).returncode, 0)
+
     def test_command_line_and_drawing(self):
         with tempfile.TemporaryDirectory() as folder:
             path, text = Path(folder)/"kibi.svg", io.StringIO()
