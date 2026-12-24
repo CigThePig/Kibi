@@ -51,6 +51,21 @@ async function phone(browser){
   await page.evaluate(i=>kibi.choose({design:i,gesture:"greeting",choice:"loaded"}),ids[0]);await page.evaluate(()=>{kibi.cam.az=33;kibi.seek(1720)});
   await page.locator(`#designs [data-id=${ids[1]}]`).tap();await page.waitForFunction(i=>kibi.state().design===i,ids[1]);s=await state(page);
   assert.deepEqual([s.sample,s.az],[1720,33]);
+  // During playback a new gesture starts at its beginning. The greeting is the longer one, so a stale clock cannot wrap to zero here.
+  await page.evaluate(i=>kibi.choose({design:i,gesture:"wave",choice:"loaded"}),ids[0]);
+  let at=await page.evaluate(async()=>{
+    const frame=()=>new Promise(requestAnimationFrame),length=kibi.state().samples,menu=document.getElementById("gesture");
+    kibi.seek(1000);kibi.play(true);await frame();
+    menu.value="greeting";menu.dispatchEvent(new Event("change"));
+    while(kibi.state().samples===length)await frame();
+    await frame();await frame();const at=kibi.state().sample;kibi.play(false);return at});
+  assert(at>=0&&at<700,"a new gesture starts at its beginning, not at sample "+at);
+  // A new design carries on from the same moment.
+  at=await page.evaluate(async i=>{
+    const frame=()=>new Promise(requestAnimationFrame);
+    kibi.seek(1500);kibi.play(true);await frame();await kibi.choose({design:i});await frame();await frame();
+    const at=kibi.state().sample;kibi.play(false);return at},ids[1]);
+  assert(at>=1500&&at<2400,"a new design keeps the moment, not sample "+at);
   // Jumps land on the extremes of the saved run.
   await page.locator("#case").selectOption("worst");await page.waitForFunction(()=>kibi.state().choice==="worst");
   await page.locator("[data-jump=head]").tap();s=await state(page);near(s.gap.head.mm,s.lows[15],1e-9,"worst head gap");

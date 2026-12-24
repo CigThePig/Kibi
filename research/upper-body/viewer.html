@@ -270,7 +270,7 @@ async function choose(change={}){
   const t=run?k*D.info.step_s:0;Object.assign(S,change);
   if(!D.runs.some(r=>r.design===S.design&&r.gesture===S.gesture))S.gesture=D.runs.find(r=>r.design===S.design).gesture;
   const some=list(S.design,S.gesture);let r=some.find(r=>r.choice===S.choice)||some[0];S.choice=r.choice;
-  run=await open(r);stat();k=Math.min(run.samples-1,Math.round(t/D.info.step_s));low=null;picked=null;$("part").style.display="none"; // time and camera stay
+  run=await open(r);stat();k=clockAt=Math.min(run.samples-1,Math.round(t/D.info.step_s));last=performance.now();low=null;picked=null;$("part").style.display="none"; // time and camera stay
   $("at").max=run.samples-1;for(const b of $("designs").children)b.setAttribute("aria-pressed",b.dataset.id===S.design);
   $("gesture").innerHTML=[...new Set(D.runs.filter(r=>r.design===S.design).map(r=>r.gesture))].map(g=>`<option value="${g}">${D.info.gestures[g]}</option>`).join("");$("gesture").value=S.gesture;
   $("case").innerHTML=some.map(r=>`<option value="${r.choice}">${r.title}</option>`).join("");$("case").value=S.choice;
@@ -289,7 +289,7 @@ function look(n){
 function seek(i){k=Math.max(0,Math.min(run.samples-1,Math.round(i)));low=null;draw()}
 function play(v){playing=v;$("play").textContent=v?"❚❚":"▶";$("play").setAttribute("aria-label",v?"Pause":"Play");if(v){if(k>=run.samples-1)k=0;clockAt=k;last=performance.now();requestAnimationFrame(step)}}
 function step(now){ // shows the last saved sample that has been reached and the smallest gap passed on the way
-  if(!playing)return;clockAt+=Math.min(200,now-last)*speed/(D.info.step_s*1000);last=now;const to=Math.min(run.samples-1,Math.floor(clockAt));
+  if(!playing)return;clockAt+=Math.max(0,Math.min(200,now-last))*speed/(D.info.step_s*1000);last=now;const to=Math.min(run.samples-1,Math.floor(clockAt));
   let m=1e9;for(let i=k+1;i<=to;i++)m=Math.min(m,run.at(15,i),run.at(23,i));low=m<1e9?m/100:null;k=to;draw();
   if(k>=run.samples-1){clockAt=0;k=0}requestAnimationFrame(step);
 }
