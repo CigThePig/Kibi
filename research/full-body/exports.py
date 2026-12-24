@@ -246,8 +246,8 @@ def main(out, ids=("L2-SC09", "L10-SC09")):
     return report
 
 
-if __name__ == "__main__":
-    r = main(sys.argv[1], sys.argv[2:] or ("L2-SC09", "L10-SC09"))
+def tell(r):
+    """Say what was found. Files that fail their own checks end the command with an error, after everything is saved."""
     for s in r["steps"]:
         print(s["file"], "ok" if s["ok"] else "PROBLEM", {k: s[k] for k in ("solids", "largest_shift_mm", "largest_volume_change", "height_mm", "floor_mm")}, [m for m in s["mates"] if not m["ok"]])
     bad = [p for p in r["prints"]+r["fixtures"] if not p["ok"]]
@@ -255,3 +255,9 @@ if __name__ == "__main__":
     for p in bad:
         print("  ", p)
     print("build order", r.get("build_order", {}).get("ok"), "all", r["ok"])
+    if not r["ok"]:
+        raise SystemExit("The workshop files failed their checks. See workshop.json.")
+
+
+if __name__ == "__main__":
+    tell(main(sys.argv[1], sys.argv[2:] or ("L2-SC09", "L10-SC09")))

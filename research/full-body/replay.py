@@ -192,6 +192,12 @@ def say(value, form, scale=1.):
     return "no evidence" if value is None else form.format(value*scale)
 
 
+def pushed(push, key, above="over {}"):
+    """A push limit in mN.s. None means that no tested push reached it. Zero means that even the smallest was too much."""
+    v = push[key]
+    return above.format(push["tested"][-1]) if v is None else f"under {push['tested'][0]}" if v == 0 else str(v)
+
+
 def comparison(record, late, ids):
     """One row per question a reader asks."""
     cs = [record["candidates"][i] for i in ids]
@@ -203,7 +209,7 @@ def comparison(record, late, ids):
         rows.append(("Fresh challenge cases passed", [f"{late['candidates'][i]['passed']} of {late['candidates'][i]['total']}" for i in ids]))
         rows.append(("Fresh cases still standing", [f"{late['candidates'][i]['stood']} of {late['candidates'][i]['total']}" for i in ids]))
     if all("push" in c for c in cs):
-        push = lambda c, k: f"{c['push'][k]} mN·s" if c["push"][k] else f"none up to {c['push']['tested'][-1]} mN·s"
+        push = lambda c, k: pushed(c["push"], k, "none up to {}")+" mN·s"
         rows.append(("First push that knocks it over", [push(c, "first_fall_active") for c in cs]))
         rows.append(("Quiet again within 1 s after pushes up to", [push(c, "smallest_active") for c in cs]))
     hello = [next(r for r in c["required"] if r["label"] == "hello, 20 g")["metrics"] for c in cs]

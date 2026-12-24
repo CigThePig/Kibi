@@ -24,6 +24,8 @@ def main(run):
     step = json.loads((run/"step.json").read_text(encoding="utf-8"))
     if "+changes" in record["revision"]+late["revision"]+step["revision"] or record["sources"] != late["sources"] or record["upper_sources"] != late["upper_sources"]:
         raise SystemExit("The run and the challenge have to come from committed code with the same frozen files")
+    if not json.loads((run/"workshop"/"workshop.json").read_text(encoding="utf-8"))["ok"]:
+        raise SystemExit("The workshop files failed their own checks")
     summary.write(run)
     out.mkdir(exist_ok=True)
     for n in FILES:

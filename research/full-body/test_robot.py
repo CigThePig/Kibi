@@ -371,6 +371,17 @@ class Ranking(unittest.TestCase):
                 (Path(folder)/"record.json").write_text(json.dumps(record), encoding="utf-8")
                 self.assertEqual(summary.write(folder).splitlines()[2][:len(start)], start)
 
+    def test_a_design_that_recovers_from_no_push_is_not_shown_as_the_best(self):
+        push = dict(smallest_active=0, smallest_passive=40, first_fall_active=None, tested=[10, 20, 150])
+        self.assertEqual([replay.pushed(push, k) for k in ("smallest_active", "smallest_passive", "first_fall_active")], ["under 10", "40", "over 150"])
+        record = json.loads((HERE/"results"/"record.json").read_text(encoding="utf-8"))
+        record["candidates"]["L2-SC09"]["push"]["smallest_active"] = 0
+        rows = {r[0]: r[1] for r in replay.comparison(record, None, ["L2-SC09"])["rows"]}
+        self.assertEqual(rows["Quiet again within 1 s after pushes up to"], "under 10 mN·s")
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder)/"record.json").write_text(json.dumps(record), encoding="utf-8")
+            self.assertIn("corrected / not | under 10 / 60 |", summary.write(folder))
+
     def test_first_push_that_knocks_kibi_over(self):
         row = lambda i, a, ok: dict(label=f"push {i} toward {a}", states=dict(fall_tilt_deg="pass" if ok else "fail"))
         rows = [row(20, 0, True), row(40, 0, False), row(60, 0, True), row(20, 90, True)]

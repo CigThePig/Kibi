@@ -1,4 +1,6 @@
 """Do the drawn parts fit, move, go together and survive export? Planted faults must be caught."""
+import contextlib
+import io
 import math
 from pathlib import Path
 import struct
@@ -130,6 +132,14 @@ class Stand(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
+    def test_failed_workshop_checks_end_with_an_error(self):
+        report = dict(steps=[], prints=[dict(file="a.stl", ok=False)], fixtures=[], ok=False)
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as stop:
+                exports.tell(report)
+            self.assertTrue(stop.exception.code)
+            exports.tell(dict(report, prints=[], ok=True))
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()

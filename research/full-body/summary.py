@@ -82,7 +82,7 @@ def write(folder):
     shaky = [i for i in ids if not kibi.settled(cs[i]["numerics"])]
     if shaky:
         out += [f"**No verdict on {', '.join(shaky)}. The greeting changes too much with a finer step or another contact, or was never compared.**", ""]
-    push = lambda a, b: lambda c: " / ".join(str(c["push"][k] or f"over {c['push']['tested'][-1]}") for k in (a, b)) if "push" in c else "not run"
+    push = lambda a, b: lambda c: " / ".join(replay.pushed(c["push"], k) for k in (a, b)) if "push" in c else "not run"
     hello = lambda c: next(r for r in c["required"] if r["label"] == "hello, 20 g")["metrics"]
     fit = lambda c: ("fits" if c["fits"]["ok"] else "does not fit") if "fits" in c else "not checked"
     rows = [("Verdict", lambda c: {"pass": "feasible", "fail": "out", "missing": "no verdict"}[c["feasible"]] if full else "trials only"), ("Motors, legs / whole", lambda c: f"{c['dof']['lower']} / {c['dof']['whole']}"), ("Mass", lambda c: f"{c['mass_g']:.0f} g"), ("Foot", lambda c: f"{c['dims']['foot_mm'][0]:.0f} × {c['dims']['foot_mm'][1]:.0f} mm"),
