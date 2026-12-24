@@ -92,7 +92,7 @@ const JOINTS=["Head turn","Right arm, front","Right arm, side","Left arm, front"
 const KINDS={designed:["#5f9e87","Designed for this study"],supplier:["#4a7fc1","Bought part, drawn from its data sheet"],provisional:["#d9a02b","Reserved space or placeholder size"],cosmetic:["#e8b7b4","Appearance only"],placeholder:["#c9c3b8","Lower body, not designed"]};
 const DRESSED={servo:"#4b4a52",frame:"#5f5d66",cable:"#4b4a52",gear:"#5f5d66"}; // real servos are black, the bright colours are for the inside view
 const INSIDE={A:["front servo","side servo","front belt","side drive shaft","drive miter gear","driven miter gear","fork","arm root","cassette"],B:["front servo","front tube gear","shoulder servo","cradle","yoke","drive plate","servo lead","cassette"]};
-let V,I,run,close=false,k=0,playing=false,speed=1,shell=0,low=null,picked=null,clockAt=0,last=0;
+let V,I,run,next=null,close=false,k=0,playing=false,speed=1,shell=0,low=null,picked=null,clockAt=0,last=0;
 const S={design:null,gesture:null,choice:null}, cam={az:0,el:0,d:0,t:[0,0,0]};
 
 async function unpack(text,T){
@@ -266,11 +266,12 @@ function stat(){ // facts about a run, all from its saved samples
   let e=-1;for(let c=0;c<5;c++)for(let i=0;i<n;i++){const v=Math.abs(run.at(c,i)-run.at(c+5,i));if(v>e){e=v;run.track=i;run.joint=c}}run.error=e/100;
 }
 const list=(d,g)=>D.runs.filter(r=>r.design===d&&r.gesture===g);
-async function choose(change={}){
-  const t=run?k*D.info.step_s:0;Object.assign(S,change);
-  if(!D.runs.some(r=>r.design===S.design&&r.gesture===S.gesture))S.gesture=D.runs.find(r=>r.design===S.design).gesture;
-  const some=list(S.design,S.gesture);let r=some.find(r=>r.choice===S.choice)||some[0];S.choice=r.choice;
-  run=await open(r);stat();k=clockAt=Math.min(run.samples-1,Math.round(t/D.info.step_s));last=performance.now();low=null;picked=null;$("part").style.display="none"; // time and camera stay
+async function choose({from,...change}={}){ // the page keeps showing the old run, under its own name, until the new one is unpacked
+  const w=next={...(next||{...S,from:run?k*D.info.step_s:0}),...change};if(from!==undefined)w.from=from;
+  if(!D.runs.some(r=>r.design===w.design&&r.gesture===w.gesture))w.gesture=D.runs.find(r=>r.design===w.design).gesture;
+  const some=list(w.design,w.gesture),r=some.find(r=>r.choice===w.choice)||some[0];w.choice=r.choice;
+  await open(r);if(next!==w)return;next=null; // a newer choice has replaced this one
+  const{from:t,...shown}=w;Object.assign(S,shown);run=r;stat();k=clockAt=Math.min(run.samples-1,Math.round(t/D.info.step_s));last=performance.now();low=null;picked=null;$("part").style.display="none"; // time and camera stay
   $("at").max=run.samples-1;for(const b of $("designs").children)b.setAttribute("aria-pressed",b.dataset.id===S.design);
   $("gesture").innerHTML=[...new Set(D.runs.filter(r=>r.design===S.design).map(r=>r.gesture))].map(g=>`<option value="${g}">${D.info.gestures[g]}</option>`).join("");$("gesture").value=S.gesture;
   $("case").innerHTML=some.map(r=>`<option value="${r.choice}">${r.title}</option>`).join("");$("case").value=S.choice;
@@ -324,7 +325,7 @@ async function main(){
   $("joint").innerHTML=JOINTS.map((n,i)=>`<option value="${i}">${n}</option>`).join("");$("joint").value=2;
   $("kindkey").innerHTML=Object.values(KINDS).map(([c,n])=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`).join("");
   $("designs").onclick=e=>{const b=e.target.closest("button");if(b)choose({design:b.dataset.id})};
-  $("gesture").onchange=e=>{k=0;choose({gesture:e.target.value})};$("case").onchange=e=>choose({choice:e.target.value});$("joint").onchange=()=>{charts();draw()};
+  $("gesture").onchange=e=>choose({gesture:e.target.value,from:0});$("case").onchange=e=>choose({choice:e.target.value});$("joint").onchange=()=>{charts();draw()};
   $("play").onclick=()=>play(!playing);$("at").oninput=e=>{play(false);seek(+e.target.value)};
   $("jumps").onclick=e=>e.target.dataset.jump&&jump(e.target.dataset.jump);$("views").onclick=e=>e.target.dataset.view&&look(e.target.dataset.view);
   $("slow").onclick=e=>{const v=!on("slow");$("slow").setAttribute("aria-pressed",v);speed=v?.2:1};

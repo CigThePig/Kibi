@@ -21735,9 +21735,9 @@
    "0 deg": "B2",
    "0.5 deg": "B2",
    "1 deg": "B2",
-   "1.5 deg": "B2",
-   "2 deg": "B2",
-   "2.5 deg": "B2"
+   "1.5 deg": null,
+   "2 deg": null,
+   "2.5 deg": null
   }
  },
  "skipped": [],
@@ -21761,20 +21761,20 @@
   "judge.py": "ee509d38a3f06fd205fa6bd5b6d47603569a72a31b11e99e32bd7d697615a392",
   "fit.py": "bf0d24b4ef1dbe97c5bb27da250f01946adf0d98ba5aa817c48d3dfe2bb5edff",
   "verify.py": "d8d34f5b54d7df3757b0da1f504f52cd30f968363d56a857decedaf59a9085d1",
-  "compare.py": "bd0ffcaf2fe8923566fba0256b9ee5486e55076a428cb573a476a0a778cf3be4",
+  "compare.py": "765f02ea7fa18dff5bf38a439e07bb9c27dd92f572acd820c63f89a4c61c385d",
   "explore.py": "70ca069c9cfe1690b5a1d01d08508805e54b15ac4e2f9001223506edd1bfada4",
   "parts.py": "18285431e8ff3a85d485bcc289e2749b7a62cd473396851ae864248eba3a35ea",
   "parts.json": "c982e9ad48522d6a2c6d216c05fc3c178b9cf9ed01bb7cce5a898700c027d024"
  },
  "experiment": "0def67c919482463033547f8bae3cbb7e6dcffbb513dd9b53748da19fed1b62d",
- "result_digest": "9e34182850b9e127aa5450f37ad14a0bc6eafa1f976c18c00a8b946747b63e82",
- "commit": "588ebcb7272de72bf11e5ed462f3b3598f5f45c8",
+ "result_digest": "9fa340b41922739744574857db6862aa7b4409782b6c531af950d335f83a946b",
+ "commit": "3abf9652f7eb27d91b001800d76648d9f8799d05",
  "versions": {
-  "python": "3.12.16",
+  "python": "3.12.3",
   "numpy": "2.5.5",
   "mujoco": "3.3.7",
   "cadquery": "2.7.0",
   "cadquery-ocp": "7.8.1.1.post1"
  },
- "runtime_s": 624.9
+ "runtime_s": 729.4
 }
