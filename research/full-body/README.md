@@ -12,7 +12,7 @@ Everything here is simulation. Nothing has been built, bought or measured.
 - **First test.** Print the legs without motors, load them with coins and tip the stand until Kibi rocks. The pointer should jump **2.7 mm**, between 1.4 and 5.4 mm. It costs about CA$32 with a printer at hand.
 - **What would change the plan.** Kibi falling over instead of rocking. That means 3° of play or more, where the two-servo legs lose their lead in the hard cases. Tighten the pins and repeat. If it still falls, move to the ten-servo legs.
 
-**On a phone.** Download the interactive model and open it in a browser. It works offline. Drag to turn, pinch to zoom, and drag the time bar. Pick a design and a trial, tap *Inside* to see the mechanism or *Balance* to see the forces on each foot. The blue outline is the requested pose and the solid robot is the simulated one.
+**On a phone.** Download the interactive model and open it in a browser. It works offline. Drag to turn, pinch to zoom, and drag the time bar. Pick a design and a trial. *Shells* shows the mechanism inside, *Balance* the force on each foot, *Requested arms* the planned pose, and *Take apart* pulls the legs into their parts.
 
 ## Result
 
@@ -42,7 +42,7 @@ The fresh cases were not part of that rule, but they point the same way more str
 
 Three results speak against the choice or complicate it:
 
-- **The ten-servo legs take harder pushes.** @PUSHTEXT@ They are also the only ones that could ever step.
+- **The ten-servo legs take harder pushes.** @PUSHTEXT@ They can also take a step.
 - **The balance correction is a trade.** It raises the hard cases from 11 to 17. After a push it keeps Kibi busy longer, so the largest push followed by calm within a second drops from 60 to 40 mN·s.
 - **Stronger servos do not rescue the ten-servo legs.** They widen the thighs, the hanging arms strike them, and the resting hands overlap the hips. Keeping Kibi's proportions rules that version out.
 
@@ -59,7 +59,7 @@ Two mixed versions were tried as well. A stronger squat servo alone settles in 1
 
 Kibi turns its head toward someone. Neither leg type turns the whole body. Six other layouts were ruled out on paper for space, price or missing motion ([layout table](results/screen.json)).
 
-**Stepping was not tried.** The two-servo legs cannot lift a foot. The ten-servo legs have the joints for it, but this study has no trial for unloading, lifting and placing a foot.
+**The ten-servo legs can take one step.** This was tried after the designs were frozen and does not count in the ranking. They move the weight onto the left foot, lift the right one 4.5 mm, set it down 10 mm ahead and stand evenly again. That works in 13 of 20 conditions. Two of the three worst combinations end in a fall, and any longer or higher step tried brings the thigh into the hanging arm. It is one slow step of five seconds, not walking ([numbers](results/step.json)). The two-servo legs cannot lift a foot, because one servo moves both thighs.
 
 ## Which servos
 
@@ -105,7 +105,7 @@ The upper body changes in one way: four screw holes in the bottom of the torso s
 ## How far to trust it
 
 - **Nothing holds Kibi up.** The base floats freely. The feet touch the floor at eight points each, with friction. Joints move only through servo commands at 100 Hz, with delay, gear play, limited torque and a sagging supply. Each trial runs from its written start to its end without a reset.
-- **Second methods agree.** Contact force under the feet matches the weight to 0.0001 N. The centre of mass from the CAD and from the physics differ by 0.003 mm. The torque that holds a squat matches a hand calculation within 0.6 mN·m. Halving the time step and changing the contact settings moves the results less than the limit set in advance.
+- **Second methods agree.** Contact force under the feet matches the weight to 0.0001 N. The centre of mass from the CAD and from the physics differ by 0.003 mm. The torque that holds a squat matches a hand calculation within 0.7 mN·m. Halving the time step and changing the contact settings moves the results less than the limit set in advance.
 - **Planted faults are caught.** Tests double a mass, drop a part, reverse a joint, pin the base, weaken a motor, run a wire through a part, cut a trace short and swap the viewer's run. Each has to be noticed. One case is built to fall and does.
 - **The balance loop is modelled, not proven.** It uses only what an IMU and the servos would report, with noise, bias and mounting error. Whether a cheap controller keeps up at 100 Hz still has to be shown on the bench.
 - **Assumed ranges are assumptions.** Friction, stiffness, gear play and rotor inertia come from data sheets, fits of similar servos or judgment. [experiment.json](experiment.json) gives each one, along with the limits fixed before tuning and nine dated changes since.
@@ -141,7 +141,7 @@ With Node, Playwright and ffmpeg installed, `node research/full-body/film.cjs ru
 | `robot.py`, `cad.py`, `mass.py` | Joint frames, solids, and mass and inertia counted from those solids |
 | `plant.py`, `host.py`, `trials.py`, `score.py` | Physics, the robot's own controller, one trial, its verdict |
 | `kibi.py`, `bench.py`, `summary.py` | The whole run and its report |
-| `screen.py`, `costs.py`, `upper.py`, `tune.py` | Paper checks, prices, servo swaps in B2, the search for the stance |
+| `screen.py`, `costs.py`, `upper.py`, `tune.py`, `step.py` | Paper checks, prices, servo swaps in B2, the search for the stance, one step with the ten-servo legs |
 | `clearances.py`, `build_order.py`, `fixtures.py`, `exports.py`, `sections.py` | Fit, assembly order, first-test parts, workshop files, section drawings |
 | `first_test.py`, `measurements/` | What the unpowered legs should read, and how to measure it |
 | `audit.py`, `test_robot.py`, `test_fit.py` | Second methods and tests |

@@ -13,12 +13,14 @@ import build_order
 import cad
 import plant as pl
 import robot as rb
+import score
 import trials
 from upper import judge
 import view                     # research/upper-body: triangles, pack and shared meshes
 
 HERE = Path(__file__).resolve().parent
 EVERY = 2                       # of the saved 100 Hz samples
+MOMENTS = (.25, .4, .7)         # where in each run the page is compared with the trace
 MISSING = -32768
 SHELLS = view.SHELLS
 SMALL = 1.5                     # mm3: anything thinner than an outline is drawn without one
@@ -231,7 +233,7 @@ def write(folder, out, ids=None, late=None, extra=()):
             r = rows[key]
             genuine(folder/r["trace"], r, c["build"])
             meta, fields, block, up, tilt, time = pack_run(robot, designs[cid]["joints"], folder/r["trace"])
-            runs.append(dict(design=cid, key=key, title=title, status=r["status"] if r["trial"] != "push" or key.startswith("required") else ("pass" if r["recovered"] else "fail"), note=why(r), step_s=.01*EVERY, samples=len(block), map=fields, data=view.pack(columns(block)), up=up.tolist(), push=r.get("push"), weight=meta["weight_n"],
+            runs.append(dict(design=cid, key=key, title=title, status=verdict(r, key), note=why(r), step_s=.01*EVERY, samples=len(block), map=fields, data=view.pack(columns(block)), up=up.tolist(), push=r.get("push"), weight=meta["weight_n"],
                              reach=robot.upper_spec["arm"]["length"], events=story(meta, r, tilt, time), gates=gates(r, exp), trace=r["trace"], seed=r.get("seed", 0)))
     best = record.get("recommended") or ids[0]
     info = dict(revision=record["revision"], banner="Quick run. Three hard cases per design, no fit check and no ranking." if record["mode"] == "quick" else "", first=dict(design=best, trial="required-hello-20-g"), first_s=3.1, compare=comparison(record, late, ids), answer=answer(record))
@@ -241,18 +243,30 @@ def write(folder, out, ids=None, late=None, extra=()):
         raise ValueError("The template needs exactly one place for the data")
     body = json.dumps(judge.plain(data), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     out.write_text(text.replace("/*DATA*/null", body), encoding="utf-8")
-    checks = [dict(design=r["design"], trial=r["key"], status=r["status"], **checkpoint(record, folder, r)) for r in runs]
+    checks = [dict(design=r["design"], trial=r["key"], status=r["status"], moment=m, **checkpoint(record, folder, r, at)) for r in runs for m, at in enumerate(MOMENTS)]
     return dict(bytes=out.stat().st_size, runs=len(runs), checks=checks)
 
 
-def checkpoint(record, folder, run):
+def verdict(row, key):
+    """The word shown beside a run.
+
+    A push outside the required list only asks whether Kibi recovers. The rising load in the hand skips the slow measurement
+    of the gap at the head, so that ramp is judged on everything that was measured.
+    """
+    if row["trial"] == "push" and not key.startswith("required"):
+        return "pass" if row["recovered"] else "fail"
+    if key.startswith("reach-"):
+        return score.overall([s for k, s in row["states"].items() if k != "head_gap_mm"])
+    return row["status"]
+
+
+def checkpoint(record, folder, run, at):
     """Where the hand and foot really are at one instant, worked out here so the page can be compared with it."""
     robot = rb.build(**record["candidates"][run["design"]]["build"])
     with np.load(Path(folder)/run["trace"]) as z:
-        k = int(len(z["time"])*.4)//EVERY*EVERY
+        k = int(len(z["time"])*at)//EVERY*EVERY
         q, meta = z["qpos"][k].astype(float), json.loads(str(z["meta"]))
         load = z["load"][k].tolist()
-    import score
     angles = {j.name: math.degrees(q[meta["joints"][j.name]]) for j in robot.joints}
     f = rb.frames(robot, angles, (score.matrix(q[3:7]), q[:3]*1e3))
     r, p = f["right_arm"]

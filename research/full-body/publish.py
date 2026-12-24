@@ -13,7 +13,7 @@ import zipfile
 import summary
 
 HERE = Path(__file__).resolve().parent
-FILES = ["record.json", "challenge.json", "summary.md", "screen.json", "swaps.json", "first-test-decision.json", "preview.png", "Kibi-Full-Body.html", "Kibi-Full-Body.mp4"]
+FILES = ["record.json", "challenge.json", "summary.md", "screen.json", "swaps.json", "step.json", "first-test-decision.json", "preview.png", "Kibi-Full-Body.html", "Kibi-Full-Body.mp4"]
 WORKSHOP = ["prices.csv", "parts-L2-SC09.csv", "parts-L10-SC09.csv", "sections.svg", "first-test.json", "first-test.svg", "first-experiment.csv", "assembly.md", "workshop.json"]
 
 
@@ -21,7 +21,8 @@ def main(run):
     run, out = Path(run), HERE/"results"
     record = json.loads((run/"record.json").read_text(encoding="utf-8"))
     late = json.loads((run/"challenge.json").read_text(encoding="utf-8"))
-    if "+changes" in record["revision"]+late["revision"] or record["sources"] != late["sources"]:
+    step = json.loads((run/"step.json").read_text(encoding="utf-8"))
+    if "+changes" in record["revision"]+late["revision"]+step["revision"] or record["sources"] != late["sources"]:
         raise SystemExit("The run and the challenge have to come from committed code with the same frozen files")
     summary.write(run)
     out.mkdir(exist_ok=True)

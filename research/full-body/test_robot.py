@@ -18,6 +18,7 @@ import plant as pl
 import replay
 import robot as rb
 import score
+import step
 import trials
 
 HERE = Path(__file__).resolve().parent
@@ -347,6 +348,31 @@ class Page(unittest.TestCase):
             np.savez(folder/"bad.npz", **z)
             with self.assertRaises(ValueError):
                 replay.pack_run(robot()[0], replay.layout(robot()[0]), folder/"bad.npz")
+
+
+    def test_a_fall_is_shown_as_a_failure(self):
+        row = dict(trial="reach", status="missing", recovered=False, states=dict(fall_tilt_deg="fail", head_gap_mm="missing"))
+        self.assertEqual(replay.verdict(row, "reach-reach-with-150-g"), "fail")
+        self.assertEqual(replay.verdict(row, "required-reach"), "missing")             # a required trial still needs every number
+        row["states"] = dict(fall_tilt_deg="missing", head_gap_mm="pass")
+        self.assertEqual(replay.verdict(row, "reach-reach-with-150-g"), "missing")
+
+
+class SingleStep(unittest.TestCase):
+    """The extra outside the ranking: the ten-servo legs lift a foot, the two-servo legs cannot."""
+
+    def test_a_foot_leaves_the_floor_and_lands_ahead(self):
+        found, _ = step.attempt()
+        self.assertTrue(found["stepped"], found)
+        self.assertGreater(found["lowest_clearance_mm"], 3)
+        self.assertLess(found["other_foot_slid_mm"], .5)
+
+    def test_a_shuffle_is_not_a_step(self):
+        found, _ = step.attempt(lift=0.)
+        self.assertFalse(found["stepped"], found)
+
+    def test_two_servo_legs_have_one_joint_for_both_thighs(self):
+        self.assertEqual({j.name for j in robot()[0].driven} & {"squat", "right_hip_pitch", "left_hip_pitch"}, {"squat"})
 
 
 class Published(unittest.TestCase):

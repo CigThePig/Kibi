@@ -26,7 +26,9 @@ async function phone(browser){
     const badge=await page.textContent("#badge");assert(badge.includes(c.design)&&badge.includes(WORD[c.status]),tag+" badge "+badge);
   }
   // The comparison above only means something if another design's motion would have failed it.
-  for(const a of points)for(const b of points)if(a.trial===b.trial&&a.design<b.design)assert(Math.hypot(...a.right_hand.map((v,i)=>v-b.right_hand[i]))>.7||Math.max(...a.load.map((v,i)=>Math.abs(v-b.load[i])))>4e-3,`${a.design} and ${b.design} look alike in ${a.trial}`);
+const same=(a,b)=>Math.hypot(...a.right_hand.map((v,i)=>v-b.right_hand[i]))<=.7&&Math.max(...a.load.map((v,i)=>Math.abs(v-b.load[i])))<=4e-3,runs={};
+  for(const p of points)((runs[p.trial]??={})[p.design]??=[]).push(p);
+  for(const[trial,by]of Object.entries(runs)){const ids=Object.keys(by);for(const a of ids)for(const b of ids)if(a<b)assert(by[a].some((p,i)=>!same(p,by[b][i])),`${a} and ${b} look alike in ${trial}`)}
   // Two quick choices: the later one wins.
   const ids=[...new Set(points.map(p=>p.design))];
   if(ids.length>1){
@@ -47,7 +49,7 @@ async function phone(browser){
   await page.evaluate(()=>{kibi.look("front");kibi.set({shell:0,balance:false})});const on=(await pixels(page)).hash;await page.locator("#shells").tap();const through=(await pixels(page)).hash;await page.locator("#shells").tap();assert(new Set([on,through,(await pixels(page)).hash]).size===3,"three shell states");await page.locator("#shells").tap();
   await page.locator("#balance").tap();assert(await page.locator("#balancekey").isVisible());assert(await page.evaluate(()=>{const c=document.getElementById("over"),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>0;return n>300}),"the balance overlay is drawn");
   await page.locator("#stage").screenshot({path:path.join(shots,"phone-balance.png")});
-  assert.deepEqual(bad,[]);await context.close();return points.length;
+  assert.deepEqual(bad,[]);await context.close();return{runs:Object.values(runs).reduce((n,by)=>n+Object.keys(by).length,0),moments:points.length};
 }
 async function desktop(browser){
   const{context,page,bad}=await open(browser,1280,860,false);await page.screenshot({path:path.join(shots,"desktop.png")});
@@ -59,5 +61,5 @@ async function desktop(browser){
 }
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--no-sandbox"]});
-  try{const[n]=await Promise.all([phone(browser),desktop(browser)]);console.log(JSON.stringify({ok:true,runs:n}))}finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exit(1)});
+  try{const[n]=await Promise.all([phone(browser),desktop(browser)]);console.log(JSON.stringify({ok:true,...n}))}finally{await browser.close()}
+})().catch(e=>{console.error(e.message,e.stack);process.exit(1)});
