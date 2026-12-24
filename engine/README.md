@@ -43,6 +43,7 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | The physics engine reports a wrong distance | `test_blocks` Gaps, `test_checks` Engines |
 | A run is cut short, blows up or misses data, and still counts as a pass | `test_robot` Evidence, `test_checks` Verdicts |
 | A verdict depends on the time step | `test_robot` Ranking |
+| A verdict depends on how a processor rounds, or a real change is waved through as rounding | `test_robot` Published |
 | The unseen trial shapes the choice | `test_model` Motion, `test_pipeline` OtherRuns, `test_checks` Reserve |
 | The page shows one design's motion under another's name | `test_robot` Page, [replay_check.cjs](whole-body/replay_check.cjs) |
 | Parts float, overlap or cannot be put together | `test_solids` Fit, `test_fit` Fit and Assembly |

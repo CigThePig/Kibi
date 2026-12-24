@@ -12,7 +12,9 @@ python engine/benchmark.py whole-body challenge   # every pair of legs on the 40
 python engine/benchmark.py whole-body full        # everything, about 25 minutes
 ```
 
-This first checks that the published files are untouched. It then repeats the trials and compares every verdict and number with the published ones. Numbers may differ by 2%. On 24 December 2026, after the engine learned to take other bodies, all of them still agreed.
+This first checks that the published files are untouched. It then repeats the trials and compares every verdict and number with the published ones. Numbers may differ by 2%.
+
+**Three of the 288 trials in the full whole-body study hang on rounding.** Another processor, or a mass that differs by a few parts in a billion, moves them. In one of them, *worst lively* for the two legs with STS3032 servos, that decides between pass and fail. The benchmark runs such a trial again with tiny changes and lists it as too close to call. The recommended legs win either way.
 
 ## The whole-body study
 

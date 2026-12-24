@@ -10,6 +10,8 @@
     python engine/benchmark.py compare NEW              only compare a whole-body record that was made before
 
 Every trial has to get the published verdict on every gate, and every number has to agree within the tolerance below.
+A whole-body trial that differs runs again with its mass changed by a few parts in a billion. If that alone moves it as
+far as the published result, the trial hangs on how a processor rounds. It is then listed as too close to call.
 The published files are only read. New records go to runs/benchmark.
 """
 import hashlib
@@ -25,6 +27,7 @@ PUBLISHED = REFERENCE/"whole-body"/"results"
 OUT = ENGINE.parent/"runs"/"benchmark"
 # Another processor rounds differently, and contact makes a little of that grow. A real change in the model is far larger.
 SHARE, LEAST = .02, .02
+NUDGES = tuple(k*1e-9 for k in (-4, -3, -2, -1, 1, 2, 3, 4))        # of the mass, far less than any scale can see
 GROUPS = ("required", "adverse", "numerics", "edge")
 WHOLE = ("mass_g", "feasible", "robust_share", "push", "hand_wobble_mm", "dims")
 
@@ -49,47 +52,92 @@ def apart(name, new, old):
     return out+[f"{name}: {k} is {a[k]:.4g} and was {b[k]:.4g}" for k in a if k in b and not k.endswith("_at_s") and abs(a[k]-b[k]) > max(LEAST, SHARE*abs(b[k]))]
 
 
-def rows_apart(name, new, old):
+def nudged(row, folder):
+    """The same trial again, each time with a mass that differs by a few parts in a billion."""
+    import bench
+    import numpy as np
+    with np.load(Path(folder)/row["trace"]) as z:
+        job = json.loads(str(z["meta"]))["job"]
+    case = job.get("case") or {}
+    with bench.pool() as crew:
+        return bench.run([dict(job, case=dict(case, mass_factor=case.get("mass_factor", 1.)*(1+e))) for e in NUDGES], crew)
+
+
+def hangs_on_rounding(row, was, again):
+    """Do these reruns move as far as the published result, in every verdict and number that differs?"""
+    for k in set(row["states"]) | set(was["states"]):
+        if row["states"].get(k) != was["states"].get(k) and was["states"].get(k) not in [r["states"].get(k) for r in again]:
+            return False
+    tries, then, now = [dict(numbers(r["metrics"])) for r in (row, *again)], dict(numbers(was["metrics"])), dict(numbers(row["metrics"]))
+    if set(then) != set(now):
+        return False
+    for k, v in then.items():
+        low, high = min(t.get(k, v) for t in tries), max(t.get(k, v) for t in tries)       # a try can lack a number, such as a settling time of "never"
+        room = high-low+max(LEAST, SHARE*abs(v))        # nine tries don't find the ends of the range, so it counts double
+        if not k.endswith("_at_s") and not low-room <= v <= high+room:
+            return False
+    return True
+
+
+def rows_apart(name, new, old, folder=None, close=None):
     """Rows are matched by label, so a shorter new run is compared with its part of the published one."""
     old = {r["label"]: r for r in old}
     out, seen = [], 0
-    for r in new:
+    for i, r in enumerate(new):
         was = old.get(r["label"])
         if was is None:
             out.append(f"{name}, {r['label']}: not in the published record")
             continue
         seen += 1
-        if r["states"] != was["states"]:
-            out.append(f"{name}, {r['label']}: verdicts changed: "+", ".join(f"{k} {was['states'].get(k)} to {v}" for k, v in r["states"].items() if v != was["states"].get(k)))
-        out += apart(f"{name}, {r['label']}", r["metrics"], was["metrics"])
+        more = [] if r["states"] == was["states"] else [f"{name}, {r['label']}: verdicts changed: "+", ".join(f"{k} {was['states'].get(k)} to {v}" for k, v in r["states"].items() if v != was["states"].get(k))]
+        more += apart(f"{name}, {r['label']}", r["metrics"], was["metrics"])
+        if more and folder and r.get("trace") and hangs_on_rounding(r, was, nudged(r, folder)):
+            close += more
+            new[i] = was                                # so that totals and ranking are compared as if it had come out the same
+        else:
+            out += more
     return out, seen
 
 
-def compare(new, old):
-    """All differences between two records, and how many trials were compared."""
-    out, count = [], 0
+def compare(new, old, folder=None):
+    """All differences between two records, how many trials were compared, and the differences that only rounding makes.
+
+    Without the folder that holds the traces of the new record nothing can run again, and every difference counts.
+    """
+    out, count, close = [], 0, []
     for cid, a in new["candidates"].items():
         b = old["candidates"].get(cid)
         if b is None:
             out.append(f"{cid}: not in the published record")
             continue
         if new["mode"] == "challenge":
-            more, n = rows_apart(cid, a["rows"], b["rows"])
+            more, n = rows_apart(cid, a["rows"], b["rows"], folder, close)
             out, count = out+more, count+n
+            a["passed"] = sum(r["status"] == "pass" for r in a["rows"])
             if (a["passed"], a["total"]) != (b["passed"], b["total"]):
                 out.append(f"{cid}: passed {a['passed']} of {a['total']} and was {b['passed']} of {b['total']}")
             continue
         for g in GROUPS:
             if g in a and isinstance(a[g][0], dict) and "states" in a[g][0]:
-                more, n = rows_apart(f"{cid} {g}", a[g], b[g])
+                more, n = rows_apart(f"{cid} {g}", a[g], b[g], folder, close)
                 out, count = out+more, count+n
+        a["robust_share"] = sum(r["status"] == "pass" for r in a["adverse"])/len(a["adverse"])
         for k in ("mass_g", "dims") if new["mode"] == "quick" else WHOLE:
             out += apart(f"{cid} {k}", a[k], b[k])
             if isinstance(a[k], str) and a[k] != b[k]:
                 out.append(f"{cid}: {k} is {a[k]} and was {b[k]}")
-    if new["mode"] == "full" and new["ranking"] != old["ranking"]:
-        out.append("The ranking changed")
-    return out, count
+    if new["mode"] == "full":
+        if new["ranking"]["winner"] != old["ranking"]["winner"]:
+            out.append(f"{new['ranking']['winner']} wins and it was {old['ranking']['winner']}")
+        elif (ranked(new) if close else new["ranking"]) != old["ranking"]:
+            out.append("The ranking changed")
+    return out, count, close
+
+
+def ranked(record):
+    """The ranking worked out again from the rows as they now stand."""
+    import kibi
+    return json.loads(json.dumps(kibi.rank(list(record["candidates"].values()), kibi.trials.experiment())))
 
 
 def read(path):
@@ -110,17 +158,16 @@ def altered():
 
 def whole_body(mode):
     """Differences and the number of trials compared."""
-    sys.path.insert(0, str(ENGINE/"whole-body"))
     import kibi
     if mode == "workshop":
         return workshop()
     folder = OUT/"whole-body"/mode
     new = kibi.challenge(folder) if mode == "challenge" else kibi.full(folder, mode == "quick")
-    return against(json.loads(json.dumps(kibi.judge.plain(new))))
+    return against(json.loads(json.dumps(kibi.judge.plain(new))), folder)
 
 
-def against(new):
-    return compare(new, read(PUBLISHED/("challenge.json" if new["mode"] == "challenge" else "record.json")))
+def against(new, folder):
+    return compare(new, read(PUBLISHED/("challenge.json" if new["mode"] == "challenge" else "record.json")), folder)
 
 
 def script(name, *arguments):
@@ -205,7 +252,7 @@ STUDIES = {"whole-body": (whole_body, ("quick", "challenge", "full", "workshop")
 
 def main(argv):
     if argv[:1] == ["compare"] and len(argv) == 2:
-        todo = {argv[1]: lambda: against(read(argv[1]))}
+        todo = {argv[1]: lambda: against(read(argv[1]), Path(argv[1]).parent)}
     elif not argv:
         todo = {f"{name}, quick": (lambda f=f: f("quick")) for name, (f, _) in STUDIES.items()}
     elif argv[0] in STUDIES and len(argv) <= 2 and (argv[1:] or ["quick"])[0] in STUDIES[argv[0]][1]:
@@ -215,12 +262,15 @@ def main(argv):
         raise SystemExit(__doc__)
     if altered():
         raise SystemExit("The published files have changed, so there is nothing to compare with: "+", ".join(altered()))
+    sys.path.insert(0, str(ENGINE/"whole-body"))
     bad = 0
     for name, f in todo.items():
-        out, count = f()
+        out, count, *close = f()
         if not count:
             out = ["nothing was compared, so nothing is confirmed"]
-        print(f"\n{name}: compared {count} results with the published record. "+(f"{len(out)} differences:" if out else f"Every verdict is the same, and every number agrees within {SHARE:.0%}."), *out[:60], sep="\n- ", flush=True)
+        print(f"\n{name}: compared {count} results with the published record. "+(f"{len(out)} differences:" if out else f"Every verdict is the same, and every number agrees within {SHARE:.0%}"+(", apart from trials that are too close to call." if any(close) else ".")), *out[:60], sep="\n- ", flush=True)
+        if any(close):
+            print("Too close to call, because a few parts in a billion of the mass move these just as far:", *close[0][:60], sep="\n- ", flush=True)
         bad += bool(out)
     raise SystemExit(bool(bad))
 

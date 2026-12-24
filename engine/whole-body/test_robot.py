@@ -519,6 +519,30 @@ class Published(unittest.TestCase):
         with mock.patch.object(benchmark, "REFERENCE", rb.DATA.parent/"shoulder"), mock.patch.object(Path, "read_bytes", lambda path: b"edited"):
             self.assertIn("results/record.json", benchmark.altered())
 
+    def test_the_benchmark_tells_rounding_from_a_real_change(self):
+        # On another processor "worst lively" passed and one runner-up scored 18 of 20 instead of 17. The model was the same.
+        def moved(row, share):
+            return dict(row, status="pass" if share > .6 else "fail", states=dict(row["states"], hello_share_reached="pass" if share > .6 else "fail"), metrics=dict(row["metrics"], hello_share_reached=share))
+        plain = lambda: json.loads(json.dumps(self.record))
+        new = plain()
+        c = new["candidates"]["L2-STS"]
+        i = next(i for i, r in enumerate(c["adverse"]) if r["label"] == "worst lively")
+        was = c["adverse"][i]
+        c["adverse"][i] = moved(was, .6645)
+        c["robust_share"] = .9
+        new["ranking"] = json.loads(json.dumps(kibi.rank(list(new["candidates"].values()), trials.experiment())))
+        self.assertNotEqual(new["ranking"], self.record["ranking"])
+        changed = json.dumps(new)
+        with mock.patch.object(benchmark, "nudged", lambda row, folder: [moved(was, s) for s in (.43, .49, .67)]):
+            out, count, close = benchmark.compare(json.loads(changed), plain(), Path("."))
+        self.assertEqual((out, count), ([], 288))
+        self.assertEqual(len(close), 2)
+        # The same differences count when tiny changes do not cause them, or when nothing can run again.
+        with mock.patch.object(benchmark, "nudged", lambda row, folder: [row, row]):
+            self.assertEqual(len(benchmark.compare(json.loads(changed), plain(), Path("."))[0]), 4)
+        self.assertEqual(len(benchmark.compare(json.loads(changed), plain())[0]), 4)
+        self.assertEqual(benchmark.compare(plain(), plain(), Path(".")), ([], 288, []))
+
     def test_verdicts_follow_from_the_stored_numbers(self):
         exp = trials.experiment()
         for cid, c in self.record["candidates"].items():

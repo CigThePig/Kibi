@@ -24,7 +24,7 @@ Blue blocks are servos at their real size.
 | **1. Propose** | Add a line to [configs.json](configs.json), or type a change. A new drive goes into [parts.json](parts.json), with guesses marked | Minutes | |
 | **2. Size** | `size.py`, or *only sizing* in [Try an idea](https://github.com/CigThePig/Kibi/actions/workflows/try.yml) | A second | Ruled out, in doubt or not ruled out |
 | **3. Simulate** | `workbench.py`. It builds the body from blocks and runs the trials in [trials.json](trials.json) | 1 minute for each body, 3 with every hard case | Passes or fails each trial, with a page to watch it |
-| **4. Compare** | Put two or more in one run. Keep the one that does more, or does the same for less | | What to draw next |
+| **4. Compare** | Put two or more in one run. Keep the one that does more, or does the same for less. One hard case more or less counts as the same, because it can be rounding | | What to draw next |
 | **5. Draw** | Replace the blocks with real parts and check the fit, cables and assembly | Days | Whether it can be built |
 | **6. Bench** | Build the cheapest part that could prove the idea wrong. Put what you measure into `parts.json` and go back to step 2 | Days | The only real answer |
 

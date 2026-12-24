@@ -42,6 +42,7 @@ The studies themselves are in [kibi-25cm](kibi-25cm/), and the [engine](../engin
 - **A joint that was never drawn is not a fact.** Hold every pose against a limit, and say whether that limit was measured, drawn or wished for.
 - **Let two methods check each other.** The sizing sheet and the simulator now weigh and load the same body separately. The first comparison showed that the sheet charged the knees for the weight of the feet, and so asked up to a third too much of them.
 - **Ask for room, not only for angle.** Sizing said that a slim Kibi can raise its arm far enough. In simulation the arm touched the head, because the chin sits 0.5 mm above it. Sizing now asks for the gap as well.
+- **One hard case more or less can be rounding.** GitHub's processor passed a greeting that failed on ours, with the same model. Changing the mass by a few parts in a billion flips it as well. At 35 cm, 1 of 256 trials did the same. So a difference of one hard case means nothing.
 - **Check the distance function too.** MuJoCo 3.3.7 reported two boxes 59 mm apart as touching. Clearances now come from our own exact code, with that case as a test.
 
 ### Parts and prices
