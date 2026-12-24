@@ -1,0 +1,110 @@
+"""Turn a finished run into one readable page and seal the folder with checksums.
+
+    python summary.py RUN_FOLDER
+"""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import replay
+
+MARK = {"pass": "✓", "fail": "✗", "missing": "?"}
+WEAK = {"link_play_deg": ("Play in the two-servo feet, total", "°"), "lash_deg": ("Gear play in every servo, total", "°"), "servo_gain_factor": ("Servo stiffness", " × nominal"), "mass_factor": ("Mass of everything", " × nominal"),
+        "floor_friction": ("Floor friction", ""), "delay_ms": ("Command delay", " ms"), "supply_v": ("Supply", " V")}
+
+
+def table(head, rows):
+    return ["| "+" | ".join(head)+" |", "|"+"|".join("---" if i == 0 else "---:" for i in range(len(head)))+"|"]+["| "+" | ".join(str(v) for v in r)+" |" for r in rows]+[""]
+
+
+def passed(rows):
+    return f"{sum(r['status'] == 'pass' for r in rows)}/{len(rows)}"
+
+
+def what(row):
+    return "; ".join(f"{replay.NAMES[k][0].lower()} {replay.shown(row['metrics'].get(k), replay.NAMES[k][1])}" if k in replay.NAMES else k for k, s in row["states"].items() if s != "pass")
+
+
+def edge(rows, better):
+    """The last value that passes before the first that fails, walking away from nominal."""
+    good = [r["value"] for r in rows if r["status"] == "pass"]
+    bad = [r["value"] for r in rows if r["status"] != "pass"]
+    if not bad:
+        return "passes throughout"
+    if not good:
+        return "never passes"
+    if better == "low":
+        lost = [b for b in bad if b > min(good)]
+        return f"passes to {max(g for g in good if not lost or g < min(lost)):g}, fails at {min(lost):g}" if lost else "passes throughout"
+    lost = [b for b in bad if b < max(good)]
+    return f"passes down to {min(g for g in good if not lost or g > max(lost)):g}, fails at {max(lost):g}" if lost else "passes throughout"
+
+
+def write(folder):
+    folder = Path(folder)
+    full = (folder/"record.json").exists()
+    record = json.loads((folder/("record.json" if full else "quick.json")).read_text(encoding="utf-8"))
+    late = json.loads((folder/"challenge.json").read_text(encoding="utf-8")) if (folder/"challenge.json").exists() else None
+    cs = record["candidates"]
+    ids = list(cs)
+    out = ["# Which legs for Kibi?", ""]
+    if full:
+        w = record["ranking"]["winner"]
+        out += [f"**{w or 'No design'} comes first in the declared order.** {cs[w]['label']}." if w else "**No design meets every requirement.**", ""]
+    else:
+        out += ["A quick run. It repeats every required trial and three hard cases. It checks no clearances and ranks nothing.", ""]
+    out += [f"Simulation only. Code {record['revision'][:12]}, MuJoCo {record['tools']['mujoco']}, {record['amendments']} dated changes to the experiment since it was written.", ""]
+    best = record["recommended"]
+    unsure = [i for i in ids if not cs[i]["audit"]["ok"]]
+    if unsure:
+        out += [f"**The model of {', '.join(unsure)} contradicts its own cross-checks. Ignore its trials.**", ""]
+    push = lambda c: f"{c['push']['smallest_active']} / {c['push']['smallest_passive']}" if "push" in c else "not run"
+    hello = lambda c: next(r for r in c["required"] if r["label"] == "hello, 20 g")["metrics"]
+    fit = lambda c: ("fits" if c["fits"]["ok"] else "does not fit") if "fits" in c else "not checked"
+    rows = [("Verdict", lambda c: {"pass": "feasible", "fail": "out", "missing": "no verdict"}[c["feasible"]] if full else "trials only"), ("Motors, legs / whole", lambda c: f"{c['dof']['lower']} / {c['dof']['whole']}"), ("Mass", lambda c: f"{c['mass_g']:.0f} g"), ("Foot", lambda c: f"{c['dims']['foot_mm'][0]:.0f} × {c['dims']['foot_mm'][1]:.0f} mm"),
+            ("Centre of mass height", lambda c: f"{c['dims']['com_height_mm']:.0f} mm"), ("Legs, parts", lambda c: f"CA${c['cost']['lower'][1]:.0f}"), ("Whole robot, landed", lambda c: "CA${:.0f} ({:.0f}–{:.0f})".format(c["cost"]["landed"][1], c["cost"]["landed"][0], c["cost"]["landed"][2])),
+            ("Drawn parts", fit), ("Required trials", lambda c: passed(c["required"])), ("Hard cases", lambda c: passed(c["adverse"]))]
+    if late:
+        rows += [("Fresh cases passed", lambda c: f"{late['candidates'][c['id']]['passed']}/{late['candidates'][c['id']]['total']}"), ("Fresh cases standing", lambda c: f"{late['candidates'][c['id']]['stood']}/{late['candidates'][c['id']]['total']}")]
+    rows += [("Weakest push survived, corrected / not", push), ("Electrical input, servos only, greeting", lambda c: f"{hello(c)['electric_j']/11:.2f} W"), ("Mechanical output of the servos, greeting", lambda c: f"{hello(c)['mechanical_j']/11:.3f} W"), ("Peak supply current", lambda c: f"{hello(c)['supply_a']:.2f} A"),
+             ("Hand wobble while waving", lambda c: f"{c['hand_wobble_mm']:.1f} mm"), ("Hardest worked motor, 10 mm bend", lambda c: f"{100*next(r for r in c['required'] if r['label'] == 'bend')['metrics']['rated_torque']:.0f}% of rated")]
+    out += ["## Side by side", ""]+table(["", *ids], [(n, *(f(cs[i]) for i in ids)) for n, f in rows])
+    out += ["Pushes are in mN·s, with and without the balance correction. Landed means parts, shipping and tax, expected with low and high. A nominal pass uses assumed play and friction.", ""]
+    out += ["## What fails", ""]
+    fails = [(i, r["label"], what(r), f"`{r['trace']}`") for i in ids for g in ("required", "adverse") for r in cs[i][g] if r["status"] != "pass"]
+    for i in ids:
+        if "fits" in cs[i] and not cs[i]["fits"]["ok"]:
+            f = cs[i]["fits"]
+            text = "; ".join(f"{a} and {b} overlap by {v:.1f} mm³" for a, b, v in f["rest_overlaps"][:2]) or f"{f['smallest']['a']} and {f['smallest']['b']} come within {f['smallest']['gap_mm']:.2f} mm"
+            fails.append((i, "drawn parts", text, ""))
+    out += table(["Design", "Trial or case", "Outside its limit", "Trace"], fails) if fails else ["Nothing in this run.", ""]
+    if full:
+        out += ["## Where the greeting stops working", "", record["sweeps"]["note"], ""]
+        shown = [i for i in record["sweeps"] if i != "note"]
+        low = ("link_play_deg", "lash_deg", "mass_factor", "delay_ms")
+        out += table(["One change at a time", *shown], [(WEAK[k][0]+(f" ({WEAK[k][1].strip()})" if WEAK[k][1] else ""), *(edge(record["sweeps"][i][k], "low" if k in low else "high") for i in shown)) for k in WEAK])
+        out += ["## Balance correction off", ""]+table(["", *ids], [("Hard cases passed with correction", *(passed(cs[i]["adverse"]) for i in ids)), ("Hard cases passed without", *(f"{cs[i]['without_balance']['passed']}/{cs[i]['without_balance']['total']}" for i in ids))])
+        out += ["## Reaching forward with a weight", "", "The first limit met as the weight in the raised hand grows.", ""]
+        out += table(["Design", "First limit", "At"], [(i, cs[i]["reach"]["first"]["limit"] if cs[i]["reach"]["first"] else "none up to the heaviest weight", f"{cs[i]['reach']['first']['load_g']} g" if cs[i]["reach"]["first"] else "") for i in ids])
+    out += ["## Does the simulation itself hold up?", ""]
+    rows = []
+    for i in ids:
+        a = cs[i]["audit"]["checks"]
+        rows.append((i, f"{a['weight_on_floor']['floor_n']:.3f} / {a['weight_on_floor']['weight_n']:.3f} N", f"{a['centre']['apart_mm']:.3f} mm", f"{a['holding_torque']['apart_mNm']:.2f} mN·m", f"{max(n['change']['torso_deg'] for n in cs[i]['numerics']):.2f}°", "yes" if all(all(n["inside"].values()) for n in cs[i]["numerics"]) else "no"))
+    out += table(["Design", "Floor force / weight", "Centre of mass, CAD against physics", "Holding torque, hand calculation against physics", "Tilt change, finer steps or other contact", "Within the declared change"], rows)
+    if late:
+        out += [f"The fresh cases were drawn from the checksum of frozen.json (seed {late['seed']}) after the designs were frozen.", ""]
+    (folder/"summary.md").write_text("\n".join(out), encoding="utf-8")
+    seal(folder)
+    return "\n".join(out)
+
+
+def seal(folder):
+    folder = Path(folder)
+    rows = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(folder)}" for p in sorted(folder.rglob("*")) if p.is_file() and p.name != "SHA256SUMS" and "shots" not in p.parts]
+    (folder/"SHA256SUMS").write_text("\n".join(rows)+"\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    print(write(sys.argv[1]))

@@ -24,7 +24,7 @@ STEPS = [
     ("Push the left hip pin through the thigh into the pelvis", ["hip idler pin"], (-14, 0, 0)),
     ("Inner knee plates, from below because the cross bar is in the way sideways", ["right inner knee plate"], (0, 0, -24)),
     ("Inner knee plate, left", ["left inner knee plate"], (0, 0, -24)),
-    ("Shins, gears meshed at the marks", ["right shin"], (0, 0, -14)),
+    ("Shins from below. Count the teeth so both knees sit at the same angle", ["right shin"], (0, 0, -14)),
     ("Left shin", ["left shin"], (0, 0, -14)),
     ("Outer knee plates with their pins", ["right outer knee plate", "right knee pins"], (12, 0, 0)),
     ("Outer knee plate, left", ["left outer knee plate", "left knee pins"], (-12, 0, 0)),
@@ -44,6 +44,15 @@ TOP = [
 ]
 # Parts that meet by design. Values are the largest shared volume in mm3 the reason explains.
 MEET = {"knee pins": "pressed into the plates", "foot pins": "pressed into the foot", "idler pin": "runs in its hole", "rod pins": "pressed into the pelvis", "screws": "threads", "bolts": "threads"}
+
+
+def guide():
+    """The assembly order as a page for the workbench."""
+    out = ["# Assembly order, two-servo legs", "", "Every numbered step was checked by sliding the drawn parts home past everything already fitted. *Bench* marks steps that were not checked that way. Drivers reach every screw. Nothing has been built.", ""]
+    for title, steps in (("Legs", STEPS), ("Onto the torso", TOP)):
+        out += [f"## {title}", ""]+[f"{i}. {text}. {'*Bench.*' if start is None else ''}".rstrip() for i, (text, _, start) in enumerate(steps, 1)]+[""]
+    out += ["## Glue and friction fits to test first", "", "- Every pin hole is drawn at the size of its pin, 2.0 or 3.0 mm. Printed holes usually come out tight. Leave the pressed ones tight and ream the moving ones until they turn freely. The extra clearance is what the first test measures.", "- Each trimmed horn sits in a printed recess and is held by three screws. Its strength there has not been tested.", "- The four yoke bolts pass through the torso shell of the unchanged upper body. Those four holes are the only change to the upper body. They miss its screws, and the battery sits 2.8 mm above them.", ""]
+    return "\n".join(out)
 
 
 def solids(robot):

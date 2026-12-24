@@ -25,6 +25,8 @@ async function phone(browser){
     for(let i=0;i<3;i++)near(s.right_hand[i],c.right_hand[i],.35,tag+" right hand");for(let i=0;i<2;i++)near(s.load[i],c.load[i],2e-3,tag+" load");near(s.time,c.time,1e-6,tag+" time");
     const badge=await page.textContent("#badge");assert(badge.includes(c.design)&&badge.includes(WORD[c.status]),tag+" badge "+badge);
   }
+  // The comparison above only means something if another design's motion would have failed it.
+  for(const a of points)for(const b of points)if(a.trial===b.trial&&a.design<b.design)assert(Math.hypot(...a.right_hand.map((v,i)=>v-b.right_hand[i]))>.7||Math.abs(a.load[0]-b.load[0])>4e-3,`${a.design} and ${b.design} look alike in ${a.trial}`);
   // Two quick choices: the later one wins.
   const ids=[...new Set(points.map(p=>p.design))];
   if(ids.length>1){

@@ -12,7 +12,9 @@ import build_order
 import cad
 import clearances
 import exports
+import first_test
 import fixtures
+import mass
 import replay
 import robot as rb
 from upper import sd
@@ -97,6 +99,17 @@ class Assembly(unittest.TestCase):
 
     def test_every_driver_reaches_its_screw(self):
         self.assertEqual([s for s in build_order.tools(self.robot) if s["blocked_by"]], [])
+
+
+class Stand(unittest.TestCase):
+    def test_the_predicted_jump_grows_with_the_free_play(self):
+        robot = rb.build("L2")
+        table = mass.table(robot)
+        small, large = first_test.tilt(robot, table, .4), first_test.tilt(robot, table, 1.2)
+        for row in (small, large):
+            self.assertAlmostEqual(row["jump_mm"]/row["play_deg"], 3.4, delta=.2)
+            self.assertIsNone(row["falls_at_deg"])
+        self.assertLess(large["level_mm"], 3)
 
 
 class Files(unittest.TestCase):

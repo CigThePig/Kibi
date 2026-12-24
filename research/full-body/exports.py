@@ -23,6 +23,7 @@ import build_order
 import cad
 import clearances
 import costs
+import first_test
 import fixtures
 import mass
 import robot as rb
@@ -202,22 +203,31 @@ def task(job):
         return dict(prints=prints(r, out/f"print-{cid}"))
     if what == "upper":
         return dict(prints=prints(r, out/"print-B2-upper-body", ("upper",)))
+    if what == "first":
+        told = first_test.predict()
+        first_test.save(out/"first-test.json", told)
+        (out/"first-test.svg").write_text(first_test.chart(told), encoding="utf-8")
+        return {}
     if what == "sections":
         (out/"sections.svg").write_text(sections.sheet(), encoding="utf-8")
         return {}
     if what == "order":
+        (out/"assembly.md").write_text(build_order.guide(), encoding="utf-8")
         return dict(build_order=build_order.check(r), screws=build_order.tools(r))
     shapes, facts = fixtures.everything(r, t)
     folder = out/"print-fixtures"
     folder.mkdir(exist_ok=True)
-    return dict(fixtures=[stl(folder, n, s, note) for n, (s, note) in shapes.items()], fixture_facts=facts)
+    needed = [(n, s.Volume()/1000, 2 if n == "scale post" or n.startswith("dummy") else 1) for n, (s, _) in shapes.items() if "STS3032" not in n]
+    first = costs.first_experiment(r, t, needed)
+    costs.write(out/"first-experiment.csv", [dict(id="first experiment", rows=first["rows"])])
+    return dict(fixtures=[stl(folder, n, s, note) for n, (s, note) in shapes.items()], fixture_facts=facts, first_experiment={k: v for k, v in first.items() if k != "rows"})
 
 
 def main(out, ids=("L2-SC09", "L10-SC09")):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     best = rb.read("candidates")["recommended"]
-    jobs = [(w, i, str(out)) for i in ids for w in ("assembly", "prints")]+([(w, best, str(out)) for w in ("upper", "order", "fixtures", "sections")] if best in ids else [])
+    jobs = [(w, i, str(out)) for i in ids for w in ("assembly", "prints")]+([(w, best, str(out)) for w in ("upper", "order", "fixtures", "sections", "first")] if best in ids else [])
     report = dict(schema="kibi-full-body-workshop-1", note="Drawn parts. Nothing has been printed or assembled.", steps=[], prints=[], fixtures=[])
     priced = []
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:

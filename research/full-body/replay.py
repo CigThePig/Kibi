@@ -198,7 +198,7 @@ def comparison(record, late, ids):
     if all("push" in c for c in cs):
         rows.append(("Weakest push recovered, with and without correction", [f"{c['push']['smallest_active']} / {c['push']['smallest_passive']} mN·s" for c in cs]))
     hello = [next(r for r in c["required"] if r["label"] == "hello, 20 g")["metrics"] for c in cs]
-    rows += [("Hand wobble during the wave", [f"{c['hand_wobble_mm']:.1f} mm" for c in cs]), ("Battery power during the greeting, mean", [f"{m['electric_j']/11:.2f} W" for m in hello]), ("Hardest worked lower motor, bending 10 mm", [f"{100*next(r for r in c['required'] if r['label'] == 'bend')['metrics']['rated_torque']:.0f}% of rated" for c in cs]),
+    rows += [("Hand wobble during the wave", [f"{c['hand_wobble_mm']:.1f} mm" for c in cs]), ("Electrical power of the servos, greeting", [f"{m['electric_j']/11:.2f} W" for m in hello]), ("Hardest worked lower motor, bending 10 mm", [f"{100*next(r for r in c['required'] if r['label'] == 'bend')['metrics']['rated_torque']:.0f}% of rated" for c in cs]),
              ("Lifts a foot", ["no" if c["build"]["lower"] == "L2" else "not tried" for c in cs])]
     return dict(ids=ids, rows=[[n, *v] for n, v in rows])
 

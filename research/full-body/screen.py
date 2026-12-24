@@ -4,6 +4,8 @@ Every figure is worked out from design.json, components.json and the mass table.
 """
 import json
 import math
+from pathlib import Path
+import sys
 
 import numpy as np
 
@@ -24,8 +26,9 @@ def layouts():
     usd = b["exchange"]["usd_cad"]
     cost = lambda n, a: round(n*a["price"]["usd"]*usd, 2)
     leg = 71.5-13.2                                     # hip pitch to ankle pitch in the ten-servo leg
-    def row(name, servos, shift, bend, single, lean, kept, why):
-        return dict(layout=name, servos=servos, servo_cad=cost(servos, sc), servo_cad_sts=cost(servos, sts), servo_g=round(servos*sc["mass_g"], 1), shifts_weight=shift, bends=bend, one_foot=single, leans=lean, kept=kept, why=why)
+    def row(name, servos, shift, bend, single, lean, kept, why, only=None):
+        a = b["actuators"][only] if only else sc
+        return dict(layout=name, servos=servos, servo_cad=cost(servos, a), servo_cad_sts=None if only else cost(servos, sts), servo_g=round(servos*a["mass_g"], 1), shifts_weight=shift, bends=bend, one_foot=single, leans=lean, kept=kept, why=why)
     return [
         row("Ten servos: hip roll and pitch, knee, ankle pitch and roll", 10, "hips slide sideways", "yes", "possible", "yes", "simulated", "The usual small humanoid leg. The only layout here that controls both feet fully."),
         row("Two servos: leaning waist and one linked squat", 2, "torso leans over a foot", "yes", "no", "no", "simulated", "The fewest motors that can both shift weight and bend. The legs keep both soles level by linkage."),
@@ -33,8 +36,8 @@ def layouts():
         row("Four servos: hip yaw and ankle roll per leg, no knee", 4, "tilts on the ankles", "no", "yes, by tilting", "no", "out", "Cannot lower the hips, so the bend and the dip in the greeting score zero."),
         row("Three servos: sideways parallelogram and two squats", 3, "hips slide sideways", "yes", "no", "no", "out", f"One more servo than the two-servo legs (CA${cost(1, sc):.0f}, {sc['mass_g']} g) and two sets of links for the same motions."),
         row("Two squat servos and passive roll", 2, "one leg shorter than the other", "yes", "no", "no", "out", "Unequal legs tip the pelvis, but nothing holds the sideways angle. One free joint has no motor."),
-        row("Larger servos (ROBOTIS XL330) in ten joints", 10, "hips slide sideways", "yes", "possible", "yes", "out", f"Its case is 20 x 34 x 26 mm. Two legs side by side need 2 x (26 + 8) mm and more than the 41 mm torso. Thigh and shin are {leg/2:.0f} mm each and must hold a 34 mm case plus a joint."),
-        row("Hobby servos (MG90S) in the two-servo legs", 2, "torso leans over a foot", "yes", "no", "no", "out", "Saves about CA$18 for both joints but reports no position, load or temperature, so nothing could be measured or checked on the first prototype. Its published dead band is about 0.45 deg on top of gear play."),
+        row("Larger servos (ROBOTIS XL330) in ten joints", 10, "hips slide sideways", "yes", "possible", "yes", "out", f"Its case is 20 x 34 x 26 mm. Two legs side by side need 2 x (26 + 8) mm and more than the 41 mm torso. Thigh and shin are {leg/2:.0f} mm each and must hold a 34 mm case plus a joint.", "XL330-M288"),
+        row("Hobby servos (MG90S) in the two-servo legs", 2, "torso leans over a foot", "yes", "no", "no", "out", "Saves about CA$18 for both joints but reports no position, load or temperature, so nothing could be measured or checked on the first prototype. Its published dead band is about 0.45 deg on top of gear play.", "MG90S"),
     ]
 
 
@@ -150,6 +153,8 @@ def everything():
 
 if __name__ == "__main__":
     e = everything()
+    if len(sys.argv) > 1:
+        Path(sys.argv[1]).write_text(json.dumps(e, indent=1)+"\n", encoding="utf-8")
     for k, v in e["robots"].items():
         print(k)
         for part in ("loads", "strength", "battery"):

@@ -269,7 +269,7 @@ def full(out, quick=False, ids=()):
     record["recommended"] = best
     if not quick:
         record["ranking"] = rank(list(record["candidates"].values()), exp)
-        record["screening"] = screen.everything()
+        write(out/"screen.json", screen.everything())
     write(out/("quick.json" if quick else "record.json"), record)
     return record
 

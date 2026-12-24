@@ -122,6 +122,24 @@ def robot_cost(robot, table, front="STS3032"):
                 unknown=["duties and brokerage", "failed prints and spares", "paint and finishing", "a real quote for any printed part"])
 
 
+def first_experiment(robot, table, fixture_cm3):
+    """Printed legs with stand-in servos on the load stand, the check that needs no motor. Coins and the ruler are borrowed."""
+    b = book()
+    rows = [r for r in lower_rows(robot, table) if r["group"] != "servos" and "horn" not in r["item"]]
+    p = b["hardware"]["printed"]
+    for name, cm3, count in fixture_cm3:
+        each = p["per_gram_cad"]*cm3*1.01+p["per_part_cad"]
+        rows.append(dict(section="fixtures", item=name, count=count, low=round(cm3*1.24*.03, 2), expected=round(cm3*1.24*.03+1.5, 2), high=round(each, 2), kind="estimate", group="prints", source="", note="PLA on a home or library printer, about CA$30 a kilogram. High is a PA12 service."))
+    parts = total(rows)
+    ship = b["shipping"]["per_supplier_cad"]
+    prints = sum(r["expected"]*r["count"] for r in rows if r["section"] == "lower body" and r["group"] == "prints")
+    short = max(0., b["printing"]["minimum_order_cad"]-prints)               # a print service rarely takes a smaller order
+    orders = (1, 2, 3)                                                       # small hardware alone, then a print service, then two
+    freight = (ship[0], ship[0]+sum(ship)/2, 3*ship[1])
+    tax = (b["tax"]["range"][0], sum(b["tax"]["range"])/2, b["tax"]["range"][1])
+    return dict(rows=rows, parts=parts, orders=orders, shipping=freight, landed=tuple(round((q+e+f)*(1+t), 2) for q, e, f, t in zip(parts, (0., short, short), freight, tax)))
+
+
 def write(path, costs):
     with Path(path).open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, ["design", "section", "item", "count", "low", "expected", "high", "kind", "group", "source", "note"], lineterminator="\n")
