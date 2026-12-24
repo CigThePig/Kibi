@@ -128,7 +128,7 @@ python3 -m venv .venv && .venv/bin/pip install -r research/full-body/requirement
 
 With Node, Playwright and ffmpeg installed, `node research/full-body/film.cjs runs/full runs/full/Kibi-Full-Body.html kibi.mp4` makes the video from the same replay.
 
-**From a phone.** Before merging, add the label `full-search` to the pull request. After merging, open [the workflow](https://github.com/CigThePig/Kibi/actions/workflows/full-body.yml) and tap *Run workflow*. The artifact holds the page, video, STEP and STL files, all traces, prices and checksums. A green job means the calculation finished and its checks agree. Read the summary to see which designs passed.
+**From a phone.** Before merging, add the label `full-search` to the pull request. The job takes about 45 minutes. After merging, open [the workflow](https://github.com/CigThePig/Kibi/actions/workflows/full-body.yml) and tap *Run workflow*. The artifact holds the page, video, STEP and STL files, all traces, prices and checksums. A green job means the calculation finished and its checks agree. Read the summary to see which designs passed.
 
 <details>
 <summary>What each file does</summary>
