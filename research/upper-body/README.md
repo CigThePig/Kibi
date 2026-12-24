@@ -39,6 +39,7 @@ The miter calculation now matches the rolling direction at the pitch point, incl
 
 - **Shoulder position.** The fore/aft study shifts the shoulder and arm together relative to the head. A 1.3 mm pivot offset and a hand bending by 1.3 mm have different effects. The [measurement plan](measurements/) records them separately. Moving the pivot cannot cure A2's settling failure.
 - **The yoke.** B2's yoke was made 0.8 mm slimmer on each side after its first scoring. [Amendment 4](experiment.json) records how this affected the original comparison. The revised result uses the slimmer yoke.
+- **The clamp.** B2's hub is assumed to grip the servo spline without slack. In the four-case scan it still passes with 1° of slack. At 1.5°, about 2 mm at the hand, it misses the settling limit too, and then neither design passes.
 - **Motors.** Inertia and friction ranges come from published fits of similar servos. The stiffness range is a guess. A powered test would be needed to verify settling.
 
 ### What changed after testing

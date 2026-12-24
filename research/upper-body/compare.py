@@ -173,14 +173,19 @@ def rank(results, order, bands):
     return dict(winner=left[0] if done else None, tied=None if done else left, decided_by=(steps[-1]["measure"] if steps else "feasible") if done else None, steps=steps)
 
 
-def decision(record, rules):
-    """Would changing the hand error or a whole-shoulder offset affect the ranking of feasible designs?"""
+def decision(record, exp):
+    """Would changing the hand error, a whole-shoulder offset or hub slack affect the ranking? None means that no design passes.
+
+    A trial that breaks a gate is out, whatever the baseline of that design was.
+    """
+    rules, limit = exp["scoring"], exp["gates"]["minimum_gap_mm"]["value"]
     d = {n: record["designs"][n] for n in SHORTLIST}
+    passes = lambda n, r: d[n]["feasible"] and r["head_gap_mm"] >= limit and r.get("status", "pass") == "pass"
     order = lambda **new: (lambda r: r["winner"] or r.get("tied"))(rank({n: {**v, **{k: x[n] for k, x in new.items() if n in x}} for n, v in d.items()}, rules["order"], rules["tie_bands"]))
     s = record["studies"]
     return dict(by_drive_case={c: order(hand_error_mm={n: s["hand error"][n]["mm"][c] for n in SHORTLIST}) for c in s["hand error"][SHORTLIST[0]]["mm"]},
-                by_extra_drift={n: {f"{r['fore_aft_mm']:g} mm": order(head_gap_mm={n: r["head_gap_mm"]}) for r in s["extra drift"][n]["rows"]} for n in SHORTLIST},
-                by_hub_slack={f"{r['hub_lash_deg']:g} deg": order(hand_error_mm={"B2": r["hand_error_mm"]}, head_gap_mm={"B2": r["head_gap_mm"]}) for r in s["hub"]["B2"]["rows"]})
+                by_extra_drift={n: {f"{r['fore_aft_mm']:g} mm": order(feasible={n: passes(n, r)}, head_gap_mm={n: r["head_gap_mm"]}) for r in s["extra drift"][n]["rows"]} for n in SHORTLIST},
+                by_hub_slack={f"{r['hub_lash_deg']:g} deg": order(feasible={"B2": passes("B2", r)}, hand_error_mm={"B2": r["hand_error_mm"]}, head_gap_mm={"B2": r["head_gap_mm"]}) for r in s["hub"]["B2"]["rows"]})
 
 
 def orders(record, new, rules):
@@ -552,7 +557,7 @@ def main(argv=None):
             record["studies"], record["second_opinions"] = {}, {}
             for (what, n), f in jobs.items():
                 record["second_opinions" if what in ("step", "dynamics", "engines") else "studies"].setdefault(what, {})[n] = f.result()[0]
-            record["decision"] = decision(record, exp["scoring"])
+            record["decision"] = decision(record, exp)
             record["studies"]["one change at a time"] = [f.result()[0] for f in grid]
             say("second opinions and sensitivity finished")
             check_opinions(record["second_opinions"], exp["numerics"], required=SHORTLIST)

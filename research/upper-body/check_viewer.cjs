@@ -24,6 +24,12 @@ async function phone(browser){
   assert.equal(await page.evaluate(()=>document.scrollingElement.scrollWidth),360,"no sideways scrolling");
   assert((await pixels(page)).drawn>.12,"Kibi is drawn");
   await page.screenshot({path:path.join(shots,"phone.png"),fullPage:true});
+  // Two quick choices: the later one wins, even if the run chosen first takes longer to unpack. This needs runs that are not open yet.
+  const raced=await page.evaluate(async others=>{
+    kibi.seek(1500);const before=kibi.state(),out=[];
+    for(const i of others){await Promise.all([kibi.choose({design:i}),kibi.choose({design:before.design})]);const s=kibi.state();out.push([i,s.design===before.design&&s.sample===1500&&""+s.achieved===""+before.achieved])}
+    return out},Object.keys(record.designs).filter(i=>i!==s.design));
+  assert(raced.length&&raced.every(r=>r[1]),"motion shown under another design's name: "+raced);
   // Every exported checkpoint, on every run.
   for(const c of points){
     s=await page.evaluate(async c=>{await kibi.choose({design:c.design,gesture:c.gesture,choice:c.choice});kibi.seek(c.sample);return kibi.state()},c);
