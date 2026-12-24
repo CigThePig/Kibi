@@ -386,6 +386,35 @@ class Ranking(unittest.TestCase):
         row = lambda i, a, ok: dict(label=f"push {i} toward {a}", states=dict(fall_tilt_deg="pass" if ok else "fail"))
         rows = [row(20, 0, True), row(40, 0, False), row(60, 0, True), row(20, 90, True)]
         self.assertEqual(kibi.knocked(rows), {0: 40, 90: None})
+        self.assertEqual(kibi.first_fall(rows), 40)
+
+    def test_an_aborted_run_is_neither_a_pass_nor_a_failure(self):
+        """Every table that reads a whole ladder of runs has to keep the gap where one of them stopped early."""
+        gates = trials.experiment()["gates"]
+        fine = dict(fall_tilt_deg=1., tilt_error_deg=1., slip_mm=0., saturated_share=0., rated_torque=.5, raise_shortfall_deg=1.)
+        load = lambda g, m: dict(inputs=dict(hand_load_g=g), metrics=m)
+        gone, over = dict(complete=None), dict(fine, slip_mm=99.)
+        self.assertIsNone(kibi.limits([load(20, fine), load(50, fine)], gates)["first"])
+        self.assertEqual(kibi.limits([load(20, fine), load(50, gone), load(100, gone)], gates)["first"], dict(load_g=50, limit=kibi.UNKNOWN))
+        after = kibi.limits([load(20, fine), load(50, gone), load(100, over)], gates)
+        self.assertEqual((after["first"]["load_g"], after["at_g"]), (50, {}))
+        self.assertEqual(kibi.limits([load(20, fine), load(50, over), load(100, gone)], gates)["first"], dict(load_g=50, limit="a foot slips"))
+
+        push = lambda i, a, s: dict(label=f"push {i} toward {a}", states=dict(fall_tilt_deg=s))
+        rows = [push(20, 0, "pass"), push(40, 0, "missing"), push(60, 0, "fail"), push(20, 90, "fail"), push(40, 90, "missing")]
+        self.assertEqual(kibi.knocked(rows), {0: "missing", 90: 20})
+        self.assertEqual(kibi.first_fall(rows), 20)
+        self.assertEqual(kibi.first_fall(rows[:3]), "missing")
+        self.assertEqual(replay.pushed(dict(first_fall_active="missing", tested=[10, 150]), "first_fall_active", unit=" mN·s"), "no evidence")
+
+        value = lambda v, s: dict(value=v, status=s)
+        self.assertEqual(summary.edge([value(0, "pass"), value(1, "pass"), value(2, "missing"), value(3, "fail")], "low"), "passes to 1, no evidence at 2")
+        self.assertEqual(summary.edge([value(1, "fail"), value(2, "pass"), value(3, "pass")], "high"), "passes down to 2, fails at 1")
+        self.assertEqual(summary.edge([value(0, "fail"), value(1, "pass"), value(2, "pass")], "low"), "passes at every value from 1 to 2; fails at 0")
+        self.assertEqual(summary.edge([value(0, "missing"), value(1, "fail")], "low"), "no evidence of a pass")
+        lost = dict(states=dict(complete="missing", fall_tilt_deg="missing"), metrics=gone)
+        self.assertEqual(summary.what(lost), kibi.UNKNOWN)
+        self.assertIn("no evidence", replay.why(lost))
 
     def test_fresh_cases_follow_from_the_frozen_file(self):
         exp = trials.experiment()

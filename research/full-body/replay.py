@@ -192,10 +192,12 @@ def say(value, form, scale=1.):
     return "no evidence" if value is None else form.format(value*scale)
 
 
-def pushed(push, key, above="over {}"):
+def pushed(push, key, above="over {}", unit=""):
     """A push limit in mN.s. None means that no tested push reached it. Zero means that even the smallest was too much."""
     v = push[key]
-    return above.format(push["tested"][-1]) if v is None else f"under {push['tested'][0]}" if v == 0 else str(v)
+    if v == "missing":
+        return "no evidence"
+    return (above.format(push["tested"][-1]) if v is None else f"under {push['tested'][0]}" if v == 0 else str(v))+unit
 
 
 def comparison(record, late, ids):
@@ -209,7 +211,7 @@ def comparison(record, late, ids):
         rows.append(("Fresh challenge cases passed", [f"{late['candidates'][i]['passed']} of {late['candidates'][i]['total']}" for i in ids]))
         rows.append(("Fresh cases still standing", [f"{late['candidates'][i]['stood']} of {late['candidates'][i]['total']}" for i in ids]))
     if all("push" in c for c in cs):
-        push = lambda c, k: pushed(c["push"], k, "none up to {}")+" mN·s"
+        push = lambda c, k: pushed(c["push"], k, "none up to {}", " mN·s")
         rows.append(("First push that knocks it over", [push(c, "first_fall_active") for c in cs]))
         rows.append(("Quiet again within 1 s after pushes up to", [push(c, "smallest_active") for c in cs]))
     hello = [next(r for r in c["required"] if r["label"] == "hello, 20 g")["metrics"] for c in cs]
@@ -292,6 +294,8 @@ def checkpoint(record, folder, run, at):
 
 def why(row):
     """What failed, in words."""
+    if row["states"].get("complete") == "missing":
+        return "The simulation stopped early, so there is no evidence."
     bad = [k for k, s in row["states"].items() if s != "pass"]
     if not bad:
         return "Every limit holds."

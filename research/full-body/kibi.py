@@ -37,6 +37,7 @@ LEAST_GAP = .3          # mm, from research/upper-body/measurements
 SOURCES = ("experiment.json", "design.json", "candidates.json", "components.json", "robot.py", "cad.py", "mass.py", "plant.py", "host.py", "trials.py", "score.py", "bench.py", "upper.py", "clearances.py", "audit.py")
 # Everything of PR 2 that decides a dimension, a servo, a gesture or a score here.
 UPPER_SOURCES = ("design.json", "candidates.json", "experiment.json", "design.py", "drive.py", "gaps.py", "judge.py", "moves.py", "scan.py", "solids.py")
+UNKNOWN = "no evidence, the run stopped early"
 SWEEPS = {"link_play_deg": [.2, .8, 1.5, 2., 3., 4., 5.], "lash_deg": [0., .5, 1., 1.5, 2.5, 3.5], "servo_gain_factor": [.25, .35, .5, 1., 1.5], "mass_factor": [.9, 1., 1.2, 1.4, 1.6],
           "floor_friction": [.1, .15, .2, .3, .4, .7], "delay_ms": [10, 40, 60, 80, 120], "supply_v": [3.5, 4., 4.5, 5., 6.]}
 SWEEP_WHY = "One setting at a time on the greeting with 20 g, everything else nominal. Values beyond the declared ranges look for the edge and do not count in any verdict."
@@ -114,16 +115,23 @@ def ramp(build, control, exp):
 
 
 def limits(rows, gates):
-    """Where each limit is first crossed on the reach ramp, and which one comes first."""
-    checks = {"tips over": lambda m: m.get("fall_tilt_deg", 0) > gates["fall_tilt_deg"]["value"], "leans more than 5 deg": lambda m: m.get("tilt_error_deg", 0) > gates["tilt_error_deg"]["value"], "a foot slips": lambda m: m.get("slip_mm", 0) > gates["slip_mm"]["value"],
-              "a motor saturates": lambda m: m.get("saturated_share", 0) > gates["saturated_share"]["value"], "a motor runs over its rated torque": lambda m: m.get("rated_torque", 0) > 1, "the arm sags more than 4 deg": lambda m: m.get("raise_shortfall_deg", 0) > gates["raise_shortfall_deg"]["value"]}
+    """Where each limit is first crossed on the reach ramp, and which one comes first.
+
+    A load without numbers was not carried and crossed nothing either. The ramp ends there, because heavier loads say nothing about it.
+    """
+    most = lambda k: gates[k]["value"]
+    checks = {"tips over": ("fall_tilt_deg", most("fall_tilt_deg")), "leans more than 5 deg": ("tilt_error_deg", most("tilt_error_deg")), "a foot slips": ("slip_mm", most("slip_mm")), "a motor saturates": ("saturated_share", most("saturated_share")),
+              "a motor runs over its rated torque": ("rated_torque", 1), "the arm sags more than 4 deg": ("raise_shortfall_deg", most("raise_shortfall_deg"))}
     out, first = {}, None
     for r in rows:
-        g = r["inputs"]["hand_load_g"]
-        for name, bad in checks.items():
-            if name not in out and bad(r["metrics"]):
+        g, seen = r["inputs"]["hand_load_g"], {name: r["metrics"].get(k) for name, (k, _) in checks.items()}
+        for name, v in seen.items():
+            if name not in out and v is not None and v > checks[name][1]:
                 out[name] = g
                 first = first or dict(load_g=g, limit=name)
+        if first is None and None in seen.values():
+            first = dict(load_g=g, limit=UNKNOWN)
+            break
     return dict(first=first, at_g=out, tested_g=[r["inputs"]["hand_load_g"] for r in rows])
 
 
@@ -162,15 +170,29 @@ def numeric_jobs(build, control, exp):
             dict(base, label="harder contact", contact=exp["numerics"]["contact_variants"]["harder"])]
 
 
+def earliest(found):
+    """The smallest of some impulses that knocked Kibi over, given as (impulse, verdict). None if none did.
+
+    "missing" if a smaller push has no verdict, because the first fall could be there.
+    """
+    for i, status in sorted(found):
+        if status != "pass":
+            return i if status == "fail" else "missing"
+    return None
+
+
 def knocked(rows):
-    """Smallest impulse in mN.s that knocks Kibi over in each direction, or None if none tested does."""
+    """What earliest() says for each direction of the push ladder."""
     out = {}
     for r in rows:
         i, a = r["label"].split()[1], int(r["label"].split()[3])
-        out.setdefault(a, [])
-        if r["states"].get("fall_tilt_deg") != "pass":
-            out[a].append(int(i))
-    return {a: min(v) if v else None for a, v in out.items()}
+        out.setdefault(a, []).append((int(i), r["states"].get("fall_tilt_deg", "missing")))
+    return {a: earliest(v) for a, v in out.items()}
+
+
+def first_fall(rows):
+    """The smallest impulse that knocks Kibi over in any direction."""
+    return earliest([(int(r["label"].split()[1]), r["states"].get("fall_tilt_deg", "missing")) for r in rows])
 
 
 def score_one(crew, cid, c, exp, out, quick=False):
@@ -206,11 +228,12 @@ def score_one(crew, cid, c, exp, out, quick=False):
         over, bare_over = knocked(found["push"]), knocked(found["push off"])
         # Two pushes toward the weakest side are kept as traces: the hardest one it stands and the first that knocks it over.
         steps = exp["trials"]["push"]["impulses_mNs"]
-        weak = min(over, key=lambda a: (over[a] or 1e9, best[a]))
-        last = over[weak] or steps[-1]
+        fell = {a: v for a, v in over.items() if v not in (None, "missing")}
+        weak = min(over, key=lambda a: (fell.get(a, 1e9), best[a]))
+        last = fell.get(weak, steps[-1])
         chosen = sorted({max([i for i in steps if i < last] or [last]), last})
         edge = go(crew, tagged([dict(build=build, trial="push", label=f"push {i} toward {weak}", push=bench.nudge(exp, i, weak), gaps=False) for i in chosen], "edge", out, cid))["edge"]
-        result.update(edge=edge, push=dict(active=best, passive=bare, smallest_active=min(best.values()), smallest_passive=min(bare.values()), falls_active=over, falls_passive=bare_over, first_fall_active=min([v for v in over.values() if v] or [None]), first_fall_passive=min([v for v in bare_over.values() if v] or [None]), tested=exp["trials"]["push"]["impulses_mNs"]),
+        result.update(edge=edge, push=dict(active=best, passive=bare, smallest_active=min(best.values()), smallest_passive=min(bare.values()), falls_active=over, falls_passive=bare_over, first_fall_active=first_fall(found["push"]), first_fall_passive=first_fall(found["push off"]), tested=exp["trials"]["push"]["impulses_mNs"]),
                       reach=dict(rows=found["reach"], **limits(found["reach"], exp["gates"])), without_balance=dict(passed=sum(x["status"] == "pass" for x in found["hello off"]), total=len(found["hello off"]), rows=found["hello off"]))
     return result
 
@@ -257,7 +280,7 @@ def swept(crew, build):
     """The greeting against one setting at a time, to find what a bench test must rule out."""
     jobs = [dict(build=build, trial="hello", label=f"{k} {v}", case=dict({k: v}, hand_load_g=20), gaps=False, group=k) for k, vs in SWEEPS.items() for v in vs]
     found = go(crew, jobs)
-    return {k: [dict(value=v, status=("pass" if all(s == "pass" for g, s in r["states"].items() if g != "head_gap_mm") else "fail"), failing=[g for g, s in r["states"].items() if s != "pass" and g != "head_gap_mm"], tilt_error_deg=r["metrics"].get("tilt_error_deg"), rest_tilt_deg=r["metrics"].get("rest_tilt_deg"), wobble_mm=r["metrics"].get("hand_wobble_mm")) for v, r in zip(vs, found[k])] for k, vs in SWEEPS.items()}
+    return {k: [dict(value=v, status=score.overall([s for g, s in r["states"].items() if g != "head_gap_mm"]), failing=[g for g, s in r["states"].items() if s != "pass" and g != "head_gap_mm"], tilt_error_deg=r["metrics"].get("tilt_error_deg"), rest_tilt_deg=r["metrics"].get("rest_tilt_deg"), wobble_mm=r["metrics"].get("hand_wobble_mm")) for v, r in zip(vs, found[k])] for k, vs in SWEEPS.items()}
 
 
 def header(mode, exp):

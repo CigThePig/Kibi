@@ -25,6 +25,8 @@ def passed(rows):
 
 def what(row):
     """The gates a trial missed, with the parts that touched or the value reached."""
+    if row["states"].get("complete") == "missing":
+        return kibi.UNKNOWN
     out = []
     for k, s in row["states"].items():
         if s == "pass":
@@ -48,17 +50,19 @@ def grouped(cid, rows):
 
 def edge(rows, better):
     """The last value that passes before the first that fails, walking away from nominal."""
-    good = [r["value"] for r in rows if r["status"] == "pass"]
-    bad = [r["value"] for r in rows if r["status"] != "pass"]
-    if not bad:
-        return f"passes at every value from {min(r['value'] for r in rows):g} to {max(r['value'] for r in rows):g}"
+    of = lambda status: [r["value"] for r in rows if r["status"] == status]
+    good, bad, every = of("pass"), of("fail"), [r["value"] for r in rows]
     if not good:
-        return "never passes"
-    if better == "low":
-        lost = [b for b in bad if b > min(good)]
-        return f"passes to {max(g for g in good if not lost or g < min(lost)):g}, fails at {min(lost):g}" if lost else f"passes at every value from {min(r['value'] for r in rows):g} to {max(r['value'] for r in rows):g}"
-    lost = [b for b in bad if b < max(good)]
-    return f"passes down to {min(g for g in good if not lost or g > max(lost)):g}, fails at {max(lost):g}" if lost else f"passes at every value from {min(r['value'] for r in rows):g} to {max(r['value'] for r in rows):g}"
+        return "never passes" if len(bad) == len(rows) else "no evidence of a pass"
+    said = lambda v: f"fails at {v:g}" if v in bad else f"no evidence at {v:g}"
+    beyond = [v for v in every if v not in good and (v > min(good) if better == "low" else v < max(good))]
+    if not beyond:
+        text = f"passes at every value from {min(good):g} to {max(good):g}"
+    elif better == "low":
+        text = f"passes to {max(g for g in good if g < min(beyond)):g}, {said(min(beyond))}"
+    else:
+        text = f"passes down to {min(g for g in good if g > max(beyond)):g}, {said(max(beyond))}"
+    return "; ".join([text]+[said(v) for v in every if v not in good and v not in beyond])
 
 
 def write(folder):
@@ -108,6 +112,9 @@ def write(folder):
         for i in ids:
             c, missed = late["candidates"][i], {}
             for r in c["rows"]:
+                if r["states"]["complete"] != "pass":
+                    missed[kibi.UNKNOWN] = missed.get(kibi.UNKNOWN, 0)+1
+                    continue
                 for k, v in r["states"].items():
                     if v != "pass" and r["metrics"].get("fall_at_s") is None:
                         missed[k] = missed.get(k, 0)+1
