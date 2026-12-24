@@ -1,8 +1,10 @@
 # Which legs should Kibi get first?
 
-**Build the two-servo legs with SC09 servos first.** One servo leans the body from foot to foot. The other bends both knees through a linkage that keeps the feet level. In simulation this Kibi stands on its own feet, shifts its weight, turns its head, waves and settles. A complete robot comes to about **CA$906**, somewhere between CA$512 and CA$1,248.
+**For the 250 mm greeting, prototype the two-servo legs with SC09 servos first.** One servo leans the body from foot to foot. The other bends both knees through a linkage that keeps the feet level. In simulation this Kibi stands on its own feet, shifts its weight, turns its head, waves and settles. A complete robot comes to about **CA$906**, somewhere between CA$512 and CA$1,248.
 
-Everything here is simulation. Nothing has been built, bought or measured.
+Nothing has been built, bought or measured on hardware.
+
+**Height is open.** The [Cup Test and character study](offering/) compares 325 and 350 mm mock-ups with working elbow geometry, a six-second offer and a separate static load estimate for both leg layouts. The larger designs need their own dynamic and price comparisons. All scores, prices, videos and print files below refer to the frozen 250 mm greeting.
 
 [Get the 29-second video](results/Kibi-Full-Body.mp4?raw=1) · [Download the interactive model](results/Kibi-Full-Body.html?raw=1) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/full-body.yml) · [Plan the first test](measurements/)
 
@@ -118,6 +120,7 @@ From the repository root with Python 3.12.
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r research/full-body/requirements.txt
+.venv/bin/python research/full-body/offer.py runs/offer                  # independent sizing and requested poses
 .venv/bin/python research/full-body/kibi.py quick runs/quick               # about 2 minutes
 .venv/bin/python research/full-body/kibi.py full runs/full                 # about 20 minutes on four cores
 .venv/bin/python research/full-body/kibi.py challenge runs/full            # the frozen random cases
@@ -135,6 +138,7 @@ With Node, Playwright and ffmpeg installed, `node research/full-body/film.cjs ru
 
 | File | Purpose |
 | --- | --- |
+| `offer.py`, `offering/`, `test_offer.py` | Hina, Microban and MiniLoong research, crank and cup reach, static tipping and tests |
 | `experiment.json` | Trials, limits, uncertainty, hard cases and ranking, committed before tuning |
 | `frozen.json` | Checksums of everything that decides a score, committed before the random cases were drawn |
 | `design.json`, `candidates.json`, `components.json` | Dimensions, servo choices, and every bought part with mass, price and link |

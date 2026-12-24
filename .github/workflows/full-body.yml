@@ -36,6 +36,7 @@ jobs:
           .venv/bin/python -m unittest discover -s research/full-body -p test_robot.py & first=$!
           .venv/bin/python -m unittest discover -s research/full-body -p test_fit.py
           wait $first
+          .venv/bin/python -m unittest discover -s research/full-body -p test_offer.py
           (cd research/full-body/results && sha256sum --quiet -c SHA256SUMS)
 
   compare:
@@ -64,6 +65,8 @@ jobs:
             .venv/bin/python research/full-body/first_test.py decide runs/result/first-test-decision.json
             .venv/bin/python research/full-body/step.py runs/result/step.json
           fi
+      - name: Check cup reach and static loads separately from the greeting ranking
+        run: .venv/bin/python research/full-body/offer.py runs/result/offer
       - name: Build the replay and drive it in a browser
         run: |
           .venv/bin/python research/full-body/replay.py runs/result runs/result/Kibi-Full-Body.html
