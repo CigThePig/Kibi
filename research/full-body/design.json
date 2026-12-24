@@ -1,0 +1,38 @@
+{
+  "schema": "kibi-full-body-design-1",
+  "units": {"length": "mm", "angle": "deg", "mass": "g"},
+  "note": "The one set of lower-body dimensions. The upper body comes unchanged from research/upper-body as B2. CAD, simulation, viewer and parts list all read this file.",
+  "stack": {
+    "note": "Along a servo's output axis, from the back of its case to the outside of the driven arm",
+    "idler_plate": 2.4, "idler_gap": 0.3, "cradle": 1.8, "hub_gap": 0.4, "hub_plate": 3.6,
+    "horn": {"hub_radius": 3.45, "hub_height": 3.7, "arm_thick": 1.6, "arm_half": 15.6, "arm_width": 4.0, "trim": 9.0, "source": "sc09_step"},
+    "pin_radius": 1.5, "disc_radius": 6.5, "screw": 0.8
+  },
+  "fit": {"pocket": 0.2, "moving": 0.5},
+  "rest_flex_deg": {"L10": 10, "L2": 12},
+  "L10": {
+    "name": "Ten servos, one at every joint", "short": "Ten-servo legs",
+    "leg_gap": 1.0, "pitch_y": -14.0, "ankle_pitch_z": 10.9, "ankle_roll_z": 8.1, "hip_pitch_z": 71.5, "hip_roll_z": 74.2,
+    "roll_clear": 8.3, "ring": 2.2, "roll_plate": 2.4, "sole": 2.0, "wall": 1.2, "heel": -23.5, "foot_inner": -12.0, "foot_outer": 18.9, "roof": 1.8,
+    "limits": {"hip_roll": [-14, 14], "hip_pitch": [-15, 42], "knee": [-76, 0], "ankle_pitch": [-15, 38], "ankle_roll": [-14, 14]},
+    "trimmed_tabs": "Every leg servo loses one mounting tab. Pitch servos keep the tab far from their axis and roll servos the near one. The case sits in a pocket."
+  },
+  "L2": {
+    "name": "Two servos, linked legs and a leaning waist", "short": "Two-servo legs",
+    "waist_z": 71.0, "deck": 1.5, "ankle_z": 10.0, "hip_y": 0.0, "arm_offset": 10.0, "gear_module": 1.0, "gear_teeth": 9,
+    "thigh": 3.6, "plate": 2.0, "gap": 0.3, "rod": 2.0, "rod_radius": 2.4, "pin": 1.0, "yoke_top": 2.6, "yoke_half_width": 12,
+    "sole": 2.0, "wall": 1.2, "foot": {"inner": 5.0, "outer": 29.0, "heel": -22.0, "toe": 26.0, "rim": 5.0},
+    "limits": {"waist": [-12, 12], "squat": [0, 52]}
+  },
+  "legs": {"L10": {"servo": "SCS0009"}, "L2": {"waist": "SCS0009", "squat": "SCS0009"}},
+  "torso_contents": {
+    "battery": {"size": [10, 35, 20], "at": [-10.5, -2.6, -45.2], "mass_g": 14.9, "record": "battery"},
+    "regulator": {"size": [8.8, 20.3, 17.8], "at": [6.6, -3.0, -46.0], "mass_g": 3.3, "record": "regulator"},
+    "imu": {"size": [4.6, 25.6, 17.8], "at": [14.4, -3.0, -46.0], "mass_g": 1.7, "record": "imu"},
+    "battery plug": {"size": [6, 8, 8], "at": [-10.5, -2.6, -30.6], "mass_g": 1.0, "record": "harness"},
+    "torso wiring": {"size": [10, 12, 10], "at": [9.5, -3.0, -31.0], "mass_g": 5.0, "record": "harness"}
+  },
+  "servo_lead_g": 0.9,
+  "imu": {"part": "LSM6DSOX", "gyro_noise_dps": 0.07, "gyro_bias_dps": 0.1, "accel_noise_g": 0.002, "mount_error_deg": 0.3, "why": "Noise near the data sheet at about 100 Hz bandwidth. Bias after a calibration at rest and the mounting error are assumed."},
+  "contact": {"friction_nominal": 0.7, "sole_solref_s": 0.004}
+}
