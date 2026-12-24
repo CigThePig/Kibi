@@ -6,7 +6,7 @@ Kibi is a research project for an expressive humanoid robot about **25 cm tall**
 
 ## Which legs should Kibi get first?
 
-[Read the full-body study](research/full-body/) · [Watch the video](research/full-body/results/Kibi-Full-Body.mp4) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/full-body.yml)
+[Read the full-body study](research/full-body/) · [Get the 29-second video](research/full-body/results/Kibi-Full-Body.mp4?raw=1) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/full-body.yml)
 
 **Two servos, one that leans the body and one that bends both knees.** In simulation this Kibi stands on its own feet, shifts its weight, turns its head, waves and settles. A complete robot comes to about CA$906, somewhere between CA$512 and CA$1,248. The [first physical test](research/full-body/measurements/) needs no motor: load the printed legs with coins, tip the stand and see how far they rock.
 

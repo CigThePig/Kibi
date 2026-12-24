@@ -51,6 +51,8 @@ const ff=a=>execFileSync("ffmpeg",["-loglevel","error","-y",...a]);
   }
   await browser.close();
   fs.writeFileSync(path.join(tmp,"list.txt"),files.join("\n"));ff(["-f","concat","-safe","0","-i",path.join(tmp,"list.txt"),"-c","copy","-movflags","+faststart",out]);
+  // The greeting alone, still at real speed, as an animation that plays inside a README on a phone.
+  ff(["-i",path.join(tmp,scenes[0].name+".mp4"),"-vf","fps=12.5,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",path.join(path.dirname(path.resolve(out)),"greeting.gif")]);
   if(process.env.FRAMES){fs.mkdirSync(process.env.FRAMES,{recursive:true});for(const s of scenes)for(const q of [.15,.5,.98])s.runs.forEach((_,k)=>{const n=String(Math.min(s.at.length-1,Math.floor(s.at.length*q))).padStart(4,"0");fs.copyFileSync(path.join(tmp,`${s.name}${k}-${n}.jpg`),path.join(process.env.FRAMES,`${s.name}${k}-${n}.jpg`))})}
   fs.rmSync(tmp,{recursive:true});console.log(JSON.stringify({scenes:scenes.length,seconds:scenes.reduce((a,s)=>a+s.at.length,0)/FPS,bytes:fs.statSync(out).size}));
 })().catch(e=>{console.error(e);process.exit(1)});

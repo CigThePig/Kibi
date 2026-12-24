@@ -4,9 +4,9 @@
 
 Everything here is simulation. Nothing has been built, bought or measured.
 
-[Watch the video](results/Kibi-Full-Body.mp4) · [Download the interactive model](results/Kibi-Full-Body.html?raw=1) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/full-body.yml) · [Plan the first test](measurements/)
+[Get the 29-second video](results/Kibi-Full-Body.mp4?raw=1) · [Download the interactive model](results/Kibi-Full-Body.html?raw=1) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/full-body.yml) · [Plan the first test](measurements/)
 
-[![Kibi waving on its own feet, the same moment from the side, and the two-servo legs from inside](results/preview.png)](results/Kibi-Full-Body.mp4)
+<img src="results/greeting.gif" width="360" alt="Kibi shifts its weight, turns its head, waves and settles, in simulation at real speed">
 
 - **Biggest uncertainty.** Free play in the printed leg joints. The model assumes 0.8° at each foot. The simulated greeting survives up to 5° on its own. Play also tips Kibi forward, and from 3° on it costs the first hard case.
 - **First test.** Print the legs without motors, load them with coins and tip the stand until Kibi rocks. The pointer should jump **2.7 mm**, between 1.4 and 5.4 mm. It costs about CA$32 with a printer at hand.

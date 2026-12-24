@@ -2,7 +2,7 @@
 
     python publish.py RUN_FOLDER
 
-The run folder needs a full run, the challenge, the workshop files, the page, the video and preview.png.
+The run folder needs a full run, the challenge, the workshop files, the page, the video with its greeting.gif, and preview.png.
 """
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ import zipfile
 import summary
 
 HERE = Path(__file__).resolve().parent
-FILES = ["record.json", "challenge.json", "summary.md", "screen.json", "swaps.json", "step.json", "first-test-decision.json", "preview.png", "Kibi-Full-Body.html", "Kibi-Full-Body.mp4"]
+FILES = ["record.json", "challenge.json", "summary.md", "screen.json", "swaps.json", "step.json", "first-test-decision.json", "preview.png", "greeting.gif", "Kibi-Full-Body.html", "Kibi-Full-Body.mp4"]
 WORKSHOP = ["prices.csv", "parts-L2-SC09.csv", "parts-L10-SC09.csv", "sections.svg", "first-test.json", "first-test.svg", "first-experiment.csv", "assembly.md", "workshop.json"]
 
 
