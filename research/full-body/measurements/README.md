@@ -10,7 +10,7 @@ The recommendation rests on small, loose joints. The simulated feet have 0.8° o
 
 <img src="stand.png" width="360" alt="The printed legs on the load stand with the coin cup, seen from behind">
 
-The printable files are in the *workshop* folder of the full run. They follow the same measurements the simulation uses.
+The printable files are in [first-test-stl.zip](../results/first-test-stl.zip), in millimetres. They follow the same measurements the simulation uses.
 
 - The two-servo legs, `print-L2-SC09`. Follow the [assembly order](../results/assembly.md).
 - Two stand-in SC09 servos: case, output and clamp disc. One M2 × 30 mm screw and nut lock each output. They have the real case, tabs and horn position.
