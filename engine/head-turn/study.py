@@ -20,8 +20,8 @@ MOVED = {"../workflow/proposed-record.json": DATA/"dimensions.json", "../wave/st
          "../shoulder/fixtures/calibration.csv": DATA/"calibration"/"calibration.csv", "../shoulder/fixtures/wave.csv": DATA/"calibration"/"wave.csv"}
 # Overrides must be named, in these units, and stay near a 250 mm robot.
 OVERRIDES = {
-    "head_width_mm": (60, 130), "head_depth_mm": (30, 100), "head_height_mm": (40, 120),
-    "arm_length_mm": (40, 100), "arm_radius_mm": (4, 12), "cover_radius_mm": (6, 20),
+    "head_width_mm": (60, 160), "head_depth_mm": (30, 130), "head_height_mm": (40, 140),
+    "arm_length_mm": (40, 150), "arm_radius_mm": (4, 12), "cover_radius_mm": (6, 20),
     "turn_deg": (5, 60), "turn_half_duration_s": (0.1, 0.6),
 }
 

@@ -25,7 +25,7 @@ python engine/benchmark.py                   # does the 25 cm study still come o
 | Export STEP files | `workbench.py NAME --step` | any configuration |
 | Fit a servo's delay, zero and play from a recording, then predict another motion | [calibrate.py](calibration/calibrate.py) | any joint |
 | Compare shoulder drives in detail, with gears, cables and assembly order | [compare.py](shoulder/compare.py) | the 25 cm shoulders, for now |
-| Search head shape against timing while the arm is up | [optimize.py](head-turn/optimize.py) | a straight arm, any head size |
+| Search head shape against timing while the arm is up | [optimize.py](head-turn/optimize.py) | a straight arm of up to 150 mm, with the head sizes of a 35 cm body |
 | Draw real leg parts, check their fit, and write print files and a parts list | [cad.py](whole-body/cad.py), [clearances.py](whole-body/clearances.py), [exports.py](whole-body/exports.py) | the 25 cm legs, for now |
 
 The last three come into play again when a 35 cm body gets real parts instead of blocks.

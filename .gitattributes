@@ -3,3 +3,6 @@
 *.jpg binary
 *.stl binary
 *.step binary
+
+# The benchmark is checked by its checksums, so its files stay byte for byte as they were
+reference/kibi-25cm/** -text
