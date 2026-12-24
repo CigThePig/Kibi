@@ -41,9 +41,15 @@ def masses(robot, table, rows, plant):
     parts = sum(r.mass for r in rows)
     links = sum(v["mass_g"] for v in table["links"].values())
     model = plant.mass*1e3
+    one_each = len({r.name for r in rows}) == len(rows)
+    if robot.shapes is not None:            # built from the numbers of engine/sizing, so it has to weigh the same
+        import blocks
+        c = robot.dims["config"]
+        sized = blocks.size.weigh(c, blocks.REST)[0]+(0 if blocks.size.LEGS[c["legs"]] else c["stand_g"])
+        return row(abs(parts-links) < .01 and abs(parts-model) < .01 and abs(parts-sized) < .5 and one_each, parts_g=round(parts, 3), links_g=round(links, 3), physics_g=round(model, 3), sizing_g=round(sized, 3))
     upper = sum(r.mass for r in rows if r.group == "upper")
     merged = costs.merged()["mass_g"]
-    ok = abs(parts-links) < .01 and abs(parts-model) < .01 and abs(upper-merged) < .5 and len({r.name for r in rows}) == len(rows)
+    ok = abs(parts-links) < .01 and abs(parts-model) < .01 and abs(upper-merged) < .5 and one_each
     return row(ok, parts_g=round(parts, 3), links_g=round(links, 3), physics_g=round(model, 3), upper_g=round(upper, 2), merged_upper_g=merged)
 
 
@@ -53,6 +59,9 @@ def pieces(robot, rows):
     want = sum(rb.actuator(robot.upper_spec, j.servo)["mass"] for j in robot.driven)
     have = sum(r.mass for r in servos)
     boxes = sorted(r.name for r in rows if r.group == "electronics")
+    if robot.shapes is not None:
+        want_boxes = ["battery"] if robot.dims["config"]["battery_g"] else []
+        return row(len(servos) == len(robot.driven) and abs(want-have) < .01 and boxes == want_boxes, servos=len(servos), driven_joints=len(robot.driven), servo_g=round(have, 2), expected_servo_g=round(want, 2), electronics=boxes)
     return row(len(servos) == len(robot.driven) and abs(want-have) < .01 and boxes == sorted(robot.design["torso_contents"]), servos=len(servos), driven_joints=len(robot.driven), servo_g=round(have, 2), expected_servo_g=round(want, 2), electronics=boxes)
 
 
@@ -69,9 +78,16 @@ def centres(robot, rows, plant):
     return row(gap < .05, drawn_mm=np.round(drawn, 3).tolist(), physics_mm=np.round(seen, 3).tolist(), apart_mm=round(gap, 4))
 
 
+def uneven(robot):
+    """A pose that no two joints share, so that swapped sides, parents and signs all show."""
+    if robot.shapes is None:
+        return {**ARMS, **POSE[robot.lower]}
+    return {j.name: j.limits[0]+(.25+.5*((7*i) % 10)/10)*(j.limits[1]-j.limits[0]) for i, j in enumerate(robot.driven)}
+
+
 def frames(robot, plant):
     """Every link of the physics against plain rotations at an uneven pose. A reversed or misplaced joint shows here."""
-    angles = {**ARMS, **POSE[robot.lower]}
+    angles = uneven(robot)
     plant.place(angles)
     d, m = plant.d, plant.m
     base_r, base_p = d.xmat[plant.torso].reshape(3, 3), d.xpos[plant.torso]
@@ -137,7 +153,7 @@ def free(plant):
 
 def standing(robot, table, text=None, seconds=2.5):
     """After settling, the floor carries exactly the weight and every servo holds what moments by hand predict."""
-    move = host.Motion("audit", trials.grid(seconds))
+    move = host.Motion("audit", trials.grid(seconds), rest=rb.rest_upper(robot))
     rec = trials.run(robot, table, move, text=text, control=dict(balance=False))
     if rec["ended"] != "complete":
         return row(False, why=rec["ended"]), row(False, why=rec["ended"])
@@ -148,10 +164,12 @@ def standing(robot, table, text=None, seconds=2.5):
     # Hand calculation with the lean and loads the trial really ended with.
     up = rec["up"][-1]
     tilt = math.degrees(math.acos(min(1., up[2])))
-    lower = [n for n in rec["names"] if n not in rb.UPPER_JOINTS]
+    lower = [n for n in rec["names"] if n not in robot.channels]
     seen = {n: float(rec["torque"][last][:, rec["names"].index(n)].mean()) for n in lower}
     hand = by_hand(robot, table, rec, last)
     apart = {n: abs(seen[n]-hand[n]) for n in lower}
+    if not lower:
+        return w, None                      # a stand has no servo that holds the body up
     rated = {j.name: rb.actuator(robot.upper_spec, j.servo)["rated"]*1e-3 for j in robot.driven}
     name = max(apart, key=lambda n: apart[n]/rated[n])
     t = row(apart[name] < .05*rated[name], torque_mNm={n: round(v*1e3, 2) for n, v in seen.items()}, by_hand_mNm={n: round(v*1e3, 2) for n, v in hand.items()}, worst=name, apart_mNm=round(apart[name]*1e3, 3), tilt_deg=round(tilt, 3))
@@ -163,7 +181,9 @@ def by_hand(robot, table, rec, last):
     import score
     k = np.flatnonzero(last)[-1]
     q = rec["qpos"][k].astype(float)
-    angles = {j.name: math.degrees(q[rec["joints"][j.name]]) for j in robot.joints}
+    angles = {j.name: math.degrees(q[rec["joints"][j.name]]) if j.name in rec["joints"] else 0. for j in robot.joints}
+    if robot.shapes is not None:
+        return by_work(robot, table, angles, (score.matrix(q[3:7]), q[:3]*1e3), rec["load"][last].mean(0), rec["cop"][last].mean(0))       # one sample would catch the flutter between two feet
     f = rb.frames(robot, angles, (score.matrix(q[3:7]), q[:3]*1e3))
     if robot.lower == "L2":
         # Virtual work for one servo at a time, with every foot free to follow. The floor moves nothing, so only heights count.
@@ -203,17 +223,90 @@ def by_hand(robot, table, rec, last):
     return out
 
 
+def by_work(robot, table, angles, base, load, cop, at_tip_g=None):
+    """Virtual work for any body: turn one servo a little with the torso held, and see what the weights and the floor do."""
+    names = [j.name for j in robot.driven]
+    rest = rb.frames(robot, angles, base)
+    e, out = .02, {}
+    for n in names:
+        work = []
+        for s in (-e, e):
+            a = dict(angles, **{n: angles[n]+s})
+            a.update({j.name: angles[j.name]+s*j.follows[1] for j in robot.joints if j.follows and j.follows[0] == n})
+            g, total = rb.frames(robot, a, base), 0.
+            for l in robot.links:
+                r, p = g[l]
+                total -= table["links"][l]["mass_g"]*1e-3*pl.G*float((r@np.array(table["links"][l]["centre_mm"])+p)[2])
+            if at_tip_g:
+                r, p = g[robot.tip[0]]
+                total -= at_tip_g*1e-3*pl.G*float((r@np.array(robot.tip[1])+p)[2])
+            for i, (side, _) in enumerate(rb.SIDES):
+                if load is not None and load[i] > 0:
+                    (r0, p0), (r, p) = rest[f"{side}_foot"], g[f"{side}_foot"]
+                    total += float(load[i])*float((r@(r0.T@(np.array([*cop[i], 0.])-p0))+p)[2])
+            work.append(total)
+        out[n] = -(work[1]-work[0])/math.radians(2*e)*1e-3
+    return out
+
+
+def sizing(robot, table, held):
+    """The simulated body against the numbers of engine/sizing, which were worked out from another set of formulas."""
+    import blocks
+    size, c = blocks.size, robot.dims["config"]
+    r = size.study(c)
+    out, bad = {}, []
+
+    def compare(name, value, low, high, give):
+        out[name] = dict(here=round(value, 1), sizing=[round(low, 1), round(high, 1)])
+        if not low*(1-give) <= value <= high*(1+give):
+            bad.append(name)
+
+    st = host.static_state(robot, table, 0., 0.)
+    total, height = sum(p["mass_g"] for p in table["parts"]), st["com"][2]-robot.dims["sole_z"]
+    legs = bool(size.LEGS[c["legs"]])
+    if not legs:                            # sizing gives the bust without its stand
+        rows = [(p["mass_g"], p["name"]) for p in table["parts"]]
+        stand = sum(m for m, n in rows if "stand" in n)
+        links = {l: v for l, v in table["links"].items() if not l.endswith("_foot")}
+        f = rb.frames(robot, rb.rest(robot))
+        height = sum(v["mass_g"]*(f[l][0]@np.array(v["centre_mm"])+f[l][1])[2] for l, v in links.items())/(total-stand)+robot.dims["heights"]["shoulder"]
+        total -= stand
+    compare("mass_g", total, *r["mass_g"], .001)
+    compare("centre_of_mass_mm", height, *r["com_mm"], .01)
+    # The arm straight out with the cup. Only the weights beyond each joint count.
+    pose = dict(rb.rest(robot), right_front=90., right_side=0., right_elbow=0.)
+    out_there = by_work(robot, table, rb.complete(robot, pose), (np.eye(3), np.zeros(3)), None, None, size.LOAD)
+    load = {(f["joint"], f["brief"]): f for f in r["loads"]}
+    compare("shoulder_mNm", abs(out_there["right_front"])*1e3, load["shoulder_pitch", False]["low"], load["shoulder_pitch", False]["high"], .1)
+    compare("elbow_mNm", abs(out_there["right_elbow"])*1e3, load["elbow", False]["low"], load["elbow", False]["high"], .1)
+    if legs:
+        joint = {"linked": "squat", "six": "right_bend"}.get(c["legs"], "right_knee")
+        key = joint.replace("right_", "")
+        both = held if joint == "squat" else {joint: (held[joint]+held[joint.replace("right", "left")])/2}
+        compare("standing_mNm", abs(both[joint]), load[key, False]["low"], load[key, False]["high"], .1)
+    return row(not bad, numbers=out, bad=bad)
+
+
 def check(robot, table=None, rows=None, text=None):
     """Every cross-check for one robot. rows and text let the tests hand in a broken robot."""
     table = table or mass.table(robot)
     rows = rows or cad.everything(robot)
     plant = pl.Plant(robot, table, text=text)
-    out = dict(mass=masses(robot, table, rows, plant), pieces=pieces(robot, rows), free_base=free(plant), centre=centres(robot, rows, plant), frames=frames(robot, plant), axes=axes(robot, rows))
-    out["weight_on_floor"], out["holding_torque"] = standing(robot, table, text)
+    out = dict(mass=masses(robot, table, rows, plant), pieces=pieces(robot, rows), free_base=free(plant), centre=centres(robot, rows, plant), frames=frames(robot, plant))
+    if robot.shapes is None:
+        out["axes"] = axes(robot, rows)     # blocks have no round holes to look for
+    out["weight_on_floor"], held = standing(robot, table, text)
+    if held is not None:
+        out["holding_torque"] = held
+    if robot.shapes is not None:
+        out["sizing"] = sizing(robot, table, (held or {}).get("torque_mNm"))
     return dict(id=robot.id, ok=all(v["ok"] for v in out.values()), checks=out)
 
 
 def job(build):
+    if "config" in build:
+        import bench
+        return check(*bench.ready(build))
     return check(rb.build(**build))
 
 

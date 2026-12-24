@@ -200,7 +200,7 @@ function draw(){
     for(const x of solid)if(x.big&&!/^face$/.test(x.name))paint(x,F,[.11,.1,.11,1],1,thin);
     gl.enable(gl.BLEND);
     if(shell===1){gl.depthMask(false);for(const x of parts)if(x.shell){paint(x,F,[...hue(x),.16],0,0)}for(const x of parts)if(x.shell&&x.big)paint(x,F,[.11,.1,.11,.35],1,thin);gl.depthMask(true)}
-    if(on("want")){const R=frames(k,true);for(const x of parts)if(x.shell&&x.big&&/_arm$/.test(x.link))paint(x,R,[.10,.44,.86,.95],1,thin*1.4)}
+    if(on("want")){const R=frames(k,true);for(const x of parts)if(x.shell&&x.big&&/_(arm|upper|forearm|hand)$/.test(x.link))paint(x,R,[.10,.44,.86,.95],1,thin*1.4)}
   }
   overlay(F);panel();cursor();
 }
@@ -268,13 +268,13 @@ async function choose({from,...change}={}){ // the page keeps showing the old ru
   const some=D.runs.filter(r=>r.design===w.design),r=some.find(r=>r.key===w.trial)||some[0];w.trial=r.key;
   await open(r);if(next!==w)return;next=null;
   const{from:t,...shown}=w,fresh=S.design!==w.design;Object.assign(S,shown);run=r;k=clockAt=Math.min(run.samples-1,Math.round(t/run.step_s));last=performance.now();picked=null;$("part").style.display="none";
-  $("at").max=run.samples-1;for(const b of $("designs").children)b.setAttribute("aria-pressed",b.dataset.id===S.design);
+  $("apart").hidden=!D.designs[w.design].lift;$("at").max=run.samples-1;for(const b of $("designs").children)b.setAttribute("aria-pressed",b.dataset.id===S.design);
   $("trial").innerHTML=some.map(r=>`<option value="${r.key}">${r.status==="pass"?"✓":r.status==="fail"?"✕":"?"} ${r.title}</option>`).join("");$("trial").value=S.trial;
   if(fresh||!$("joint").options.length){const d=D.designs[S.design],was=$("joint").value;$("joint").innerHTML=d.driven.map((n,i)=>`<option value="${i}">${n.replaceAll("_"," ")}</option>`).join("");$("joint").value=was&&+was<d.driven.length?was:2}
   $("say").textContent=run.note||"";charts();tables();draw();
 }
 const VIEWS={hello:[-24,9,760,[4,0,128]],front:[0,4,760,[0,0,128]],side:[-90,4,760,[0,0,128]],feet:[-30,14,330,[0,0,45]],apart:[-38,14,960,[14,0,180]]};
-function look(n){const v=VIEWS[n];[cam.az,cam.el,cam.d]=v;cam.t=[...v[3]];draw()}
+function look(n){const v=VIEWS[n],s=S.design?D.designs[S.design].tall/250:1;cam.az=v[0];cam.el=v[1];cam.d=v[2]*s;cam.t=v[3].map(x=>x*s);draw()}
 function seek(i){k=Math.max(0,Math.min(run.samples-1,Math.round(i)));draw()}
 function play(v){playing=v;$("play").textContent=v?"❚❚":"▶";$("play").setAttribute("aria-label",v?"Pause":"Play");if(v){if(k>=run.samples-1)k=0;clockAt=k;last=performance.now();requestAnimationFrame(step)}}
 function step(now){if(!playing)return;clockAt+=Math.max(0,Math.min(200,now-last))*speed/(run.step_s*1000);last=now;k=Math.min(run.samples-1,Math.floor(clockAt));draw();if(k>=run.samples-1)clockAt=0;requestAnimationFrame(step)}
@@ -302,7 +302,7 @@ function hands(){
 function takeApart(v){$("apart").setAttribute("aria-pressed",v);pull=v?1:0;play(false);if(v){shell=0;$("shells").textContent="Shells: on";$("names").setAttribute("aria-pressed","true");seek(0);look("apart")}else{$("names").setAttribute("aria-pressed","false");look("hello")}}
 const flip=id=>{$(id).setAttribute("aria-pressed",!on(id));$("balancekey").hidden=!on("balance");draw()};
 async function main(){
-  if(!D)throw Error("This is the template. Open Kibi-Full-Body.html instead.");
+  if(!D)throw Error("This is the template. Run engine/workbench.py to make a page.");
   if(D.info.banner){$("banner").textContent=D.info.banner;$("banner").style.display="block"}
   [V,I]=await Promise.all([unpack(D.vertices,Int16Array),unpack(D.indices,Uint32Array)]);
   let trouble=null;try{start()}catch(e){trouble=e.message;prog=null}
@@ -316,12 +316,12 @@ async function main(){
   for(const i of["balance","want","names"])$(i).onclick=()=>flip(i);
   $("apart").onclick=()=>takeApart(!on("apart"));
   hands();addEventListener("resize",size);
-  Object.assign(S,D.info.first);[cam.az,cam.el,cam.d]=VIEWS.hello;cam.t=[...VIEWS.hello[3]];
+  Object.assign(S,D.info.first);look("hello");
   await choose();size();if(trouble)$("say").textContent=trouble;seek(Math.round(D.info.first_s/run.step_s));
   if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&!location.hash.includes("still")){k=0;play(true)}
   // For the automatic checks and the film: read what the page shows and place the camera exactly.
-  window.kibi={ready:true,choose,seek,look,play,cam,draw,state:()=>{const F=frames(k,false),L=[0,0,-run.reach];return{design:S.design,trial:S.trial,title:run.title,status:run.status,sample:k,samples:run.samples,step_s:run.step_s,time:k*run.step_s,load:[get("load",k,0),get("load",k,1)],tilt:get("tilt",k),
-      base:base(k)[1],right_hand:apply(F.right_arm,L),right_sole:apply(F.right_foot,D.designs[S.design].sole.centre),com:[0,1,2].map(j=>get("com",k,j)),playing,event:([...run.events].reverse().find(e=>e.t<=k*run.step_s+1e-6)||{text:""}).text,az:cam.az,dist:cam.d,trouble}},
+  window.kibi={ready:true,choose,seek,look,play,cam,draw,state:()=>{const F=frames(k,false),T=D.designs[S.design].tip;return{design:S.design,trial:S.trial,title:run.title,status:run.status,sample:k,samples:run.samples,step_s:run.step_s,time:k*run.step_s,load:[get("load",k,0),get("load",k,1)],tilt:get("tilt",k),
+      base:base(k)[1],right_hand:apply(F[T[0]],T[1]),right_sole:apply(F.right_foot,D.designs[S.design].sole.centre),com:[0,1,2].map(j=>get("com",k,j)),playing,event:([...run.events].reverse().find(e=>e.t<=k*run.step_s+1e-6)||{text:""}).text,az:cam.az,dist:cam.d,trouble}},
     set:o=>{if("shell"in o){shell=o.shell;$("shells").textContent="Shells: "+["on","see-through","off"][shell]}for(const i of["want","names","balance"])if(i in o)$(i).setAttribute("aria-pressed",o[i]);$("balancekey").hidden=!on("balance");if("speed"in o)speed=o.speed;if("apart"in o)takeApart(o.apart);if(o.cam)Object.assign(cam,o.cam);draw()}};
 }
 main().catch(e=>{$("banner").textContent=e.message;$("banner").style.display="block";window.kibi={failed:e.message}});

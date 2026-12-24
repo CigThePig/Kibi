@@ -56,8 +56,11 @@ RANGE = dict(
     # The height of the centre of mass, next to this tool's own answer. The three bodies drawn in CAD came out 0.95 to 1.05 of it.
     com=(.94, 1.06),
     # Arm shell in g per mm. The middle is 20 g on a 110 mm arm.
-    shell=(.14, .22))
+    shell=(.14, .22),
+    # How far in mm the feet stand behind or in front of the hips to be under the centre of mass. The blocks need 2 mm.
+    ahead=(-3, 3))
 SPLIT = {"head": .37, "torso": .37, "arms": .09, "legs": .17}
+LEG_SPLIT = {"pelvis": .15, "thigh": .30, "shin": .25, "foot": .30}
 REST_BEND = 12                          # thigh angle when standing
 DIP = max(v for _, v in JOBS["bend"]["depth_share"])            # a readable dip, as a share of height
 LOAD = JOBS["offer"]["cup_g"]           # empty cup and cradle together
@@ -311,15 +314,22 @@ def demands(c, guess):
     thigh, spacing, dip = z["thigh"], c["hip_spacing_mm"], DIP*c["height_mm"]
     length, width = c["foot_mm"]
     weight = G*(mass+LOAD)
-    if c["legs"] == "linked":               # one servo carries both legs, and each half of them turns with it
-        add("squat", "standing", weight*2*knee_out(thigh))
-        add("squat", f"in a {dip:.0f} mm dip", weight*2*knee_out(thigh, dip), True)
+    frame = guess["rest"]*(c["height_mm"]/1000)**2*SPLIT["legs"]
+    feet = frame*LEG_SPLIT["foot"]+sum(n*SERVOS[servo_of(c, j)]["mass_g"] for j, (n, where) in joints.items() if where == "ankle")
+    shins, thighs = frame*LEG_SPLIT["shin"], frame*LEG_SPLIT["thigh"]
+    # One leg that carries a share of the weight. Its own foot and shin rest on the floor, so they don't load the knee.
+    # A linked leg turns hip, knee and ankle together, which moves the foot twice as far and keeps it level.
+    linked_leg = lambda out, share: G*out*(2*share*(mass+LOAD)-feet-.75*shins-.25*thighs)
+    free_knee = lambda out, share: weight*share*(out+guess["ahead"])-G*out*(feet/2+shins/4)
+    if c["legs"] == "linked":               # one servo carries both legs
+        add("squat", "standing", 2*linked_leg(knee_out(thigh), .5))
+        add("squat", f"in a {dip:.0f} mm dip", 2*linked_leg(knee_out(thigh, dip), .5), True)
         add("waist", f"with {SHARE:.0%} of the weight on one foot", weight*(SHARE-.5)*spacing)
     elif legs:
-        joint, n = ("bend", 2) if "bend" in legs else ("knee", 1)       # a linked leg turns hip and ankle with the knee
-        add(joint, "standing", weight/2*n*knee_out(thigh))
-        add(joint, f"in a {dip:.0f} mm dip", weight/2*n*knee_out(thigh, dip), True)
-        add(joint, "on one foot", weight*n*knee_out(thigh), True)
+        joint, carry = ("bend", linked_leg) if "bend" in legs else ("knee", free_knee)
+        add(joint, "standing", carry(knee_out(thigh), .5))
+        add(joint, f"in a {dip:.0f} mm dip", carry(knee_out(thigh, dip), .5), True)
+        add(joint, "on one foot", carry(knee_out(thigh), 1.), True)
         add("hip_roll", "on one foot", weight*spacing/2, True)
         add("ankle_roll", "at the edge of one foot", weight*width/2, True)
         if "ankle_pitch" in legs:

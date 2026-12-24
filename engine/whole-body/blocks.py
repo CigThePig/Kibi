@@ -24,7 +24,6 @@ import size     # noqa: E402
 
 REST = sum(size.RANGE["rest"])/2        # the middle guess of what is neither servo nor battery
 GEAR = 9.                               # between the two knee axes of a linked leg, as at 25 cm
-LEG_SHARES = dict(pelvis=.15, thigh=.30, shin=.25, foot=.30)
 PLAIN = 15.                             # width and depth of a leg part without a servo in it
 SKIN = 2.                               # printed wall around a servo
 
@@ -168,7 +167,7 @@ def layout(robot):
     ground = robot.dims["sole_z"]
     for side, _ in SIDES:
         f = robot.dims["foot"]
-        out[f"{side} shoe"] = (f"{side}_foot", ((f["x"][1]-f["x"][0])/2, (f["y"][1]-f["y"][0])/2, (z["ankle"]-3)/2), (0, 0, ground+1.5+(z["ankle"]-3)/2))
+        out[f"{side} shoe"] = (f"{side}_foot", ((f["x"][1]-f["x"][0])/2, (f["y"][1]-f["y"][0])/2, (z["ankle"]-3)/2), (0, sum(f["y"])/2, ground+1.5+(z["ankle"]-3)/2))
     t = z["thigh"]
     if c["legs"] == "linked":
         waist, squat = s("waist")["size_mm"], s("squat")["size_mm"]
@@ -284,12 +283,12 @@ def solids(robot):
     if c["legs"] == "stand":
         f = robot.dims["foot"]
         for side, sg in SIDES:
-            plate = block((f["x"][1]/2, f["y"][1], 4), (sg*f["x"][1]/2, 0, 4))
-            put(f"{side} half of the stand", f"{side}_foot", sd.join(plate, block((4.5, 9, z["hip"]/2-4), (sg*4.5, 0, z["hip"]/2+4))), c["stand_g"]/2, "metal", note="Holds the bust until there are legs")
+            plate = block((f["x"][1]/2, (f["y"][1]-f["y"][0])/2, 4), (sg*f["x"][1]/2, sum(f["y"])/2, 4))
+            put(f"{side} half of the stand", f"{side}_foot", sd.join(plate, block((4.5, 9, z["hip"]/2-4), (sg*4.5, sum(f["y"])/2, z["hip"]/2+4))), c["stand_g"]/2, "metal", note="Holds the bust until there are legs")
         return out
 
     # Legs.
-    legs, share = left*size.SPLIT["legs"], LEG_SHARES
+    legs, share = left*size.SPLIT["legs"], size.LEG_SPLIT
     part = lambda name, link, half_, at_, mass, colour="printed", r=0.: put(name, link, block(half_, at_, r), mass, colour)
     linked = c["legs"] == "linked"
     if linked:
@@ -336,7 +335,9 @@ def recentred(robot, table):
     import mass
     r = copy.copy(robot)
     r.dims = dict(robot.dims)
-    y = float(mass.centre(robot, table, rb.rest(robot))[1])
+    feet = sum(table["links"][f"{side}_foot"]["mass_g"] for side, _ in SIDES)
+    y = float(mass.centre(robot, table, rb.rest(robot))[1])/(1-feet/table["total_g"])       # moving the feet moves the centre of mass a little too
     f = robot.dims["foot"]
     r.dims["foot"] = dict(f, y=(f["y"][0]+y, f["y"][1]+y))
+    r.shapes, r.clear_of = shapes(r)
     return r

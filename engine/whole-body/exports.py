@@ -74,7 +74,9 @@ def step(robot, path):
     rows = cad.everything(robot)
     placed = clearances.posed(robot, rows, rb.rest(robot))
     # Place the floor at zero, as a person would measure it.
-    placed = [s.moved(cq.Location(cq.Vector(0, 0, 145))) for s in placed]
+    blocks = robot.shapes is not None
+    shoulder, tall = (robot.dims["heights"]["shoulder"], robot.dims["config"]["height_mm"]) if blocks else (145, 250)
+    placed = [s.moved(cq.Location(cq.Vector(0, 0, shoulder))) for s in placed]
     a = cq.Assembly(name=robot.id)
     for r, s in zip(rows, placed):
         h = cad.sd.COLOURS[r.colour]
@@ -95,8 +97,8 @@ def step(robot, path):
         shift = max(shift, (cq.Shape.centerOfMass(q)-cq.Shape.centerOfMass(s)).Length)
         volume = max(volume, abs(q.Volume()/s.Volume()-1))
     body = cq.Compound.makeCompound([named[r.name] for r in rows if "bow" not in r.name]).BoundingBox()
-    mates = mating(named, robot.lower)
-    ok = shift < .01 and volume < 1e-3 and abs(body.zmin) < .01 and abs(body.zmax-250) < .05 and all(m["ok"] for m in mates)
+    mates = [] if blocks else mating(named, robot.lower)
+    ok = shift < .01 and volume < 1e-3 and abs(body.zmin) < .01 and abs(body.zmax-tall) < .05 and all(m["ok"] for m in mates)
     return dict(file=path.name, solids=count, largest_shift_mm=round(shift, 5), largest_volume_change=round(volume, 7), height_mm=round(body.zmax-body.zmin, 3), floor_mm=round(body.zmin, 4), mates=mates, ok=bool(ok))
 
 

@@ -1,0 +1,235 @@
+"""Bodies proposed in design/configs.json: does the simulated body match the numbers it was made from, and are faults noticed?"""
+import copy
+import itertools
+import json
+from pathlib import Path
+import re
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import audit
+import bench
+import blocks
+import clear
+import mass
+import plant as pl
+import robot as rb
+import score
+import trials
+import workbench
+
+size = blocks.size
+NAMES = list(size.BOOK["configs"])
+
+
+def ready(*words):
+    return bench.ready(dict(config=list(words)))
+
+
+def short(robot, seconds=2.):
+    """The robot with every trial cut down, for tests that only ask whether something runs."""
+    r = copy.copy(robot)
+    r.exp = copy.deepcopy(robot.exp)
+    r.exp["trials"]["stand"].update(end_s=seconds, observe_last_s=.5)
+    return r
+
+
+def still(robot, seconds=.1, **angles):
+    """A record in which every joint keeps one angle, or moves evenly between two."""
+    names = [j.name for j in robot.joints if not j.fixed]
+    pose = {**rb.complete(robot, rb.rest(robot)), **angles}
+    n = 3
+    track = lambda v: np.linspace(*(v if isinstance(v, tuple) else (v, v)), n)
+    return dict(time=np.linspace(0, seconds, n), joints={k: i for i, k in enumerate(names)}, qpos=np.radians(np.stack([track(pose[k]) for k in names], 1)))
+
+
+class Bodies(unittest.TestCase):
+    def test_every_configuration_agrees_with_sizing_and_with_itself(self):
+        for name in NAMES:
+            found = audit.check(*ready(name))
+            self.assertTrue(found["ok"], (name, {k: v for k, v in found["checks"].items() if not v["ok"]}))
+            self.assertIn("sizing", found["checks"])
+
+    def test_extra_joints_and_drives_that_do_not_exist_yet_run_too(self):
+        for words in (["linked", 'extras=["nod","arm_twist","wrist"]'], ["six", "servos.elbow=STRAIN5", "servos.shoulder=STRAIN5"]):
+            robot, table = ready(*words)
+            self.assertTrue(audit.check(robot, table)["ok"], words)
+            row = bench.one(dict(build=dict(config=words), trial="offer", case=dict(cup_g=20)))
+            self.assertEqual(row["states"]["cup_error_mm"], "pass", (words, row["metrics"]))
+            self.assertIsNot(row["states"]["complete"], "missing")
+
+    def test_what_the_simulator_cannot_do_is_refused(self):
+        for words, why in ((["linked", 'extras=["waist_turn"]'], "waist"), (["linked", "control.magic=1"], "magic")):
+            with self.assertRaisesRegex(ValueError, why):
+                blocks.build(words)
+
+    def test_the_feet_stand_under_the_weight(self):
+        for name in NAMES:
+            robot, table = ready(name)
+            foot = rb.frames(robot, rb.complete(robot, rb.rest(robot)))["right_foot"][1][1]+sum(robot.dims["foot"]["y"])/2
+            self.assertAlmostEqual(foot, mass.centre(robot, table, rb.rest(robot))[1], places=2, msg=name)
+
+    def test_a_changed_setting_never_reuses_an_old_mass(self):
+        prints = {mass.fingerprint(ready(*w)[0]) for w in (["six"], ["six", "height_mm=340"], ["six", "battery_g=80"], ["six", "foot_mm=[70,40]"])}
+        self.assertEqual(len(prints), 4)
+
+
+class Faults(unittest.TestCase):
+    """Mistakes put in on purpose. Each one has to be caught by the check that is meant for it."""
+
+    def test_reversed_and_moved_joints(self):
+        robot, table = ready("twelve")
+        text = pl.xml(robot, table)
+        for joint in ("left_knee", "right_hip_roll", "left_hip_yaw", "right_elbow"):
+            line = re.search(rf'<joint name="{joint}"[^>]*>', text).group()
+            axis = re.search(r'axis="([^"]*)"', line).group(1)
+            turned = " ".join(f"{-float(v):g}" for v in axis.split())
+            wrong = pl.Plant(robot, table, text=text.replace(line, line.replace(f'axis="{axis}"', f'axis="{turned}"')))
+            self.assertFalse(audit.frames(robot, wrong)["ok"], joint)
+
+    def test_a_mass_that_drifts_from_sizing(self):
+        robot, table = ready("linked")
+        import cad
+        rows = cad.everything(robot)
+        rows[0].mass += 5
+        self.assertFalse(audit.masses(robot, table, rows, pl.Plant(robot, table))["ok"])
+
+    def test_a_load_formula_that_is_wrong(self):
+        robot, table = ready("ten")
+        held = audit.standing(robot, table)[1]["torque_mNm"]
+        self.assertTrue(audit.sizing(robot, table, held)["ok"])
+        real = size.arm_torque
+        with mock.patch.object(size, "arm_torque", lambda *a: 1.3*real(*a)):
+            self.assertEqual(set(audit.sizing(robot, table, held)["bad"]), {"shoulder_mNm", "elbow_mNm"})
+        out = size.knee_out
+        with mock.patch.object(size, "knee_out", lambda *a: 2*out(*a)):
+            self.assertIn("standing_mNm", audit.sizing(robot, table, held)["bad"])
+
+    def test_weak_arms_drop_the_cup(self):
+        robot, table = ready("bust")
+        weak = copy.deepcopy(robot)
+        for a in weak.upper_spec["actuators"].values():
+            a["stall"], a["stall_a"] = a["stall"]*.04, a["stall_a"]*.04
+        move = trials.motion(weak, table, "offer")
+        rec = trials.run(weak, table, move, dict(cup_g=20))
+        states = score.grade(score.measure(rec, move, "offer", weak, table, weak.exp), "offer", weak.exp, 5, False)
+        self.assertIn("fail", (states["cup_error_mm"], states["joint_rms_error_deg"], states["saturated_share"]))
+
+    def test_hands_that_stay_where_they_are_offer_nothing(self):
+        robot, table = ready("bust")
+        move = trials.motion(robot, table, "offer")
+        rec = trials.run(robot, table, move, dict(cup_g=20))
+        names = rec["names"]
+        rec["q"][:] = rec["q"][0]
+        found = score.measure(rec, move, "offer", robot, table, robot.exp)
+        states = score.grade(found, "offer", robot.exp, 5, False)
+        self.assertEqual((states["cup_error_mm"], states["head_turn_deg"]), ("fail", "fail"), names)
+
+
+class Reach(unittest.TestCase):
+    def test_a_cup_out_of_reach_fails_and_says_which_joint(self):
+        for words, why in ((["bust", "shoulder_span_mm=120"], "right side joint"), (["bust", "arm_mm=60"], "60 mm long")):
+            row = bench.one(dict(build=dict(config=words), trial="offer", label="offer", case=dict(cup_g=20)))
+            self.assertEqual((row["status"], row["states"]), ("fail", dict(within_reach="fail")), words)
+            self.assertIn(why, row["metrics"]["within_reach"])
+
+    def test_both_tools_ask_the_shoulder_for_the_same_angle(self):
+        for grip, name in itertools.product(("cradle", "direct"), ("bust", "ten")):
+            changes = [f"grip={grip}", "limits.shoulder_roll=[-30,126]"]
+            c = size.load(name, changes)
+            robot, table = ready(name, *changes)
+            path = trials.motion(robot, table, "offer").upper
+            for joint, channel in (("shoulder_roll", "right_side"), ("shoulder_pitch", "right_front"), ("elbow", "right_elbow")):
+                seen = path[1000:6001, robot.channels.index(channel)]
+                np.testing.assert_allclose((seen.min(), seen.max()), size.reach(c)[joint], atol=.05, err_msg=f"{grip} {name} {joint}")
+
+
+class Gaps(unittest.TestCase):
+    def test_a_hanging_arm_beside_the_torso(self):
+        robot = ready("bust")[0]
+        parts = {name: (half, at) for _, name, kind, half, at in robot.shapes if kind == "box"}
+        found = clear.arms(robot, still(robot, **{f"{s}_{k}": 0. for s in ("right", "left") for k in ("side", "elbow")}))
+        want = robot.dims["span"]/2-parts["right elbow drive"][0][0]-parts["torso"][0][0]
+        self.assertAlmostEqual(found["body"]["gap"], want, places=6)
+        self.assertAlmostEqual(found["body"]["lower"], want, places=6)
+
+    def test_an_arm_through_the_torso_is_a_hit(self):
+        robot = ready("bust")[0]
+        self.assertLessEqual(clear.arms(robot, still(robot, right_side=-16., right_elbow=0.))["body"]["gap"], 0)
+        self.assertLessEqual(clear.arms(robot, still(robot, right_side=170., right_elbow=0.))["head"]["gap"], 0)
+
+    def test_a_jump_between_two_samples_widens_the_bound(self):
+        robot = ready("bust")[0]
+        quiet, quick = (clear.arms(robot, still(robot, right_front=v))["head"] for v in ((0., 0.), (0., 40.)))
+        self.assertAlmostEqual(quiet["gap"], quiet["lower"], places=6)
+        self.assertLess(quick["lower"], quick["gap"]-10)
+
+    def test_far_boxes_are_never_reported_as_touching(self):
+        """MuJoCo 3.3.7 returned 0 for the elbow drive and a head 59 mm away at this pose. The engine's own code must not."""
+        robot = ready("bust")[0]
+        pose = dict(right_front=3.85, right_side=2.96, right_elbow=107.25)
+        found = clear.arms(robot, still(robot, **pose, left_front=0., left_side=10., left_elbow=10.))
+        self.assertGreater(found["head"]["gap"], 5)
+        f = clear.frames(robot, {j.name: np.radians([pose.get(j.name, 0.)]) for j in robot.joints if not j.fixed})
+        one = {k: v[0] for k, v in f["right_upper"] and dict(r=f["right_upper"][0], p=f["right_upper"][1]).items()}
+        want = rb.frames(robot, rb.complete(robot, {**rb.rest(robot), "yaw": 0., **pose}))["right_upper"]
+        np.testing.assert_allclose(one["r"], want[0], atol=1e-12)
+        np.testing.assert_allclose(one["p"], want[1], atol=1e-9)
+
+    def test_every_pair_that_could_meet_is_watched(self):
+        for name in NAMES:
+            robot = ready(name)[0]
+            seen = {frozenset(p) for p in robot.clear_of}
+            for part in ("right forearm", "right upper arm", "right elbow drive"):
+                for other in ("head", "torso", "left forearm"):
+                    self.assertIn(frozenset((part, other)), seen, name)
+            if robot.legs != "stand":
+                self.assertIn(frozenset(("right forearm", "right thigh")), seen, name)
+
+
+class Workbench(unittest.TestCase):
+    def test_ideas_are_read_and_mistakes_refused(self):
+        self.assertEqual(workbench.parse(["linked; six look=slim", "bust"]), {"linked": ["linked"], "six, look=slim": ["six", "look=slim"], "bust": ["bust"]})
+        for wrong in (["linkd"], ["linked hight_mm=3"], ["  "]):
+            with self.assertRaises(ValueError):
+                workbench.parse(wrong)
+
+    def test_from_an_idea_to_a_report_and_a_page(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(workbench, "QUICK_CASES", ("worn",)), mock.patch("builtins.print"):
+            out = Path(folder)
+            record = workbench.run(["bust", "bust shoulder_span_mm=120"], out)
+            text = (out/"report.md").read_text(encoding="utf-8")
+            self.assertEqual([("required" in b) for b in record["bodies"].values()], [True, False])
+            self.assertEqual(record["bodies"]["bust"]["simulated"], "pass")
+            self.assertIn("Not simulated, because sizing already rules it out", text)
+            self.assertIn("By calculation: Shoulder roll has to turn 22° inward", text)
+            for heading in ("Shown to fail", "In doubt", "Not verified"):
+                self.assertEqual(text.count(f"**{heading}**"), 2)
+            page = (out/"Kibi.html").read_text(encoding="utf-8")
+            self.assertNotIn("/*DATA*/null", page)
+            data = json.loads(page.split("const D=", 1)[1].split(";\n", 1)[0].replace("<\\/", "</"))
+            self.assertEqual({r["key"] for r in data["runs"]}, {"required-stand-as-placed", "required-hello-0-g", "required-hello-20-g", "required-offer", "cases-hello-worn", "cases-offer-worn"})
+            self.assertEqual(record["inputs"]["trials.json"], __import__("kibi").digest(workbench.DESIGN/"trials.json"))
+
+    def test_a_model_that_contradicts_itself_gets_no_verdict(self):
+        class Now:
+            """Runs a job at once, in place of the pool."""
+            def submit(self, f, *a):
+                return mock.Mock(result=lambda: dict(ok=False, checks=dict(frames=dict(ok=False))))
+
+            def map(self, f, jobs, chunksize=1):
+                return [dict(label=j["label"], trial=j["trial"], case="nominal", status="pass", states=dict(complete="pass"), metrics=dict(complete=0.), inputs={}) for j in jobs]
+        row = workbench.simulate(Now(), ["bust"], Path("unused"), False)
+        self.assertEqual(row["simulated"], "missing")
+        body = dict(row, sizing=workbench.sized(["bust"])[0])
+        text = workbench.report(dict(full=False, revision="x", tools={}, answer="", bodies=dict(bust=body)))
+        self.assertIn("The model contradicts itself, so no trial counts: frames", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

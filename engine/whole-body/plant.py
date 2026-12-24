@@ -4,6 +4,7 @@ Every driven joint is a rotor with its own inertia, back-EMF and dry friction, t
 The controller sees the rotor encoder and the IMU, never the true pose. Nothing here holds the robot up except its soles.
 """
 import math
+from xml.sax.saxutils import quoteattr
 
 import mujoco
 import numpy as np
@@ -85,7 +86,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     lean, toward = math.radians(c["floor_slope_deg"]), math.radians(c["slope_toward_deg"])
     # A tilted table seen from the table: gravity leans toward the low side.
     g = (G*math.sin(lean)*math.cos(toward), G*math.sin(lean)*math.sin(toward), -G*math.cos(lean))
-    put(f'<mujoco model="{robot.id}"><compiler angle="radian" autolimits="true" inertiafromgeom="false" balanceinertia="false" boundmass="0"/>')
+    put(f'<mujoco model={quoteattr(robot.id)}><compiler angle="radian" autolimits="true" inertiafromgeom="false" balanceinertia="false" boundmass="0"/>')
     put(f'<option timestep="{step}" gravity="{g[0]:.9g} {g[1]:.9g} {g[2]:.9g}" integrator="implicitfast" cone="elliptic" impratio="10" iterations="60" tolerance="1e-10"/>')
     put('<default><geom contype="0" conaffinity="0"/></default><worldbody>')
     put('<geom name="floor" type="plane" size="1 1 .1"/>')

@@ -1,6 +1,8 @@
 """Pack solids and saved simulation states into one HTML file. The page draws saved numbers and computes no motion of its own.
 
-    python replay.py RUN_FOLDER OUT.html      RUN_FOLDER holds record.json and traces/
+    python replay.py RUN_FOLDER OUT.html      RUN_FOLDER holds record.json and traces/ of a 25 cm run
+
+engine/workbench.py makes the same page for proposed bodies.
 """
 import json
 import math
@@ -33,12 +35,14 @@ NAMES = {
     "fall_tilt_deg": ("Largest tilt", "°"), "stray_contact": ("Unwanted contacts", ""), "tilt_error_deg": ("Torso off its request", "°"), "rest_tilt_deg": ("Tilt at rest", "°"), "rest_speed_mm_s": ("Movement at rest", " mm/s"), "settle_s": ("Settling time", " s"),
     "slip_mm": ("Foot slip", " mm"), "saturated_share": ("Time at full motor drive", "%"), "rated_torque": ("Motor torque, share of rated", "%"), "supply_a": ("Peak supply current", " A"), "share_reached": ("Load on the favoured foot", "%"),
     "hello_share_reached": ("Load on the favoured foot", "%"), "share_home": ("Uneven load at the end", "%"), "depth_reached": ("Depth reached", "%"), "depth_home_mm": ("Height lost at the end", " mm"), "raise_shortfall_deg": ("Arm short of its peak", "°"),
-    "joint_rms_error_deg": ("Arm and head tracking", "°"), "joint_settle_s": ("Arm settling time", " s"), "head_gap_mm": ("Arm to head gap", " mm"), "wave_stroke_deg": ("Smallest wave stroke", "°"), "head_turn_deg": ("Head turn reached", "°")}
+    "joint_rms_error_deg": ("Arm and head tracking", "°"), "joint_settle_s": ("Arm settling time", " s"), "head_gap_mm": ("Arm to head gap", " mm"), "wave_stroke_deg": ("Smallest wave stroke", "°"), "head_turn_deg": ("Head turn reached", "°"),
+    "body_gap_mm": ("Arm to body gap", " mm"), "cup_error_mm": ("Hands off the path of the cup", " mm"), "within_reach": ("Hands reach the cup", "")}
+TITLES = {"hello": "Greeting", "offer": "Offer a cup", "shift": "Shift weight to each foot", "bend": "Dip and come back up", "stand": "Stand"}
 
 
 def limit_of(name, exp):
     g = exp["gates"]
-    if name == "supply_a":
+    if name == "supply_a" and name not in g:
         return rb.read("components")["parts"]["regulator"]["amps"]
     if name == "rated_torque":
         return 1.
@@ -76,7 +80,7 @@ def layout(robot):
     """Joints in drawing order, with the sideways play of a linked foot as a turn of its own."""
     out = []
     for j in robot.joints:
-        out.append(dict(name=j.name, parent=j.parent, child=j.child, at=list(j.at), axis=list(j.axis), upper=j.name in rb.UPPER_JOINTS))
+        out.append(dict(name=j.name, parent=j.parent, child=j.child, at=[float(v) for v in j.at], axis=list(j.axis), upper=j.name in robot.channels))
         if j.play:
             out.append(dict(name=f"{j.child} roll play", parent=j.child, child=j.child, at=[0, 0, 0], axis=[0, 1, 0], play=True))
     return out
@@ -93,7 +97,7 @@ def genuine(path, row, build):
         raise ValueError(f"{path.name} belongs to {job['build']} {job['label']}, not to {build} {row['label']}")
 
 
-def pack_run(robot, joints, path):
+def pack_run(robot, joints, path, table=None):
     """One trace as whole numbers, plus what the page needs to read it."""
     with np.load(path) as z:
         t = {k: z[k] for k in z.files}
@@ -105,13 +109,10 @@ def pack_run(robot, joints, path):
     up = np.array(meta["down"])
     body = t["up"][k]/np.linalg.norm(t["up"][k], axis=1, keepdims=True)
     tilt = np.degrees(np.arccos(np.clip(body@up, -1, 1)))
-    if robot.lower == "L2":
-        control = {**meta["control"]}
-        import host
+    if robot.legs == "linked":
         import mass
-        table = mass.table(robot)
         job = meta["job"]
-        move = trials.motion(robot, table, job["trial"], job.get("variant"), None, job.get("stretch", 1.))
+        move = trials.motion(robot, table or mass.table(robot), job["trial"], job.get("variant"), None, job.get("stretch", 1.))
         lean = np.interp(t["time"][k], move.time, move.sway)
     else:
         lean = np.zeros(n)
@@ -126,7 +127,7 @@ def pack_run(robot, joints, path):
     q = t["qpos"][k]
     base = np.c_[q[:, :3]*1e3*50, q[:, 3:7]*30000]
     put("base", base/50, 50)
-    put("joints", np.degrees(q[:, [meta["joints"][j["name"]] for j in joints]]), 100)
+    put("joints", np.stack([np.degrees(q[:, meta["joints"][j["name"]]]) if j["name"] in meta["joints"] else np.zeros(n) for j in joints], 1), 100)
     put("asked", t["requested"][k], 100)
     put("torque", t["torque"][k]*1e3, 10)
     put("load", t["load"][k], 1000)
@@ -138,14 +139,17 @@ def pack_run(robot, joints, path):
     return meta, fields, np.concatenate(blocks, 1), up, tilt, t["time"][k]
 
 
-def story(meta, row, tilt, time):
+def story(meta, row, tilt, time, exp=None):
     """Plain sentences for the moments worth noticing."""
     out = [dict(t=float(s), text=f"{pair.replace('_', ' ').capitalize()} touched at {float(s):.2f} s") for pair, s in meta["strays"].items()]
     if (tilt > 30).any():
         t = float(time[np.flatnonzero(tilt > 30)[0]])
         out.append(dict(t=t, text=f"Kibi falls. The torso passed 30° at {t:.2f} s"))
     hello = row["trial"] == "hello"
-    if hello:
+    told = (exp or {}).get("trials", {}).get(row["trial"], {}).get("events")
+    if told:
+        out += [dict(t=t, text=text) for t, text in told]
+    elif hello:
         s = row.get("stretch") or 1.
         out += [dict(t=round(a*s, 2), text=b) for a, b in ((0, "Standing and settling"), (.6, "Shifting weight to the left foot"), (1.2, "Turning the head to someone"), (1.6, "Dipping"), (2.2, "Raising the arm"), (2.95, "Waving"), (5.2, "Lowering the arm"), (6.4, "Coming back to centre"), (8.6, "Settling"))]
     push = row.get("push")
@@ -166,10 +170,11 @@ def parts_of(robot, meshes):
         else:
             index, flip = meshes.add(r.shape), 1
             known[r.name] = (index, r.shape.Volume())
-        shell = any(s in r.name for s in SHELLS) and r.group == "upper" and r.kind != "provisional"
+        blocks = robot.shapes is not None
+        shell = any(s in r.name for s in (SHELLS+("torso shell",) if blocks else SHELLS)) and r.group == "upper" and (blocks or r.kind != "provisional")
         b = r.shape.BoundingBox()
         big = min(b.xlen, b.ylen, b.zlen) > SMALL and not any(w in r.name for w in ("screw", "bolts", "bearing", " pin"))
-        out.append(dict(name=r.name, link=r.link, out=build_order.apart(robot, r), mesh=index, flip=flip, kind=r.kind, colour=r.colour, shell=shell, big=bool(big or "shell" in r.name), mass_g=round(r.mass, 2), note=r.note))
+        out.append(dict(name=r.name, link=r.link, out=(0., 0., 0.) if blocks else build_order.apart(robot, r), mesh=index, flip=flip, kind=r.kind, colour=r.colour, shell=shell, big=bool(big or "shell" in r.name), mass_g=round(r.mass, 2), note=r.note))
     return out
 
 
@@ -177,14 +182,22 @@ LABELS = {"L2": ["waist servo", "squat servo", "thighs", "right outer knee plate
           "L10": ["right hip roll servo", "right hip pitch servo", "right knee servo", "right ankle pitch servo", "right ankle roll servo", "pelvis", "battery"]}
 
 
-def design_row(robot, meshes, c):
+def drawing(robot, meshes):
+    """What the page needs to draw one robot, whoever designed it."""
     d = robot.dims
     sole = {s: [[sg*x, y, d["sole_z"]] for x, y in pl.rounded(d["foot"]["x"], d["foot"]["y"], 6.)] for s, sg in rb.SIDES}
     sole["centre"] = [sum(d["foot"]["x"])/2, sum(d["foot"]["y"])/2, d["sole_z"]]
+    link, tip = robot.tip
+    parts = parts_of(robot, meshes)
+    labels = LABELS[robot.lower] if robot.shapes is None else [p["name"] for p in parts if p["colour"] in ("servo", "battery") and not p["name"].startswith("left ")]
+    return dict(joints=layout(robot), driven=[j.name for j in robot.driven], rated=[rb.actuator(robot.upper_spec, j.servo)["rated"] for j in robot.driven], parts=parts, sole=sole, labels=labels, tip=[link, [float(v) for v in tip]],
+                tall=robot.dims["config"]["height_mm"] if robot.shapes is not None else 250, lift=build_order.LIFT[robot.lower] if robot.shapes is None else 0)
+
+
+def design_row(robot, meshes, c):
     need = c["required"]
     good = sum(r["status"] == "pass" for r in need)
-    return dict(title=c["label"], short=c["label"].split(",")[0] if robot.id.count("+") == 0 else c["label"].split(", ")[1], status=c["feasible"], status_note=f"{good} of {len(need)} required trials pass, and {round(c['robust_share']*len(c['adverse']))} of {len(c['adverse'])} hard cases.",
-                joints=layout(robot), driven=[j.name for j in robot.driven], rated=[rb.actuator(robot.upper_spec, j.servo)["rated"] for j in robot.driven], parts=parts_of(robot, meshes), sole=sole, lift=build_order.LIFT[robot.lower], labels=LABELS[robot.lower])
+    return dict(drawing(robot, meshes), title=c["label"], short=c["label"].split(",")[0] if robot.id.count("+") == 0 else c["label"].split(", ")[1], status=c["feasible"], status_note=f"{good} of {len(need)} required trials pass, and {round(c['robust_share']*len(c['adverse']))} of {len(c['adverse'])} hard cases.")
 
 
 def say(value, form, scale=1.):
@@ -220,6 +233,49 @@ def comparison(record, late, ids):
     return dict(ids=ids, rows=[[n, *v] for n, v in rows])
 
 
+def run_row(robot, joints, folder, cid, key, title, r, exp, table=None):
+    meta, fields, block, up, tilt, time = pack_run(robot, joints, folder/r["trace"], table)
+    return dict(design=cid, key=key, title=title, status=verdict(r, key), note=why(r), step_s=.01*EVERY, samples=len(block), map=fields, data=view.pack(columns(block)), up=up.tolist(), push=r.get("push"), weight=meta["weight_n"],
+                events=story(meta, r, tilt, time, exp), gates=gates(r, exp), trace=r["trace"], seed=r.get("seed", 0))
+
+
+def proposed(record, folder, out):
+    """The page for the bodies of a workbench record. Every trial that was simulated and kept is on it."""
+    import bench
+    folder, out = Path(folder), Path(out)
+    meshes, designs, runs = view.Meshes(), {}, []
+    for cid, c in record["bodies"].items():
+        if "required" not in c:
+            continue
+        robot, table = bench.ready(c["build"])
+        c_ = c["config"]
+        need, hard = c["required"], c.get("cases", [])
+        note = f"{sum(r['status'] == 'pass' for r in need)} of {len(need)} required trials pass"+(f", and {sum(r['status'] == 'pass' for r in hard)} of {len(hard)} hard cases." if hard else ". The hard cases were not run.")
+        designs[cid] = dict(drawing(robot, meshes), title=f"{c_['height_mm']:g} mm, legs: {c_['legs']}", short=f"{c['mass_g']:.0f} g, {len(robot.driven)} servos", status=c["simulated"], status_note=note)
+        for group in ("required", "cases", "edge"):
+            for r in c.get(group, []):
+                if not r.get("trace"):
+                    continue
+                genuine(folder/r["trace"], r, c["build"])
+                title = titled(r, group)
+                runs.append(run_row(robot, designs[cid]["joints"], folder, cid, Path(r["trace"]).stem, title, r, robot.exp, table))
+    first = next(iter(designs))
+    keys = [r["key"] for r in runs if r["design"] == first]
+    start = next((k for k in ("required-offer", "required-hello-20-g") if k in keys), keys[0])
+    info = dict(revision=record["revision"], banner="Bodies made of plain blocks. Passing here does not mean that real parts fit or that it works.", first=dict(design=first, trial=start), first_s=3.1, compare=record["compare"], answer=record["answer"])
+    return save(designs, runs, meshes, info, out, record, folder)
+
+
+def titled(row, group):
+    if group == "cases":
+        return f"{TITLES.get(row['trial'], row['trial'])}: {row['case']}"
+    push = row.get("push")
+    if push:
+        return f"Push of {push['impulse_mNs']} mN·s toward {push['direction_deg']}°"
+    first, _, rest = row["label"].partition(", ")
+    return TITLES.get(first, first)+(f", {rest}" if rest else "")
+
+
 def write(folder, out, ids=None, late=None, extra=()):
     folder, out = Path(folder), Path(out)
     record = json.loads((folder/("record.json" if (folder/"record.json").exists() else "quick.json")).read_text(encoding="utf-8"))
@@ -245,11 +301,13 @@ def write(folder, out, ids=None, late=None, extra=()):
                 continue
             r = rows[key]
             genuine(folder/r["trace"], r, c["build"])
-            meta, fields, block, up, tilt, time = pack_run(robot, designs[cid]["joints"], folder/r["trace"])
-            runs.append(dict(design=cid, key=key, title=title, status=verdict(r, key), note=why(r), step_s=.01*EVERY, samples=len(block), map=fields, data=view.pack(columns(block)), up=up.tolist(), push=r.get("push"), weight=meta["weight_n"],
-                             reach=robot.upper_spec["arm"]["length"], events=story(meta, r, tilt, time), gates=gates(r, exp), trace=r["trace"], seed=r.get("seed", 0)))
+            runs.append(run_row(robot, designs[cid]["joints"], folder, cid, key, title, r, exp))
     best = opening(record, ids)
     info = dict(revision=record["revision"], banner="Quick run. Three hard cases per design, no fit check and no ranking." if record["mode"] == "quick" else "", first=dict(design=best, trial="required-hello-20-g"), first_s=3.1, compare=comparison(record, late, ids), answer=answer(record))
+    return save(designs, runs, meshes, info, out, record, folder)
+
+
+def save(designs, runs, meshes, info, out, record, folder):
     data = dict(info=info, designs=designs, meshes=meshes.rows, vertices=view.pack(np.concatenate(meshes.vertices)), indices=view.pack(np.concatenate(meshes.indices)), colours=cad.sd.COLOURS, base_scale=1/600., runs=runs)
     text = (HERE/"replay.html").read_text(encoding="utf-8")
     if text.count("/*DATA*/null") != 1:
@@ -275,20 +333,21 @@ def verdict(row, key):
 
 def checkpoint(record, folder, run, at):
     """Where the hand and foot really are at one instant, worked out here so the page can be compared with it."""
-    robot = rb.build(**record["candidates"][run["design"]]["build"])
+    import bench
+    robot = bench.ready((record.get("candidates") or record["bodies"])[run["design"]]["build"])[0]
     with np.load(Path(folder)/run["trace"]) as z:
         k = int(len(z["time"])*at)//EVERY*EVERY
         q, meta = z["qpos"][k].astype(float), json.loads(str(z["meta"]))
         load = z["load"][k].tolist()
-    angles = {j.name: math.degrees(q[meta["joints"][j.name]]) for j in robot.joints}
+    angles = {j.name: math.degrees(q[meta["joints"][j.name]]) if j.name in meta["joints"] else 0. for j in robot.joints}
     f = rb.frames(robot, angles, (score.matrix(q[3:7]), q[:3]*1e3))
-    r, p = f["right_arm"]
+    r, p = f[robot.tip[0]]
     up = np.array(meta["down"])
     # The page turns a leaning world upright.
     axis = np.array([up[1], -up[0], 0.])
     s = np.linalg.norm(axis)
     turn = np.eye(3) if s < 1e-6 else rb.rotation(axis/s, math.degrees(math.atan2(s, up[2])))
-    hand = turn@(r@np.array([0, 0, -robot.upper_spec["arm"]["length"]])+p)
+    hand = turn@(r@np.array(robot.tip[1])+p)
     return dict(sample=k//EVERY, time=round(k*.01, 3), load=load, right_hand=hand.tolist())
 
 

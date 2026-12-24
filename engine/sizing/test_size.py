@@ -152,7 +152,7 @@ class Certainty(unittest.TestCase):
 
     def test_the_lighter_body_can_be_the_one_that_tips(self):
         c = size.load("linked", ["foot_mm=[56,40]"])
-        tip = lambda rest, com=1.: next(n.value for n in size.demands(c, dict(rest=rest, com=com, shell=.18)) if n.say.startswith("it tips forward"))
+        tip = lambda rest, com=1.: next(n.value for n in size.demands(c, dict(rest=rest, com=com, shell=.18, ahead=0)) if n.say.startswith("it tips forward"))
         self.assertAlmostEqual(tip(4300), 6.53, delta=.05)
         self.assertAlmostEqual(tip(3000), 6.21, delta=.05)
         self.assertLess(tip(3000), size.TIP_NEEDED)
@@ -171,7 +171,7 @@ class Certainty(unittest.TestCase):
                 r = size.study(c)
                 for rest in (3000, 3400, 3900, 4300):
                     for com in (.94, 1, 1.06):
-                        for n in size.demands(c, dict(rest=rest, com=com, shell=.18)):
+                        for n in size.demands(c, dict(rest=rest, com=com, shell=.18, ahead=0)):
                             if n.value < n.limit if n.least else n.value > n.limit:
                                 self.assertNotEqual(r["verdict"], "not ruled out", (name, change, n.say))
 

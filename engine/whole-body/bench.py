@@ -34,6 +34,7 @@ def ready(build):
         t = mass.table(r)
         if r.shapes is not None:
             r = __import__("blocks").recentred(r, t)
+            t = mass.table(r)               # the shoes or the stand moved a little
         _seen[key] = r, t
     return _seen[key]
 
