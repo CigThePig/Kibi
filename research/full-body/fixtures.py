@@ -14,7 +14,7 @@ from upper import sd
 
 box, cyl, join, shift = cad.box, cad.cyl, cad.join, cad.shift
 POINTER = 200.                      # mm above the floor where the readings are taken
-COIN = dict(name="CA$2 coin", mass_g=6.92, across_mm=28., thick_mm=1.8, source="https://www.mint.ca/en/discover/canadian-circulation/2-dollars")
+COIN = dict(name="CA$2 coin", mass_g=6.92, across_mm=28., thick_mm=1.75, source="https://laws.justice.gc.ca/eng/acts/R-9/section-sched429122-20111216.html")
 
 
 def dummy(spec, name, arm=True, design=None):

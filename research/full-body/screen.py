@@ -98,6 +98,10 @@ def strength(robot, table):
         add("Sideways bending of one shin with 75 percent of the weight", side*arm/(7.2*q["thigh"]**2/6), "MPa", PA12["strength_mpa"]/5, f"Foot centre is {arm:.1f} mm outside the shin", side*arm/(7.2*q["thigh"]**2/6) < PA12["strength_mpa"]/5)
         theta = math.degrees(side*arm*2*d["half"]/(PA12["e_mpa"]*7.2*q["thigh"]**3/12))
         add("Sideways give of one leg from that bending", theta, "deg", 2., "Thigh and shin as one beam under a constant moment. The simulated roll play covers up to 1 deg each way.", theta < 2.)
+        # Half of each leg's share of the squat torque passes from thigh to shin through one tooth.
+        tooth = squat/4/(q["gear_module"]*q["gear_teeth"]/2)
+        root = tooth/(q["thigh"]*q["gear_module"]*.18)
+        add("Root stress in one knee gear tooth, bent 10 mm", root, "MPa", PA12["strength_mpa"]/5, f"Lewis formula with one tooth in contact, {tooth:.1f} N, 3.6 mm face, module 1, form factor 0.18 for 9 teeth. Wear and shock are not covered.", root < PA12["strength_mpa"]/5)
         pin = math.pi*q["pin"]**2
         add("Shear in one 2 mm pin", side/2/pin, "MPa", 200., "Two shear planes", side/2/pin < 200)
         add("Pressure of a pin on a 2 mm plate", side/2/(2*q["pin"]*q["plate"]), "MPa", 10., "PA12 wears at sustained pressure above a few MPa", side/2/(2*q["pin"]*q["plate"]) < 10)

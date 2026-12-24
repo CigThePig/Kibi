@@ -13,7 +13,9 @@ import struct
 import sys
 
 import cadquery as cq
+from OCP.Bnd import Bnd_Box
 from OCP.BRepAdaptor import BRepAdaptor_Surface
+from OCP.BRepBndLib import BRepBndLib
 from OCP.GeomAbs import GeomAbs_Cylinder
 import numpy as np
 
@@ -24,6 +26,7 @@ import costs
 import fixtures
 import mass
 import robot as rb
+import sections
 
 BED = [((1, 0, 0), 0), ((1, 0, 0), 180), ((1, 0, 0), 90), ((1, 0, 0), -90), ((0, 1, 0), 90), ((0, 1, 0), -90)]
 # Pins and horns with the parts they must line up with, for the design to build first. (piece, partner, largest radial clearance in mm)
@@ -146,15 +149,21 @@ def mesh_facts(tri):
     return dict(triangles=len(f), open_edges=open_, volume_mm3=volume, size_mm=(tri.reshape(-1, 3).max(0)-tri.reshape(-1, 3).min(0)).round(3).tolist())
 
 
+def extent(shape):
+    """Size of the exact surface. The kernel's quick box can be 0.1 mm too large around rounded faces."""
+    b = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape.wrapped, b, False, False)
+    x0, y0, z0, x1, y1, z1 = b.Get()
+    return [x1-x0, y1-y0, z1-z0]
+
+
 def stl(folder, name, shape, note=""):
     solid = lay(shape)
     path = folder/f"{name.replace(' ', '-')}.stl"
     write_stl(path, triangles(solid))
     m = mesh_facts(read_stl(path))
-    b = solid.BoundingBox()
-    size = [b.xlen, b.ylen, b.zlen]
-    # OpenCASCADE's box around a rounded face can be up to 0.1 mm too large, never too small.
-    good = m["open_edges"] == 0 and abs(m["volume_mm3"]/solid.Volume()-1) < .01 and all(-.01 < a-b < .12 for a, b in zip(size, m["size_mm"])) and len(solid.Solids()) == 1
+    size = extent(solid)
+    good = m["open_edges"] == 0 and abs(m["volume_mm3"]/solid.Volume()-1) < .01 and max(abs(np.array(size)-m["size_mm"])) < .06 and len(solid.Solids()) == 1
     return dict(file=f"{folder.name}/{path.name}", part=name, pieces=len(solid.Solids()), triangles=m["triangles"], open_edges=m["open_edges"], volume_cm3=round(m["volume_mm3"]/1000, 3), size_mm=[round(v, 1) for v in size], note=note, ok=bool(good))
 
 
@@ -193,6 +202,9 @@ def task(job):
         return dict(prints=prints(r, out/f"print-{cid}"))
     if what == "upper":
         return dict(prints=prints(r, out/"print-B2-upper-body", ("upper",)))
+    if what == "sections":
+        (out/"sections.svg").write_text(sections.sheet(), encoding="utf-8")
+        return {}
     if what == "order":
         return dict(build_order=build_order.check(r), screws=build_order.tools(r))
     shapes, facts = fixtures.everything(r, t)
@@ -205,7 +217,7 @@ def main(out, ids=("L2-SC09", "L10-SC09")):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     best = rb.read("candidates")["recommended"]
-    jobs = [(w, i, str(out)) for i in ids for w in ("assembly", "prints")]+([(w, best, str(out)) for w in ("upper", "order", "fixtures")] if best in ids else [])
+    jobs = [(w, i, str(out)) for i in ids for w in ("assembly", "prints")]+([(w, best, str(out)) for w in ("upper", "order", "fixtures", "sections")] if best in ids else [])
     report = dict(schema="kibi-full-body-workshop-1", note="Drawn parts. Nothing has been printed or assembled.", steps=[], prints=[], fixtures=[])
     priced = []
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:

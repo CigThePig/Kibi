@@ -128,9 +128,9 @@ const canvas=$("gl"),gl=canvas.getContext("webgl2",{antialias:true,alpha:true,st
 let prog,U={},W=1,H=1,pixel=1,view=null,floorAt=null;
 const VS=`#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 h;
-uniform mat4 cam; uniform mat3 rot; uniform vec3 pos; uniform float flip,grow,cast; uniform vec3 up; out vec3 vn; out vec3 vp;
+uniform mat4 cam; uniform mat3 rot; uniform vec3 pos; uniform float flip,grow,shade; uniform vec3 up; out vec3 vn; out vec3 vp;
 void main(){vec3 s=vec3(flip,1.,1.),q=rot*(p*.01*s)+pos; vn=rot*(n*s);
- if(cast>0.){float a=dot(q,up); q=q-up*(a-.15)+cross(up,vec3(.35,.8,0.))*max(a,0.)*.28;}
+ if(shade>0.){float a=dot(q,up); q=q-up*(a-.15)+cross(up,vec3(.35,.8,0.))*max(a,0.)*.28;}
  vec4 c=cam*vec4(q,1.);
  if(grow>0.){vec4 e=cam*vec4(q+rot*(h*s),1.); vec2 d=e.xy/e.w-c.xy/c.w; float l=length(d); if(l>1e-6)c.xy+=d/l*min(l*c.w*4.,grow*c.w); c.z+=.0006*c.w;}
  vp=q; gl_Position=c;}`;
@@ -158,7 +158,7 @@ function build(vs,fs,names){
 }
 function start(){
   if(!gl)throw Error("This browser cannot draw the model because WebGL 2 is off. The numbers below still work.");
-  [prog,U]=build(VS,FS,["cam","rot","pos","flip","grow","cast","up","ink","eye","sun","flat_"]);[floor_,FU]=build(GV,GF,["cam","rot"]);
+  [prog,U]=build(VS,FS,["cam","rot","pos","flip","grow","shade","up","ink","eye","sun","flat_"]);[floor_,FU]=build(GV,GF,["cam","rot"]);
   gvao=gl.createVertexArray();gl.bindVertexArray(gvao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   mvao=gl.createVertexArray();gl.bindVertexArray(mvao);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,V,gl.STATIC_DRAW);
@@ -190,7 +190,7 @@ function draw(){
     gl.useProgram(prog);gl.bindVertexArray(mvao);mesh.on=null;gl.enable(gl.CULL_FACE);
     gl.uniformMatrix4fv(U.cam,false,view.m);gl.uniform3fv(U.eye,view.eye);gl.uniform3fv(U.up,up);
     const sun=view.u.map((v,i)=>.62*v-.55*view.r[i]-.62*view.f[i]),sl=Math.hypot(...sun);gl.uniform3fv(U.sun,sun.map(v=>v/sl));
-    const paint=(x,where,ink,flat,grow,cast=0)=>{const[m,p]=seat(x,where);gl.uniformMatrix3fv(U.rot,true,m);gl.uniform3fv(U.pos,p);gl.uniform1f(U.flip,x.flip);gl.uniform4fv(U.ink,ink);gl.uniform1f(U.flat_,flat);gl.uniform1f(U.grow,grow);gl.uniform1f(U.cast,cast);
+    const paint=(x,where,ink,flat,grow,shade=0)=>{const[m,p]=seat(x,where);gl.uniformMatrix3fv(U.rot,true,m);gl.uniform3fv(U.pos,p);gl.uniform1f(U.flip,x.flip);gl.uniform4fv(U.ink,ink);gl.uniform1f(U.flat_,flat);gl.uniform1f(U.grow,grow);gl.uniform1f(U.shade,shade);
       gl.frontFace((x.flip>0)===(grow===0)?gl.CCW:gl.CW);mesh(x.mesh)};
     gl.disable(gl.CULL_FACE);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);
     if(!pull)for(const x of parts)if(x.big)paint(x,F,[.2,.16,.12,.2],1,0,1);
@@ -273,7 +273,7 @@ async function choose({from,...change}={}){ // the page keeps showing the old ru
   if(fresh||!$("joint").options.length){const d=D.designs[S.design],was=$("joint").value;$("joint").innerHTML=d.driven.map((n,i)=>`<option value="${i}">${n.replaceAll("_"," ")}</option>`).join("");$("joint").value=was&&+was<d.driven.length?was:2}
   $("say").textContent=run.note||"";charts();tables();draw();
 }
-const VIEWS={hello:[-24,9,760,[4,0,128]],front:[0,4,760,[0,0,128]],side:[-90,4,760,[0,0,128]],feet:[-30,14,330,[0,0,45]],apart:[-38,14,900,[10,0,150]]};
+const VIEWS={hello:[-24,9,760,[4,0,128]],front:[0,4,760,[0,0,128]],side:[-90,4,760,[0,0,128]],feet:[-30,14,330,[0,0,45]],apart:[-38,14,960,[14,0,180]]};
 function look(n){const v=VIEWS[n];[cam.az,cam.el,cam.d]=v;cam.t=[...v[3]];draw()}
 function seek(i){k=Math.max(0,Math.min(run.samples-1,Math.round(i)));draw()}
 function play(v){playing=v;$("play").textContent=v?"❚❚":"▶";$("play").setAttribute("aria-label",v?"Pause":"Play");if(v){if(k>=run.samples-1)k=0;clockAt=k;last=performance.now();requestAnimationFrame(step)}}
@@ -281,7 +281,7 @@ function step(now){if(!playing)return;clockAt+=Math.max(0,Math.min(200,now-last)
 function size(){const b=$("stage").getBoundingClientRect();pixel=Math.min(3,devicePixelRatio||1);W=b.width;H=b.height;for(const c of[canvas,$("over")]){c.width=Math.round(W*pixel);c.height=Math.round(H*pixel)}if(run){charts();draw()}}
 function pick(x,y){
   if(!prog)return;const all=D.designs[S.design].parts.filter(p=>!(shell&&p.shell)),F=frames(k,false);
-  gl.useProgram(prog);gl.bindVertexArray(mvao);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.flat_,1);gl.uniform1f(U.grow,0);gl.uniform1f(U.cast,0);
+  gl.useProgram(prog);gl.bindVertexArray(mvao);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.flat_,1);gl.uniform1f(U.grow,0);gl.uniform1f(U.shade,0);
   all.forEach((p,i)=>{const[m,o]=seat(p,F);gl.uniformMatrix3fv(U.rot,true,m);gl.uniform3fv(U.pos,o);gl.uniform1f(U.flip,p.flip);gl.uniform4fv(U.ink,[(i+1)/255,(i+1)/255,0,1]);gl.frontFace(p.flip>0?gl.CCW:gl.CW);mesh(p.mesh)});
   const c=new Uint8Array(4);gl.readPixels(Math.round(x*pixel),canvas.height-Math.round(y*pixel),1,1,gl.RGBA,gl.UNSIGNED_BYTE,c);
   const hit=c[3]>250&&c[0]===c[1]&&c[2]===0?all[c[0]-1]:null;picked=hit&&hit.name!==picked?hit.name:null;const b=$("part");b.style.display=picked?"block":"none";
@@ -321,7 +321,7 @@ async function main(){
   if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&!location.hash.includes("still")){k=0;play(true)}
   // For the automatic checks and the film: read what the page shows and place the camera exactly.
   window.kibi={ready:true,choose,seek,look,play,cam,draw,state:()=>{const F=frames(k,false),L=[0,0,-run.reach];return{design:S.design,trial:S.trial,title:run.title,status:run.status,sample:k,samples:run.samples,step_s:run.step_s,time:k*run.step_s,load:[get("load",k,0),get("load",k,1)],tilt:get("tilt",k),
-      base:base(k)[1],right_hand:apply(F.right_arm,L),right_sole:apply(F.right_foot,D.designs[S.design].sole.centre),com:[0,1,2].map(j=>get("com",k,j)),playing,az:cam.az,dist:cam.d,trouble}},
+      base:base(k)[1],right_hand:apply(F.right_arm,L),right_sole:apply(F.right_foot,D.designs[S.design].sole.centre),com:[0,1,2].map(j=>get("com",k,j)),playing,event:([...run.events].reverse().find(e=>e.t<=k*run.step_s+1e-6)||{text:""}).text,az:cam.az,dist:cam.d,trouble}},
     set:o=>{if("shell"in o){shell=o.shell;$("shells").textContent="Shells: "+["on","see-through","off"][shell]}for(const i of["want","names","balance"])if(i in o)$(i).setAttribute("aria-pressed",o[i]);$("balancekey").hidden=!on("balance");if("speed"in o)speed=o.speed;if("apart"in o)takeApart(o.apart);if(o.cam)Object.assign(cam,o.cam);draw()}};
 }
 main().catch(e=>{$("banner").textContent=e.message;$("banner").style.display="block";window.kibi={failed:e.message}});

@@ -382,7 +382,7 @@ def two(robot):
     add("hip idler pin", "pelvis", back(S.pin()), "supplier", "metal", density=STEEL, note="3 mm pin, from the left")
     pin = lambda a, b, at: cyl("x", d["pin"], a, b, at)
     add("pelvis rod pins", "pelvis", cq.Compound.makeCompound([pin(*sorted((sg*(rx-6), sg*(rx+d["rod"]/2+.8))), (oy, drop)) for sg in (-1, 1)]), "supplier", "metal", density=STEEL, note="Two 2 mm pins")
-    leads(add, "pelvis", "pelvis leads", [(6, W.x("cradle")-1.4, 2), (6, W.x("cradle")-1.4, -6.4)], 2*lead)
+    leads(add, "pelvis", "pelvis leads", [(6, W.x("cradle")-1.4, 2), (6, W.x("cradle")-1.4, -5.6)], 2*lead)
     # --- both thighs in one part
     t0, t1 = lx-d["thigh"]/2, lx+d["thigh"]/2
     p0, p1 = lx-d["thigh"]/2-d["gap"]-d["plate"], lx-d["thigh"]/2-d["gap"]

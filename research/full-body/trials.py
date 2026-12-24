@@ -137,6 +137,9 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
         if sabotage:
             sabotage(p, i)
         want, duty, out, amps, w = p.advance(cmd)
+        if p.d.ncon and (p.sole[p.d.contact.geom].max(1) < 0).any():        # every step, so a touch between two saved samples counts
+            for s in p.feet()[2]:
+                strays.setdefault(" and ".join(s), (i+1)*step)
         square += out*out
         peak = np.maximum(peak, abs(out))
         fast = np.maximum(fast, abs(w))
@@ -150,6 +153,8 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
                 ended = "not finite"
                 saves = (i+1)//every+1
                 break
+    if ended == "complete" and abs(p.d.time-steps*step) > step/2:
+        ended = "the simulator's clock jumped"
     rec = {k: v[:saves] for k, v in rec.items()}
     window = max(1, round(.05/step))
     run_mean = np.convolve(amps_fine, np.ones(window)/window, "valid")

@@ -1,6 +1,6 @@
 """Run the whole study: score every candidate, rank them, and score the frozen ones once on fresh cases.
 
-    python kibi.py quick OUT      the recommended design on every required trial, a few hard cases and the numerics check (about a minute)
+    python kibi.py quick OUT [DESIGN ...]   the recommended design on every required trial, three hard cases and the numerics check (about a minute)
     python kibi.py full OUT       every candidate on every declared trial, case and push, plus the sensitivity sweeps
     python kibi.py freeze         write frozen.json from the current sources. Only before the challenge set is scored.
     python kibi.py challenge OUT  the 40 cases drawn from the hash of frozen.json
@@ -16,6 +16,7 @@ import time
 
 import numpy as np
 
+import audit
 import bench
 import clearances
 import costs
@@ -32,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FROZEN = HERE/"frozen.json"
 LEAST_GAP = .3          # mm, from research/upper-body/measurements
-SOURCES = ("experiment.json", "design.json", "candidates.json", "components.json", "robot.py", "cad.py", "mass.py", "plant.py", "host.py", "trials.py", "score.py", "bench.py", "upper.py")
+SOURCES = ("experiment.json", "design.json", "candidates.json", "components.json", "robot.py", "cad.py", "mass.py", "plant.py", "host.py", "trials.py", "score.py", "bench.py", "upper.py", "clearances.py", "audit.py")
 SWEEPS = {"link_play_deg": [.2, .8, 1.5, 2., 3., 4., 5.], "lash_deg": [0., .5, 1., 1.5, 2.5, 3.5], "servo_gain_factor": [.25, .35, .5, 1., 1.5], "mass_factor": [.9, 1., 1.2, 1.4, 1.6],
           "floor_friction": [.1, .15, .2, .3, .4, .7], "delay_ms": [10, 40, 60, 80, 120], "supply_v": [3.5, 4., 4.5, 5., 6.]}
 SWEEP_WHY = "One setting at a time on the greeting with 20 g, everything else nominal. Values beyond the declared ranges look for the edge and do not count in any verdict."
@@ -166,6 +167,10 @@ def score_one(crew, cid, c, exp, out, quick=False):
     if not quick:
         result["fits"] = fits(build)
         result["feasible"] = score.overall([result["feasible"], "pass" if result["fits"]["ok"] else "fail"])
+    result["audit"] = crew.submit(audit.job, build).result()
+    if not result["audit"]["ok"]:
+        result["feasible"] = "missing"                  # a model that contradicts itself proves nothing
+    if not quick:
         best, bare = bench.pushes(found["push"]), bench.pushes(found["push off"])
         # Two pushes toward the weakest side are kept as traces: the last one it recovers from and the first one it does not.
         steps = exp["trials"]["push"]["impulses_mNs"]
@@ -181,7 +186,8 @@ def fits(build):
     """Do the drawn parts fit, standing and over the working poses?"""
     r = clearances.report(**build)
     through = [dict(pose=m["pose"], parts=m["passing_through"]) for m in r["poses"] if m["passing_through"]]
-    return dict(ok=not r["rest_overlaps"] and not through and r["smallest"]["gap_mm"] >= LEAST_GAP, least_mm=LEAST_GAP, looked_up_to_mm=1.5, rest_overlaps=r["rest_overlaps"], passing_through=through, smallest={k: r["smallest"][k] for k in ("pose", "gap_mm", "a", "b")},
+    swept_clear = all(b["ok"] for b in r["between"])
+    return dict(ok=not r["rest_overlaps"] and not through and swept_clear and r["smallest"]["gap_mm"] >= LEAST_GAP, between=r["between"], least_mm=LEAST_GAP, looked_up_to_mm=1.5, rest_overlaps=r["rest_overlaps"], passing_through=through, smallest={k: r["smallest"][k] for k in ("pose", "gap_mm", "a", "b")},
                 poses=[{k: m[k] for k in ("pose", "gap_mm", "a", "b")} for m in r["poses"]])
 
 
@@ -236,11 +242,11 @@ def prepare(build):
     return bench.ready(build)[1]["total_g"]
 
 
-def full(out, quick=False):
+def full(out, quick=False, ids=()):
     exp = trials.experiment()
     best, cs = candidates()
     if quick:
-        cs = {best: cs[best]}
+        cs = {i: cs[i] for i in ids or [best]}
     out.mkdir(parents=True, exist_ok=True)
     record = header("quick" if quick else "full", exp)
     t = time.time()
@@ -252,7 +258,7 @@ def full(out, quick=False):
             if row["id"] != cid:
                 raise ValueError(f"{cid} builds {row['id']}")
             say = [r["label"] for r in row["required"] if r["status"] != "pass"]
-            print(f"{cid}: required {sum(r['status'] == 'pass' for r in row['required'])}/{len(row['required'])}, cases {row['robust_share']:.0%}, parts {'fit' if row.get('fits', dict(ok=True))['ok'] else 'DO NOT FIT'}, {time.time()-t:.0f} s", say, flush=True)
+            print(f"{cid}: required {sum(r['status'] == 'pass' for r in row['required'])}/{len(row['required'])}, cases {row['robust_share']:.0%}, parts {'not checked' if 'fits' not in row else 'fit' if row['fits']['ok'] else 'DO NOT FIT'}, {time.time()-t:.0f} s", say, flush=True)
         if not quick:
             shown = {}
             for cid, c in cs.items():
@@ -329,8 +335,8 @@ if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else ""
     if what == "freeze":
         freeze()
-    elif what in ("quick", "full", "challenge") and len(sys.argv) == 3:
+    elif what in ("quick", "full", "challenge") and (len(sys.argv) == 3 or what == "quick" and len(sys.argv) > 3):
         folder = Path(sys.argv[2]).resolve()
-        challenge(folder) if what == "challenge" else full(folder, what == "quick")
+        challenge(folder) if what == "challenge" else full(folder, what == "quick", sys.argv[3:])
     else:
         raise SystemExit(__doc__)

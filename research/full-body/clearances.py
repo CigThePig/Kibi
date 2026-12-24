@@ -114,6 +114,59 @@ def working_poses(robot, table=None):
     return [({k: "waving" if k == "arms" else round(v, 2) for k, v in c.items()}, {**base, **c.pop("arms", {}), **{k: float(v) for k, v in rb.leg_pose(robot, **c).items()}}) for c in calls]
 
 
+def travel(robot, rows, boxes_, a, b):
+    """Furthest any corner of any part moves between two poses, in mm. Points inside a part's box move no further."""
+    fa, fb = (rb.frames(robot, rb.complete(robot, q)) for q in (a, b))
+    most = 0.
+    for r, corners in zip(rows, boxes_):
+        (ra, pa), (rb_, pb) = fa[r.link], fb[r.link]
+        most = max(most, float(np.linalg.norm((corners@ra.T+pa)-(corners@rb_.T+pb), axis=1).max()))
+    return most
+
+
+def between(robot, rows, a, b, pairs=None, finest=.02, limit=1.5, budget=400):
+    """Prove that nothing touches anywhere on the way from pose a to pose b, not only at the ends.
+
+    Between two samples no pair can close by more than the parts travel, so the smaller end gap less that travel is a lower bound.
+    Where the bound is not positive the stretch is halved. Returns the smallest measured gap and the proven one.
+    """
+    pairs = pairs or moving_pairs(robot, rows)
+    lo, hi = bounds([r.shape for r in rows])
+    corners = [np.array([[x, y, z] for x in (p[0], q[0]) for y in (p[1], q[1]) for z in (p[2], q[2])]) for p, q in zip(lo, hi)]
+    at = lambda u: {k: a[k]+(b[k]-a[k])*u for k in a}
+    seen = {}
+    def g(u):
+        if u not in seen:
+            seen[u] = gap(robot, rows, at(u), limit, pairs)
+        return seen[u]
+    todo, proven = [(0., 1.)], limit
+    while todo:
+        u, v = todo.pop()
+        x, y = g(u), g(v)
+        if min(x["gap_mm"], y["gap_mm"]) <= 0:
+            worst = min((x, y), key=lambda r: r["gap_mm"])
+            return dict(ok=False, gap_mm=worst["gap_mm"], proven_mm=0., a=worst["a"], b=worst["b"], samples=len(seen))
+        move = 1.05*travel(robot, rows, corners, at(u), at(v))          # 5 percent for the arc between the ends
+        bound = min(x["gap_mm"], y["gap_mm"])-move
+        if bound > 0:
+            proven = min(proven, bound)
+        elif v-u < finest/100 or len(seen) >= budget:
+            return dict(ok=False, gap_mm=min(x["gap_mm"], y["gap_mm"]), proven_mm=0., a=x["a"], b=x["b"], samples=len(seen))
+        else:
+            todo += [(u, (u+v)/2), ((u+v)/2, v)]
+    worst = min(seen.values(), key=lambda r: r["gap_mm"])
+    return dict(ok=True, gap_mm=worst["gap_mm"], proven_mm=round(proven, 3), a=worst["a"], b=worst["b"], samples=len(seen))
+
+
+def legs_through_greeting(robot, table=None):
+    """The leg poses the greeting moves through, corner to corner: sway out, dip, rise, sway back, then the full shift and bend."""
+    base = rb.rest(robot)
+    table = table or mass.table(robot)
+    wide, some = (host.sway_for_share(robot, table, s) for s in (.75, .70))
+    calls = [(0, 0), (-some, 0), (-some, 5), (-some, 0), (0, 0), (wide, 0), (-wide, 0), (0, 0), (0, 10)]
+    return [{**base, **{k: float(v) for k, v in rb.leg_pose(robot, sway=s, depth=d).items()}} for s, d in calls]
+
+
 _job = {}
 
 
@@ -125,6 +178,9 @@ def _start(build):
 
 def _one(k):
     robot, rows, poses = _job["robot"], _job["rows"], _job["poses"]
+    if isinstance(k, tuple):
+        way = legs_through_greeting(robot)
+        return between(robot, rows, way[k[0]], way[k[0]+1])
     if k < 0:
         pairs = list(itertools.combinations(range(len(rows)), 2))
         return overlaps(robot, rows, rb.rest(robot), pairs[-k-1::PARTS])
@@ -135,12 +191,14 @@ def _one(k):
 def report(lower, servos=None, changes=None, workers=None):
     robot = rb.build(lower, servos, changes)
     poses = working_poses(robot)
-    jobs = [-1-k for k in range(PARTS)]+list(range(len(poses)))
+    # Stretches whose mirror image is already covered are left out.
+    way = [(0,), (1,), (4,), (7,)]
+    jobs = [-1-k for k in range(PARTS)]+list(range(len(poses)))+way
     with ProcessPoolExecutor(workers or min(4, os.cpu_count() or 1), mp_context=get_context("spawn"), initializer=_start, initargs=((lower, servos, changes),)) as crew:
         out = list(crew.map(_one, jobs))
-    still, moving = sorted(sum(out[:PARTS], []), key=lambda r: -r[2]), out[PARTS:]
+    still, moving = sorted(sum(out[:PARTS], []), key=lambda r: -r[2]), out[PARTS:PARTS+len(poses)]
     worst = min(moving, key=lambda m: m["gap_mm"])
-    return dict(id=robot.id, rest_overlaps=still, poses=moving, smallest=worst)
+    return dict(id=robot.id, rest_overlaps=still, poses=moving, smallest=worst, between=out[PARTS+len(poses):])
 
 
 if __name__ == "__main__":

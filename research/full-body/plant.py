@@ -194,6 +194,7 @@ class Plant:
     def __init__(self, robot, table, case=None, step=STEP, contact=1., text=None):
         self.robot, self.case, self.step_s = robot, settings(case), step
         self.m = mujoco.MjModel.from_xml_string(text or xml(robot, table, case, step, contact))
+        self.m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_AUTORESET      # a blown-up run must end, not start over unnoticed
         self.d = mujoco.MjData(self.m)
         self.joints = robot.driven
         self.names = [j.name for j in self.joints]

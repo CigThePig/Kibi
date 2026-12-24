@@ -114,7 +114,7 @@ def tools(robot, length=60.):
 # Where parts move when the picture is taken apart, in mm, written for the right side. The first match counts.
 APART = {
     "L2": [("yoke bolts", (0, 0, 16)), ("waist yoke", (0, 0, -4)), ("waist horn screws", (0, 52, -14)), ("waist horn", (0, 38, -14)), ("waist idler pin", (0, -34, -14)),
-           ("pelvis tab screws", (0, 60, -34)), ("waist servo", (0, 30, -34)), ("keeper screws", (92, 0, -34)), ("squat servo keeper", (72, 0, -34)), ("squat servo", (42, 0, -34)),
+           ("pelvis tab screws", (0, 60, -34)), ("waist servo", (0, 30, -34)), ("keeper screws", (108, 0, -44)), ("squat servo keeper", (88, 0, -44)), ("squat servo", (50, 0, -48)),
            ("pelvis rod pins", (0, -26, -34)), ("pelvis", (0, 0, -34)), ("hip idler pin", (-34, 0, -50)), ("squat horn screws", (52, 0, -66)), ("squat horn", (36, 0, -66)), ("thighs", (0, 0, -66)),
            ("inner knee plate", (-4, 0, -84)), ("knee pins", (62, 0, -78)), ("outer knee plate", (22, 0, -78)), ("upper rod", (42, 0, -66)), ("lower rod", (42, 0, -96)), ("shin", (6, 0, -100)), ("foot pins", (40, 0, -122)), ("foot", (6, 0, -122))],
     "L10": [("pelvis bolts", (0, 0, 16)), ("pelvis cap screws", (0, 0, -40)), ("pelvis cap", (0, 0, -26)), ("hip roll servo", (0, 34, -12)), ("pelvis", (0, 0, 0)), ("hip leads", (0, -10, -6)),

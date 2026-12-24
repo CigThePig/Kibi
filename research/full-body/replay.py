@@ -80,6 +80,17 @@ def layout(robot):
     return out
 
 
+def genuine(path, row, build):
+    """A page may only show the trace its verdict was read from."""
+    import kibi
+    if kibi.digest(path) != row["trace_sha256"]:
+        raise ValueError(f"{path.name} is not the trace that was scored")
+    with np.load(path) as z:
+        job = json.loads(str(z["meta"]))["job"]
+    if job["build"] != build or job["label"] != row["label"]:
+        raise ValueError(f"{path.name} belongs to {job['build']} {job['label']}, not to {build} {row['label']}")
+
+
 def pack_run(robot, joints, path):
     """One trace as whole numbers, plus what the page needs to read it."""
     with np.load(path) as z:
@@ -216,11 +227,12 @@ def write(folder, out, ids=None, late=None, extra=()):
             if key not in rows:
                 continue
             r = rows[key]
+            genuine(folder/r["trace"], r, c["build"])
             meta, fields, block, up, tilt, time = pack_run(robot, designs[cid]["joints"], folder/r["trace"])
             runs.append(dict(design=cid, key=key, title=title, status=r["status"] if r["trial"] != "push" or key.startswith("required") else ("pass" if r["recovered"] else "fail"), note=why(r), step_s=.01*EVERY, samples=len(block), map=fields, data=view.pack(columns(block)), up=up.tolist(), push=r.get("push"), weight=meta["weight_n"],
                              reach=robot.upper_spec["arm"]["length"], events=story(meta, r, tilt, time), gates=gates(r, exp), trace=r["trace"], seed=r.get("seed", 0)))
     best = record.get("recommended") or ids[0]
-    info = dict(revision=record["revision"], banner="Quick run. Only the recommended design and a few hard cases." if record["mode"] == "quick" else "", first=dict(design=best, trial="required-hello-20-g"), first_s=3.1, compare=comparison(record, late, ids), answer=answer(record))
+    info = dict(revision=record["revision"], banner="Quick run. Three hard cases per design, no fit check and no ranking." if record["mode"] == "quick" else "", first=dict(design=best, trial="required-hello-20-g"), first_s=3.1, compare=comparison(record, late, ids), answer=answer(record))
     data = dict(info=info, designs=designs, meshes=meshes.rows, vertices=view.pack(np.concatenate(meshes.vertices)), indices=view.pack(np.concatenate(meshes.indices)), colours=cad.sd.COLOURS, base_scale=1/600., runs=runs)
     text = (HERE/"replay.html").read_text(encoding="utf-8")
     if text.count("/*DATA*/null") != 1:
