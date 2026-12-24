@@ -54,13 +54,13 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 
 **In doubt**
 
-- **Loose gears spoil the offer on every body.** With 1.5° of play, the hands don't settle within 1.5° of where they should be, even on the bust.
+- **The SC09 is a weak elbow.** When it is worn, soft or sticky, the hands end up more than 1.5° away from where they should hold the cup, on every body that uses it. With an STS3032 there, the bust passes 32 of 36 hard cases instead of 29, for CA$89 and 15 g more. The XL330 arms of twelve don't have the problem.
 - **More joints, more trouble when worn.** Ten and twelve fall only in the combined worst cases, and linked and six never do.
 - **The linked waist** has to turn 14° to each side. The widest one drawn so far turns 12°.
 
 **Not verified**
 
-- Elbows, the knee linkage of six and the turning hips of twelve exist only as blocks.
+- Elbow joints, the knee linkage of six and the turning hips of twelve exist only as blocks.
 - How long the hip servos can carry more than their rated torque.
 - Heat, wear, noise, cables, falls, and whether anyone reads the gesture.
 
@@ -79,6 +79,7 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 | Height | 325 to 375 mm | 350 mm | The same cardboard fronts |
 | Drives | Feetech servos, XL330, or [our own](../reference/inspiration.md#our-own-joint-drives) | the three Feetech servos | Bench test, step 2 |
 | Shoulder | drive at the joint, or in the torso | at the joint | Loaded wave on the bust, step 3 |
+| Elbow | SC09, or a stronger STS3032 | STS3032, if its price is fine with you | Play and stiffness on the bench, step 2 |
 | Neck | turn, or turn and nod | turn, with room left for a nod | Whether people read the offer, step 3 |
 | Holding the cup | in a cradle, or straight between the palms | cradle | How far the new shoulder turns inward, step 3 |
 | Legs | linked, six, ten, twelve, or something else | none chosen | Simulation, then a build, steps 4 and 5 |
@@ -132,7 +133,7 @@ Stay below each servo's rated torque for long holds and below 60% of its stall t
 - **Done when** each servo has measured numbers in `parts.json`, or is ruled out. Then run all bodies again.
 - **Look for:** under 1° of free play at a shoulder. The simulated 25 cm shoulder passed with 1° and failed with 1.5°.
 
-**Side branch: our own drive.** Ask for the price of one size 5 strain-wave gear and draw a drive around it on paper, for the shoulder first. Go on only if it looks no larger than 29 × 29 × 42 mm and you are happy with the price of six. Then build one and put it on the same lever test. It may win on steadiness, size, looks or all three, but the first bust doesn't wait for it.
+**Side branch: our own drive.** Ask for the price of one size 5 strain-wave gear and draw the smallest drive you can around it on paper. Go on only if it comes out clearly smaller than the 29 × 29 × 42 mm we guessed, or gives an arm that looks better, and you are happy with the price of six. Then build one and put it on the same lever test. The first bust doesn't wait for it.
 
 ### 3. Build the bust
 

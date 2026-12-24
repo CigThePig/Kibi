@@ -15,6 +15,7 @@ The studies themselves are in [kibi-25cm](kibi-25cm/), and the [engine](../engin
 - **Clamp the arm to the servo shaft.** The simulated winner assumed a clamped hub with no slip. That still has to be shown on a real part.
 - **Plan the motion ahead.** Ease in and out of each move and send commands about 20 ms early. Both redesigned shoulders that did this followed their paths far better, though other parts changed too.
 - **Reaching a cup needs an elbow and about 110 mm of arm.** To hold a 50 mm cup straight between the palms, the shoulders also have to turn 16° inward. A cradle with grips 90 mm apart avoids that. Turning a small crank, like Hina's coffee mill, would need at least 100 mm of arm.
+- **Don't save on the elbow.** The elbow servo is the cheapest one in the 350 mm Kibi, and most of the failed offers came from it.
 
 ### Legs and balance
 

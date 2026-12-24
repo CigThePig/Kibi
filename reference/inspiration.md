@@ -32,7 +32,15 @@ Bought servos are the quick way to a first Kibi. A drive of our own is a second 
 | Controller | [Tinymovr M5](https://tinymovr.readthedocs.io/en/latest/hardware/overview.html), up to 5 A, with a magnetic encoder on the board | Meant for gimbal motors and light joints | Size, and whether it shares a bus with bought servos |
 | Cheaper reducer | A printed planetary or cycloidal gear | Hobby builds exist | None we found states mass and play at under 100 g |
 
-**What the tools say so far.** `STRAIN5` in [parts.json](../design/parts.json) is an invented drive around that real gear: 29 × 29 × 42 mm and 50 g, much of it guessed. With it in the shoulders and elbows of the bust, the hand wobbles 0.7 mm in the simulated wave instead of 1.4, and 33 of 36 hard cases pass instead of 29. The price is about 190 g more in the arms and shoulders, elbows as wide as 42 mm, and an unknown bill. So a better drive would make the wave steadier. Whether that is worth the size, weight and cost is still open.
+**What the tools say so far.** `STRAIN5` in [parts.json](../design/parts.json) is an invented drive around that real gear: 29 × 29 × 42 mm and 50 g, much of it guessed. These are three versions of the bust in simulation:
+
+| Drives in the arms | Hand wobble | Hard cases | Added mass | Servos alone |
+| --- | ---: | ---: | ---: | ---: |
+| STS3032 shoulders, SC09 elbows | 1.4 mm | 29 of 36 | | CA$313 |
+| STS3032 everywhere | 0.9 mm | 32 of 36 | 15 g | CA$403 |
+| STRAIN5 everywhere | 0.7 mm | 33 of 36 | 191 g | unknown |
+
+A stronger bought elbow already brings most of the gain. So our own drive has to win on size, weight or looks, and at 42 mm the elbow would be twice as wide as the arm. It would have to get much smaller and lighter first.
 
 **How to try another idea.** `python engine/sizing/size.py linked --needs` prints what every joint asks of its drive: angle, load, size and mass to beat. Add the idea to `parts.json` with its guesses marked, and the whole workbench can use it.
 
