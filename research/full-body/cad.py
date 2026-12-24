@@ -54,7 +54,7 @@ class Drive:
         """keep names the mounting tab that stays: far, near or both."""
         a = self.a
         s = sd.servo(a, self.s["face"])
-        z0, z1 = {"far": (-99, self.near), "near": (-self.far, 99), "both": (-99, 99)}[keep]
+        z0, z1 = {"far": (-99, self.near), "near": (-self.far, 99), "both": (-99, 99), "none": (-self.far, self.near)}[keep]
         s = s.intersect(box((-50, -50, z0), (50, 90, z1)))
         return shift(turn(s, "z", -90), -self.mid)
 
@@ -88,16 +88,21 @@ class Drive:
         h, lo, hi = self.half+g, -self.far-g, self.near+g
         end = self.a["tab_z"][0]
         outer = box((s["cradle"], -h-w, lo-w), (end, h+w, hi+w))
-        near = join(cyl("x", 8.65, s["cradle"], end), box((s["cradle"], -h-w, lo-w), (end, h+w, 0)).cut(box((-99, -99, -4.6), (99, 99, 1))))
-        outer = outer.intersect(join(near, box((-99, -4.4, -9), (99, 4.4, 0))))
+        if tab in ("far", "none"):
+            # The axis end stays inside the swing of the neighbouring link, and its closed back is narrower still so a rolled
+            # leg clears the sole and the torso.
+            swing = join(cyl("x", 8.65, s["cradle"], end), box((s["cradle"], -h-w, lo-w), (end, h+w, -4.6)))
+            back = join(cyl("x", 6., s["cradle"], -.2), box((s["cradle"], -h-w, lo-w), (-.2, h+w, -4.2)), box((-.2, -99, -99), (99, 99, hi)))
+            outer = outer.intersect(swing).intersect(back)
         if tab in ("far", "both"):
             outer = join(outer, box((end-6, -self.half, -self.tab_far), (end, self.half, lo-w+.2)))
         if tab in ("near", "both"):
             outer = join(outer, box((end-6, -self.half, hi), (end, self.half, self.a["tab_axis_near"])))
         body = join(outer, *extra) if extra else outer
         body = body.cut(box((-g, -h, lo), (99, h, hi)), cyl("x", self.d["stack"]["pin_radius"], s["cradle"]-1, .5))
-        holes = {"far": [-self.tab_far+2], "near": [self.a["tab_axis_near"]-2], "both": [-self.tab_far+2, self.a["tab_axis_near"]-2]}[tab]
-        body = body.cut(*[cyl("x", self.d["stack"]["screw"], end-5.5, end+1, (0, z)) for z in holes])
+        holes = {"far": [-self.tab_far+2], "near": [self.a["tab_axis_near"]-2], "both": [-self.tab_far+2, self.a["tab_axis_near"]-2], "none": []}[tab]
+        if holes:
+            body = body.cut(*[cyl("x", self.d["stack"]["screw"], end-5.5, end+1, (0, z)) for z in holes])
         if bare_front:
             body = body.cut(box((-99, h-.01, bare_front), (99, 99, 99)))
         return shift(body, -self.mid)
@@ -151,7 +156,7 @@ def ten(robot):
     a0, a1 = hip.x("cradle"), hip.a["tab_z"][0]-hip.mid
     top, bottom = -hip.far-g-w+.3, -half+knee.half+g+w-.3
     tube = box((a0, -hip.half-g-w, bottom), (a1, hip.half+g+w, top)).cut(box((a0+1.4, -hip.half-g, bottom-1), (a1-1.4, hip.half+g, top+1)))
-    thigh = join(hip.pocket_walls("far", bare_front=-8.0), tube, down(knee.pocket_walls("far")))
+    thigh = join(hip.pocket_walls("far", bare_front=-13.0), tube, down(knee.pocket_walls("far")))
     thigh = thigh.cut(shift(box((-g, -hip.half-g, -hip.far-g), (99, hip.half+g, hip.near+g)), -hip.mid), down(shift(box((-g, -knee.half-g, -knee.far-g), (99, knee.half+g, knee.near+g)), -knee.mid)))
     add("thigh", "thigh", thigh, note="Two servo pockets in one print. Servos slide in from the outside of the leg.")
     add("hip pitch servo", "thigh", hip.servo(), "supplier", "servo", mass=hip.a["mass"], note=dims["kind"]["hip_pitch"])
@@ -160,25 +165,28 @@ def ten(robot):
     add("thigh idler pins", "thigh", cq.Compound.makeCompound([hip.pin(), down(knee.pin())]), "supplier", "metal", density=STEEL, note="Two 3 mm pins, pushed in from outside after the fork is on")
     yb = -hip.half-g-w-1.1
     leads(add, "thigh", "thigh leads", [(a0+2.5, yb, 2), (a0+2.5, yb, -half+3)], 2*lead)
-    # --- shin: fork over the knee servo, ankle servo pointing up
+    # --- shin: fork over the knee servo, ankle servo pointing up. The outer cheek comes off so the servo can go in.
     ankle = P["ankle_pitch"]
     up = lambda s: shift(turn(s, "x", 180), 0, 0, -half)
-    hub, idle = knee.plates(-half+9.2)
     t0, t1 = -half+9.2, -half+ankle.far+g+w
-    e = ankle.a["tab_z"][0]
+    hub, idle = knee.plates(t0)
+    post, yb1 = 3.2, ankle.half+g+3.2
+    e = ankle.x("face")+.4
     shoulder = box((knee.x("idler_out"), -ankle.half-g-w, t0), (ankle.x("cradle")+.5, ankle.half+g+w, t1))
-    posts = [box((e-ankle.mid-3, *sorted((sy*(ankle.half+g), sy*(ankle.half+g+2.2)))[:1], t0), (knee.x("hub_out"), sorted((sy*(ankle.half+g), sy*(ankle.half+g+2.2)))[1], t1)) for sy in (-1, 1)]
-    cap = box((ankle.x("face")+.5, -ankle.half-g-2.2, t0), (knee.x("hub_out"), ankle.half+g+2.2, t1))
-    shin = join(up(ankle.pocket_walls("far")), shoulder, *posts, cap, hub, idle)
-    shin = shin.cut(up(shift(box((-g, -ankle.half-g, -ankle.far-g), (ankle.s["face"]+.3, ankle.half+g, ankle.near+g)), -ankle.mid)),
-                    up(shift(box((e, -ankle.half-g, -ankle.tab_far-.2), (e+4, ankle.half+g, -ankle.far)), -ankle.mid)),
-                    up(box((-99, ankle.half+g-.01, -8.0), (99, 99, 99)).mirror("XZ")))
-    shin = knee.hub(shin, both=False)
-    add("shin", "shin", shin, note="Fork and ankle pocket in one print. The horn slides in from the top.")
+    posts = [box((-3., a, t0+1), (e, b, t1-.3)) for a, b in ((-yb1, -yb1+post), (yb1-post, yb1))]
+    shin = join(up(ankle.pocket_walls("none", bare_front=-12.0)), shoulder, *posts, idle)
+    shin = shin.cut(up(shift(box((-g, -ankle.half-g, -ankle.far-g), (99, ankle.half+g, ankle.near+g)), -ankle.mid)))
+    zs = (t0+t1)/2+.3
+    holes = [cyl("x", .8, e-6, 99, (sy*(yb1-post/2), zs)) for sy in (-1, 1)]
+    shin = shin.cut(*holes, box((-99, ankle.half+g-.01, -99), (99, 99, t0+1)))
+    outer = join(hub, box((e, -yb1, t0+1), (knee.x("hub_out"), yb1, t1-.3)))
+    outer = knee.hub(outer, both=False).cut(*holes)
+    add("shin", "shin", shin, note="Ankle pocket and inner cheek in one print")
+    add("shin plate", "shin", outer, colour="printed2", note="Outer cheek. Holds the ankle servo in its pocket.")
+    add("shin plate screws", "shin", cq.Compound.makeCompound([cyl("x", .8, e-5.5, knee.x("hub_out"), (sy*(yb1-post/2), zs)) for sy in (-1, 1)]), "supplier", "metal", density=STEEL, note="Two M1.6 x 10")
     add("knee horn", "shin", knee.horn(False), "supplier", "ink", mass=.5, note="Supplied arm horn, trimmed")
     add("knee horn screws", "shin", knee.screws(False), "supplier", "metal", density=STEEL, note="Two self-tapping screws and the centre screw, all from outside")
-    add("ankle pitch servo", "shin", up(ankle.servo()), "supplier", "servo", mass=ankle.a["mass"], note=dims["kind"]["ankle_pitch"])
-    add("shin tab screw", "shin", up(ankle.tab_screws()), "supplier", "metal", density=STEEL, note="M1.6 x 6")
+    add("ankle pitch servo", "shin", up(ankle.servo("none")), "supplier", "servo", mass=ankle.a["mass"], note=dims["kind"]["ankle_pitch"]+", both tabs trimmed")
     add("shin idler pin", "shin", up(ankle.pin()), "supplier", "metal", density=STEEL, note="3 mm pin")
     leads(add, "shin", "shin leads", [(a0+2.5, yb, -8), (a0+2.5, yb, -half+2)], 2*lead)
     # --- two-axis blocks at hip and ankle: a fork behind, a round boss in front
@@ -239,18 +247,18 @@ def ten(robot):
     walls = walls.cut(box((-roll.a["tab_axis_near"]-.3, ty0-.2, -hz), (inner[0]+.1, ty1+.05, 9)))
     walls = walls.intersect(cq.Workplane(obj=box((fx[0], fy[0], sole-1), (fx[1], fy[1], 9))).edges("|Z").fillet(6).val())
     bore = join(cyl("y", 5.4, r0-1, face+.1), )
-    relief = cyl("x", 9.2, -99, 99, (0, d["ankle_pitch_z"]-d["ankle_roll_z"])).intersect(box((-99, -99, sole+1.2), (99, 99, 9)))
+    relief = box((-99, -8.5, sole+1.4), (99, 8.5, 9))
     foot = join(plate, walls).cut(bore, relief)
     foot = foot.cut(box((inner[0], face-.02, -hz), (inner[1], fy[1]-w, 9)))
     add("foot", "foot", foot, colour="shoe", note="Sole, lower half of the bearing ring and servo tray")
     roof = c[0]/2+g+d["roof"]
     cap = box((fx[0], r0, .1), (fx[1], fy[1], roof)).cut(box((inner[0], face-.02, -9), (inner[1], fy[1]-w, hz)))
-    cap = cap.cut(box((-roll.a["tab_axis_near"]-.3, ty0-.2, -9), (inner[0]+.1, ty1+.05, hz)), box((-99, -99, 6.6), (99, face-.2, 99)))
+    cap = cap.cut(box((-roll.a["tab_axis_near"]-.3, ty0-.2, -9), (inner[0]+.1, ty1+.05, hz)), box((-99, -99, 6.6), (99, face-.2, 99)), box((-99, -99, hz-.02), (99, face+8, 99)))
     cap = cap.intersect(cq.Workplane(obj=box((fx[0], r0, -9), (fx[1], fy[1], roof))).edges("|Z and >Y").fillet(6).edges(">Z and >Y").chamfer(3).val()).cut(bore)
     add("toe cap", "foot", cap, colour="shoe", note="Upper half of the bearing ring. Clamps the servo.")
     sx = [(fx[0]+2.2, r0+4), (fx[0]+2.2, fy[1]-7.)]
     add("toe cap screws", "foot", cq.Compound.makeCompound([cyl("z", .8, -4.5, 5, p) for p in sx]), "supplier", "metal", density=STEEL, note="Two M1.6 x 10 beside the servo")
-    leads(add, "foot", "foot lead", [(-9.5, face+c[2]-3, 7.6-1.4), (-9.5, r0+1, 6.0)], lead)
+    leads(add, "foot", "foot lead", [(-9.6, face+c[2]-9.8, 7.), (-9.6, r0+1, 7.)], lead)
     # --- pelvis, fixed to the torso, holding both hip roll servos
     hr = P["hip_roll"]
     zc = -145.+d["hip_roll_z"]
@@ -272,7 +280,10 @@ def ten(robot):
     screws = [(sx_*12, sy) for sx_ in (-1, 1) for sy in (3., 15.5)]
     base = base.cut(*[cyl("z", 1.1, zc, top+1, p) for p in screws])
     tor("pelvis", "torso", base, colour="printed2", note="Bolted under the torso shell with four M2. Upper halves of both bearing rings.")
-    lower = block.intersect(box((-99, -99, -999), (99, 99, zc-.05))).cut(*cut).cut(box((-99, -99, -999), (99, f2-.2, zc-6.6)))
+    lower = block.intersect(box((-99, -99, -999), (99, 99, zc-.05))).cut(*cut)
+    # Room for the thighs: a ring half, one strip under the servos and the side walls are all that is left below.
+    ringed = join(*[cyl("y", 6.7, y0, f2, (sg*x, zc)) for sg in (-1, 1)], box((-99, y0, zc-3.4), (99, f2, zc)))
+    lower = lower.cut(box((-99, -99, -999), (99, f2-.02, 999)).cut(ringed), box((-99, f2-.02, -999), (99, 5., zc-hz+.02)), box((-99, 13., -999), (99, 99, zc-hz+1.2)))
     tor("pelvis cap", "torso", lower, colour="printed2", note="Clamps both hip roll servos from below")
     for sg in (1, -1):
         s = shift(lay(hr, -1), x, f2, zc)
@@ -326,28 +337,39 @@ def two(robot):
     oy = -d["arm_offset"]
     waist, squat = front(W.pocket_walls("both")), back(S.pocket_walls("far"))
     deck = box((a0, W.x("cradle"), -W.half-g-d["deck"]+.1), (a1, W.a["tab_z"][0]-W.mid, -W.half-g+.05))
-    rods = [slab((oy, drop), (oy, drop), d["rod_radius"]+.4, "x", *sorted((sg*(rx-d["rod"]/2-d["gap"]), sg*(abs(a0)-.5 if sg < 0 else a1-.5)))) for sg in (-1, 1)]
+    rod_in = rx-d["rod"]/2-d["gap"]
+    left_boss = cyl("x", d["rod_radius"]+.4, -rod_in, a0+.5, (oy, drop))
     waist = waist.cut(box((-99, -99, W.half+g-.01), (99, 99, 99)))
-    pelvis = join(waist, squat, deck, *rods)
+    kx = S.x("face")+S.a["boss"]                        # the keeper starts where the servo ends
+    zl = drop-S.half-g
+    post = box((a1-4, -17.2, zl-3.4), (kx, -11., zl))
+    pelvis = join(waist, squat, deck, left_boss, post)
     cavities = [front(shift(box((-g, -W.half-g, -W.far-g), (99, W.half+g, W.near+g)), -W.mid)), back(shift(box((-g, -S.half-g, -S.far-g), (99, S.half+g, S.near+g)), -S.mid))]
-    pelvis = pelvis.cut(*cavities, *[cyl("x", d["pin"], *sorted((sg*(rx-9), sg*30)), (oy, drop)) for sg in (-1, 1)])
+    pelvis = pelvis.cut(*cavities, cyl("x", d["pin"], -30, -rx+9, (oy, drop)), cyl("x", .8, kx-7, 99, (-14.1, zl-1.7)))
+    # Keeper on the right: clamps the squat servo's tab, closes its pocket and carries the right rod pin.
+    tab = S.a["tab_z"][1]-S.mid
+    keeper = join(box((tab, -S.tab_far, drop-5.5), (kx, -S.far-g, drop+5.5)), box((kx, -S.tab_far, zl-3.4), (kx+1.8, -7., drop+4.6)), cyl("x", d["rod_radius"]+.4, kx, rod_in, (oy, drop)))
+    far_hole = (-S.tab_far+2, drop)
+    keeper = keeper.cut(cyl("x", d["pin"], 0, 99, (oy, drop)), cyl("x", .8, 0, 99, far_hole), cyl("x", .8, 0, 99, (-14.1, zl-1.7)))
+    add("squat servo keeper", "pelvis", keeper, colour="printed2", note="Goes on after the squat servo. Carries the right rod pin.")
+    add("keeper screws", "pelvis", cq.Compound.makeCompound([cyl("x", .8, S.a["tab_z"][0]-S.mid-5, kx+1.8, far_hole), cyl("x", .8, kx-6.5, kx+1.8, (-14.1, zl-1.7))]), "supplier", "metal", density=STEEL, note="M1.6 x 16 through the servo tab and M1.6 x 8")
     add("pelvis", "pelvis", pelvis, note="Two crossed servo pockets in one print")
     add("waist servo", "pelvis", front(W.servo("both")), "supplier", "servo", mass=W.a["mass"], note=dims["kind"]["waist"])
     add("squat servo", "pelvis", back(S.servo("far")), "supplier", "servo", mass=S.a["mass"], note=dims["kind"]["squat"])
-    add("pelvis tab screws", "pelvis", cq.Compound.makeCompound([front(W.tab_screws("both")), back(S.tab_screws("far"))]), "supplier", "metal", density=STEEL, note="Three M1.6 x 6")
+    add("pelvis tab screws", "pelvis", front(W.tab_screws("both")), "supplier", "metal", density=STEEL, note="Two M1.6 x 6")
     add("waist idler pin", "pelvis", front(W.pin()), "supplier", "metal", density=STEEL, note="3 mm pin, from the rear")
     add("hip idler pin", "pelvis", back(S.pin()), "supplier", "metal", density=STEEL, note="3 mm pin, from the left")
     pin = lambda a, b, at: cyl("x", d["pin"], a, b, at)
-    add("pelvis rod pins", "pelvis", cq.Compound.makeCompound([pin(*sorted((sg*(rx-7), sg*(rx+d["rod"]/2+.8))), (oy, drop)) for sg in (-1, 1)]), "supplier", "metal", density=STEEL, note="Two 2 mm pins")
+    add("pelvis rod pins", "pelvis", cq.Compound.makeCompound([pin(*sorted((sg*(rx-6), sg*(rx+d["rod"]/2+.8))), (oy, drop)) for sg in (-1, 1)]), "supplier", "metal", density=STEEL, note="Two 2 mm pins")
     leads(add, "pelvis", "pelvis leads", [(6, W.x("cradle")-1.2, 2), (6, W.x("cradle")-1.2, -6.4)], 2*lead)
     # --- both thighs in one part
     t0, t1 = lx-d["thigh"]/2, lx+d["thigh"]/2
     m, n = d["gear_module"], d["gear_teeth"]
     pr = m*n/2
     s = S.s
-    right = join(cyl("x", r, S.x("hub_in"), S.x("hub_out")), slab((0, 0), (0, -half), 3.6, "x", t0, t1), cyl("x", pr, t0, t1, (0, -half)))
+    right = join(cyl("x", 5.4, S.x("hub_in"), S.x("hub_out")), slab((0, 0), (0, -half), 3.6, "x", t0, t1), cyl("x", pr, t0, t1, (0, -half)))
     left = join(cyl("x", 4.6, S.x("idler_out"), S.x("idler_in")), slab((0, 0), (0, -half), 3.6, "x", S.x("idler_out"), S.x("idler_in")),
-                slab((0, -10.5), (0, -half), 3.6, "x", -t1, -t0), cyl("x", pr, -t1, -t0, (0, -half)))
+                slab((0, -13.), (0, -half), 3.6, "x", -t1, -t0), cyl("x", pr, -t1, -t0, (0, -half)))
     bar = box((-t1, -2.2, -14.2), (t1, 2.2, -10.4))
     thighs = S.hub(turn(join(right, left, bar), "x", 0), both=False)
     thighs = thighs.cut(shift(cyl("x", design["stack"]["pin_radius"], -99, 0), -S.mid), cyl("x", d["pin"], -99, 99, (0, -half)))

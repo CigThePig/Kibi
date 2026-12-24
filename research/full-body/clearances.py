@@ -1,14 +1,19 @@
 """Do the parts fit? Overlaps inside the standing robot, and the smallest gap between moving parts over the working range."""
+from concurrent.futures import ProcessPoolExecutor
 import itertools
-import multiprocessing
+from multiprocessing import get_context
+import os
 
 import cadquery as cq
 import numpy as np
 
 import cad
+import host
+import mass
 import robot as rb
 
 V = cq.Vector
+PARTS = 4
 SEATED = 0.05           # mm3 of overlap that is only a rounding leftover
 # Pairs that touch on purpose: a pin or boss in its bearing and a gear on its mate. (link, link), words in the part names.
 RUNNING = (("block", "pelvis"), ("block", "foot"), ("block", "toe cap"), ("roll horn", "roll servo"), ("pitch horn", "pitch servo"), ("knee horn", "knee servo"),
@@ -59,7 +64,8 @@ def running(a, b):
     return any((p in a and q in b) or (p in b and q in a) for p, q in RUNNING)
 
 
-MESH = (("thighs", "shin"),)     # gears that touch at the pitch circle
+MESH = (("thighs", "shin"), ("knee pins", "upper rod"), ("foot pins", "lower rod"), ("upper rod", "knee pins"), ("lower rod", "foot pins"),
+        ("outer knee plate", "rod"), ("rod", "outer knee plate"), ("lower rod", "foot"), ("pelvis", "upper rod"), ("keeper", "upper rod"))     # gears at the pitch circle and pins that close a loop
 
 
 def moving_pairs(robot, rows, lower_only=True):
@@ -73,7 +79,7 @@ def moving_pairs(robot, rows, lower_only=True):
     return out
 
 
-def gap(robot, rows, angles, limit=3., pairs=None):
+def gap(robot, rows, angles, limit=1.5, pairs=None):
     """Smallest distance between parts of different links that are not meant to touch, up to limit mm."""
     shapes = posed(robot, rows, angles)
     lo, hi = bounds(shapes)
@@ -94,35 +100,42 @@ def running_overlap(robot, rows, angles):
     return overlaps(robot, rows, angles, pairs)
 
 
-def working_poses(robot):
-    """Corners of the range the trials use, plus the joint stops of the lower body."""
+def working_poses(robot, table=None):
+    """What the trials ask for, plus margin: full sway standing tall, greeting sway with a dip, and a full dip in the middle."""
     base = rb.rest(robot)
+    table = table or mass.table(robot)
+    wide, some = (host.sway_for_share(robot, table, s)+m for s, m in ((.75, .6), (.70, .4)))
+    calls = [dict(sway=s*wide, depth=0) for s in (-1, 1)]+[dict(sway=s*some, depth=5.5) for s in (-1, 1)]+[dict(sway=0, depth=d) for d in (0, 5, 10.7)]
     if robot.lower == "L10":
-        calls = [dict(sway=s, depth=d, pitch=p) for s in (-11, 0, 11) for d in (0, 5, 11) for p in (0,)]+[dict(sway=0, depth=5, pitch=p) for p in (-4, 6)]
-    else:
-        calls = [dict(sway=s, depth=d) for s in (-11.5, 0, 11.5) for d in (0, 5, 11)]
-    return [(c, {**base, **{k: float(v) for k, v in rb.leg_pose(robot, **c).items()}}) for c in calls]
+        calls += [dict(sway=0, depth=5, pitch=p) for p in (-4, 5)]
+    return [({k: round(v, 2) for k, v in c.items()}, {**base, **{k: float(v) for k, v in rb.leg_pose(robot, **c).items()}}) for c in calls]
 
 
 _job = {}
+
+
+def _start(build):
+    """Every worker draws its own solids. OpenCASCADE's threads do not survive a fork."""
+    robot = rb.build(*build)
+    _job.update(robot=robot, rows=cad.everything(robot), poses=working_poses(robot))
 
 
 def _one(k):
     robot, rows, poses = _job["robot"], _job["rows"], _job["poses"]
     if k < 0:
         pairs = list(itertools.combinations(range(len(rows)), 2))
-        return overlaps(robot, rows, rb.rest(robot), pairs[-k-1::3])
+        return overlaps(robot, rows, rb.rest(robot), pairs[-k-1::PARTS])
     call, pose = poses[k]
     return dict(pose=call, **gap(robot, rows, pose), passing_through=running_overlap(robot, rows, pose))
 
 
-def report(robot, rows=None, workers=None):
-    rows = rows or cad.everything(robot)
-    _job.update(robot=robot, rows=rows, poses=working_poses(robot))
-    jobs = [-1, -2, -3]+list(range(len(_job["poses"])))
-    with multiprocessing.get_context("fork").Pool(workers) as crew:
-        out = crew.map(_one, jobs, chunksize=1)
-    still, moving = sorted(sum(out[:3], []), key=lambda r: -r[2]), out[3:]
+def report(lower, servos=None, changes=None, workers=None):
+    robot = rb.build(lower, servos, changes)
+    poses = working_poses(robot)
+    jobs = [-1-k for k in range(PARTS)]+list(range(len(poses)))
+    with ProcessPoolExecutor(workers or min(4, os.cpu_count() or 1), mp_context=get_context("spawn"), initializer=_start, initargs=((lower, servos, changes),)) as crew:
+        out = list(crew.map(_one, jobs))
+    still, moving = sorted(sum(out[:PARTS], []), key=lambda r: -r[2]), out[PARTS:]
     worst = min(moving, key=lambda m: m["gap_mm"])
     return dict(id=robot.id, rest_overlaps=still, poses=moving, smallest=worst)
 
@@ -132,7 +145,7 @@ if __name__ == "__main__":
     import sys
     for name in sys.argv[1:] or rb.LOWER:
         lower, _, servo = name.partition(":")
-        r = report(rb.build(lower, servo or None))
+        r = report(lower, servo or None)
         print(r["id"], "overlaps", json.dumps(r["rest_overlaps"][:25]))
         for m in r["poses"]:
             print("  ", m["pose"], m["gap_mm"], m["a"], "|", m["b"], m["passing_through"][:4])

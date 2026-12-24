@@ -9,13 +9,13 @@
     "pin_radius": 1.5, "disc_radius": 6.5, "screw": 0.8
   },
   "fit": {"pocket": 0.2, "moving": 0.5},
-  "rest_flex_deg": {"L10": 10, "L2": 12},
+  "rest_flex_deg": {"L10": 14, "L2": 12},
   "L10": {
     "name": "Ten servos, one at every joint", "short": "Ten-servo legs",
-    "leg_gap": 1.0, "pitch_y": -14.0, "ankle_pitch_z": 10.9, "ankle_roll_z": 8.1, "hip_pitch_z": 71.5, "hip_roll_z": 74.2,
-    "roll_clear": 8.3, "ring": 2.2, "roll_plate": 2.4, "sole": 2.0, "wall": 1.2, "heel": -23.5, "foot_inner": -12.0, "foot_outer": 18.9, "roof": 1.8,
+    "leg_gap": 2.2, "pitch_y": -14.0, "ankle_pitch_z": 13.2, "ankle_roll_z": 8.1, "hip_pitch_z": 71.5, "hip_roll_z": 74.2,
+    "roll_clear": 8.7, "ring": 2.2, "roll_plate": 2.4, "sole": 2.0, "wall": 1.2, "heel": -23.5, "foot_inner": -12.0, "foot_outer": 18.9, "roof": 1.8,
     "limits": {"hip_roll": [-14, 14], "hip_pitch": [-15, 42], "knee": [-76, 0], "ankle_pitch": [-15, 38], "ankle_roll": [-14, 14]},
-    "trimmed_tabs": "Every leg servo loses one mounting tab. Pitch servos keep the tab far from their axis and roll servos the near one. The case sits in a pocket."
+    "trimmed_tabs": "Nearly every leg servo loses a mounting tab. Hip-pitch and knee servos keep the tab far from their axis, roll servos the near one, and the ankle-pitch servo loses both and is held in its pocket by the shin plate."
   },
   "L2": {
     "name": "Two servos, linked legs and a leaning waist", "short": "Two-servo legs",

@@ -15,7 +15,7 @@ MS = 1e-3
 CONTROL = dict(
     lash_lead=1.0,              # share of the published 0.5 deg play that is taken up in the direction of the load
     leg_gravity_lead=1.0, preview_s=.02, balance=True,
-    ankle_p=.6, ankle_d=.05, ankle_i=1.5, hip_p=0., roll_p=.5, roll_d=.03, roll_i=1.5, waist_p=.5, waist_d=.03, waist_i=1.5, limit_deg=6., tau_s=.6, slew_deg=3.)
+    ankle_p=.6, ankle_d=.05, ankle_i=1.5, hip_p=0., roll_p=.4, roll_d=.03, roll_i=1.0, sway_d=.03, waist_p=.5, waist_d=.03, waist_i=1.5, limit_deg=6., tau_s=.6, slew_deg=3.)
 CHANNELS = ("sway", "depth", "pitch")
 
 
@@ -217,7 +217,8 @@ class Balance:
             for side, _ in rb.SIDES:
                 out[self.at[f"{side}_ankle_pitch"]] += want[0]
                 out[self.at[f"{side}_hip_pitch"]] += c["hip_p"]*error[0]
-                out[self.at[f"{side}_ankle_roll"]] += want[1]
+                out[self.at[f"{side}_hip_roll"]] += want[1]          # levels the torso
+                out[self.at[f"{side}_ankle_roll"]] += c["sway_d"]*g[1]  # damps sideways swing
         else:
             out[self.at["waist"]] += want[1]
         return out
