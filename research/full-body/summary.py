@@ -71,7 +71,7 @@ def write(folder):
     out = ["# Which legs for Kibi?", ""]
     if full:
         w = record["ranking"]["winner"]
-        out += [f"**{w or 'No design'} comes first in the declared order.** {cs[w]['label']}." if w else "**No design meets every requirement.**", ""]
+        out += [f"**{w or 'No design'} comes first in the declared order.** {cs[w]['label']}." if w else f"**{replay.undecided(record['ranking'])}**", ""]
     else:
         out += ["A quick run. It repeats every required trial and three hard cases. It checks no clearances and ranks nothing.", ""]
     out += [f"Simulation only. Code {record['revision'][:12]}, MuJoCo {record['tools']['mujoco']}, {record['amendments']} dated changes to the experiment since it was written.", ""]
@@ -79,6 +79,9 @@ def write(folder):
     unsure = [i for i in ids if not cs[i]["audit"]["ok"]]
     if unsure:
         out += [f"**The model of {', '.join(unsure)} contradicts its own cross-checks. Ignore its trials.**", ""]
+    shaky = [i for i in ids if not kibi.settled(cs[i]["numerics"])]
+    if shaky:
+        out += [f"**No verdict on {', '.join(shaky)}. The greeting changes too much with a finer step or another contact, or was never compared.**", ""]
     push = lambda a, b: lambda c: " / ".join(str(c["push"][k] or f"over {c['push']['tested'][-1]}") for k in (a, b)) if "push" in c else "not run"
     hello = lambda c: next(r for r in c["required"] if r["label"] == "hello, 20 g")["metrics"]
     fit = lambda c: ("fits" if c["fits"]["ok"] else "does not fit") if "fits" in c else "not checked"

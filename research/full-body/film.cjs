@@ -3,7 +3,7 @@
 const path=require("path"),fs=require("fs"),os=require("os"),{execFileSync}=require("child_process");
 const {chromium}=require(process.env.PLAYWRIGHT||"playwright");
 const [folder,page_,out]=process.argv.slice(2).map(p=>path.resolve(p)),FPS=25,W=720,H=900,tmp=fs.mkdtempSync(path.join(os.tmpdir(),"kibi-film-"));
-const record=JSON.parse(fs.readFileSync(path.join(folder,fs.existsSync(path.join(folder,"record.json"))?"record.json":"quick.json"))),C=record.candidates,best=record.recommended;
+const record=JSON.parse(fs.readFileSync(path.join(folder,fs.existsSync(path.join(folder,"record.json"))?"record.json":"quick.json"))),C=record.candidates,best=C[record.recommended]?record.recommended:Object.keys(C)[0];
 const key=r=>path.basename(r.trace,".npz"),find=(id,group,label)=>C[id]?.[group]?.find(r=>r.label===label);
 const play=(a,b)=>Array.from({length:Math.round((b-a)*FPS)},(_,i)=>a+i/FPS),hold=(t,s)=>Array(Math.round(s*FPS)).fill(t);
 const name=id=>C[id].label.split(",")[0].replace(/ legs$/i," legs"),pct=v=>`${Math.round(100*v)}%`,hello=find(best,"required","hello, 20 g"),shift=find(best,"required","shift"),m=hello.metrics;

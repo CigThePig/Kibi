@@ -240,7 +240,7 @@ def write(folder, out, ids=None, late=None, extra=()):
             meta, fields, block, up, tilt, time = pack_run(robot, designs[cid]["joints"], folder/r["trace"])
             runs.append(dict(design=cid, key=key, title=title, status=verdict(r, key), note=why(r), step_s=.01*EVERY, samples=len(block), map=fields, data=view.pack(columns(block)), up=up.tolist(), push=r.get("push"), weight=meta["weight_n"],
                              reach=robot.upper_spec["arm"]["length"], events=story(meta, r, tilt, time), gates=gates(r, exp), trace=r["trace"], seed=r.get("seed", 0)))
-    best = record.get("recommended") or ids[0]
+    best = opening(record, ids)
     info = dict(revision=record["revision"], banner="Quick run. Three hard cases per design, no fit check and no ranking." if record["mode"] == "quick" else "", first=dict(design=best, trial="required-hello-20-g"), first_s=3.1, compare=comparison(record, late, ids), answer=answer(record))
     data = dict(info=info, designs=designs, meshes=meshes.rows, vertices=view.pack(np.concatenate(meshes.vertices)), indices=view.pack(np.concatenate(meshes.indices)), colours=cad.sd.COLOURS, base_scale=1/600., runs=runs)
     text = (HERE/"replay.html").read_text(encoding="utf-8")
@@ -294,12 +294,24 @@ def why(row):
     return "Outside its limit: "+", ".join(f"{NAMES[k][0].lower()} {shown(row['metrics'].get(k), NAMES[k][1])}" if k in NAMES else k for k in bad)+"."
 
 
+def undecided(ranking):
+    """What to say when no single design came first. Equal designs that pass are not the same as none that passes."""
+    if ranking["tied"]:
+        return f"{', '.join(ranking['tied'][:-1])} and {ranking['tied'][-1]} meet every requirement and are too close to separate."
+    return "No design meets every requirement."
+
+
+def opening(record, ids):
+    """The design the page opens with: the recommended one if this page shows it."""
+    return record["recommended"] if record.get("recommended") in ids else ids[0]
+
+
 def answer(record):
     r = record.get("ranking")
     if not r:
         return "A quick run ranks nothing."
     if not r["winner"]:
-        return "No single design wins under the declared order."
+        return undecided(r)
     last = r["steps"][-1]
     return f"{r['winner']} comes first in the declared order, decided by {last['measure'].replace('_', ' ')}. All numbers are simulated, and the prices mix dated listings with estimates."
 

@@ -145,6 +145,11 @@ def compared(checks):
     return all(v is not None for n in checks for v in n["inside"].values())
 
 
+def settled(checks):
+    """Do the scores hold with a finer step and another contact, every change known and inside its declared limit?"""
+    return all(v is True for n in checks for v in n["inside"].values())
+
+
 def largest(values):
     """The maximum, or None when any value is missing."""
     values = list(values)
@@ -194,8 +199,8 @@ def score_one(crew, cid, c, exp, out, quick=False):
         result["fits"] = fits(build)
         result["feasible"] = score.overall([result["feasible"], "pass" if result["fits"]["ok"] else "fail"])
     result["audit"] = crew.submit(audit.job, build).result()
-    if not result["audit"]["ok"] or not compared(result["numerics"]):
-        result["feasible"] = "missing"                  # a model that contradicts itself, or was never compared, proves nothing
+    if not result["audit"]["ok"] or not settled(result["numerics"]):
+        result["feasible"] = "missing"                  # a model that contradicts itself, or whose numbers depend on the step or contact, proves nothing
     if not quick:
         best, bare = bench.pushes(found["push"]), bench.pushes(found["push off"])
         over, bare_over = knocked(found["push"]), knocked(found["push off"])

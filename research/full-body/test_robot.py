@@ -22,6 +22,7 @@ import replay
 import robot as rb
 import score
 import step
+import summary
 import trials
 
 HERE = Path(__file__).resolve().parent
@@ -339,6 +340,37 @@ class Ranking(unittest.TestCase):
         self.assertIsNone(kibi.largest([1., None]))
         self.assertEqual(replay.say(None, "{:.1f} mm"), "no evidence")
 
+    def test_a_design_whose_numbers_depend_on_the_step_gets_no_verdict(self):
+        exp = trials.experiment()
+        row = lambda tilt: dict(label="run", status="pass", metrics=dict(tilt_error_deg=tilt, hello_share_reached=.7, depth_reached_mm=5.))
+        off = kibi.numerics([row(1.), row(10.)], exp)
+        self.assertTrue(kibi.compared(off))
+        self.assertFalse(kibi.settled(off))
+        self.assertFalse(kibi.settled(kibi.numerics([row(1.), dict(row(1.), metrics={})], exp)))
+        self.assertTrue(kibi.settled(kibi.numerics([row(1.), row(1.1)], exp)))
+        # The whole scoring of a design, with stand-in trials that all pass.
+        good = dict(row(1.), metrics=dict(row(1.)["metrics"], hand_wobble_mm=1.), trial="hello")
+        crew = mock.Mock()
+        crew.submit.return_value.result.return_value = dict(ok=True)
+        for tilt, verdict in ((1.1, "pass"), (10., "missing")):
+            found = dict(required=[good], adverse=[good], numerics=[good, row(tilt)])
+            with mock.patch.object(kibi, "go", lambda *_: found):
+                self.assertEqual(kibi.score_one(crew, "L2-SC09", kibi.candidates()[1]["L2-SC09"], exp, Path("unused"), quick=True)["feasible"], verdict)
+
+    def test_a_tie_is_not_reported_as_no_feasible_design(self):
+        exp = trials.experiment()
+        tie, none = kibi.rank([self.row("a"), self.row("b")], exp), kibi.rank([self.row("a", "fail"), self.row("b", "fail")], exp)
+        self.assertEqual(replay.answer(dict(ranking=tie)), "a and b meet every requirement and are too close to separate.")
+        self.assertEqual(replay.answer(dict(ranking=none)), "No design meets every requirement.")
+        # The written report says the same.
+        record = json.loads((HERE/"results"/"record.json").read_text(encoding="utf-8"))
+        ids = ["L2-SC09", "L2-STS"]
+        for tied, start in ((ids, "**L2-SC09 and L2-STS meet every requirement"), ([], "**No design meets every requirement.**")):
+            with tempfile.TemporaryDirectory() as folder:
+                record["ranking"].update(winner=None, tied=tied)
+                (Path(folder)/"record.json").write_text(json.dumps(record), encoding="utf-8")
+                self.assertEqual(summary.write(folder).splitlines()[2][:len(start)], start)
+
     def test_first_push_that_knocks_kibi_over(self):
         row = lambda i, a, ok: dict(label=f"push {i} toward {a}", states=dict(fall_tilt_deg="pass" if ok else "fail"))
         rows = [row(20, 0, True), row(40, 0, False), row(60, 0, True), row(20, 90, True)]
@@ -380,6 +412,9 @@ class Page(unittest.TestCase):
             with self.assertRaises(ValueError):
                 replay.pack_run(robot()[0], replay.layout(robot()[0]), folder/"bad.npz")
 
+    def test_the_page_opens_with_a_design_it_contains(self):
+        self.assertEqual(replay.opening(dict(recommended="L2-SC09"), ["L10-SC09", "L2-SC09"]), "L2-SC09")
+        self.assertEqual(replay.opening(dict(recommended="L2-SC09"), ["L10-SC09"]), "L10-SC09")
 
     def test_a_fall_is_shown_as_a_failure(self):
         row = dict(trial="reach", status="missing", recovered=False, states=dict(fall_tilt_deg="fail", head_gap_mm="missing"))
@@ -435,7 +470,7 @@ class Published(unittest.TestCase):
                 self.assertEqual(again, x["states"], (cid, x["label"]))
                 self.assertEqual(score.overall(again), x["status"])
             trials_ok = all(x["status"] == "pass" for x in c["required"])
-            self.assertEqual(c["feasible"] == "pass", trials_ok and c["fits"]["ok"] and c["audit"]["ok"] and kibi.compared(c["numerics"]))
+            self.assertEqual(c["feasible"] == "pass", trials_ok and c["fits"]["ok"] and c["audit"]["ok"] and kibi.settled(c["numerics"]))
             self.assertTrue(not c["fits"]["ok"] or all(b["proven_mm"] >= kibi.LEAST_GAP for b in c["fits"]["between"]))
         again = kibi.rank(list(self.record["candidates"].values()), exp)
         self.assertEqual(again["winner"], self.record["ranking"]["winner"])
