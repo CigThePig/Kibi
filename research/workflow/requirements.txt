@@ -1,7 +1,0 @@
-cadquery==2.7.0
-cadquery-ocp==7.8.1.1.post1
-mujoco==3.3.7
-scikit-fem==11.0.0
-numpy==2.3.5
-scipy==1.17.0
-playwright==1.62.0

@@ -1,1 +1,0 @@
-<mujoco><compiler angle="radian"/><asset><mesh name="ring" file="ring_mm.stl" scale=".001 .001 .001"/></asset><worldbody><geom type="mesh" mesh="ring"/><body><freejoint/><geom type="sphere" size=".002"/></body></worldbody></mujoco>

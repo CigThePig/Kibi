@@ -1,8 +1,0 @@
-{
-  "head_size_mm": [96, 64, 80],
-  "cap_radius_mm": 12,
-  "turn_deg": 26,
-  "turn_half_duration_s": 0.34,
-  "turn_peaks_s": {"together": 0.44, "early": 0.61, "later": 0.71},
-  "edges_mm": [22, 23, 24, 25]
-}
