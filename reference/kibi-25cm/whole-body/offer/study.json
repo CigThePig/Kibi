@@ -1,0 +1,20 @@
+{
+  "schema": "kibi-offer-1",
+  "scope": "Exploratory geometry and static loads only. Separate from the frozen greeting comparison.",
+  "heights_mm": [250, 300, 325, 350],
+  "compare_mm": [325, 350],
+  "microban_span_mm": 101,
+  "arm_factors": [0.95, 1, 1.05],
+  "fixed_arm_mm": 110,
+  "elbow_deg": [10, 135],
+  "reference_front_deg": [-20, 135],
+  "crank": {"down_mm": 25, "radius_mm": 20, "forward_mm": 75, "depths_mm": [70, 75, 80]},
+  "cup": {"diameter_mm": 50, "down_mm": 35, "start_mm": 45, "end_mm": 90},
+  "cradle": {"start_mm": 55, "grip_span_mm": 90, "combined_load_g": 20},
+  "arm_g_each_including_elbow": 40,
+  "offer": {
+    "sample_hz": 100,
+    "yaw_s_deg": [[0, 0], [0.75, 0], [1.2, 18], [4.5, 18], [5.8, 0], [6, 0]],
+    "extension_s_fraction": [[0, 0], [1, 0], [2.5, 1], [4.5, 1], [6, 0]]
+  }
+}

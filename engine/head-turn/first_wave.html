@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Kibi · Turn and wave</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#173632;font:15px/1.45 system-ui,sans-serif;--green:#096d62;--burn:#9f401c;--rule:#d7dfd9}
+main{max-width:1040px;margin:auto;padding:18px 24px 36px}header,.line,.stats,.controls,.group{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding-bottom:13px;border-bottom:1px solid var(--rule)}.label,header,small{font-size:11px;font-weight:720;letter-spacing:1.4px;text-transform:uppercase}header b{font-size:24px;text-transform:none;letter-spacing:-1.5px;line-height:1}header b:before{content:"";display:inline-block;border:5px solid #17675c;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:9px;box-shadow:inset 0 0 0 3px #f5f4ed;background:#ea7737}
+h1,h2,p{margin:0}h1{font-size:clamp(30px,4vw,42px);letter-spacing:-1.6px;line-height:1.15;margin:17px 0 4px}h2{font-size:21px;letter-spacing:-.6px}p{color:#506461;font-size:14px}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:18px;margin:18px 0}
+.card{border:1px solid var(--rule);border-radius:20px;background:#fffefa;overflow:hidden}
+.panel,.details{padding:20px}.panel{display:flex;flex-direction:column;justify-content:space-between;gap:15px}
+button,select,input{color:inherit;font:inherit;cursor:pointer;accent-color:var(--green);margin:0}
+button{border:0;border-radius:10px;background:#e9efeb;min-height:40px;padding:6px 11px;font-size:13px;font-weight:650}
+button:hover{filter:brightness(.97)}:focus-visible{outline:3px solid #e88846;outline-offset:2px}
+.group{gap:4px;background:#ecefe9;padding:4px;border-radius:13px;margin-top:6px}
+.group button{flex:1;background:transparent;min-height:38px;padding:5px}
+.group button[aria-pressed=true],#play{background:#153e38;color:white}
+.stage{position:relative;background:radial-gradient(ellipse at 57% 41%,#f5f4e9,transparent 69%),radial-gradient(#acbdb44f .8px,transparent 1px) 0 0/15px 15px,#e2e9df}
+#view{display:block;width:100%;aspect-ratio:1.52;touch-action:none;cursor:grab}
+#dot{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;pointer-events:none;border-radius:50%;background:#e33c24;border:2px solid white;box-shadow:0 0 0 5px #c62e2138}
+#reset{position:absolute;right:10px;bottom:10px;background:#ffffffe6;font-size:12px;min-height:34px}
+#hint{position:absolute;left:16px;top:11px;color:#465d59;font-size:12px;pointer-events:none}
+.stats{background:#153e38;color:#fffdfa;padding:12px 16px;gap:0}.stats div{flex:1;text-align:center}.stats div+div{border-left:1px solid #ffffff30}
+.stats small{color:#bbd3ca;font-size:10px;letter-spacing:1px;display:block}.stats b{font-size:21px;letter-spacing:-.5px}
+.controls{padding:14px 16px 4px}#play{min-width:74px}#slider{flex:1;min-width:0;width:100px;height:36px}
+#clock,b,td,output{font-variant-numeric:tabular-nums}#clock{font-size:14px;font-weight:700}
+#chart{display:block;width:100%;height:112px}
+#verdict{padding:13px 15px;background:#e6f1e9;color:#105849;border-radius:12px;font-size:14px}#verdict.warn{background:#fbeed9;color:#80500c}#verdict.fail{background:#fce6dc;color:#923118}
+#verdict strong{display:block;font-size:19px;letter-spacing:-.5px}
+#jump{min-height:34px;font-size:12px;margin-top:6px}
+.details p{margin-top:6px}.details{margin-top:14px}
+table{width:100%;table-layout:fixed;font-size:14px;border-spacing:3px;text-align:center;margin:13px 0}
+th{font-size:12px;color:#4f625f}td{padding:0}td button{width:100%;font-size:15px;background:#e6f1e9;padding:3px;font-weight:600;color:#12624e}td .warn{background:#fbeed9;color:#80500c}td .fail{background:#fce6dc;color:#923118}
+td button[aria-pressed=true]{outline:2px solid #173632;outline-offset:-2px}
+summary{cursor:pointer;font-weight:700}code{overflow-wrap:anywhere}
+#legend{font-size:12px;color:#516461;padding:0 16px 12px}
+@media(max-width:760px){main{max-width:560px;padding:14px 12px 24px}.grid{display:block;margin:12px 0}.panel,.details{padding:14px}.panel{gap:10px;margin-top:12px}#chart{height:82px}h1{margin-top:12px}.stats{padding:8px}.stats b{font-size:18px}.controls{padding:10px 13px 0}.group button{min-height:36px;font-size:13px}.label{font-size:10px}th{font-size:11px}td button{font-size:13px;border-radius:7px}#legend{font-size:11px;padding-bottom:8px}.details{margin-top:10px}}
+</style>
+<main>
+<header><b>Kibi</b><span>Shoulder study &nbsp; / &nbsp; 250 mm</span></header>
+<h1>Turn and wave</h1>
+<p id="intro">Explore the gap between the arm and head during a synthetic wave.</p>
+<div class="grid">
+<section class="card">
+<div class="stage">
+<canvas id="view" width="920" height="605" aria-label="Head box, round shoulder cover and arm envelope"></canvas>
+<i id="dot" hidden></i><span id="hint">Drag to orbit</span><button id="reset">Front view</button>
+</div>
+<div class="stats"><div><small>Arm raise</small><b id="angle"></b></div><div><small>Head turn</small><b id="yaw"></b></div><div><small>Gap now</small><b id="gap"></b></div></div>
+<div class="controls"><button id="play">Play</button><input id="slider" aria-label="Wave sample" type="range" min="0" step="1"><output id="clock"></output></div>
+<canvas id="chart" aria-label="Sampled gap over time with one millimetre target"></canvas>
+<div id="legend">Gap in mm &nbsp; · &nbsp; Dashed target &nbsp; · &nbsp; Shading marks overlap</div>
+</section>
+<section class="card panel">
+<div><div class="label">Head edge above pivot · mm</div><div class="group" id="edges"></div></div>
+<div><div class="label">Head timing</div><div id="schedules" class="group"></div><p id="timing" style="margin-top:5px"></p></div>
+<div><div class="label">Arm motion</div><div class="group" id="sources"></div></div>
+<div><div id="verdict" aria-live="polite"></div><button id="jump">Jump to closest sample</button></div>
+<p id="window"></p>
+</section>
+</div>
+<section class="card details">
+<h2>Smallest gap by design</h2>
+<p>Tap a cell to compare. Values are in mm. Negative values indicate overlap.</p>
+<table id="matrix"></table>
+<p id="decision"></p>
+</section>
+<details class="card details"><summary>What was checked?</summary>
+<p>The model compares a straight arm with round ends and a spherical shoulder cover against a turning box. The face is a surface marking. The diagram omits the torso, wiring, ear pieces and drives. The dot marks the closest point on the head when the gap is below target. Drag on the 3D model to change the view. A flat projection is shown if 3D is unavailable.</p>
+<p>The predicted arm follows a model fitted on a different synthetic motion. The synthetic test includes an extra disturbance at 0.44 s. The yaw motion is assumed in both cases. No measured hardware data is present.</p>
+<p>Playback runs at one quarter speed. The graph and slider use original samples. The minimum also checks the space between samples assuming linear joint motion. The gap search allows 0.005 mm numerical uncertainty. Negative gaps indicate interference. Their magnitude saturates when a centreline enters the head. Physical clearances remain unknown.</p>
+<p id="checks"></p><p>Input fingerprint <code id="id"></code></p>
+</details>
+<noscript>This offline review needs JavaScript. Read summary.md for the minimum clearances.</noscript>
+</main>
+<script id="wave" type="application/json">__WAVE_DATA__</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const D=JSON.parse(el("wave").textContent), S=D.study, peaks=S.turn_peaks_s;
+const names={fixed:"Fixed",together:"Together",early:"Earlier",later:"Later"};
+const modes={prediction:"Prediction",synthetic:"Synthetic test"};
+let edge=D.shortlist[0]||S.edges_mm.at(-1), timing="later", source="synthetic", frame=0;
+let az=0.17, tilt=-0.12, playing=false, started=0;
+const num=(x,d=2)=>x.toFixed(d).replace("-","−");
+const group=(id,values,fn)=>{
+  for(const [key,label] of Object.entries(values)){
+    const b=document.createElement("button"); b.textContent=label; b.dataset.key=key;
+    b.onclick=()=>{fn(key);choose()}; el(id).append(b);
+  }
+};
+const track=()=>D.tracks[timing][source], stats=()=>D.cases[edge+"-"+timing][source];
+const cls=r=>r.gap_mm<0?"fail":r.status==="clear"?"":"warn";
+const view=el("view");
+const gl=view.getContext("webgl",{alpha:true,antialias:false,preserveDrawingBuffer:true});
+function makeRenderer(){
+  if(!gl) return null;
+  const prog=gl.createProgram();
+  function shader(type,code){
+    const s=gl.createShader(type); gl.shaderSource(s,code); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(prog,s);
+  }
+  shader(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=p;gl_Position=vec4(p,0.,1.);}');
+  shader(gl.FRAGMENT_SHADER,`
+  precision highp float;
+  varying vec2 uv;
+  uniform vec3 center,halfsize,arm,eye;
+  uniform float yaw,radius,cap;
+  float best=10000.;
+  vec3 normal,paint;
+  mat3 turn(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
+  void hit(float t,vec3 n,vec3 color){if(t>0.&&t<best){best=t;normal=n;paint=color;}}
+  void ball(vec3 r,vec3 d,float size,vec3 color){
+    float b=dot(d,r),h=b*b-dot(r,r)+size*size;
+    if(h>=0.){float t=-b-sqrt(h);hit(t,(r+t*d)/size,color);}
+  }
+  void main(){
+    vec3 d=-eye, u=normalize(cross(d,vec3(0,0,1))),v=cross(u,d);
+    vec3 ro=vec3(-4.,0.,44.)+eye*300.+(uv.x*1.52*u+uv.y*v)*86.;
+    vec3 light=normalize(vec3(-0.35,-0.55,1.));
+    vec3 orange=vec3(.97,.52,.21), teal=vec3(.08,.47,.43);
+    // A capped segment and a spherical shoulder cover.
+    ball(ro,d,cap,teal);ball(ro-arm,d,radius,orange);
+    vec3 a=normalize(arm);
+    vec3 b=d-a*dot(d,a),c=ro-a*dot(ro,a);
+    float A=dot(b,b),B=dot(c,b),C=dot(c,c)-radius*radius;
+    float det=B*B-A*C;
+    if(det>=0.&&A>0.000001){
+      float t=(-B-sqrt(det))/A;float along=dot(ro+t*d,a);
+      if(along>=0.&&along<=length(arm)){
+        vec3 col=along<14.?vec3(.12,.27,.26):orange;
+        hit(t,normalize(c+t*b),col);
+      }
+    }
+    mat3 R=turn(-yaw);
+    vec3 r=R*(ro-center), q=R*d;
+    vec3 inv=1./(q+vec3(0.0000001));
+    vec3 near=min((-halfsize-r)*inv,(halfsize-r)*inv);
+    vec3 far=max((-halfsize-r)*inv,(halfsize-r)*inv);
+    float t=max(near.x,max(near.y,near.z));
+    if(t<min(far.x,min(far.y,far.z))){
+      vec3 point=r+t*q;
+      vec3 n=near.x==t?vec3(sign(point.x),0,0):near.y==t?vec3(0,sign(point.y),0):vec3(0,0,sign(point.z));
+      vec3 col=vec3(.93,.925,.84);
+      if(n.y<-.5){
+        vec2 face=point.xz-vec2(0.,2.);
+        vec2 corner=abs(face)-vec2(26.,11.);
+        float trim=length(max(corner,vec2(0.)));
+        if(trim<13.5)col=vec3(.6,.69,.61);
+        if(trim<12.)col=vec3(.07,.20,.21)+.045*face.y/24.;
+        vec2 pupil=vec2(abs(face.x)-15.,max(0.,abs(face.y)-4.));
+        if(length(pupil)<4.5) col=vec3(.35,.98,.81);
+      }
+      vec3 edges=halfsize-abs(point)+abs(n)*100.;
+      if(min(edges.x,min(edges.y,edges.z))<.45)col*=.78;
+      hit(t,turn(yaw)*n,col);
+    }
+    if(best>500.){gl_FragColor=vec4(0);return;}
+    float value=.74+.24*dot(normal,light)+.06*normal.z;
+    float glint=pow(max(0.,dot(reflect(d,normal),light)),28.);
+    vec3 result=paint*value+.08*glint+.04;
+    gl_FragColor=vec4(result,1.);
+  }`);
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const p=gl.getAttribLocation(prog,"p");
+  gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
+  const loc=k=>gl.getUniformLocation(prog,k);
+  return (b,a,y)=>{
+    gl.uniform3f(loc("center"),b.overhang-b.size[0]/2,0,b.edge+b.size[2]/2);
+    gl.uniform3fv(loc("halfsize"),b.size.map(s=>s/2));
+    gl.uniform3f(loc("arm"),Math.sin(a)*b.length,0,-Math.cos(a)*b.length);
+    gl.uniform3f(loc("eye"),Math.cos(tilt)*Math.sin(az),-Math.cos(tilt)*Math.cos(az),Math.sin(tilt));
+    gl.uniform1f(loc("cap"),b.cap);gl.uniform1f(loc("radius"),b.radius);gl.uniform1f(loc("yaw"),y);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+}
+let render,flat=false;
+try{render=makeRenderer()}catch(e){console.warn(e)}
+if(!render){
+  flat=true;
+  const canvas=document.createElement("canvas"); canvas.width=920;canvas.height=605;
+  view.replaceWith(canvas);canvas.id="view";
+  el("reset").hidden=true;el("hint").textContent="Front projection · depth hidden";
+  const ctx=canvas.getContext("2d");
+  render=(b,a,y)=>{
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,920,605);
+    ctx.setTransform(4,0,0,-4,485,474);
+    const w=b.size[0]*Math.abs(Math.cos(y))+b.size[1]*Math.abs(Math.sin(y));
+    ctx.fillStyle="#59877e";ctx.fillRect(b.overhang-b.size[0]/2-w/2,b.edge,w,b.size[2]);
+    ctx.lineWidth=b.radius*2;ctx.strokeStyle="#e87d30";ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(b.length*Math.sin(a),-b.length*Math.cos(a));ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,b.cap,0,7);ctx.fillStyle="#145d58";ctx.fill();
+  };
+}
+function draw(){
+  const [t,a,y]=track()[frame], gap=stats().samples[frame];
+  el("slider").value=frame;el("clock").textContent=num(t)+" s";
+  el("angle").textContent=num(a,1)+"°";el("yaw").textContent=num(y,1)+"°";
+  el("gap").textContent=num(gap)+" mm";
+  el("gap").style.color=gap<0?"#ffb69d":gap<D.minimum_mm?"#ffe39d":"#a2f0d7";
+  render(D.bodies[edge],a*Math.PI/180,y*Math.PI/180);
+  const dot=el("dot");
+  dot.hidden=gap>=D.minimum_mm;
+  if(!dot.hidden){
+    dot.style.background=gap<0?"#d53520":"#e68614";
+    const [x,y,z]=stats().markers[frame],c=Math.cos(az),s=Math.sin(az);
+    const u=(x+4)*c+y*s,v=(z-44)*Math.cos(tilt)+(y*c-(x+4)*s)*Math.sin(tilt);
+    dot.style.left=100*(flat?(485+4*x)/920:0.5+u/(2*86*1.52))+"%";
+    dot.style.top=100*(flat?(474-4*z)/605:0.5-v/(2*86))+"%";
+  }
+  plot();
+}
+function plot(){
+  const c=el("chart"), w=c.clientWidth,h=c.clientHeight;
+  const ctx=c.getContext("2d"); c.width=w*2;c.height=h*2;ctx.scale(2,2);
+  const gaps=stats().samples,top=Math.ceil(Math.max(...gaps)),bottom=Math.min(-1,Math.floor(Math.min(...gaps)));
+  const x=i=>36+i*(w-56)/(gaps.length-1),y=v=>13+(top-v)*(h-23)/(top-bottom);
+  ctx.fillStyle="#f8e2d9";ctx.fillRect(36,y(0),w-56,y(bottom)-y(0));
+  ctx.font="11px system-ui";ctx.textAlign="right";
+  for(const tick of [top, D.minimum_mm]){
+    ctx.fillStyle="#526966";ctx.fillText(tick,28,y(tick)+3);
+    ctx.strokeStyle=tick===top?"#d9e4dc":"#986327";ctx.setLineDash(tick===top?[]:[4,4]);
+    ctx.beginPath();ctx.moveTo(x(0),y(tick));ctx.lineTo(w-20,y(tick));ctx.stroke();
+  }
+  ctx.setLineDash([]);ctx.lineWidth=2;ctx.beginPath();
+  gaps.forEach((g,i)=>ctx.lineTo(x(i),y(g)));
+  ctx.strokeStyle="#16776b";ctx.stroke();
+  ctx.strokeStyle="#253e37";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x(frame),6);ctx.lineTo(x(frame),h-4);ctx.stroke();
+  ctx.beginPath();ctx.arc(x(frame),y(gaps[frame]),4,0,Math.PI*2);ctx.fillStyle="#d95125";ctx.fill();
+}
+function stop(){playing=false;el("play").textContent="Play"}
+function closest(){
+  frame=stats().samples.indexOf(Math.min(...stats().samples));stop();draw();
+}
+function choose(){
+  stop();
+  for(const [id,val] of [["edges",edge],["schedules",timing],["sources",source]]){
+    for(const b of el(id).children)b.setAttribute("aria-pressed",String(b.dataset.key===String(val)));
+  }
+  el("timing").textContent=timing==="fixed"?"Head stays centred.":S.turn_deg+"° turn peaks at "+num(peaks[timing])+" s.";
+  el("slider").max=track().length-1;
+  const result=stats(),g=result.gap_mm,flag=cls(result);
+  const msg=g<0?"Overlap":result.status==="clear"?"Clears target":result.status==="fail"?"Below target":"Unresolved";
+  const when=result.first_below;
+  const badge=el("verdict");badge.className=flag;
+  badge.innerHTML="<strong>"+msg+" · "+num(g,3)+" mm</strong>Minimum at "+num(result.worst[0],3)+" s"+
+    (when?"<br>First detected shortfall at "+num(when[0],4)+" s":"");
+  const window=D.windows[edge];
+  const span=num(peaks.early)+"–"+num(peaks.later)+" s";
+  el("window").textContent="Across both arm traces with turn peaks at "+span+", "+
+    (window.status==="clear"?"the gap stays above "+(Math.floor(window.lower_mm*100)/100).toFixed(2)+" mm in the model.":window.status==="fail"?
+    "the smallest tested gap is "+num(window.worst_sample.gap_mm)+" mm.":"some clearances remain uncertain.");
+  const table=el("matrix");table.innerHTML="<tr><th>Edge</th>"+Object.values(names).map(n=>"<th>"+n+"</th>").join("")+"</tr>";
+  for(const h of S.edges_mm){
+    let row=table.insertRow();row.innerHTML="<th>"+h+" mm</th>";
+    for(const k of Object.keys(names)){
+      const v=D.cases[h+"-"+k][source],b=document.createElement("button");
+      b.className=cls(v);b.textContent=num(v.gap_mm);
+      b.setAttribute("aria-label",h+" mm "+names[k]+" gap "+num(v.gap_mm,3)+" mm");
+      b.setAttribute("aria-pressed",String(h===edge&&timing===k));
+      b.onclick=()=>{edge=h;timing=k;choose();closest();el("view").scrollIntoView({block:"center"})};
+      row.insertCell().append(b);
+    }
+  }
+  el("decision").textContent=modes[source]+" shown. "+(D.shortlist.length?
+    "Smallest tested edge clearing the full "+span+" timing window on both traces is "+Math.min(...D.shortlist)+" mm.":
+    "No tested edge cleared the full timing window on both traces.");
+  draw();
+}
+group("edges",Object.fromEntries(S.edges_mm.map(h=>[h,h])),k=>edge=Number(k));
+group("schedules",names,k=>timing=k);group("sources",modes,k=>source=k);
+el("intro").textContent="Synthetic wave · "+D.minimum_mm+" mm clearance target · offline replay";
+el("id").textContent=D.inputs_id;
+el("checks").textContent=Object.entries(D.engines).map(([name,v])=>({mango:"Mango",mujoco:"MuJoCo",cadquery:"CadQuery"}[name])+" "+(v?"checked":"skipped")).join(" · ");
+el("jump").onclick=closest;
+el("slider").oninput=e=>{stop();frame=Number(e.target.value);draw()};
+function tick(t){
+  if(!playing)return;
+  frame=Math.min(track().length-1,Math.round((t-started)/4000/D.calibration.sample_period_s));
+  frame=Math.max(0,frame);draw();
+  if(frame===track().length-1)stop();else requestAnimationFrame(tick);
+}
+el("play").onclick=()=>{
+  if(playing){stop();return}
+  if(frame===track().length-1||frame===stats().samples.indexOf(Math.min(...stats().samples)))frame=0;
+  playing=true;el("play").textContent="Pause";started=performance.now()-track()[frame][0]*4000;
+  requestAnimationFrame(tick);
+};
+let drag=null;
+view.onpointerdown=e=>{drag=[e.clientX,e.clientY,az,tilt];view.setPointerCapture(e.pointerId)};
+view.onpointermove=e=>{
+  if(!drag)return;
+  az=drag[2]-(e.clientX-drag[0])*.014;
+  tilt=Math.max(-1.25,Math.min(1.25,drag[3]+(e.clientY-drag[1])*.012));draw();
+};
+view.onlostpointercapture=()=>drag=null;
+el("reset").onclick=()=>{az=tilt=0;draw()};
+window.addEventListener("resize",plot);
+choose();closest();
+</script></html>

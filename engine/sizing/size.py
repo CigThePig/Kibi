@@ -1,11 +1,11 @@
 """First-order numbers for any Kibi configuration, in a second, with no packages to install.
 
-    python sizing/size.py                                   every configuration in configs.json
-    python sizing/size.py linked ten                        just these
-    python sizing/size.py linked --try height_mm=325        a change next to the original
-    python sizing/size.py linked --try look=slim --try look=chibi servos.squat=SC09
+    python engine/sizing/size.py                                   every configuration in configs.json
+    python engine/sizing/size.py linked ten                        just these
+    python engine/sizing/size.py linked --try height_mm=325        a change next to the original
+    python engine/sizing/size.py linked --try look=slim --try look=chibi servos.squat=SC09
                                                             two alternatives, the second with two changes
-    python sizing/size.py --draw kibi.svg                   also draw them to scale
+    python engine/sizing/size.py --draw kibi.svg                   also draw them to scale
 
 It finds what cannot work before anyone draws or simulates it. It says nothing about motion, wobble, heat or fit in detail.
 Lengths in mm, masses in g, torques in mN.m, angles in degrees.
@@ -18,8 +18,9 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-PARTS = json.loads((HERE/"parts.json").read_text(encoding="utf-8"))
-BOOK = json.loads((HERE/"configs.json").read_text(encoding="utf-8"))
+DESIGN = HERE.parents[1]/"design"
+PARTS = json.loads((DESIGN/"parts.json").read_text(encoding="utf-8"))
+BOOK = json.loads((DESIGN/"configs.json").read_text(encoding="utf-8"))
 SERVOS = PARTS["servos"]
 G = 9.80665e-3                          # mN.m per g.mm
 

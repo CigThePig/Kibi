@@ -1,0 +1,77 @@
+{
+  "schema": "kibi-upper-body-design-1",
+  "units": {"length": "mm", "angle": "deg", "mass": "g", "torque": "mN*m", "inertia": "kg*m2", "density": "g/cm3"},
+  "head": {
+    "width": 96, "depth": 64, "height": 80, "edge": 25, "overhang": 18, "chamfer_depth": 4, "chamfer_width": 8,
+    "wall": 1.2, "ear_radius": 15, "ear_out": 6.5, "ear_forward": -4, "ear_up": 34,
+    "bow_half_width": 38, "bow_height": 20, "bow_y": [-16, -4],
+    "display": {"half_width": 30, "y": [21, 29], "z": [16, 52]},
+    "boss": {"x": 35, "y": 26, "radius": 2.5, "height": 8},
+    "contents_g": 30
+  },
+  "neck": {"radius": 9, "bottom": 12, "socket_clearance": 0.6, "rail_width": 2.0},
+  "torso": {"half_width": 20.5, "half_depth": 22, "top": 12, "bottom": -62, "round": 3, "wall": 1.4,
+            "controller": [34, 4.8, 24], "controller_g": 12, "power": [34, 4.8, 6], "power_g": 3, "spine": 3, "low_screws": [12, -58]},
+  "legs": {"half_width": 22, "half_depth": 20, "floor": -145},
+  "arm": {"length": 70, "radius": 7, "wall": 1.2, "neck_radius": 5.2, "hand_from": 53},
+  "limits": {"yaw": [-45, 45], "front": [-25, 120], "side": [-3, 126]},
+  "A": {
+    "name": "Torso drive and short fork",
+    "id": "A1",
+    "front_servo": "STS3032", "side_servo": "STS3032",
+    "side_drive": "miter", "miter": "DM05", "gear_side": 1,
+    "tine_inner": 10, "tine": 2.5, "cheek": 1.5, "tine_radius": 9,
+    "base": [-8.1, -6.5], "base_half_height": 6.5, "tube_end": -17, "tube_radius": 4, "hub_trim": 1.1, "flare_radius": 5, "flare_from": -10.3,
+    "outer_bearing": {"name": "MR128", "od": 12, "width": 3.5, "mass": 1.1, "seat": 0.8},
+    "lug_inner": 7, "lug": 2.5, "lug_radius": 5, "bridge": [6.8, 10.5], "shell_from": 9.5,
+    "axle_radius": 1.5,
+    "front_servo_at": [8.2, -33], "side_servo_at": [13, 0],
+    "rib_screw_from": 4.8, "front_plane": [13.0, 15.8], "side_plane": [9.6, 12.4]
+  },
+  "B": {
+    "name": "Geared servo at the shoulder",
+    "id": "B1",
+    "front_servo": "STS3032", "side_servo": "SCS0009",
+    "side_drive": "direct",
+    "plate": [-8.05, -6.05], "back": 2.0, "gap_drive": 0.4, "gap_idler": 0.5, "tine": 3.0, "idler_tine": 2.8,
+    "tine_radius": 5.5, "tine_half": 5, "bridge": [24.0, 27.6], "shell_from": 26.6, "plate_screws": [2.6, -25.8, 0.8], "cheek": 1.2, "cheek_radius": 8,
+    "tube_end": -22, "tube_radius": 5, "bore_radius": 3,
+    "front_servo_at": [13, 0], "rib_screw_from": 8.2, "front_plane": [12.7, 15.5],
+    "outer_bearing": {"name": "6700", "od": 15, "width": 4, "mass": 1.9, "seat": 1.0},
+    "cable": {"radius": 1.2, "leads": 3},
+    "shelf": 3, "drive_fix": "screw", "clamp_offset": 0.3, "boss_clearance": 0.4, "hub_lash_deg": 0
+  },
+  "actuators": {
+    "STS3032": {
+      "maker": "Feetech", "case": [12, 23, 27.5], "axis_from_end": 5.71, "tab_length": 32, "tab_axis_near": 10.21,
+      "tab_z": [20.5, 22], "boss": 1.0, "spline": 3.4, "spline_radius": 2.475,
+      "mass": 20.6, "stall": 441.3, "rated": 147.1, "no_load_rpm": 111, "volts": 6.0, "stall_a": 1.2, "rated_a": 0.4, "no_load_a": 0.15,
+      "kt": 343.2, "ratio": 205, "lash_deg": 0.5, "resolution_deg": 0.088,
+      "rotor_inertia": 6e-4, "coulomb": 15, "stiffness": 40,
+      "source": "sts3032", "cad": 38.0, "confidence": "Data sheet for ratings, mass, lash and outline. Rotor inertia, friction and stiffness are provisional."
+    },
+    "SCS0009": {
+      "maker": "Feetech", "case": [12.1, 23.3, 25.25], "axis_from_end": 5.95, "tab_length": 32.5, "tab_axis_near": 10.55,
+      "tab_z": [16.8, 18.4], "boss": 0.3, "spline": 2.9, "spline_radius": 1.975,
+      "mass": 13.2, "stall": 225.6, "rated": 73.5, "no_load_rpm": 100, "volts": 6.0, "stall_a": 1.0, "rated_a": 0.4, "no_load_a": 0.15,
+      "kt": 225.6, "ratio": 416, "lash_deg": 0.5, "resolution_deg": 0.293,
+      "rotor_inertia": 1.1e-3, "coulomb": 15, "stiffness": 25,
+      "source": "scs0009", "cad": 32.98, "confidence": "Data sheet for ratings, mass, lash and outline. Rotor inertia, friction and stiffness are provisional."
+    }
+  },
+  "gears": {
+    "DM05": {"maker": "KHK", "part": "DM0.5-20", "module": 0.5, "teeth": 20, "pitch_radius": 5, "outer_radius": 5.355, "mount": 11, "crown_to_back": 6.35,
+                 "face": 2.5, "bore": 3, "hub_radius": 4, "total": 7.97, "allowable": 82, "lash_mm": [0, 0.30], "stiffness": 11.5, "mass": 0.57,
+                 "source": "khk_dm", "cad": 9.0},
+    "spur26": {"module": 0.5, "teeth": 26, "pitch_radius": 6.5, "outer_radius": 7.0, "face": 2.8, "lash_mm": [0.02, 0.08], "stiffness": 30, "allowable": null,
+               "source": "designed", "cad": 6.0}
+  },
+  "belt": {"teeth": 18, "pitch_radius": 5.73, "outer_radius": 6.45, "width": 2.8, "stiffness": 20, "lash_deg": [0, 0.3], "source": "provisional", "cad": 9.0},
+  "controller": {
+    "law": "Position error to motor voltage, with speed and gravity lead added by the host from nominal masses",
+    "duty_per_rad": 5.31, "rate_hz": 100, "delay_s": 0.01, "preview_s": 0.0, "speed_lead": 0.8, "inertia_lead": 0.0, "gravity_lead": 0.8,
+    "why": "0.166 x 32 is the duty per radian that BAM measured for Feetech's default gain on the STS3215. The other values are provisional."
+  },
+  "materials": {"PA12": 1.01, "aluminium": 2.70, "steel": 7.85, "acetal": 1.41, "PC": 1.2, "TPU": 1.15},
+  "load": {"right": 0, "left": 0}
+}

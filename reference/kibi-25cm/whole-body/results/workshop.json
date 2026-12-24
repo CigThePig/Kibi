@@ -1,0 +1,1923 @@
+{
+ "schema": "kibi-full-body-workshop-1",
+ "note": "Drawn parts. Nothing has been printed or assembled.",
+ "steps": [
+  {
+   "file": "Kibi-L2-SC09.step",
+   "solids": 135,
+   "largest_shift_mm": 1e-05,
+   "largest_volume_change": 2e-07,
+   "height_mm": 250.0,
+   "floor_mm": -0.0,
+   "mates": [
+    {
+     "pin": "waist idler pin",
+     "part": "waist yoke",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "waist idler pin",
+     "part": "pelvis",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "hip idler pin",
+     "part": "thighs",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "hip idler pin",
+     "part": "pelvis",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "pelvis rod pins",
+     "part": "squat servo keeper",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "pelvis rod pins",
+     "part": "pelvis",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "pelvis rod pins",
+     "part": "right upper rod",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "pelvis rod pins",
+     "part": "left upper rod",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right knee pins",
+     "part": "right inner knee plate",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right knee pins",
+     "part": "right outer knee plate",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right knee pins",
+     "part": "right shin",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right knee pins",
+     "part": "right upper rod",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right knee pins",
+     "part": "right lower rod",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left knee pins",
+     "part": "left inner knee plate",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left knee pins",
+     "part": "left outer knee plate",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left knee pins",
+     "part": "left shin",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left knee pins",
+     "part": "left upper rod",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left knee pins",
+     "part": "left lower rod",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right knee pins",
+     "part": "thighs",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left knee pins",
+     "part": "thighs",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right foot pins",
+     "part": "right foot",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right foot pins",
+     "part": "right shin",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right foot pins",
+     "part": "right lower rod",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left foot pins",
+     "part": "left foot",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left foot pins",
+     "part": "left shin",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left foot pins",
+     "part": "left lower rod",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  {
+   "file": "Kibi-L10-SC09.step",
+   "solids": 185,
+   "largest_shift_mm": 1e-05,
+   "largest_volume_change": 2e-07,
+   "height_mm": 250.0,
+   "floor_mm": -0.0,
+   "mates": [
+    {
+     "pin": "right thigh idler pins",
+     "part": "right thigh",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right thigh idler pins",
+     "part": "right hip block",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right thigh idler pins",
+     "part": "right shin",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right shin idler pin",
+     "part": "right shin",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "right shin idler pin",
+     "part": "right ankle block",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left thigh idler pins",
+     "part": "left thigh",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left thigh idler pins",
+     "part": "left hip block",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left thigh idler pins",
+     "part": "left shin",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left shin idler pin",
+     "part": "left shin",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    },
+    {
+     "pin": "left shin idler pin",
+     "part": "left ankle block",
+     "off_axis_mm": 0.0,
+     "clearance_mm": 0.0,
+     "ok": true
+    }
+   ],
+   "ok": true
+  }
+ ],
+ "prints": [
+  {
+   "file": "print-L2-SC09/waist-yoke.stl",
+   "part": "waist yoke",
+   "pieces": 1,
+   "triangles": 5112,
+   "open_edges": 0,
+   "volume_cm3": 2.711,
+   "size_mm": [
+    24.0,
+    34.0,
+    17.4
+   ],
+   "note": "Bolted under the torso shell before the pelvis goes on",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/squat-servo-keeper.stl",
+   "part": "squat servo keeper",
+   "pieces": 1,
+   "triangles": 1722,
+   "open_edges": 0,
+   "volume_cm3": 0.799,
+   "size_mm": [
+    13.5,
+    15.2,
+    15.0
+   ],
+   "note": "Goes on after the squat servo. Carries the right rod pin.",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/pelvis.stl",
+   "part": "pelvis",
+   "pieces": 1,
+   "triangles": 3918,
+   "open_edges": 0,
+   "volume_cm3": 4.126,
+   "size_mm": [
+    41.3,
+    27.9,
+    29.7
+   ],
+   "note": "Two crossed servo pockets in one print",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/thighs.stl",
+   "part": "thighs",
+   "pieces": 1,
+   "triangles": 4060,
+   "open_edges": 0,
+   "volume_cm3": 2.94,
+   "size_mm": [
+    29.4,
+    10.8,
+    34.1
+   ],
+   "note": "Both thighs, the cross bar and two nine-tooth gear ends in one print",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/right-inner-knee-plate.stl",
+   "part": "right inner knee plate",
+   "pieces": 1,
+   "triangles": 1276,
+   "open_edges": 0,
+   "volume_cm3": 0.182,
+   "size_mm": [
+    15.8,
+    6.8,
+    2.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/right-outer-knee-plate.stl",
+   "part": "right outer knee plate",
+   "pieces": 1,
+   "triangles": 2320,
+   "open_edges": 0,
+   "volume_cm3": 0.39,
+   "size_mm": [
+    15.8,
+    16.0,
+    2.0
+   ],
+   "note": "Stays level. Carries both knee pins and both rods.",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/right-shin.stl",
+   "part": "right shin",
+   "pieces": 1,
+   "triangles": 1584,
+   "open_edges": 0,
+   "volume_cm3": 0.679,
+   "size_mm": [
+    28.2,
+    10.5,
+    3.6
+   ],
+   "note": "Nine-tooth gear end, a gap at the top mark",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/right-upper-rod.stl",
+   "part": "right upper rod",
+   "pieces": 1,
+   "triangles": 1276,
+   "open_edges": 0,
+   "volume_cm3": 0.211,
+   "size_mm": [
+    24.3,
+    4.8,
+    2.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/right-lower-rod.stl",
+   "part": "right lower rod",
+   "pieces": 1,
+   "triangles": 1276,
+   "open_edges": 0,
+   "volume_cm3": 0.211,
+   "size_mm": [
+    24.3,
+    4.8,
+    2.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/right-foot.stl",
+   "part": "right foot",
+   "pieces": 1,
+   "triangles": 2844,
+   "open_edges": 0,
+   "volume_cm3": 3.052,
+   "size_mm": [
+    24.0,
+    48.0,
+    13.4
+   ],
+   "note": "Sole, rim and three pin lugs in one print",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/left-inner-knee-plate.stl",
+   "part": "left inner knee plate",
+   "pieces": 1,
+   "triangles": 1276,
+   "open_edges": 0,
+   "volume_cm3": 0.182,
+   "size_mm": [
+    15.8,
+    6.8,
+    2.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/left-outer-knee-plate.stl",
+   "part": "left outer knee plate",
+   "pieces": 1,
+   "triangles": 2320,
+   "open_edges": 0,
+   "volume_cm3": 0.39,
+   "size_mm": [
+    15.8,
+    16.0,
+    2.0
+   ],
+   "note": "Stays level. Carries both knee pins and both rods.",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/left-shin.stl",
+   "part": "left shin",
+   "pieces": 1,
+   "triangles": 1584,
+   "open_edges": 0,
+   "volume_cm3": 0.679,
+   "size_mm": [
+    28.2,
+    10.5,
+    3.6
+   ],
+   "note": "Nine-tooth gear end, a gap at the top mark",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/left-upper-rod.stl",
+   "part": "left upper rod",
+   "pieces": 1,
+   "triangles": 1276,
+   "open_edges": 0,
+   "volume_cm3": 0.211,
+   "size_mm": [
+    24.3,
+    4.8,
+    2.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/left-lower-rod.stl",
+   "part": "left lower rod",
+   "pieces": 1,
+   "triangles": 1276,
+   "open_edges": 0,
+   "volume_cm3": 0.211,
+   "size_mm": [
+    24.3,
+    4.8,
+    2.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-L2-SC09/left-foot.stl",
+   "part": "left foot",
+   "pieces": 1,
+   "triangles": 2844,
+   "open_edges": 0,
+   "volume_cm3": 3.052,
+   "size_mm": [
+    24.0,
+    48.0,
+    13.4
+   ],
+   "note": "Sole, rim and three pin lugs in one print",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/pelvis.stl",
+   "part": "pelvis",
+   "pieces": 1,
+   "triangles": 3092,
+   "open_edges": 0,
+   "volume_cm3": 5.636,
+   "size_mm": [
+    58.7,
+    29.2,
+    8.8
+   ],
+   "note": "Bolted under the torso shell with four M2. Upper halves of both bearing rings.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/pelvis-cap.stl",
+   "part": "pelvis cap",
+   "pieces": 1,
+   "triangles": 1788,
+   "open_edges": 0,
+   "volume_cm3": 1.925,
+   "size_mm": [
+    58.7,
+    29.1,
+    7.4
+   ],
+   "note": "Clamps both hip roll servos from below",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/right-thigh.stl",
+   "part": "right thigh",
+   "pieces": 1,
+   "triangles": 3198,
+   "open_edges": 0,
+   "volume_cm3": 3.783,
+   "size_mm": [
+    43.5,
+    29.4,
+    18.6
+   ],
+   "note": "Two servo pockets in one print. Servos slide in from the outside of the leg.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/right-shin.stl",
+   "part": "right shin",
+   "pieces": 1,
+   "triangles": 2332,
+   "open_edges": 0,
+   "volume_cm3": 2.425,
+   "size_mm": [
+    40.5,
+    18.9,
+    30.2
+   ],
+   "note": "Ankle pocket and inner cheek in one print",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/right-shin-plate.stl",
+   "part": "right shin plate",
+   "pieces": 1,
+   "triangles": 2096,
+   "open_edges": 0,
+   "volume_cm3": 1.138,
+   "size_mm": [
+    26.3,
+    18.9,
+    3.9
+   ],
+   "note": "Outer cheek. Holds the ankle servo in its pocket.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/right-ankle-block.stl",
+   "part": "right ankle block",
+   "pieces": 1,
+   "triangles": 4258,
+   "open_edges": 0,
+   "volume_cm3": 1.012,
+   "size_mm": [
+    15.3,
+    17.7,
+    34.1
+   ],
+   "note": "One print. Its round boss turns in the split ring of the foot or pelvis.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/right-hip-block.stl",
+   "part": "right hip block",
+   "pieces": 1,
+   "triangles": 4278,
+   "open_edges": 0,
+   "volume_cm3": 0.815,
+   "size_mm": [
+    12.9,
+    17.7,
+    34.1
+   ],
+   "note": "One print. Its round boss turns in the split ring of the foot or pelvis.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/right-foot.stl",
+   "part": "right foot",
+   "pieces": 1,
+   "triangles": 1564,
+   "open_edges": 0,
+   "volume_cm3": 4.166,
+   "size_mm": [
+    30.9,
+    50.0,
+    8.1
+   ],
+   "note": "Sole, lower half of the bearing ring and servo tray",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/right-toe-cap.stl",
+   "part": "right toe cap",
+   "pieces": 1,
+   "triangles": 2048,
+   "open_edges": 0,
+   "volume_cm3": 2.261,
+   "size_mm": [
+    30.9,
+    29.1,
+    8.0
+   ],
+   "note": "Upper half of the bearing ring. Clamps the servo.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/left-thigh.stl",
+   "part": "left thigh",
+   "pieces": 1,
+   "triangles": 3198,
+   "open_edges": 0,
+   "volume_cm3": 3.783,
+   "size_mm": [
+    43.5,
+    29.4,
+    18.6
+   ],
+   "note": "Two servo pockets in one print. Servos slide in from the outside of the leg.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/left-shin.stl",
+   "part": "left shin",
+   "pieces": 1,
+   "triangles": 2332,
+   "open_edges": 0,
+   "volume_cm3": 2.425,
+   "size_mm": [
+    40.5,
+    18.9,
+    30.2
+   ],
+   "note": "Ankle pocket and inner cheek in one print",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/left-shin-plate.stl",
+   "part": "left shin plate",
+   "pieces": 1,
+   "triangles": 2096,
+   "open_edges": 0,
+   "volume_cm3": 1.138,
+   "size_mm": [
+    26.3,
+    18.9,
+    3.9
+   ],
+   "note": "Outer cheek. Holds the ankle servo in its pocket.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/left-ankle-block.stl",
+   "part": "left ankle block",
+   "pieces": 1,
+   "triangles": 4258,
+   "open_edges": 0,
+   "volume_cm3": 1.012,
+   "size_mm": [
+    15.3,
+    17.7,
+    34.1
+   ],
+   "note": "One print. Its round boss turns in the split ring of the foot or pelvis.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/left-hip-block.stl",
+   "part": "left hip block",
+   "pieces": 1,
+   "triangles": 4278,
+   "open_edges": 0,
+   "volume_cm3": 0.815,
+   "size_mm": [
+    12.9,
+    17.7,
+    34.1
+   ],
+   "note": "One print. Its round boss turns in the split ring of the foot or pelvis.",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/left-foot.stl",
+   "part": "left foot",
+   "pieces": 1,
+   "triangles": 1564,
+   "open_edges": 0,
+   "volume_cm3": 4.166,
+   "size_mm": [
+    30.9,
+    50.0,
+    8.1
+   ],
+   "note": "Sole, lower half of the bearing ring and servo tray",
+   "ok": true
+  },
+  {
+   "file": "print-L10-SC09/left-toe-cap.stl",
+   "part": "left toe cap",
+   "pieces": 1,
+   "triangles": 2048,
+   "open_edges": 0,
+   "volume_cm3": 2.261,
+   "size_mm": [
+    30.9,
+    29.1,
+    8.0
+   ],
+   "note": "Upper half of the bearing ring. Clamps the servo.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/hair-shell.stl",
+   "part": "hair shell",
+   "pieces": 1,
+   "triangles": 10328,
+   "open_edges": 0,
+   "volume_cm3": 34.35,
+   "size_mm": [
+    96.0,
+    64.0,
+    80.0
+   ],
+   "note": "Shell with integral seats for both yaw servo tabs. Bond strength unverified.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/face.stl",
+   "part": "face",
+   "pieces": 1,
+   "triangles": 28,
+   "open_edges": 0,
+   "volume_cm3": 1.806,
+   "size_mm": [
+    68.5,
+    42.0,
+    0.7
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-eye.stl",
+   "part": "left eye",
+   "pieces": 1,
+   "triangles": 864,
+   "open_edges": 0,
+   "volume_cm3": 0.031,
+   "size_mm": [
+    12.4,
+    21.0,
+    0.2
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-eye-light.stl",
+   "part": "left eye light",
+   "pieces": 1,
+   "triangles": 428,
+   "open_edges": 0,
+   "volume_cm3": 0.022,
+   "size_mm": [
+    5.2,
+    15.0,
+    0.3
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-blush.stl",
+   "part": "left blush",
+   "pieces": 1,
+   "triangles": 428,
+   "open_edges": 0,
+   "volume_cm3": 0.003,
+   "size_mm": [
+    5.2,
+    5.2,
+    0.1
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-eye.stl",
+   "part": "right eye",
+   "pieces": 1,
+   "triangles": 864,
+   "open_edges": 0,
+   "volume_cm3": 0.031,
+   "size_mm": [
+    12.4,
+    21.0,
+    0.2
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-eye-light.stl",
+   "part": "right eye light",
+   "pieces": 1,
+   "triangles": 428,
+   "open_edges": 0,
+   "volume_cm3": 0.022,
+   "size_mm": [
+    5.2,
+    15.0,
+    0.3
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-blush.stl",
+   "part": "right blush",
+   "pieces": 1,
+   "triangles": 428,
+   "open_edges": 0,
+   "volume_cm3": 0.003,
+   "size_mm": [
+    5.2,
+    5.2,
+    0.1
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/smile.stl",
+   "part": "smile",
+   "pieces": 1,
+   "triangles": 232,
+   "open_edges": 0,
+   "volume_cm3": 0.003,
+   "size_mm": [
+    13.0,
+    3.5,
+    0.2
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-ear.stl",
+   "part": "left ear",
+   "pieces": 1,
+   "triangles": 1256,
+   "open_edges": 0,
+   "volume_cm3": 4.571,
+   "size_mm": [
+    30.0,
+    30.0,
+    6.5
+   ],
+   "note": "Hollow pod, 35 percent of solid",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-ear.stl",
+   "part": "right ear",
+   "pieces": 1,
+   "triangles": 1256,
+   "open_edges": 0,
+   "volume_cm3": 4.571,
+   "size_mm": [
+    30.0,
+    30.0,
+    6.5
+   ],
+   "note": "Hollow pod, 35 percent of solid",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-bow-wing.stl",
+   "part": "left bow wing",
+   "pieces": 1,
+   "triangles": 436,
+   "open_edges": 0,
+   "volume_cm3": 5.065,
+   "size_mm": [
+    32.3,
+    20.4,
+    12.0
+   ],
+   "note": "Hollow",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-bow-wing.stl",
+   "part": "right bow wing",
+   "pieces": 1,
+   "triangles": 436,
+   "open_edges": 0,
+   "volume_cm3": 5.065,
+   "size_mm": [
+    32.3,
+    20.4,
+    12.0
+   ],
+   "note": "Hollow",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/bow-knot.stl",
+   "part": "bow knot",
+   "pieces": 1,
+   "triangles": 12,
+   "open_edges": 0,
+   "volume_cm3": 1.056,
+   "size_mm": [
+    11.0,
+    12.0,
+    8.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/head-boss-left-rear.stl",
+   "part": "head boss left rear",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.141,
+   "size_mm": [
+    5.0,
+    5.0,
+    8.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/head-boss-left-front.stl",
+   "part": "head boss left front",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.141,
+   "size_mm": [
+    5.0,
+    5.0,
+    8.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/head-boss-right-rear.stl",
+   "part": "head boss right rear",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.141,
+   "size_mm": [
+    5.0,
+    5.0,
+    8.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/head-boss-right-front.stl",
+   "part": "head boss right front",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.141,
+   "size_mm": [
+    5.0,
+    5.0,
+    8.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/torso-right-shell.stl",
+   "part": "torso right shell",
+   "pieces": 1,
+   "triangles": 11684,
+   "open_edges": 0,
+   "volume_cm3": 10.488,
+   "size_mm": [
+    74.0,
+    44.0,
+    20.5
+   ],
+   "note": "Carries its own bearing. Comes off sideways with the arm.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/torso-left-shell.stl",
+   "part": "torso left shell",
+   "pieces": 1,
+   "triangles": 11680,
+   "open_edges": 0,
+   "volume_cm3": 10.488,
+   "size_mm": [
+    74.0,
+    44.0,
+    20.5
+   ],
+   "note": "Mirror of the right shell",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/cassette.stl",
+   "part": "cassette",
+   "pieces": 1,
+   "triangles": 7034,
+   "open_edges": 0,
+   "volume_cm3": 9.089,
+   "size_mm": [
+    86.3,
+    39.0,
+    23.0
+   ],
+   "note": "Spine, servo pads, inner bearing seats and neck in one part",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-cradle.stl",
+   "part": "right cradle",
+   "pieces": 1,
+   "triangles": 2552,
+   "open_edges": 0,
+   "volume_cm3": 1.924,
+   "size_mm": [
+    32.0,
+    25.3,
+    14.0
+   ],
+   "note": "PA12. Holds the servo by its tabs and the rear idler pin.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-yoke.stl",
+   "part": "right yoke",
+   "pieces": 1,
+   "triangles": 2442,
+   "open_edges": 0,
+   "volume_cm3": 2.09,
+   "size_mm": [
+    11.0,
+    39.1,
+    32.8
+   ],
+   "note": "PA12. Open at the front so it can pass the servo spline.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-drive-plate.stl",
+   "part": "right drive plate",
+   "pieces": 1,
+   "triangles": 3776,
+   "open_edges": 0,
+   "volume_cm3": 0.756,
+   "size_mm": [
+    11.0,
+    33.1,
+    3.2
+   ],
+   "note": "Separate front tine with the spline moulded or a metal insert",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-front-shoulder-cap.stl",
+   "part": "right front shoulder cap",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.146,
+   "size_mm": [
+    15.0,
+    15.0,
+    1.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-rear-shoulder-cap.stl",
+   "part": "right rear shoulder cap",
+   "pieces": 1,
+   "triangles": 416,
+   "open_edges": 0,
+   "volume_cm3": 0.168,
+   "size_mm": [
+    15.0,
+    15.0,
+    1.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-upper-arm-shell.stl",
+   "part": "right upper arm shell",
+   "pieces": 1,
+   "triangles": 3236,
+   "open_edges": 0,
+   "volume_cm3": 0.687,
+   "size_mm": [
+    14.0,
+    14.0,
+    15.2
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-elbow-band.stl",
+   "part": "right elbow band",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.076,
+   "size_mm": [
+    12.6,
+    12.6,
+    4.0
+   ],
+   "note": "Rigid. Drawn as a joint only.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-forearm-shell.stl",
+   "part": "right forearm shell",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.177,
+   "size_mm": [
+    14.0,
+    14.0,
+    3.7
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-wrist-band.stl",
+   "part": "right wrist band",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.046,
+   "size_mm": [
+    12.6,
+    12.6,
+    2.4
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/right-hand.stl",
+   "part": "right hand",
+   "pieces": 1,
+   "triangles": 7594,
+   "open_edges": 0,
+   "volume_cm3": 1.036,
+   "size_mm": [
+    14.0,
+    14.0,
+    22.8
+   ],
+   "note": "Finger lines are 0.6 mm grooves.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-cradle.stl",
+   "part": "left cradle",
+   "pieces": 1,
+   "triangles": 2552,
+   "open_edges": 0,
+   "volume_cm3": 1.924,
+   "size_mm": [
+    32.0,
+    25.3,
+    14.0
+   ],
+   "note": "PA12. Holds the servo by its tabs and the rear idler pin.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-yoke.stl",
+   "part": "left yoke",
+   "pieces": 1,
+   "triangles": 2442,
+   "open_edges": 0,
+   "volume_cm3": 2.09,
+   "size_mm": [
+    11.0,
+    39.1,
+    32.8
+   ],
+   "note": "PA12. Open at the front so it can pass the servo spline.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-drive-plate.stl",
+   "part": "left drive plate",
+   "pieces": 1,
+   "triangles": 3776,
+   "open_edges": 0,
+   "volume_cm3": 0.756,
+   "size_mm": [
+    11.0,
+    33.1,
+    3.2
+   ],
+   "note": "Separate front tine with the spline moulded or a metal insert",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-front-shoulder-cap.stl",
+   "part": "left front shoulder cap",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.146,
+   "size_mm": [
+    15.0,
+    15.0,
+    1.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-rear-shoulder-cap.stl",
+   "part": "left rear shoulder cap",
+   "pieces": 1,
+   "triangles": 416,
+   "open_edges": 0,
+   "volume_cm3": 0.168,
+   "size_mm": [
+    15.0,
+    15.0,
+    1.0
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-upper-arm-shell.stl",
+   "part": "left upper arm shell",
+   "pieces": 1,
+   "triangles": 3236,
+   "open_edges": 0,
+   "volume_cm3": 0.687,
+   "size_mm": [
+    14.0,
+    14.0,
+    15.2
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-elbow-band.stl",
+   "part": "left elbow band",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.076,
+   "size_mm": [
+    12.6,
+    12.6,
+    4.0
+   ],
+   "note": "Rigid. Drawn as a joint only.",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-forearm-shell.stl",
+   "part": "left forearm shell",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.177,
+   "size_mm": [
+    14.0,
+    14.0,
+    3.7
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-wrist-band.stl",
+   "part": "left wrist band",
+   "pieces": 1,
+   "triangles": 840,
+   "open_edges": 0,
+   "volume_cm3": 0.046,
+   "size_mm": [
+    12.6,
+    12.6,
+    2.4
+   ],
+   "note": "",
+   "ok": true
+  },
+  {
+   "file": "print-B2-upper-body/left-hand.stl",
+   "part": "left hand",
+   "pieces": 1,
+   "triangles": 7594,
+   "open_edges": 0,
+   "volume_cm3": 1.036,
+   "size_mm": [
+    14.0,
+    14.0,
+    22.8
+   ],
+   "note": "Finger lines are 0.6 mm grooves.",
+   "ok": true
+  }
+ ],
+ "fixtures": [
+  {
+   "file": "print-fixtures/dummy-SC09-case.stl",
+   "part": "dummy SC09 case",
+   "pieces": 1,
+   "triangles": 2156,
+   "open_edges": 0,
+   "volume_cm3": 6.286,
+   "size_mm": [
+    32.5,
+    25.2,
+    12.1
+   ],
+   "note": "Same outline, tabs and screw holes as the servo",
+   "ok": true
+  },
+  {
+   "file": "print-fixtures/dummy-SC09-output.stl",
+   "part": "dummy SC09 output",
+   "pieces": 1,
+   "triangles": 1696,
+   "open_edges": 0,
+   "volume_cm3": 0.806,
+   "size_mm": [
+    9.0,
+    13.5,
+    25.8
+   ],
+   "note": "Output with the trimmed arm horn in one piece",
+   "ok": true
+  },
+  {
+   "file": "print-fixtures/dummy-SC09-clamp-disc.stl",
+   "part": "dummy SC09 clamp disc",
+   "pieces": 1,
+   "triangles": 864,
+   "open_edges": 0,
+   "volume_cm3": 0.143,
+   "size_mm": [
+    9.0,
+    9.0,
+    2.7
+   ],
+   "note": "Takes an M2 nut. Tightening the M2 screw clamps the case between this disc and the output.",
+   "ok": true
+  },
+  {
+   "file": "print-fixtures/dummy-STS3032-case.stl",
+   "part": "dummy STS3032 case",
+   "pieces": 1,
+   "triangles": 2156,
+   "open_edges": 0,
+   "volume_cm3": 6.686,
+   "size_mm": [
+    32.0,
+    27.5,
+    12.0
+   ],
+   "note": "Same outline, tabs and screw holes as the servo",
+   "ok": true
+  },
+  {
+   "file": "print-fixtures/dummy-STS3032-output.stl",
+   "part": "dummy STS3032 output",
+   "pieces": 1,
+   "triangles": 1680,
+   "open_edges": 0,
+   "volume_cm3": 0.792,
+   "size_mm": [
+    9.0,
+    9.0,
+    28.3
+   ],
+   "note": "Output with a plain stub in place of the spline. Fix it in the drive plate with a drop of glue.",
+   "ok": true
+  },
+  {
+   "file": "print-fixtures/dummy-STS3032-clamp-disc.stl",
+   "part": "dummy STS3032 clamp disc",
+   "pieces": 1,
+   "triangles": 864,
+   "open_edges": 0,
+   "volume_cm3": 0.143,
+   "size_mm": [
+    9.0,
+    9.0,
+    2.7
+   ],
+   "note": "Takes an M2 nut. Tightening the M2 screw clamps the case between this disc and the output.",
+   "ok": true
+  },
+  {
+   "file": "print-fixtures/stand-base.stl",
+   "part": "stand base",
+   "pieces": 1,
+   "triangles": 2276,
+   "open_edges": 0,
+   "volume_cm3": 56.752,
+   "size_mm": [
+    132.0,
+    108.0,
+    5.2
+   ],
+   "note": "Both feet drop into 1.2 mm deep pockets at their designed spacing",
+   "ok": true
+  },
+  {
+   "file": "print-fixtures/coin-cup.stl",
+   "part": "coin cup",
+   "pieces": 1,
+   "triangles": 3714,
+   "open_edges": 0,
+   "volume_cm3": 15.057,
+   "size_mm": [
+    74.5,
+    64.2,
+    117.0
+   ],
+   "note": "Bolts to the waist yoke in place of the torso. 38 CA$2 coins put 281 g at the height of the upper body's centre.",
+   "ok": true
+  },
+  {
+   "file": "print-fixtures/scale-post.stl",
+   "part": "scale post",
+   "pieces": 1,
+   "triangles": 492,
+   "open_edges": 0,
+   "volume_cm3": 15.096,
+   "size_mm": [
+    30.0,
+    198.0,
+    6.0
+   ],
+   "note": "Print two. Grooves on top are 1 mm apart, and every fifth runs all the way across.",
+   "ok": true
+  }
+ ],
+ "build_order": {
+  "steps": [
+   {
+    "step": "Start with the pelvis",
+    "parts": [
+     "pelvis"
+    ],
+    "checked": false,
+    "blocked": null
+   },
+   {
+    "step": "Slide the waist servo in from the front and fix both tabs",
+    "parts": [
+     "waist servo"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Two M1.6 screws through its tabs",
+    "parts": [
+     "pelvis tab screws"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Lay both servo leads along the back of the pelvis",
+    "parts": [
+     "pelvis leads"
+    ],
+    "checked": false,
+    "blocked": null
+   },
+   {
+    "step": "Slide the squat servo in from the right",
+    "parts": [
+     "squat servo"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Close it with the keeper and two M1.6 screws",
+    "parts": [
+     "squat servo keeper"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Keeper screws",
+    "parts": [
+     "keeper screws"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Press both 2 mm rod pins into the pelvis and the keeper",
+    "parts": [
+     "pelvis rod pins"
+    ],
+    "checked": false,
+    "blocked": null
+   },
+   {
+    "step": "Trim the squat horn and push it onto the spline",
+    "parts": [
+     "squat horn"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Raise the one-piece thighs over the horn",
+    "parts": [
+     "thighs"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Three horn screws from the right",
+    "parts": [
+     "squat horn screws"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Push the left hip pin through the thigh into the pelvis",
+    "parts": [
+     "hip idler pin"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Inner knee plates, from below because the cross bar is in the way sideways",
+    "parts": [
+     "right inner knee plate"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Inner knee plate, left",
+    "parts": [
+     "left inner knee plate"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Shins from below. Count the teeth so both knees sit at the same angle",
+    "parts": [
+     "right shin"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Left shin",
+    "parts": [
+     "left shin"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Outer knee plates with their pins",
+    "parts": [
+     "right outer knee plate",
+     "right knee pins"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Outer knee plate, left",
+    "parts": [
+     "left outer knee plate",
+     "left knee pins"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Feet, from below",
+    "parts": [
+     "right foot"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Left foot",
+    "parts": [
+     "left foot"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Foot pins",
+    "parts": [
+     "right foot pins"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Foot pins, left",
+    "parts": [
+     "left foot pins"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Upper and lower rods onto their pins",
+    "parts": [
+     "right upper rod",
+     "right lower rod"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Rods, left",
+    "parts": [
+     "left upper rod",
+     "left lower rod"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Bolt the waist yoke under the torso shell with four countersunk M2 screws",
+    "parts": [
+     "waist yoke",
+     "yoke bolts"
+    ],
+    "checked": false,
+    "blocked": null
+   },
+   {
+    "step": "Trim the waist horn and push it onto the spline",
+    "parts": [
+     "waist horn"
+    ],
+    "checked": false,
+    "blocked": null
+   },
+   {
+    "step": "Raise the legs into the yoke",
+    "parts": [
+     "legs"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Three horn screws from the front",
+    "parts": [
+     "waist horn screws"
+    ],
+    "checked": true,
+    "blocked": null
+   },
+   {
+    "step": "Push the 3 mm waist pin through the yoke into the pelvis from behind",
+    "parts": [
+     "waist idler pin"
+    ],
+    "checked": true,
+    "blocked": null
+   }
+  ],
+  "never_fitted": [],
+  "ok": true
+ },
+ "screws": [
+  {
+   "screw": "squat horn screws",
+   "at": [
+    15.5,
+    -7.5,
+    -94.8
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "squat horn screws",
+   "at": [
+    15.5,
+    -8.0,
+    -92.7
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "squat horn screws",
+   "at": [
+    17.1,
+    -9.0,
+    -87.8
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "waist horn screws",
+   "at": [
+    -0.0,
+    6.5,
+    -66.8
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "waist horn screws",
+   "at": [
+    0.0,
+    6.5,
+    -69.0
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "waist horn screws",
+   "at": [
+    -0.0,
+    8.1,
+    -74.0
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "keeper screws",
+   "at": [
+    7.1,
+    -28.9,
+    -87.8
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "keeper screws",
+   "at": [
+    10.7,
+    -23.1,
+    -95.8
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "pelvis tab screws",
+   "at": [
+    19.9,
+    -5.1,
+    -74.0
+   ],
+   "blocked_by": []
+  },
+  {
+   "screw": "pelvis tab screws",
+   "at": [
+    -8.6,
+    -5.1,
+    -74.0
+   ],
+   "blocked_by": []
+  }
+ ],
+ "fixture_facts": {
+  "dummy SC09": {
+   "screw": "M2 x 30",
+   "case_mm": [
+    12.1,
+    23.3,
+    25.25
+   ],
+   "real_mass_g": 13.2
+  },
+  "dummy STS3032": {
+   "screw": "M2 x 30",
+   "case_mm": [
+    12,
+    23,
+    27.5
+   ],
+   "real_mass_g": 20.6
+  },
+  "stand": {
+   "coins": 38,
+   "coin": {
+    "name": "CA$2 coin",
+    "mass_g": 6.92,
+    "across_mm": 28.0,
+    "thick_mm": 1.75,
+    "source": "https://laws.justice.gc.ca/eng/acts/R-9/section-sched429122-20111216.html"
+   },
+   "upper_g": 279.9,
+   "centre_mm": [
+    -0.26,
+    2.75,
+    152.38
+   ],
+   "stack_mm": 66.5,
+   "cup_assumed_g": 18.0,
+   "cup_g": 18.7,
+   "pointer_mm": 200.0,
+   "mm_per_deg": 3.49,
+   "slots": {
+    "behind": [
+     0,
+     -46
+    ],
+    "beside": [
+     59,
+     0
+    ]
+   }
+  }
+ },
+ "first_experiment": {
+  "parts": [
+   15.32,
+   63.09,
+   169.05
+  ],
+  "orders": [
+   1,
+   2,
+   3
+  ],
+  "shipping": [
+   15,
+   42.5,
+   120
+  ],
+  "landed": [
+   31.84,
+   116.15,
+   332.41
+  ]
+ },
+ "ok": true
+}

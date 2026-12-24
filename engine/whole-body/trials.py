@@ -1,0 +1,166 @@
+"""Run one declared trial from its initial state to its end, without touching the state in between, and record it."""
+import json
+import math
+from pathlib import Path
+
+import mujoco
+import numpy as np
+
+import host
+import plant as pl
+import robot as rb
+from upper import dm, mv
+
+HERE = Path(__file__).resolve().parent
+EVERY = 4                       # physics steps between records at 0.5 ms, so 2 ms
+MS = host.MS
+
+
+def experiment():
+    e = json.loads((rb.DATA/"experiment.json").read_text(encoding="utf-8"))
+    if e["schema"] != "kibi-full-body-experiment-1":
+        raise ValueError("Unknown experiment schema")
+    return e
+
+
+_gestures = {}
+
+
+def gestures():
+    """PR 2's gestures exactly as B2 plays them."""
+    if not _gestures:
+        _, _, waves = __import__("upper").spec_b2()
+        _gestures.update(mv.known(mv.experiment(), waves))
+    return _gestures
+
+
+def grid(end):
+    return np.arange(round(end/MS)+1)*MS
+
+
+def motion(robot, table, trial, variant=None, exp=None, stretch=1.):
+    """Turn a declared trial into a requested motion for this robot."""
+    e = (exp or experiment())["trials"]
+    if trial in ("stand", "push"):
+        return host.Motion(trial, grid(e[trial]["end_s"]))
+    if trial == "shift":
+        s = e["shift"]
+        t, w = grid(s["end_s"]), s["times_s"]
+        a = host.sway_for_share(robot, table, s["sway_share"])
+        points = [(w["to_right"][0], 0), (w["to_right"][1], a), (w["to_left"][0], a), (w["to_left"][1], -a), (w["home"][0], -a), (w["home"][1], 0)]
+        return host.Motion(trial, t, sway=mv.minimum_jerk(points, t)[0], marks=dict(last=w["home"][1], sway=a))
+    if trial == "bend":
+        t = grid(e["bend"]["end_s"])
+        return host.Motion(trial, t, depth=mv.minimum_jerk(e["bend"]["depth"], t)[0], marks=dict(last=e["bend"]["depth"][-1][0], depth=max(p[1] for p in e["bend"]["depth"])))
+    if trial in ("wave", "reach"):
+        m = gestures()[variant or "reach"]
+        extra = 1.4                                     # PR 2's traces end soon after the arm stops
+        t = grid(m.time[-1]+extra)
+        path = np.concatenate([m.path, np.repeat(m.path[-1:], len(t)-len(m.path), 0)])
+        moved = np.flatnonzero(np.abs(path-path[-1]).max(1) > 1e-8)
+        return host.Motion(f"{trial} {m.name}", t, upper=path, move=m, marks=dict(last=float(t[min(moved[-1]+1, len(t)-1)]), own_end=float(m.time[-1])))
+    if trial == "hello":
+        s = e["hello"]
+        pts = lambda k: [(a*stretch, b) for a, b in s[k]]
+        t = grid(round(s["end_s"]*stretch, 3))
+        a = host.sway_for_share(robot, table, s["sway_share"])
+        upper = np.stack([mv.minimum_jerk(pts(c), t)[0] for c in dm.CHANNELS], 1)
+        rate = np.stack([mv.minimum_jerk(pts(c), t)[1] for c in dm.CHANNELS], 1)
+        move = mv.Move("hello", t, upper, rate, {c: pts(c) for c in dm.CHANNELS}, [(0, 0)])
+        last = max(pts(k)[-1][0] for k in ("sway_fraction", "depth", *dm.CHANNELS))
+        return host.Motion("hello", t, upper=upper, sway=a*mv.minimum_jerk(pts("sway_fraction"), t)[0], depth=mv.minimum_jerk(pts("depth"), t)[0], move=move,
+                           marks=dict(last=last, sway=-a, depth=max(p[1] for p in s["depth"])))
+    raise ValueError(f"Unknown trial {trial}")
+
+
+def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), joint_error=0., seed=0, step=pl.STEP, contact=1., text=None, plan=None, sabotage=None):
+    """Returns the full record. push is dict(at_s, duration_s, impulse_mNs, direction_deg).
+
+    sabotage(plant, i) exists for fault-injection tests only and is recorded when used.
+    """
+    p = pl.Plant(robot, table, case, step, contact, text)
+    plan = plan or host.Plan(robot, table, move, control)
+    start = {n: float(plan.path[0, i]) for i, n in enumerate(plan.names)}
+    p.place(start, tilt, joint_error)
+    placed = np.concatenate([p.d.qpos, p.d.qvel])
+    imu = robot.design["imu"]
+    brain = host.Balance(plan, imu, seed)
+    per_tick = round(1/host.RATE/step)
+    late = round(p.case["delay_ms"]*MS/step)
+    steps = round(move.end/step)
+    every = round(EVERY*pl.STEP/step)
+    saves = steps//every+1
+    n = len(p.names)
+    f32 = lambda *s: np.zeros((saves, *s), np.float32)
+    rec = dict(q=f32(n), rotor=f32(n), command=f32(n), torque=f32(n), duty=f32(n), load=f32(2), cop=f32(2, 2), com=f32(3), feet=f32(2, 3), foot_tilt=f32(2),
+               up=f32(3), torso=f32(3), volts=f32(), amps=f32(), stray=np.zeros(saves, bool), qpos=f32(p.m.nq), estimate=f32(2))
+    strays, square, peak, fast, sat = {}, np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
+    electric = mechanical = 0.
+    amps_fine = np.zeros(steps, np.float32)
+    commands = [plan.command[0].copy()]
+    point = np.array([0, 0, -.025])
+    hit = p.robot.dims.get("push_point")
+    com = p.d.subtree_com
+
+    def save(k, out, duty, amps, cmd):
+        d = p.d
+        load, cop, stray = p.feet()
+        for s in stray:
+            strays.setdefault(" and ".join(s), k*every*step)
+        rec["q"][k], rec["rotor"][k], rec["command"][k] = np.degrees(d.qpos[p.lq]), np.degrees(d.qpos[p.rq]), np.degrees(cmd)
+        rec["torque"][k], rec["duty"][k] = out, duty
+        rec["load"][k], rec["cop"][k], rec["com"][k] = load, cop*1e3, com[p.torso]*1e3
+        rec["feet"][k] = d.site_xpos[p.sites]*1e3
+        rec["foot_tilt"][k] = [math.degrees(math.acos(min(1., d.xmat[b][8]))) for b in p.foot_bodies]
+        rec["up"][k], rec["torso"][k] = d.xmat[p.torso][[2, 5, 8]], d.xpos[p.torso]*1e3
+        rec["volts"][k], rec["amps"][k], rec["stray"][k], rec["qpos"][k] = p.volts, amps, bool(stray), d.qpos
+        rec["estimate"][k] = np.degrees(brain.tilt) if brain.tilt is not None else 0
+
+    save(0, np.zeros(n), np.zeros(n), 0., commands[0])
+    down = -p.m.opt.gravity/np.linalg.norm(p.m.opt.gravity)
+    ended = "complete"
+    for i in range(steps):
+        if i % per_tick == 0:
+            k = i//per_tick
+            s = p.d.sensordata
+            fix = brain.update(k, s[:3], s[3:6] if i else p.d.xmat[p.torso].reshape(3, 3).T@(down*pl.G), p.encoders())
+            commands.append(np.clip(plan.command[min(k, len(plan.command)-1)]+fix, plan.low, plan.high))
+        cmd = commands[max(0, min(len(commands)-1, (i-late)//per_tick+1))]
+        if push:
+            t = i*step-push["at_s"]
+            if 0 <= t < push["duration_s"]:
+                size = push["impulse_mNs"]*1e-3*math.pi/(2*push["duration_s"])*math.sin(math.pi*t/push["duration_s"])
+                a = math.radians(push["direction_deg"])
+                p.push(np.array([math.cos(a), math.sin(a), 0])*size, point)
+            else:
+                p.d.xfrc_applied[p.torso] = 0
+        if sabotage:
+            sabotage(p, i)
+        want, duty, out, amps, w = p.advance(cmd)
+        if p.d.ncon and (p.sole[p.d.contact.geom].max(1) < 0).any():        # every step, so a touch between two saved samples counts
+            for s in p.feet()[2]:
+                strays.setdefault(" and ".join(s), (i+1)*step)
+        square += out*out
+        peak = np.maximum(peak, abs(out))
+        fast = np.maximum(fast, abs(w))
+        sat += abs(want) >= 1
+        amps_fine[i] = amps
+        electric += amps*p.volts*step
+        mechanical += float(np.maximum(out*w, 0).sum())*step
+        if (i+1) % every == 0:
+            save((i+1)//every, out, duty, amps, cmd)
+            if not np.isfinite(rec["qpos"][(i+1)//every]).all():
+                ended = "not finite"
+                saves = (i+1)//every+1
+                break
+    if ended == "complete" and abs(p.d.time-steps*step) > step/2:
+        ended = "the simulator's clock jumped"
+    rec = {k: v[:saves] for k, v in rec.items()}
+    window = max(1, round(.05/step))
+    run_mean = np.convolve(amps_fine, np.ones(window)/window, "valid")
+    rec.update(time=np.arange(saves)*every*step, names=p.names, ended=ended, declared=steps//every+1, down=down, strays=strays, rms_torque=np.sqrt(square/steps), peak_torque=peak, peak_speed=fast,
+               saturated=sat/steps, electric_j=electric, mechanical_j=mechanical, peak_amps_50ms=float(run_mean.max()), mean_amps=float(amps_fine.mean()), case=p.case, weight=p.mass*pl.G,
+               joints={**p.all_q, **{f"{b} roll play": int(p.m.jnt_qposadr[p.m.joint(f'{b} roll play').id]) for b in ("right_foot", "left_foot") if robot.lower == "L2"}},
+               rated=np.array([s["rated"] for s in p.servos]), placed=placed, push=push, tilt=list(tilt), joint_error=joint_error, seed=seed, step=step, contact=contact, sabotaged=sabotage is not None,
+               path=plan.path, control=plan.c, plan_roll=np.degrees(plan.lean), plan_pitch=np.degrees(plan.nod))
+    return rec

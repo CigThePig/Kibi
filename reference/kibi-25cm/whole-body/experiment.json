@@ -1,0 +1,132 @@
+{
+  "schema": "kibi-full-body-experiment-1",
+  "status": "Written and committed before any full-body motion was simulated. Later changes are listed in amendments.",
+  "base_commit": "d61ccd137a0b32ca5370f7d60b624f2ff5fd48b8",
+  "question": "Which lower body and actuator combination deserves the first physical prototype for a 25 cm Kibi, and what would overturn that choice?",
+  "units": {"length": "mm", "angle": "deg", "time": "s", "mass": "g", "force": "N", "torque": "mN*m", "impulse": "mN*s", "power": "W"},
+  "frame": {
+    "origin": "yaw axis at the height of both shoulder pivots, 145 mm above the floor when Kibi stands at nominal height",
+    "axes": ["+X robot's right", "+Y forward", "+Z up"],
+    "upper_joints": "as in research/upper-body/experiment.json",
+    "body_channels": {
+      "sway": "mm of lateral centre-of-mass travel requested, positive to the robot's right",
+      "depth": "mm the hips are requested to go down from the standing pose",
+      "pitch": "deg the torso is requested to lean forward. Only a design with an independent hip or ankle can follow it."
+    }
+  },
+  "path": "Minimum-jerk between listed [time, value] points. Commands are sampled and held at 100 Hz.",
+  "initial_state": "Both soles flat on the floor at the standing pose, every joint at its commanded angle, zero velocity. The state is set once at time zero and never again. The floor, gravity and contact are always on.",
+  "trials": {
+    "stand": {
+      "end_s": 6.0, "observe_last_s": 2.0, "variants": [
+        {"name": "as placed"},
+        {"name": "leaning forward", "tilt_pitch_deg": 2}, {"name": "leaning back", "tilt_pitch_deg": -2},
+        {"name": "leaning right", "tilt_roll_deg": 2}, {"name": "leaning left", "tilt_roll_deg": -2},
+        {"name": "joints off by 1 deg", "joint_error_deg": 1}],
+      "why": "2 deg is about 2 mm of head start at the centre of mass, more than careful placing by hand."
+    },
+    "shift": {"end_s": 7.0, "observe_last_s": 1.5, "sway_share": 0.75, "times_s": {"to_right": [0.6, 1.4], "hold_right": [1.4, 2.2], "to_left": [2.2, 3.6], "hold_left": [3.6, 4.4], "home": [4.4, 5.2]},
+      "why": "The request is whatever sway puts 75 percent of the weight on one foot in a static calculation, so both designs are asked for the same load transfer and not the same shape."},
+    "bend": {"end_s": 5.0, "observe_last_s": 1.5, "depth": [[0.5, 0], [1.5, 10], [2.3, 10], [3.3, 0]], "why": "10 mm is an eighth of the leg and reads clearly on a 250 mm body."},
+    "wave": {"observe_last_s": 1.0, "gestures": ["wave", "double_wave", "greeting"], "right_hand_g": [0, 20], "source": "research/upper-body, played as B2 plays them: eased, full speed, same size"},
+    "hello": {
+      "end_s": 11.0, "observe_last_s": 2.0, "right_hand_g": [0, 20], "sway_share": 0.70,
+      "story": "One uninterrupted trial. Settle, shift weight to the left foot, notice someone and turn, dip the knees, raise the right arm and wave, lower it, come back to centre and rest.",
+      "sway_fraction": [[0.6, 0], [1.4, -1], [6.4, -1], [7.4, 0]],
+      "depth": [[1.6, 0], [2.2, 5], [2.8, 0], [7.4, 0], [8.0, 4], [8.6, 0]],
+      "yaw": [[1.2, 0], [1.7, 26], [6.2, 26], [7.0, 0]],
+      "right_front": [[2.2, 0], [2.9, 6], [5.2, 6], [6.3, 0]],
+      "right_side": [[2.2, 10], [2.95, 120], [3.1, 120], [3.38, 98], [3.66, 120], [3.94, 98], [4.22, 120], [4.50, 98], [4.78, 120], [5.2, 120], [6.3, 10]],
+      "left_front": [[2.3, 0], [3.0, 20], [5.2, 20], [6.2, 0]],
+      "left_side": [[2.3, 10], [3.0, 18], [5.2, 18], [6.2, 10]]
+    },
+    "reach": {"observe_last_s": 1.0, "gesture": "reach", "right_hand_g": [0, 20], "ramp_g": [40, 60, 80, 100, 150, 200, 300], "why": "The gesture of PR 2. The ramp stops at the first fall, slip, saturation or overload and reports which came first."},
+    "push": {"at_s": 1.5, "duration_s": 0.1, "end_s": 5.0, "observe_last_s": 1.5, "height": "torso centre, 25 mm below the shoulder pivots", "directions_deg": [0, 45, 90, 135, 180, 225, 270, 315],
+      "impulses_mNs": [10, 20, 30, 40, 60, 80, 100, 120, 150], "required_mNs": 20, "why": "20 mN.s is a 20 g object arriving at 1 m/s, a light tap. 0 deg pushes toward +X and 90 deg toward +Y. Each push is a half-sine force."},
+    "step": {"status": "stretch goal, reported separately and never part of the ranking", "lift_mm": 5, "forward_mm": 10, "stable_after_s": 1.5}
+  },
+  "gates": {
+    "fall_tilt_deg": {"value": 30, "why": "Beyond this neither design has ankle authority left, and the shell would soon touch the floor."},
+    "stray_contact": {"value": 0, "why": "Anything except a sole on the floor, or one body part against another."},
+    "tilt_error_deg": {"value": 5, "why": "Largest difference between the requested and achieved torso direction at any time. 5 deg moves the head 15 mm and is where a stance starts to look wrong."},
+    "rest_tilt_deg": {"value": 3, "why": "Mean torso tilt from vertical in the final window. A comfortable stance looks upright."},
+    "rest_speed_mm_s": {"value": 3, "why": "RMS centre-of-mass speed in the final window. Slower than the eye notices on a 250 mm body."},
+    "settle_s": {"value": 1.0, "why": "Time after the last request, or after a push ends, until the centre of mass stays within 1 mm and 5 mm/s of its final state."},
+    "slip_mm": {"value": 3, "why": "Largest travel of either sole centre along the floor. About 6 percent of a foot length."},
+    "share_reached": {"value": 0.70, "why": "Load on the favoured foot as a share of both, held 0.3 s. An even stance is 0.5, so standing still scores 0.5 and fails."},
+    "hello_share_reached": {"value": 0.62, "why": "The same measure in the greeting, where the request is 0.70."},
+    "share_home": {"value": 0.10, "why": "Largest distance from an even split at the end."},
+    "depth_reached_mm": {"value": 7, "why": "70 percent of the request. Standing still scores zero and fails."},
+    "depth_home_mm": {"value": 1.5, "why": "Height lost after coming back up."},
+    "raise_shortfall_deg": {"value": 4.0, "why": "PR 2"},
+    "wave_stroke_deg": {"value": 17, "why": "Smallest swing achieved between turning points of the hello wave. The request is 22 deg and an arm held still scores zero."},
+    "head_turn_deg": {"value": 23, "why": "Of 26 requested. A head held still scores zero."},
+    "joint_rms_error_deg": {"value": 3.0, "why": "PR 2, for the five upper joints"},
+    "joint_settle_s": {"value": 0.4, "why": "PR 2, time for the upper joints to stay within 1.5 deg after the last request"},
+    "head_gap_mm": {"value": 1.0, "why": "PR 2. Arm to head, computed from the achieved upper joint angles with PR 2's own shapes, with no added placement error here."},
+    "body_gap_mm": {"value": 0.5, "why": "Moving parts of the new lower body against each other, the torso and the arms. Printed parts at this size vary by about 0.2 mm each."},
+    "saturated_share": {"value": 0.05, "why": "PR 2"},
+    "rated_torque": "RMS output torque of each servo over a trial must not exceed its published rated torque.",
+    "supply_a": "The 50 ms average current drawn from the regulator must not exceed its published output current."
+  },
+  "missing_evidence": "A trial that ends early, holds a non-finite number, has fewer samples than its declared length, or lacks a metric is reported as missing. Missing never passes and ranks below fail.",
+  "uncertainty": {
+    "evidence": "Assumed ranges unless a source is named. None is a measurement of Kibi.",
+    "floor_friction": {"range": [0.4, 1.0], "nominal": 0.7, "why": "Rubber-like sole on wood, laminate or paper"},
+    "floor_slope_deg": {"range": [-1.5, 1.5], "nominal": 0, "why": "An ordinary table"},
+    "mass_factor": {"range": [0.9, 1.2], "nominal": 1.0, "why": "Printed parts, glue and wiring usually end up heavier"},
+    "com_shift_mm": {"range": [-3, 3], "nominal": 0, "why": "Torso contents placed differently, in X and Y"},
+    "hand_load_g": {"range": [0, 20], "nominal": 0},
+    "lash_deg": {"range": [0, 1.5], "nominal": 0.5, "why": "0.5 deg is the published maximum of both servo families when new. Three times that stands for wear and a loose horn."},
+    "link_play_deg": {"range": [0.2, 2.0], "nominal": 0.8, "why": "Pitch and roll play of a pinned linkage foot. 0.05 mm of clearance in each of four pins on 10 mm arms gives about 0.6 to 1.1 deg."},
+    "servo_gain_factor": {"range": [0.5, 1.5], "nominal": 1.0, "why": "Stiffness of the servo's own position loop. PR 2 uses the value BAM measured on an STS3215. The SC09 has never been identified."},
+    "friction_factor": {"range": [0.3, 2.0], "nominal": 1.0, "source": "PR 2"},
+    "rotor_factor": {"range": [0.5, 2.5], "nominal": 1.0, "source": "PR 2"},
+    "supply_v": {"range": [5.0, 6.0], "nominal": 6.0, "source": "PR 2"},
+    "source_ohm": {"range": [0.05, 0.4], "nominal": 0.1, "why": "Regulator, connectors and thin servo leads"},
+    "delay_ms": {"range": [10, 40], "nominal": 10, "why": "One command period plus bus time, up to a slow radio link"},
+    "zero_error_deg": {"range": [-1.5, 1.5], "nominal": 0, "why": "PR 2's pinned zero, applied to each lower joint"}
+  },
+  "cases": {
+    "nominal": {},
+    "slippery": {"floor_friction": 0.4},
+    "sloped forward": {"floor_slope_deg": 1.5, "slope_toward_deg": 90}, "sloped sideways": {"floor_slope_deg": 1.5, "slope_toward_deg": 0},
+    "heavy": {"mass_factor": 1.2}, "light": {"mass_factor": 0.9},
+    "contents forward": {"com_shift_mm": [0, 3]}, "contents back": {"com_shift_mm": [0, -3]}, "contents right": {"com_shift_mm": [3, 0]},
+    "worn": {"lash_deg": 1.5, "link_play_deg": 2.0},
+    "soft servo": {"servo_gain_factor": 0.5}, "stiff servo": {"servo_gain_factor": 1.5},
+    "sticky": {"friction_factor": 2.0, "rotor_factor": 2.5}, "free": {"friction_factor": 0.3, "rotor_factor": 0.5},
+    "weak supply": {"supply_v": 5.0, "source_ohm": 0.4}, "slow link": {"delay_ms": 40},
+    "zeroed badly": {"zero_error_deg": 1.5},
+    "worst forward": {"floor_slope_deg": 1.5, "slope_toward_deg": 90, "mass_factor": 1.2, "com_shift_mm": [0, 3], "lash_deg": 1.5, "link_play_deg": 2.0, "servo_gain_factor": 0.5, "supply_v": 5.0, "source_ohm": 0.4, "delay_ms": 40, "zero_error_deg": 1.5},
+    "worst sideways": {"floor_slope_deg": 1.5, "slope_toward_deg": 0, "mass_factor": 1.2, "com_shift_mm": [3, 0], "lash_deg": 1.5, "link_play_deg": 2.0, "servo_gain_factor": 0.5, "friction_factor": 2.0, "rotor_factor": 2.5, "supply_v": 5.0, "source_ohm": 0.4, "delay_ms": 40, "zero_error_deg": -1.5},
+    "worst lively": {"floor_friction": 0.4, "mass_factor": 0.9, "com_shift_mm": [-3, -3], "lash_deg": 1.5, "link_play_deg": 2.0, "friction_factor": 0.3, "rotor_factor": 2.5, "servo_gain_factor": 1.5, "delay_ms": 40}
+  },
+  "challenge": {
+    "status": "Generated only after the final candidates are frozen and hashed. Scored once. Kept if the design is tuned again.",
+    "count": 40, "trial": "hello", "seed": "first 8 hex digits of the frozen file's SHA-256, so it cannot be chosen",
+    "draw": "Every uncertainty independently and uniformly inside its range, the hand load from 0 to 20 g, one push of 0 to 20 mN.s at a random time and direction, and wave timing stretched by 0.9 to 1.2."
+  },
+  "numerics": {"step_s": 0.0005, "check_step_s": 0.00025, "step_change_limits": {"torso_deg": 0.5, "share": 0.03, "depth_mm": 0.3}, "contact_variants": {"softer": 2.0, "harder": 0.5}, "weight_error": 0.01, "hand_calculation_error": 0.05},
+  "comparison": "Same upper body, payload, electronics, battery, floor, controller rate and trials. Feet may be at most 58 mm long and 38 mm wide and must stay under the 96 by 64 mm plan of the head. No ballast.",
+  "ranking": {
+    "candidate": "A lower body together with its servo choice",
+    "feasible": "Every gate holds in the nominal case of every required trial: stand, shift, bend, wave, hello, reach at 0 and 20 g, and the required push in all eight directions.",
+    "robust_share": "Share of the 20 declared cases in which the hello trial with 20 g passes every gate.",
+    "order": ["feasible", "robust_share", "lower_body_cad", "smallest_push_mNs", "hand_wobble_mm"],
+    "tie_bands": {"robust_share": 0.10, "lower_body_cad": 40, "smallest_push_mNs": 10, "hand_wobble_mm": 1.0},
+    "why": "A robot that cannot greet is out. Then the share of plausible hardware that still works counts most, because nothing has been measured. Price comes next, since the first prototype exists to learn cheaply. A difference inside its band counts as equal.",
+    "no_winner": "If nothing is feasible, say so and name the smallest credible change to try next."
+  },
+  "amendments": [
+    {"on": "2026-12-24", "change": "com_shift_mm moves the torso link's own centre of mass, not the whole robot's.", "why": "The definition says torso contents placed differently. This is that reading made exact. No result was discarded for it."},
+    {"on": "2026-12-24", "change": "On the push ladder a push counts as recovered when the trial is complete, nothing falls or touches, and the rest tilt, rest speed and settling limits hold. The lean during the push is shown but not counted. The largest impulse is the end of an unbroken run from the smallest.", "why": "The definition gave limits for the required push only. The required 20 mN.s push still has to pass every gate."},
+    {"on": "2026-12-24", "change": "The greeting's dip has to reach 70 percent of its own 5 mm request and hold it for 0.05 s.", "why": "The 7 mm limit belongs to the 10 mm bend, and the greeting's dip turns around without a pause."},
+    {"on": "2026-12-24", "change": "zero_error_deg is applied with the same sign to every lower joint.", "why": "The definition did not name the signs."},
+    {"on": "2026-12-24", "change": "Torso lean is judged against true vertical, also on a sloped floor.", "why": "A person sees the lean against the room, not against the table."},
+    {"on": "2026-12-24", "change": "hand_wobble_mm is the RMS distance between the waving hand and its planned place, both seen from the middle of the feet, from 2.9 to 5.2 s of the greeting.", "why": "The ranking named the measure without defining it."},
+    {"on": "2026-12-24", "change": "When a trial holds both a gesture and a push, settling counts from whichever ends last.", "why": "The challenge set combines them and the definition covered only one at a time."},
+    {"on": "2026-12-24", "change": "A sway request stops 0.5 deg short of the hip or waist stop. A body that cannot put the requested share on one foot sways as far as it can, and the unchanged share gates judge what it reached.", "why": "The ten-servo legs with larger hip and ankle servos stand too wide to reach 0.75 and the first full comparison stopped with an error instead of a verdict."},
+    {"on": "2026-12-24", "change": "Feasible also means the parts fit: nothing overlaps in the standing pose or inside a joint, and parts of different links keep at least 0.3 mm over the working poses. The 0.3 mm comes from the measurement plan in research/upper-body.", "why": "Checking the drawings of every servo choice showed that a resting hand passes through the wider hip blocks of the ten-servo legs with STS3032 servos. A body that cannot be assembled must not win on its trials."}
+  ]
+}
