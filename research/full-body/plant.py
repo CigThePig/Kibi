@@ -258,11 +258,15 @@ class Plant:
         self.d.xfrc_applied[self.torso, :3] = force
         self.d.xfrc_applied[self.torso, 3:] = np.cross(lever, force)
 
+    def encoders(self):
+        """What the servos report: their own angle in whole encoder steps, including any zero error."""
+        return np.round((self.d.qpos[self.rq]+self.zero)/self.grain)*self.grain
+
     def advance(self, command):
         """One physics step. command is the servo target in rad. Returns duty, output torque, supply current and drive power."""
         d, m = self.d, self.m
         w = d.qvel[self.rv].copy()
-        seen = np.round((d.qpos[self.rq]+self.zero)/self.grain)*self.grain
+        seen = self.encoders()
         want = self.kp*(command-seen)
         duty = np.clip(want, -1, 1)
         force = self.electric*duty*self.volts/VOLTS

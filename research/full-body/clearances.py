@@ -96,7 +96,8 @@ def gap(robot, rows, angles, limit=1.5, pairs=None):
 
 def running_overlap(robot, rows, angles):
     """Parts that share a bearing or gear may touch but still must not pass through each other."""
-    pairs = [(i, j) for i, j in moving_pairs(robot, rows) if neighbours(robot, rows[i].link, rows[j].link)]
+    mesh = lambda a, b: any(p in a and q in b or p in b and q in a for p, q in MESH)
+    pairs = [(i, j) for i, j in moving_pairs(robot, rows) if neighbours(robot, rows[i].link, rows[j].link) or mesh(rows[i].name, rows[j].name)]
     return overlaps(robot, rows, angles, pairs)
 
 
@@ -108,7 +109,9 @@ def working_poses(robot, table=None):
     calls = [dict(sway=s*wide, depth=0) for s in (-1, 1)]+[dict(sway=s*some, depth=5.5) for s in (-1, 1)]+[dict(sway=0, depth=d) for d in (0, 5, 10.7)]
     if robot.lower == "L10":
         calls += [dict(sway=0, depth=5, pitch=p) for p in (-4, 5)]
-    return [({k: round(v, 2) for k, v in c.items()}, {**base, **{k: float(v) for k, v in rb.leg_pose(robot, **c).items()}}) for c in calls]
+    waving = dict(yaw=26., right_front=6., right_side=120., left_front=20., left_side=18.)      # the middle of the greeting
+    calls.append(dict(sway=-some, depth=0, arms=waving))
+    return [({k: "waving" if k == "arms" else round(v, 2) for k, v in c.items()}, {**base, **c.pop("arms", {}), **{k: float(v) for k, v in rb.leg_pose(robot, **c).items()}}) for c in calls]
 
 
 _job = {}

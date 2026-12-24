@@ -15,7 +15,9 @@ MS = 1e-3
 CONTROL = dict(
     lash_lead=1.0,              # share of the published 0.5 deg play that is taken up in the direction of the load
     leg_gravity_lead=1.0, preview_s=.02, balance=True,
-    ankle_p=.6, ankle_d=.05, ankle_i=1.5, hip_p=0., roll_p=.4, roll_d=.03, roll_i=1.0, sway_d=.03, waist_p=.5, waist_d=.03, waist_i=1.5, limit_deg=6., tau_s=.6, slew_deg=3.)
+    ankle_p=.3, ankle_d=.03, ankle_i=1.5, hip_p=0., roll_p=.2, roll_d=.03, roll_i=0., sway_d=.08, waist_p=.6, waist_d=.04, waist_i=1.5,
+    recentre=.6,                # L2 only: share of a sideways offset of the pelvis that the torso leans back against
+    recentre_tau_s=.8, limit_deg=12., tau_s=.6, slew_deg=3.)
 CHANNELS = ("sway", "depth", "pitch")
 
 
@@ -60,17 +62,31 @@ def static_share(state):
     return float((x-xl)/(xr-xl))
 
 
+def sway_limit(robot):
+    """The largest sway request the joints allow, with 0.5 deg kept free at the stop."""
+    d = robot.dims["d"]
+    if robot.lower == "L2":
+        return d["limits"]["waist"][1]-.5
+    rest = d["hip_roll_z"]-d["ankle_roll_z"]
+    straight = (d["hip_roll_z"]-d["hip_pitch_z"])+(d["ankle_pitch_z"]-d["ankle_roll_z"])+2*robot.dims["half"]
+    return min(rest*math.tan(math.radians(d["limits"]["hip_roll"][1]-.5)), math.sqrt(straight**2-rest**2)-.1)
+
+
 def sway_for_share(robot, table, share, depth=0.):
-    """The sway request that puts this share of the weight on the right foot. Bisection on the static model."""
-    lo, hi = 0., 14.
+    """The sway request that puts this share of the weight on the right foot. Bisection on the static model.
+
+    A body that cannot get there sways as far as its joints allow, and the load gates judge what that achieves.
+    """
+    lo, hi = 0., sway_limit(robot)
     f = lambda s: static_share(static_state(robot, table, s, depth))-share
-    base = f(0.)
+    if f(0.) >= 0:
+        return 0.
     if f(hi) < 0:
-        raise ValueError(f"{robot.id} cannot reach a share of {share} by swaying")
+        return hi
     for _ in range(40):
         mid = (lo+hi)/2
         lo, hi = (mid, hi) if f(mid) < 0 else (lo, mid)
-    return hi if base < 0 else 0.
+    return hi
 
 
 def holding(robot, table, sway, depth, upper=None):
@@ -167,6 +183,13 @@ class Plan:
             self.lean = np.zeros(n)
         self.nod = -np.radians(motion.pitch)                # about +X
         self.target_roll, self.target_pitch = self.lean[ticks], self.nod[ticks]
+        if robot.lower == "L2":
+            # Leaning the torso by this much per unit of pelvis lean keeps the whole centre of mass over the feet.
+            st = static_state(robot, table, 0., 0.)
+            above = np.array([k in ("torso", "head") or k.endswith(("_carrier", "_arm")) for k in robot.links])
+            pivot = robot.dims["d"]["waist_z"]
+            height = st["masses"][above]@(st["centres"][above][:, 2]-robot.dims["sole_z"]-pivot)
+            self.counter = float(st["masses"].sum()*pivot/height)
         self.low = np.radians([j.limits[0] for j in robot.driven])
         self.high = np.radians([j.limits[1] for j in robot.driven])
 
@@ -180,6 +203,7 @@ class Balance:
         self.tilt = None
         self.sum = np.zeros(2)
         self.last = np.zeros(2)
+        self.slope = 0.
         names = plan.names
         self.at = {k: names.index(k) for k in names}
 
@@ -190,8 +214,8 @@ class Balance:
         a = accel+self.rng.normal(0, i["accel_noise_g"]*drive.G, 3)
         return g, a
 
-    def update(self, k, gyro, accel):
-        """Correction in rad for every servo, at tick k."""
+    def update(self, k, gyro, accel, seen):
+        """Correction in rad for every servo, at tick k. seen holds the encoder readings the servos send back."""
         out = np.zeros(len(self.p.names))
         g, a = self.read(gyro, accel)
         dt = 1/RATE
@@ -206,6 +230,10 @@ class Balance:
         k = min(k, len(self.p.target_roll)-1)
         error = self.tilt-np.array([self.p.target_pitch[k], self.p.target_roll[k]])
         c, lim = self.c, math.radians(self.c["limit_deg"])
+        if self.p.robot.lower == "L2" and c["recentre"]:
+            # The pelvis hangs on the waist servo, so torso lean plus waist angle tells how far the legs lean.
+            self.slope += (self.tilt[1]+seen[self.at["waist"]]-self.slope)*dt/(c["recentre_tau_s"]+dt)
+            error[1] += c["recentre"]*self.p.counter*self.slope
         roll = ("roll" if self.p.robot.lower == "L10" else "waist")
         gains = np.array([[c["ankle_p"], c["ankle_d"], c["ankle_i"]], [c[f"{roll}_p"], c[f"{roll}_d"], c[f"{roll}_i"]]])
         self.sum = np.clip(self.sum+error*dt*gains[:, 2], -lim, lim)

@@ -123,7 +123,7 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
         if i % per_tick == 0:
             k = i//per_tick
             s = p.d.sensordata
-            fix = brain.update(k, s[:3], s[3:6] if i else p.d.xmat[p.torso].reshape(3, 3).T@(down*pl.G))
+            fix = brain.update(k, s[:3], s[3:6] if i else p.d.xmat[p.torso].reshape(3, 3).T@(down*pl.G), p.encoders())
             commands.append(np.clip(plan.command[min(k, len(plan.command)-1)]+fix, plan.low, plan.high))
         cmd = commands[max(0, min(len(commands)-1, (i-late)//per_tick+1))]
         if push:
@@ -155,6 +155,7 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
     run_mean = np.convolve(amps_fine, np.ones(window)/window, "valid")
     rec.update(time=np.arange(saves)*every*step, names=p.names, ended=ended, declared=steps//every+1, down=down, strays=strays, rms_torque=np.sqrt(square/steps), peak_torque=peak, peak_speed=fast,
                saturated=sat/steps, electric_j=electric, mechanical_j=mechanical, peak_amps_50ms=float(run_mean.max()), mean_amps=float(amps_fine.mean()), case=p.case, weight=p.mass*pl.G,
+               joints={**p.all_q, **{f"{b} roll play": int(p.m.jnt_qposadr[p.m.joint(f'{b} roll play').id]) for b in ("right_foot", "left_foot") if robot.lower == "L2"}},
                rated=np.array([s["rated"] for s in p.servos]), placed=placed, push=push, tilt=list(tilt), joint_error=joint_error, seed=seed, step=step, contact=contact, sabotaged=sabotage is not None,
                path=plan.path, control=plan.c, plan_roll=np.degrees(plan.lean), plan_pitch=np.degrees(plan.nod))
     return rec

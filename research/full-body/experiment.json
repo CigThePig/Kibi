@@ -118,5 +118,15 @@
     "why": "A robot that cannot greet is out. Then the share of plausible hardware that still works counts most, because nothing has been measured. Price comes next, since the first prototype exists to learn cheaply. A difference inside its band counts as equal.",
     "no_winner": "If nothing is feasible, say so and name the smallest credible change to try next."
   },
-  "amendments": []
+  "amendments": [
+    {"on": "2026-12-24", "change": "com_shift_mm moves the torso link's own centre of mass, not the whole robot's.", "why": "The definition says torso contents placed differently. This is that reading made exact. No result was discarded for it."},
+    {"on": "2026-12-24", "change": "On the push ladder a push counts as recovered when the trial is complete, nothing falls or touches, and the rest tilt, rest speed and settling limits hold. The lean during the push is shown but not counted. The largest impulse is the end of an unbroken run from the smallest.", "why": "The definition gave limits for the required push only. The required 20 mN.s push still has to pass every gate."},
+    {"on": "2026-12-24", "change": "The greeting's dip has to reach 70 percent of its own 5 mm request and hold it for 0.05 s.", "why": "The 7 mm limit belongs to the 10 mm bend, and the greeting's dip turns around without a pause."},
+    {"on": "2026-12-24", "change": "zero_error_deg is applied with the same sign to every lower joint.", "why": "The definition did not name the signs."},
+    {"on": "2026-12-24", "change": "Torso lean is judged against true vertical, also on a sloped floor.", "why": "A person sees the lean against the room, not against the table."},
+    {"on": "2026-12-24", "change": "hand_wobble_mm is the RMS distance between the waving hand and its planned place, both seen from the middle of the feet, from 2.9 to 5.2 s of the greeting.", "why": "The ranking named the measure without defining it."},
+    {"on": "2026-12-24", "change": "When a trial holds both a gesture and a push, settling counts from whichever ends last.", "why": "The challenge set combines them and the definition covered only one at a time."},
+    {"on": "2026-12-24", "change": "A sway request stops 0.5 deg short of the hip or waist stop. A body that cannot put the requested share on one foot sways as far as it can, and the unchanged share gates judge what it reached.", "why": "The ten-servo legs with larger hip and ankle servos stand too wide to reach 0.75 and the first full comparison stopped with an error instead of a verdict."},
+    {"on": "2026-12-24", "change": "Feasible also means the parts fit: nothing overlaps in the standing pose or inside a joint, and parts of different links keep at least 0.3 mm over the working poses. The 0.3 mm comes from the measurement plan in research/upper-body.", "why": "Checking the drawings of every servo choice showed that a resting hand passes through the wider hip blocks of the ten-servo legs with STS3032 servos. A body that cannot be assembled must not win on its trials."}
+  ]
 }

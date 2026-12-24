@@ -21,6 +21,11 @@ def fingerprint(robot):
     return dm.digest(dict(files=files, picked=robot.dims["picked"], design=robot.design, lower=robot.lower))
 
 
+def size(shape):
+    b = shape.BoundingBox()
+    return [round(v, 1) for v in (b.xlen, b.ylen, b.zlen)]
+
+
 def table(robot, cache=True):
     """{link: mass_g, centre_mm, inertia_kgm2 about the link origin} plus the part list."""
     key = fingerprint(robot)
@@ -29,7 +34,7 @@ def table(robot, cache=True):
         return json.loads(path.read_text(encoding="utf-8"))
     import cad
     rows = cad.everything(robot)
-    out = dict(fingerprint=key, id=robot.id, links={}, parts=[dict(name=r.name, link=r.link, kind=r.kind, mass_g=round(r.mass, 4), note=r.note) for r in rows])
+    out = dict(fingerprint=key, id=robot.id, links={}, parts=[dict(name=r.name, link=r.link, kind=r.kind, group=r.group, pieces=len(r.shape.Solids()), size_mm=size(r.shape), mass_g=round(r.mass, 4), note=r.note) for r in rows])
     names = [r.name for r in rows]
     if len(set(names)) != len(names):
         raise ValueError(f"Parts listed twice: {sorted({n for n in names if names.count(n) > 1})}")

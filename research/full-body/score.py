@@ -73,7 +73,7 @@ def measure(rec, move, trial, robot, table, exp, gaps=True):
     smooth = np.convolve(speed, np.ones(k)/k, "same")
     end = com[last].mean(0)
     push = rec["push"]
-    begin = push["at_s"]+push["duration_s"] if push else move.marks.get("last", 0.)
+    begin = max(move.marks.get("last", 0.), push["at_s"]+push["duration_s"] if push else 0.)
     off = (np.linalg.norm(com-end, axis=1) > 1.) | (smooth > 5.)
     late = np.flatnonzero(off & (t >= begin))
     settle = 0. if not len(late) else "never" if t[late[-1]] > t[-1]-.2 else float(t[late[-1]]-begin+dt)

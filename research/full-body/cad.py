@@ -204,6 +204,9 @@ def ten(robot):
         arm = lambda a, b, r: join(cyl("x", r, a, b), box((a, 0, max(lo, -r)), (b, fy1, min(hi, r))))
         body = join(arm(dr.x("hub_in"), dr.x("hub_out"), fr), arm(dr.x("idler_out"), dr.x("idler_in"), 4.4), web, cyl("y", 5.2, fy1-.5, fy1+d["ring"], (0, rz)))
         body = body.cut(shift(cyl("x", design["stack"]["pin_radius"], -99, 0), -dr.mid))
+        if link == "hip":                                       # the resting hand hangs beside the outer front corner
+            out, c = dr.x("hub_out"), 1.6
+            body = body.cut(sd.extrude([(out-c, fy1+.01), (out+.01, fy1+.01), (out+.01, fy1-c)], "z", -20, 20))
         forward = lambda q: turn(q, "x", 90)                    # horn arm forward, seat open to the rear
         body = forward(dr.hub(turn(body, "x", -90), both=False))
         # Horn of the roll servo, let into the front of the web.
@@ -302,6 +305,24 @@ def mirrored(local):
     return out
 
 
+def toothed(m, n, a, b, at, tooth, tip=.8, root=1.1, slack=.12):
+    """A 20 deg involute spur gear along x. With tooth a tooth points down, otherwise a gap points up, so a pair meshes when both links hang straight.
+
+    slack thins every tooth at the pitch circle, so a pair has that much play in mm.
+    """
+    r, press = m*n/2, math.radians(20)
+    base = r*math.cos(press)
+    inv = lambda p: math.tan(p)-p
+    half = lambda q: (math.pi*m/2-slack/2)/2/r+inv(press)-inv(math.acos(min(1., base/q)))
+    flank = [(r-root, half(max(base, r-root)))]+[(q, half(q)) for q in np.linspace(max(base, r-root), r+tip, 7)]
+    first = -math.pi/2 if tooth else math.pi/2+math.pi/n
+    points = []
+    for k in range(n):
+        c = first+2*math.pi*k/n
+        points += [(q*math.cos(c-h), q*math.sin(c-h)) for q, h in flank]+[(q*math.cos(c+h), q*math.sin(c+h)) for q, h in reversed(flank)]
+    return sd.extrude([(at[0]+y, at[1]+z) for y, z in points], "x", a, b)
+
+
 def two(robot):
     """Waist servo, one squat servo and two double-parallelogram legs."""
     dims, d, design, spec = robot.dims, robot.dims["d"], robot.design, robot.upper_spec
@@ -361,23 +382,23 @@ def two(robot):
     add("hip idler pin", "pelvis", back(S.pin()), "supplier", "metal", density=STEEL, note="3 mm pin, from the left")
     pin = lambda a, b, at: cyl("x", d["pin"], a, b, at)
     add("pelvis rod pins", "pelvis", cq.Compound.makeCompound([pin(*sorted((sg*(rx-6), sg*(rx+d["rod"]/2+.8))), (oy, drop)) for sg in (-1, 1)]), "supplier", "metal", density=STEEL, note="Two 2 mm pins")
-    leads(add, "pelvis", "pelvis leads", [(6, W.x("cradle")-1.2, 2), (6, W.x("cradle")-1.2, -6.4)], 2*lead)
+    leads(add, "pelvis", "pelvis leads", [(6, W.x("cradle")-1.4, 2), (6, W.x("cradle")-1.4, -6.4)], 2*lead)
     # --- both thighs in one part
     t0, t1 = lx-d["thigh"]/2, lx+d["thigh"]/2
+    p0, p1 = lx-d["thigh"]/2-d["gap"]-d["plate"], lx-d["thigh"]/2-d["gap"]
     m, n = d["gear_module"], d["gear_teeth"]
-    pr = m*n/2
     s = S.s
-    right = join(cyl("x", 5.4, S.x("hub_in"), S.x("hub_out")), slab((0, 0), (0, -half), 3.6, "x", t0, t1), cyl("x", pr, t0, t1, (0, -half)))
+    right = join(cyl("x", 5.4, S.x("hub_in"), S.x("hub_out")), slab((0, 0), (0, -half), 3.6, "x", t0, t1), toothed(m, n, t0, t1, (0, -half), True))
     left = join(cyl("x", 4.6, S.x("idler_out"), S.x("idler_in")), slab((0, 0), (0, -half), 3.6, "x", S.x("idler_out"), S.x("idler_in")),
-                slab((0, -13.), (0, -half), 3.6, "x", -t1, -t0), cyl("x", pr, -t1, -t0, (0, -half)))
-    bar = box((-t1, -2.2, -14.2), (t1, 2.2, -10.4))
+                slab((0, -13.), (0, -half), 3.6, "x", -t1, -t0), toothed(m, n, -t1, -t0, (0, -half), True))
+    # The left thigh is driven only through this bar, so it has to be stiff in twist. It is deepest between the knee plates.
+    bar = join(box((-t1, -4.5, -15.4), (t1, 4.5, -10.4)), box((-p0+.6, -4.5, -18.), (p0-.6, 4.5, -10.4)))
     thighs = S.hub(turn(join(right, left, bar), "x", 0), both=False)
     thighs = thighs.cut(shift(cyl("x", design["stack"]["pin_radius"], -99, 0), -S.mid), cyl("x", d["pin"], -99, 99, (0, -half)))
-    add("thighs", "thighs", thighs, colour="printed2", note="Both thighs, the cross bar and two gear ends in one print. Gears drawn as pitch solids.")
+    add("thighs", "thighs", thighs, colour="printed2", note="Both thighs, the cross bar and two nine-tooth gear ends in one print")
     add("squat horn", "thighs", S.horn(False), "supplier", "ink", mass=.5, note="Supplied arm horn, trimmed")
     add("squat horn screws", "thighs", S.screws(False), "supplier", "metal", density=STEEL, note="From the right")
     # --- right leg linkage, mirrored
-    p0, p1 = lx-d["thigh"]/2-d["gap"]-d["plate"], lx-d["thigh"]/2-d["gap"]
     q0, q1 = lx+d["thigh"]/2+d["gap"], lx+d["thigh"]/2+d["gap"]+d["plate"]
     r0, r1 = q1+d["gap"], q1+d["gap"]+d["rod"]
     loc = lambda q, x=lx: shift(q, -x)
@@ -389,8 +410,8 @@ def two(robot):
     leg("inner knee plate", "plate", loc(inner))
     leg("outer knee plate", "plate", loc(outer), note="Stays level. Carries both knee pins and both rods.")
     leg("knee pins", "plate", loc(cq.Compound.makeCompound([pin(p0-.6, q1+.2, (0, 0)), pin(p0-.6, q1+.2, (0, -gear)), pin(q0, r1+.8, (oy, 0)), pin(q0, r1+.8, (oy, -gear))])), "supplier", "metal", density=STEEL, note="Four 2 mm pins, pressed into the plates")
-    shin = join(slab((0, 0), (0, -half), 3.6, "x", t0, t1), cyl("x", pr, t0, t1)).cut(*bore((0, 0), (0, -half)))
-    leg("shin", "shin", loc(shin), colour="printed2", note="Gear end drawn as a pitch solid")
+    shin = join(slab((0, 0), (0, -half), 3.6, "x", t0, t1), toothed(m, n, t0, t1, (0, 0), False)).cut(*bore((0, 0), (0, -half)))
+    leg("shin", "shin", loc(shin), colour="printed2", note="Nine-tooth gear end, a gap at the top mark")
     rod = slab((0, 0), (0, -half), d["rod_radius"], "x", r0, r1).cut(*bore((0, 0), (0, -half)))
     leg("upper rod", "upper_rod", loc(rod, rx))
     leg("lower rod", "lower_rod", loc(rod, rx))
@@ -448,4 +469,8 @@ def drilled(rows):
 
 
 def everything(robot):
-    return drilled(upper_body(robot)+contents(robot)+lower_body(robot))
+    groups = dict(upper=upper_body(robot), electronics=contents(robot), lower=lower_body(robot))
+    for name, rows in groups.items():
+        for r in rows:
+            r.group = name
+    return drilled(sum(groups.values(), []))

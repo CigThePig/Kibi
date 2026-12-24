@@ -12,14 +12,14 @@
   "rest_flex_deg": {"L10": 14, "L2": 12},
   "L10": {
     "name": "Ten servos, one at every joint", "short": "Ten-servo legs",
-    "leg_gap": 2.2, "pitch_y": -14.0, "ankle_pitch_z": 13.2, "ankle_roll_z": 8.1, "hip_pitch_z": 71.5, "hip_roll_z": 74.2,
+    "leg_gap": 2.7, "pitch_y": -14.0, "ankle_pitch_z": 13.2, "ankle_roll_z": 8.1, "hip_pitch_z": 71.5, "hip_roll_z": 74.2,
     "roll_clear": 8.7, "ring": 2.2, "roll_plate": 2.4, "sole": 2.0, "wall": 1.2, "heel": -23.5, "foot_inner": -12.0, "foot_outer": 18.9, "roof": 1.8,
     "limits": {"hip_roll": [-14, 14], "hip_pitch": [-15, 42], "knee": [-76, 0], "ankle_pitch": [-15, 38], "ankle_roll": [-14, 14]},
     "trimmed_tabs": "Nearly every leg servo loses a mounting tab. Hip-pitch and knee servos keep the tab far from their axis, roll servos the near one, and the ankle-pitch servo loses both and is held in its pocket by the shin plate."
   },
   "L2": {
     "name": "Two servos, linked legs and a leaning waist", "short": "Two-servo legs",
-    "waist_z": 71.0, "deck": 1.5, "ankle_z": 10.0, "hip_y": 0.0, "arm_offset": 10.0, "gear_module": 1.0, "gear_teeth": 9,
+    "waist_z": 71.0, "deck": 1.5, "ankle_z": 10.0, "hip_y": -9.0, "arm_offset": 10.0, "gear_module": 1.0, "gear_teeth": 9,
     "thigh": 3.6, "plate": 2.0, "gap": 0.3, "rod": 2.0, "rod_radius": 2.4, "pin": 1.0, "yoke_top": 2.6, "yoke_half_width": 12,
     "sole": 2.0, "wall": 1.2, "foot": {"inner": 5.0, "outer": 29.0, "heel": -22.0, "toe": 26.0, "rim": 5.0},
     "limits": {"waist": [-12, 12], "squat": [0, 52]}
