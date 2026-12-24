@@ -208,7 +208,7 @@ def comparison(record, late, ids):
         rows.append(("Quiet again within 1 s after pushes up to", [push(c, "smallest_active") for c in cs]))
     hello = [next(r for r in c["required"] if r["label"] == "hello, 20 g")["metrics"] for c in cs]
     rows += [("Hand wobble during the wave", [say(c["hand_wobble_mm"], "{:.1f} mm") for c in cs]), ("Electrical power of the servos, greeting", [say(m.get("electric_j"), "{:.2f} W", 1/11) for m in hello]), ("Hardest worked lower motor, bending 10 mm", [say(next(r for r in c["required"] if r["label"] == "bend")["metrics"].get("rated_torque"), "{:.0f}% of rated", 100) for c in cs]),
-             ("Lifts a foot", ["no" if c["build"]["lower"] == "L2" else "has the joints for it" for c in cs])]
+             ("Lifts a foot", ["no" if c["build"]["lower"] == "L2" else "not tried" for c in cs])]
     return dict(ids=ids, rows=[[n, *v] for n, v in rows])
 
 

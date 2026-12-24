@@ -2,7 +2,7 @@
 
 **L2-SC09 comes first in the declared order.** Two-servo legs, budget servos.
 
-Simulation only. Code e705246db3c6, MuJoCo 3.3.7, 9 dated changes to the experiment since it was written.
+Simulation only. Code ba14c35d12db, MuJoCo 3.3.7, 9 dated changes to the experiment since it was written.
 
 ## Side by side
 

@@ -2,7 +2,7 @@
  "schema": "kibi-full-body-record-1",
  "mode": "challenge",
  "evidence": "simulation only, nothing here was measured on hardware",
- "revision": "e705246db3c66d3c1c55bda7746534b9d99a68a3",
+ "revision": "ba14c35d12db53d5f1830ff555fa04cc34251e73",
  "amendments": 9,
  "sources": {
   "experiment.json": "012208ec95ec2a4da3c816d75b4f0bfe78394a4f8b3bf7c0ac4803af1ad0092e",
@@ -20,6 +20,18 @@
   "upper.py": "ee8bf4a48e2954ad57aebfa006f8be1e29b67157483a6747888eefff51029590",
   "clearances.py": "c279fe083ae84ac80fdc6b3abaf7b9a10f2271266859b63ad4c02313e8d8116e",
   "audit.py": "4078bcc3a0a286b952e6970b08aa5ccde35c844dd584439feb5fa86beabd1870"
+ },
+ "upper_sources": {
+  "design.json": "da41658a8fb1e2b0618e5e68e7701cfdcd1ea9d4e4a56c0a0dc6284659e586a3",
+  "candidates.json": "2420331b8d929b5cfcc5bc7d1e3112a4e31d9c8c32e4b1299d7f7c42c19a143a",
+  "experiment.json": "30c09bb15b90342d7e05edf9a1883dba5057f78b98a18b6c22ad055a07701f6e",
+  "design.py": "5e73e7af753e365839d2ac1a645dccc45d08ae5bc0487bf6b82674719cf76fd7",
+  "drive.py": "22c4a5848a9def81fdcd185ea2cd0c6965cd19e7d018f4a149bd6840c2d16dcb",
+  "gaps.py": "f0eb82d7eb07cf891f22863d2c8b5f2aabdf50ebc347d9c2c57dfeb2b1e71e97",
+  "judge.py": "ee509d38a3f06fd205fa6bd5b6d47603569a72a31b11e99e32bd7d697615a392",
+  "moves.py": "773fdceb198f065d8039d51fd9328b0134bf1f31a93a44b84d9542a75af7c896",
+  "scan.py": "03da354eccd8cedf7687bfbf78ceeac411da7de21bbf3bcd7b11bc7855e695d3",
+  "solids.py": "12a0c499ecbbb09ddfb339444e0d7570dbf2613ce649b1d797453190232b7068"
  },
  "tools": {
   "python": "3.13.18",

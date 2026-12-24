@@ -1,6 +1,6 @@
 {
  "evidence": "simulation only, tried after the designs were frozen and not part of the ranking",
- "revision": "89c065b51027bd2f8f5b376bb8dcb39a38cf9f93",
+ "revision": "ba14c35d12db53d5f1830ff555fa04cc34251e73",
  "build": {
   "lower": "L10",
   "servos": null
