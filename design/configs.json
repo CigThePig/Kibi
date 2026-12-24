@@ -20,6 +20,7 @@
     "grip": "cradle",
     "stand_mm": [120, 120],
     "stand_g": 500,
+    "control": {},
     "limits": {
       "neck": [-45, 45], "nod": [-20, 20], "shoulder_pitch": [-60, 120], "shoulder_roll": [-16, 126], "arm_twist": [-90, 90], "elbow": [0, 135], "wrist": [-45, 45], "waist_turn": [-30, 30],
       "waist": [-16, 16], "squat": [0, 60], "bend": [0, 60], "hip_yaw": [-30, 30], "hip_roll": [-20, 20], "hip_pitch": [-30, 90], "knee": [0, 120], "ankle_pitch": [-30, 60], "ankle_roll": [-20, 20]
@@ -46,8 +47,8 @@
       "legs": "ten", "servos": {"legs": "STS3215"}
     },
     "twelve": {
-      "why": "Microban's servo and leg layout, with hip yaw so Kibi can turn on its feet. Runs on ROBOTIS electronics.",
-      "legs": "twelve", "hip_spacing_mm": 72, "battery_g": 95,
+      "why": "Microban's servo and leg layout, with hip yaw so Kibi can turn on its feet. Runs on ROBOTIS electronics. Microban's own hips are 72 mm apart, which overloads the hip servos here and puts the thighs in the way of the hands.",
+      "legs": "twelve", "hip_spacing_mm": 60, "battery_g": 95,
       "servos": {"neck": "XL330", "shoulder": "XL330", "elbow": "XL330", "legs": "XL330"}
     }
   }

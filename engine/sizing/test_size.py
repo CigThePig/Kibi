@@ -104,7 +104,7 @@ class Configurations(unittest.TestCase):
 
     def test_planted_faults_are_caught(self):
         faults = [("linked", "servos.squat=SC09", "Squat needs"), ("ten", "servos.legs=SC09", "Hip roll needs"), ("ten", "look=chibi", "thigh is"), ("ten", "hip_spacing_mm=40", "legs collide"),
-                  ("linked", "limits.waist=[-6,6]", "Waist has to turn"), ("bust", "stand_mm=[30,120]", "tips forward"), ("linked", "hip_spacing_mm=20", "feet overlap"),
+                  ("linked", "limits.waist=[-6,6]", "Waist has to turn"), ("bust", "stand_mm=[30,120]", "tips forward"), ("twelve", "hip_spacing_mm=72", "hanging hands"), ("ten", "shoulder_span_mm=80", "hanging hands"), ("linked", "hip_spacing_mm=20", "feet overlap"),
                   ("linked", 'look={"head":0.28,"shoulder":0.71,"hip":0.385}', "arm meets the head"), ("linked", "arm_mm=70", "cannot hold the cup out"), ("linked", "arm_mm=96.7", "almost straight"), ("linked", "foot_mm=[30,40]", "tips forward"),
                   ("ten", "foot_mm=[70,60]", "feet overlap")]
         for name, change, words in faults:
@@ -208,7 +208,11 @@ class Output(unittest.TestCase):
             self.assertEqual(ET.parse(path).getroot().tag, "{http://www.w3.org/2000/svg}svg")
         with redirect_stdout(io.StringIO()) as text:
             size.main(["twelve", "--needs"])
-        self.assertRegex(text.getvalue(), r"\| hip roll \| 2 \| -17 to 17° \| – \| 347 mN·m \| XL330")
+            size.main(["linked", "twelve", "--grid", "look=slim/middle", "servos.squat=SC09/STS3215"])
+        rows = [r for r in text.getvalue().splitlines() if r.endswith("|") and "| linked |" in r]
+        self.assertEqual(len(rows), 4)
+        self.assertTrue(rows[0].startswith("| not ruled out") and rows[-1].startswith("| ruled out"), rows)
+        self.assertRegex(text.getvalue(), r"\| hip roll \| 2 \| -14 to 14° \| – \| 289 mN·m \| XL330")
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             size.main(["linked", "--try", "nonsense=1"])
 

@@ -31,7 +31,10 @@ def ready(build):
     key = json.dumps(build, sort_keys=True)
     if key not in _seen:
         r = rb.build(**build)
-        _seen[key] = r, mass.table(r)
+        t = mass.table(r)
+        if r.shapes is not None:
+            r = __import__("blocks").recentred(r, t)
+        _seen[key] = r, t
     return _seen[key]
 
 
@@ -71,6 +74,8 @@ def required(build, control=None, case=None, exp=None, **more):
     """Every trial that decides whether a candidate is feasible."""
     exp = exp or trials.experiment()
     base = dict(build=build, control=control, case=case, **more)
+    if "config" in build:
+        return asked(base, exp, ready(build)[0].legs != "stand")
     out = []
     for v in exp["trials"]["stand"]["variants"]:
         out.append(dict(base, trial="stand", label=f"stand, {v['name']}", tilt=(v.get("tilt_pitch_deg", 0)*-1., v.get("tilt_roll_deg", 0)*1.), joint_error=v.get("joint_error_deg", 0.)))
@@ -84,6 +89,19 @@ def required(build, control=None, case=None, exp=None, **more):
     p = exp["trials"]["push"]
     for a in p["directions_deg"]:
         out.append(dict(base, trial="push", label=f"push {p['required_mNs']} mN.s toward {a} deg", push=nudge(exp, p["required_mNs"], a)))
+    return out
+
+
+def asked(base, exp, legs):
+    """The trials of design/trials.json. A body on a stand has no weight to shift, no knees to bend and is not pushed."""
+    t, case = exp["trials"], base["case"] or {}
+    out = [dict(base, trial="stand", label=f"stand, {v['name']}", tilt=(-v.get("tilt_pitch_deg", 0.), v.get("tilt_roll_deg", 0.)), joint_error=v.get("joint_error_deg", 0.)) for v in t["stand"]["variants"] if legs or v["name"] == "as placed"]
+    if legs:
+        out += [dict(base, trial="shift", label="shift"), dict(base, trial="bend", label="bend")]
+    out += [dict(base, trial="hello", label=f"hello, {g} g", case=dict(case, hand_load_g=g)) for g in t["hello"]["right_hand_g"]]
+    out.append(dict(base, trial="offer", label="offer", case=dict(case, cup_g=t["offer"]["cup_g"])))
+    if legs:
+        out += [dict(base, trial="push", label=f"push {t['push']['required_mNs']} mN.s toward {a} deg", push=nudge(exp, t["push"]["required_mNs"], a)) for a in t["push"]["directions_deg"]]
     return out
 
 

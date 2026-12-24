@@ -75,7 +75,9 @@ def offering(robot, e):
         if j.name in path and (path[j.name].min() < j.limits[0]-1e-9 or path[j.name].max() > j.limits[1]+1e-9):
             raise OutOfReach(f"the {j.name.replace('_', ' ')} joint would have to go from {path[j.name].min():.0f} to {path[j.name].max():.0f} deg and turns from {j.limits[0]:.0f} to {j.limits[1]:.0f}")
     upper = np.stack([path[c] for c in robot.channels], 1)
-    move = mv.Move("offer", t, upper, np.gradient(upper, MS, axis=0), {"yaw": [tuple(p) for p in e["yaw"]]}, [(0, 0)])
+    # Where each joint should be at the start and end of every stroke, for the same follow-up measures as the greeting.
+    knots = {c: [(w, float(path[c][round(w/MS)])) for w, _ in e["reach"]] for c in robot.channels if c != "yaw"}
+    move = mv.Move("offer", t, upper, np.gradient(upper, MS, axis=0), {"yaw": [tuple(p) for p in e["yaw"]], **knots}, [(0, 0)])
     return host.Motion("offer", t, upper=upper, move=move, marks=dict(last=max(e["yaw"][-1][0], e["reach"][-1][0]), hold=e["hold_s"]))
 
 

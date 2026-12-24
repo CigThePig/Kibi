@@ -469,6 +469,9 @@ def drilled(rows):
 
 
 def everything(robot):
+    if robot.shapes is not None:
+        import blocks
+        return blocks.solids(robot)
     groups = dict(upper=upper_body(robot), electronics=contents(robot), lower=lower_body(robot))
     for name, rows in groups.items():
         for r in rows:

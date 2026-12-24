@@ -5,6 +5,8 @@
     python engine/sizing/size.py linked --try height_mm=325        a change next to the original
     python engine/sizing/size.py linked --try look=slim --try look=chibi servos.squat=SC09
                                                             two alternatives, the second with two changes
+    python engine/sizing/size.py linked six --grid look=slim/middle height_mm=325/350/375
+                                                            every combination, best first
     python engine/sizing/size.py linked --needs                    what a drive has to do at each joint
     python engine/sizing/size.py --draw kibi.svg                   also draw them to scale
 
@@ -22,7 +24,7 @@ import copy
 from dataclasses import dataclass
 from itertools import product
 import json
-from math import acos, asin, atan, atan2, cos, degrees, hypot, radians, sin
+from math import acos, asin, atan, atan2, cos, degrees, hypot, radians, sin, tan
 from pathlib import Path
 import sys
 
@@ -60,6 +62,7 @@ REST_BEND = 12                          # thigh angle when standing
 DIP = max(v for _, v in JOBS["bend"]["depth_share"])            # a readable dip, as a share of height
 LOAD = JOBS["offer"]["cup_g"]           # empty cup and cradle together
 CUP = dict(near=JOBS["offer"]["near_mm"], far=JOBS["offer"]["far_mm"], down=JOBS["offer"]["down_mm"], **{k: v/2 for k, v in JOBS["offer"]["between_palms_mm"].items()})
+HANG = max(JOBS["hello"]["right_side"][0][1], 0)                # how far the arms stand off the body when they hang
 STRAIGHT = 10                           # an elbow bent less than this has no room left to correct the hand
 # A lean of 5 deg is where a stance starts to look wrong and an ordinary table can slope 1.5 deg.
 TIP_NEEDED = 6.5
@@ -92,7 +95,7 @@ def load(name, changes=()):
         except ValueError:
             pass
         *path, last = key.split(".")
-        if (path and path not in (["servos"], ["limits"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits"):
+        if (path and path not in (["servos"], ["limits"], ["control"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits", "control"):
             raise ValueError(f"Unknown setting {key}")
         (c[path[0]] if path else c)[last] = value
     c["name"] = ", ".join([name, *changes])
@@ -133,6 +136,8 @@ def check(c):
     known = set(UPPER) | set(EXTRAS) | {j for legs in LEGS.values() for j in legs}
     if not isinstance(c["limits"], dict) or set(c["limits"])-known:
         raise ValueError(f"{c['name']}: limits are given per joint, such as limits.shoulder_roll=[-16,126]")
+    if not isinstance(c["control"], dict) or not all(isinstance(v, (int, float, bool)) for v in c["control"].values()):
+        raise ValueError(f"{c['name']}: control holds settings of the balance controller, such as control.roll_p=0.3")
     for j, v in c["limits"].items():
         if not pair(v) or not -180 <= v[0] < v[1] <= 180:
             raise ValueError(f"{c['name']}: the limits of {j} must be [lowest, highest] in degrees")
@@ -331,6 +336,13 @@ def demands(c, guess):
         out += [Need(f"the feet are {{}} wide together, wider than the {sizes['head'][0]:.0f} mm head", spacing+width, sizes["head"][0], " mm"),
                 Need(f"the feet overlap, because each is {{}} wide and the hips are {spacing:.0f} mm apart", width, spacing, " mm")]
 
+    # Hanging hands beside the legs. Strong leg servos made the thighs so wide at 25 cm that the hands hit them.
+    if legs and c["arm_mm"]*cos(radians(HANG)) > z["shoulder"]-z["hip"]:
+        turning = [servo_of(c, j) for j in ("hip_pitch", "bend") if j in legs]
+        wide = max([15.]+[SERVOS[s]["size_mm"][2] for s in turning]+([SERVOS[servo_of(c, "knee")]["size_mm"][2]+4] if "knee" in legs else []))
+        beside = c["shoulder_span_mm"]/2+(z["shoulder"]-z["hip"])*tan(radians(HANG))-c["arm_radius_mm"]-(spacing+(0 if c["legs"] == "linked" else wide))/2
+        out.append(Need("the hanging hands pass the legs at {} and need 1 mm", beside, 1, " mm", True, digits=1))
+
     # Balance, with the feet or the stand centred under the body at rest. Two arms, and one cup between them.
     hand = reach(c)
     lean = arm_pose(a, a, CUP[c["grip"]]-c["shoulder_span_mm"]/2, CUP["far"], CUP["down"])
@@ -477,10 +489,33 @@ def needs_table(r):
     return "\n".join(lines)
 
 
+def grid(c_names, axes):
+    """Every combination of some settings, ruled out or not, with the cheapest survivors first."""
+    keys = [a.partition("=")[0] for a in axes]
+    options = [a.partition("=")[2].split("/") for a in axes]
+    rows = []
+    for name in c_names:
+        for values in product(*options):
+            changes = [f"{k}={v}" for k, v in zip(keys, values)]
+            try:
+                r = study(load(name, changes))
+            except ValueError as e:
+                if "no joint called" not in str(e):         # a servo choice for a joint that these legs don't have
+                    raise
+                continue
+            rows.append((LEVELS[::-1].index(r["verdict"]), len(r["doubts"])+len(r["fails"]), r["servo_cad"], [name, *values], r))
+    rows.sort(key=lambda v: v[:3])
+    lines = ["| Verdict | Configuration | "+" | ".join(keys)+" | Mass | Servos alone | First problem |", "| --- | --- | "+" | ".join("---" for _ in keys)+" | ---: | ---: | --- |"]
+    for _, _, cad, values, r in rows:
+        lines.append(f"| {r['verdict']} | "+" | ".join(values)+f" | {r['mass_g'][0]:.0f} to {r['mass_g'][1]:.0f} g | CA${cad:.0f}{' + ?' if r['unpriced'] else ''} | {(r['fails']+r['doubts']+['–'])[0]} |")
+    return "\n".join(lines)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="First-order numbers for Kibi configurations")
     p.add_argument("names", nargs="*", help="configurations to show, all of them by default")
     p.add_argument("--try", dest="tries", action="append", nargs="+", default=[], metavar="KEY=VALUE", help="show each configuration again with these changes. Repeat for more alternatives")
+    p.add_argument("--grid", nargs="+", metavar="KEY=A/B/C", help="try every combination of these values instead, best first")
     p.add_argument("--needs", action="store_true", help="show what a drive has to do at each joint")
     p.add_argument("--draw", type=Path, metavar="FILE.svg", help="also save a front view of each")
     a = p.parse_args(argv)
@@ -489,6 +524,11 @@ def main(argv=None):
         cases = [c for n in names for c in [load(n)]+[load(n, t) for t in a.tries]]
     except (ValueError, TypeError) as e:
         p.error(str(e))
+    if a.grid:
+        try:
+            return print(grid(names, a.grid))
+        except (ValueError, TypeError) as e:
+            p.error(str(e))
     results = [study(c) for c in cases]
     print("\n\n".join(needs_table(r) for r in results) if a.needs else table(results))
     if a.draw:
