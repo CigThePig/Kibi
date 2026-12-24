@@ -1,0 +1,330 @@
+{
+  "schema": "kibi-offer-result-1",
+  "scope": "Exploratory geometry and static loads only. Separate from the frozen greeting comparison.",
+  "control": {
+    "height_mm": 250,
+    "straight_arm_mm": 70,
+    "span_mm": 60.0,
+    "side_min_deg": -3
+  },
+  "reference": [
+    {
+      "height_mm": 250,
+      "family": "photo",
+      "arm_mm": 81.2252,
+      "span_mm": 61.3889,
+      "crank_samples": 176,
+      "both": 0,
+      "cases": 18,
+      "crank_outer": -18.1407,
+      "crank_inner": 27.9412,
+      "cup_outer": -15.8176,
+      "cup_inner": 26.1767
+    },
+    {
+      "height_mm": 250,
+      "family": "fixed110",
+      "arm_mm": 110,
+      "span_mm": 61.3889,
+      "crank_samples": 360,
+      "both": 18,
+      "cases": 18,
+      "crank_outer": 10.5246,
+      "crank_inner": 16.9182,
+      "cup_outer": 12.8478,
+      "cup_inner": 15.1537
+    },
+    {
+      "height_mm": 250,
+      "family": "short",
+      "arm_mm": 70.0,
+      "span_mm": 61.3889,
+      "crank_samples": 112,
+      "both": 0,
+      "cases": 18,
+      "crank_outer": -29.3233,
+      "crank_inner": 32.2691,
+      "cup_outer": -27.0002,
+      "cup_inner": 30.5046
+    },
+    {
+      "height_mm": 300,
+      "family": "photo",
+      "arm_mm": 97.4702,
+      "span_mm": 73.6667,
+      "crank_samples": 303,
+      "both": 4,
+      "cases": 18,
+      "crank_outer": -1.9575,
+      "crank_inner": 21.7181,
+      "cup_outer": -0.1889,
+      "cup_inner": 20.8851
+    },
+    {
+      "height_mm": 300,
+      "family": "fixed110",
+      "arm_mm": 110,
+      "span_mm": 73.6667,
+      "crank_samples": 360,
+      "both": 18,
+      "cases": 18,
+      "crank_outer": 10.5246,
+      "crank_inner": 16.9182,
+      "cup_outer": 12.2932,
+      "cup_inner": 16.0852
+    },
+    {
+      "height_mm": 300,
+      "family": "short",
+      "arm_mm": 84.0,
+      "span_mm": 73.6667,
+      "crank_samples": 192,
+      "both": 0,
+      "cases": 18,
+      "crank_outer": -15.3766,
+      "crank_inner": 26.9115,
+      "cup_outer": -13.608,
+      "cup_inner": 26.0785
+    },
+    {
+      "height_mm": 325,
+      "family": "photo",
+      "arm_mm": 105.5927,
+      "span_mm": 79.8056,
+      "crank_samples": 360,
+      "both": 16,
+      "cases": 18,
+      "crank_outer": 6.1341,
+      "crank_inner": 18.6065,
+      "cup_outer": 7.4819,
+      "cup_inner": 18.474
+    },
+    {
+      "height_mm": 325,
+      "family": "fixed110",
+      "arm_mm": 110,
+      "span_mm": 79.8056,
+      "crank_samples": 360,
+      "both": 18,
+      "cases": 18,
+      "crank_outer": 10.5246,
+      "crank_inner": 16.9182,
+      "cup_outer": 11.8723,
+      "cup_inner": 16.7857
+    },
+    {
+      "height_mm": 325,
+      "family": "short",
+      "arm_mm": 91.0,
+      "span_mm": 79.8056,
+      "crank_samples": 240,
+      "both": 0,
+      "cases": 18,
+      "crank_outer": -8.4032,
+      "crank_inner": 24.2327,
+      "cup_outer": -7.0555,
+      "cup_inner": 24.1003
+    },
+    {
+      "height_mm": 350,
+      "family": "photo",
+      "arm_mm": 113.7153,
+      "span_mm": 85.9444,
+      "crank_samples": 360,
+      "both": 18,
+      "cases": 18,
+      "crank_outer": 14.2258,
+      "crank_inner": 15.4949,
+      "cup_outer": 15.0585,
+      "cup_inner": 16.2125
+    },
+    {
+      "height_mm": 350,
+      "family": "fixed110",
+      "arm_mm": 110,
+      "span_mm": 85.9444,
+      "crank_samples": 360,
+      "both": 18,
+      "cases": 18,
+      "crank_outer": 10.5246,
+      "crank_inner": 16.9182,
+      "cup_outer": 11.3573,
+      "cup_inner": 17.6358
+    },
+    {
+      "height_mm": 350,
+      "family": "short",
+      "arm_mm": 98.0,
+      "span_mm": 85.9444,
+      "crank_samples": 312,
+      "both": 4,
+      "cases": 18,
+      "crank_outer": -1.4299,
+      "crank_inner": 21.554,
+      "cup_outer": -0.5972,
+      "cup_inner": 22.2716
+    }
+  ],
+  "proposals": [
+    {
+      "height_mm": 325,
+      "family": "fixed",
+      "span_mm": 79.8056,
+      "arm_mm": 110,
+      "bare": {
+        "valid": 0,
+        "samples": 46,
+        "min_side_deg": -26.8319,
+        "torso_gap_mm": -2.0
+      },
+      "padded": {
+        "valid": 0,
+        "samples": 36,
+        "min_side_deg": -11.2482,
+        "torso_gap_mm": 8.0
+      },
+      "cradle": {
+        "valid": 36,
+        "samples": 36,
+        "min_side_deg": 3.4189,
+        "torso_gap_mm": 8.0
+      },
+      "crank_samples": 360,
+      "requested": "offer-325-fixed.csv",
+      "at_full_extension": {
+        "L10-SC09": {
+          "mass_g": 560.4102,
+          "com_height_mm": 162.461,
+          "toe_margin_mm": 16.2887,
+          "tip_deg": 5.7255
+        },
+        "L2-SC09": {
+          "mass_g": 422.1546,
+          "com_height_mm": 197.9259,
+          "toe_margin_mm": 13.2823,
+          "tip_deg": 3.8392
+        }
+      }
+    },
+    {
+      "height_mm": 325,
+      "family": "photo",
+      "span_mm": 79.8056,
+      "arm_mm": 105.5927,
+      "bare": {
+        "valid": 0,
+        "samples": 46,
+        "min_side_deg": -25.8107,
+        "torso_gap_mm": -2.0
+      },
+      "padded": {
+        "valid": 0,
+        "samples": 36,
+        "min_side_deg": -10.8353,
+        "torso_gap_mm": 8.0
+      },
+      "cradle": {
+        "valid": 36,
+        "samples": 36,
+        "min_side_deg": 3.288,
+        "torso_gap_mm": 8.0
+      },
+      "crank_samples": 360,
+      "requested": "offer-325-photo.csv",
+      "at_full_extension": {
+        "L10-SC09": {
+          "mass_g": 560.4102,
+          "com_height_mm": 162.8245,
+          "toe_margin_mm": 16.1385,
+          "tip_deg": 5.6604
+        },
+        "L2-SC09": {
+          "mass_g": 422.1546,
+          "com_height_mm": 198.4085,
+          "toe_margin_mm": 13.0829,
+          "tip_deg": 3.7726
+        }
+      }
+    },
+    {
+      "height_mm": 350,
+      "family": "fixed",
+      "span_mm": 85.9444,
+      "arm_mm": 110,
+      "bare": {
+        "valid": 0,
+        "samples": 46,
+        "min_side_deg": -31.9982,
+        "torso_gap_mm": -2.0
+      },
+      "padded": {
+        "valid": 0,
+        "samples": 36,
+        "min_side_deg": -15.5102,
+        "torso_gap_mm": 8.0
+      },
+      "cradle": {
+        "valid": 36,
+        "samples": 36,
+        "min_side_deg": 1.3626,
+        "torso_gap_mm": 8.0
+      },
+      "crank_samples": 360,
+      "requested": "offer-350-fixed.csv",
+      "at_full_extension": {
+        "L10-SC09": {
+          "mass_g": 560.4102,
+          "com_height_mm": 180.5209,
+          "toe_margin_mm": 16.2897,
+          "tip_deg": 5.1563
+        },
+        "L2-SC09": {
+          "mass_g": 422.1546,
+          "com_height_mm": 219.9581,
+          "toe_margin_mm": 13.2837,
+          "tip_deg": 3.456
+        }
+      }
+    },
+    {
+      "height_mm": 350,
+      "family": "photo",
+      "span_mm": 85.9444,
+      "arm_mm": 113.7153,
+      "bare": {
+        "valid": 0,
+        "samples": 46,
+        "min_side_deg": -33.0615,
+        "torso_gap_mm": -2.0
+      },
+      "padded": {
+        "valid": 0,
+        "samples": 36,
+        "min_side_deg": -15.9919,
+        "torso_gap_mm": 8.0
+      },
+      "cradle": {
+        "valid": 36,
+        "samples": 36,
+        "min_side_deg": 1.4063,
+        "torso_gap_mm": 8.0
+      },
+      "crank_samples": 360,
+      "requested": "offer-350-photo.csv",
+      "at_full_extension": {
+        "L10-SC09": {
+          "mass_g": 560.4102,
+          "com_height_mm": 180.2554,
+          "toe_margin_mm": 16.3989,
+          "tip_deg": 5.1982
+        },
+        "L2-SC09": {
+          "mass_g": 422.1546,
+          "com_height_mm": 219.6057,
+          "toe_margin_mm": 13.4287,
+          "tip_deg": 3.4992
+        }
+      }
+    }
+  ]
+}

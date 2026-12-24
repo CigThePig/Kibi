@@ -1,0 +1,349 @@
+{
+ "schema": "kibi-first-test-decision-1",
+ "evidence": "simulation only",
+ "design": "L2-SC09",
+ "trial": "hello with 20 g",
+ "rows": [
+  {
+   "play_deg": 0.8,
+   "passed": 17,
+   "total": 20,
+   "stood": 20,
+   "failing": [
+    {
+     "case": "contents right",
+     "gates": [
+      "share_home"
+     ]
+    },
+    {
+     "case": "worst forward",
+     "gates": [
+      "rest_tilt_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "case": "worst sideways",
+     "gates": [
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "share_home"
+     ]
+    }
+   ]
+  },
+  {
+   "play_deg": 2.0,
+   "passed": 17,
+   "total": 20,
+   "stood": 20,
+   "failing": [
+    {
+     "case": "contents right",
+     "gates": [
+      "share_home"
+     ]
+    },
+    {
+     "case": "worst forward",
+     "gates": [
+      "rest_tilt_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "case": "worst sideways",
+     "gates": [
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "share_home"
+     ]
+    }
+   ]
+  },
+  {
+   "play_deg": 3.0,
+   "passed": 16,
+   "total": 20,
+   "stood": 20,
+   "failing": [
+    {
+     "case": "sloped forward",
+     "gates": [
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "contents right",
+     "gates": [
+      "share_home"
+     ]
+    },
+    {
+     "case": "worst forward",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "case": "worst sideways",
+     "gates": [
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "share_home"
+     ]
+    }
+   ]
+  },
+  {
+   "play_deg": 4.0,
+   "passed": 16,
+   "total": 20,
+   "stood": 20,
+   "failing": [
+    {
+     "case": "sloped forward",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "contents right",
+     "gates": [
+      "share_home"
+     ]
+    },
+    {
+     "case": "worst forward",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "case": "worst sideways",
+     "gates": [
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "share_home"
+     ]
+    }
+   ]
+  },
+  {
+   "play_deg": 5.0,
+   "passed": 16,
+   "total": 20,
+   "stood": 20,
+   "failing": [
+    {
+     "case": "sloped forward",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "contents right",
+     "gates": [
+      "share_home"
+     ]
+    },
+    {
+     "case": "worst forward",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "case": "worst sideways",
+     "gates": [
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "share_home"
+     ]
+    }
+   ]
+  },
+  {
+   "play_deg": 6.0,
+   "passed": 0,
+   "total": 20,
+   "stood": 19,
+   "failing": [
+    {
+     "case": "nominal",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "slippery",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "sloped forward",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "sloped sideways",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "heavy",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "light",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "contents forward",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "contents back",
+     "gates": [
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "contents right",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "share_home"
+     ]
+    },
+    {
+     "case": "worn",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "soft servo",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "stiff servo",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "sticky",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "free",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "weak supply",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "slow link",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "zeroed badly",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg"
+     ]
+    },
+    {
+     "case": "worst forward",
+     "gates": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "raise_shortfall_deg",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "depth_home_mm",
+      "head_turn_deg"
+     ]
+    },
+    {
+     "case": "worst sideways",
+     "gates": [
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "share_home"
+     ]
+    },
+    {
+     "case": "worst lively",
+     "gates": [
+      "rest_tilt_deg"
+     ]
+    }
+   ]
+  }
+ ]
+}

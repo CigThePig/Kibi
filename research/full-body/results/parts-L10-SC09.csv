@@ -1,0 +1,144 @@
+design,group,link,part,pieces,kind,size_mm,mass_g,note
+L10-SC09,upper,head,hair shell,1,designed,96.0 x 64.0 x 80.0,34.71,Shell with integral seats for both yaw servo tabs. Bond strength unverified.
+L10-SC09,upper,head,face,1,cosmetic,68.5 x 0.7 x 42.0,1.83,
+L10-SC09,upper,head,left eye,1,cosmetic,12.4 x 0.2 x 21.0,0.03,
+L10-SC09,upper,head,left eye light,1,cosmetic,5.2 x 0.3 x 15.0,0.02,
+L10-SC09,upper,head,left blush,1,cosmetic,5.2 x 0.1 x 5.2,0.0,
+L10-SC09,upper,head,right eye,1,cosmetic,12.4 x 0.2 x 21.0,0.03,
+L10-SC09,upper,head,right eye light,1,cosmetic,5.2 x 0.3 x 15.0,0.02,
+L10-SC09,upper,head,right blush,1,cosmetic,5.2 x 0.1 x 5.2,0.0,
+L10-SC09,upper,head,smile,1,cosmetic,13.0 x 0.2 x 3.5,0.0,
+L10-SC09,upper,head,left ear,1,cosmetic,6.5 x 30.0 x 30.0,1.62,"Hollow pod, 35 percent of solid"
+L10-SC09,upper,head,right ear,1,cosmetic,6.5 x 30.0 x 30.0,1.62,"Hollow pod, 35 percent of solid"
+L10-SC09,upper,head,left bow wing,1,cosmetic,32.3 x 12.0 x 20.4,1.5,Hollow
+L10-SC09,upper,head,right bow wing,1,cosmetic,32.3 x 12.0 x 20.4,1.5,Hollow
+L10-SC09,upper,head,bow knot,1,cosmetic,11.0 x 12.0 x 8.0,0.6,
+L10-SC09,upper,head,yaw servo,1,supplier,12.0 x 32.0 x 31.9,20.6,"STS3032, fixed to head rails. Spline seats in the stationary neck socket."
+L10-SC09,upper,head,face display space,1,provisional,60.0 x 8.0 x 36.0,30,Reserved volume with driver
+L10-SC09,upper,head,head boss left rear,1,designed,5.0 x 5.0 x 8.0,0.14,
+L10-SC09,upper,head,head boss left front,1,designed,5.0 x 5.0 x 8.0,0.14,
+L10-SC09,upper,head,head boss right rear,1,designed,5.0 x 5.0 x 8.0,0.14,
+L10-SC09,upper,head,head boss right front,1,designed,5.0 x 5.0 x 8.0,0.14,
+L10-SC09,upper,torso,torso right shell,1,designed,20.5 x 44.0 x 74.0,10.59,Carries its own bearing. Comes off sideways with the arm.
+L10-SC09,upper,torso,torso left shell,1,designed,20.5 x 44.0 x 74.0,10.59,Mirror of the right shell
+L10-SC09,upper,torso,right shell screws,3,supplier,20.2 x 26.0 x 69.0,1.25,Three M2 into the cassette
+L10-SC09,upper,torso,left shell screws,3,supplier,20.2 x 26.0 x 69.0,1.25,Three M2 into the cassette
+L10-SC09,upper,torso,right outer bearing,1,supplier,4.0 x 15.0 x 15.0,1.9,6700
+L10-SC09,upper,torso,left outer bearing,1,supplier,4.0 x 15.0 x 15.0,1.9,6700
+L10-SC09,upper,torso,right front servo,1,supplier,31.9 x 12.0 x 32.0,20.6,STS3032
+L10-SC09,upper,torso,left front servo,1,supplier,31.9 x 12.0 x 32.0,20.6,STS3032
+L10-SC09,upper,torso,right front servo gear,1,provisional,2.8 x 13.0 x 13.0,0.45,"0.5 module, 26 teeth, pitch solid"
+L10-SC09,upper,torso,left front servo gear,1,provisional,2.8 x 13.0 x 13.0,0.45,"0.5 module, 26 teeth, pitch solid"
+L10-SC09,upper,torso,right front tube gear,1,provisional,2.8 x 13.0 x 13.0,0.21,Pitch solid bonded to tube land. Bond strength unverified.
+L10-SC09,upper,torso,left front tube gear,1,provisional,2.8 x 13.0 x 13.0,0.21,Pitch solid bonded to tube land. Bond strength unverified.
+L10-SC09,upper,torso,right inner bearing,1,supplier,3.5 x 12.0 x 12.0,1.1,"MR128, 8 x 12 x 3.5"
+L10-SC09,upper,torso,left inner bearing,1,supplier,3.5 x 12.0 x 12.0,1.1,"MR128, 8 x 12 x 3.5"
+L10-SC09,upper,torso,cassette,1,designed,23.0 x 39.0 x 86.3,9.18,"Spine, servo pads, inner bearing seats and neck in one part"
+L10-SC09,upper,torso,right servo lead in the shaft,1,provisional,19.6 x 3.2 x 3.2,0.4,Twists with the front axis
+L10-SC09,upper,torso,left servo lead in the shaft,1,provisional,19.6 x 3.2 x 3.2,0.4,Twists with the front axis
+L10-SC09,upper,torso,controller space,1,provisional,34.0 x 4.8 x 24.0,12,Reserved volume
+L10-SC09,upper,torso,power connector space,1,provisional,34.0 x 4.8 x 6.0,3,Reserved volume
+L10-SC09,upper,right_carrier,right shoulder servo,1,supplier,12.0 x 31.9 x 32.0,20.6,STS3032. Rides on the front axis.
+L10-SC09,upper,right_carrier,right cradle,1,designed,14.0 x 25.3 x 32.0,1.94,PA12. Holds the servo by its tabs and the rear idler pin.
+L10-SC09,upper,right_carrier,right idler pin,1,designed,3.0 x 4.9 x 3.0,0.27,
+L10-SC09,upper,right_carrier,right servo lead,1,provisional,1.3 x 15.5 x 17.2,0.6,Three leads. They turn into the hollow front shaft.
+L10-SC09,upper,right_carrier,right front tube,1,designed,14.0 x 10.0 x 10.0,1.53,Two bearings 9.7 mm apart. The servo lead passes through.
+L10-SC09,upper,right_arm,right yoke,1,designed,11.0 x 32.8 x 39.1,2.11,PA12. Open at the front so it can pass the servo spline.
+L10-SC09,upper,right_arm,right clamp screw,1,supplier,5.2 x 1.6 x 1.6,0.08,M1.6 x 5 across the split hub
+L10-SC09,upper,right_arm,right drive plate,1,designed,11.0 x 3.2 x 33.1,0.76,Separate front tine with the spline moulded or a metal insert
+L10-SC09,upper,right_arm,right plate screws,2,supplier,7.8 x 8.2 x 3.0,0.33,Two M1.6 x 8
+L10-SC09,upper,right_arm,right idler bearing,1,supplier,6.0 x 2.5 x 6.0,0.33,MR63
+L10-SC09,upper,right_arm,right front shoulder cap,1,cosmetic,15.0 x 0.9 x 15.0,0.15,
+L10-SC09,upper,right_arm,right rear shoulder cap,1,cosmetic,15.0 x 0.9 x 15.0,0.17,
+L10-SC09,upper,right_arm,right upper arm shell,1,designed,14.0 x 14.0 x 15.2,0.83,
+L10-SC09,upper,right_arm,right elbow band,1,designed,12.6 x 12.6 x 4.0,0.08,Rigid. Drawn as a joint only.
+L10-SC09,upper,right_arm,right forearm shell,1,designed,14.0 x 14.0 x 3.7,0.18,
+L10-SC09,upper,right_arm,right wrist band,1,designed,12.6 x 12.6 x 2.4,0.05,
+L10-SC09,upper,right_arm,right hand,1,designed,14.0 x 14.0 x 22.8,1.05,Finger lines are 0.6 mm grooves.
+L10-SC09,upper,left_carrier,left shoulder servo,1,supplier,12.0 x 31.9 x 32.0,20.6,STS3032. Rides on the front axis.
+L10-SC09,upper,left_carrier,left cradle,1,designed,14.0 x 25.3 x 32.0,1.94,PA12. Holds the servo by its tabs and the rear idler pin.
+L10-SC09,upper,left_carrier,left idler pin,1,designed,3.0 x 4.9 x 3.0,0.27,
+L10-SC09,upper,left_carrier,left servo lead,1,provisional,1.3 x 15.5 x 17.2,0.6,Three leads. They turn into the hollow front shaft.
+L10-SC09,upper,left_carrier,left front tube,1,designed,14.0 x 10.0 x 10.0,1.53,Two bearings 9.7 mm apart. The servo lead passes through.
+L10-SC09,upper,left_arm,left yoke,1,designed,11.0 x 32.8 x 39.1,2.11,PA12. Open at the front so it can pass the servo spline.
+L10-SC09,upper,left_arm,left clamp screw,1,supplier,5.2 x 1.6 x 1.6,0.08,M1.6 x 5 across the split hub
+L10-SC09,upper,left_arm,left drive plate,1,designed,11.0 x 3.2 x 33.1,0.76,Separate front tine with the spline moulded or a metal insert
+L10-SC09,upper,left_arm,left plate screws,2,supplier,7.8 x 8.2 x 3.0,0.33,Two M1.6 x 8
+L10-SC09,upper,left_arm,left idler bearing,1,supplier,6.0 x 2.5 x 6.0,0.33,MR63
+L10-SC09,upper,left_arm,left front shoulder cap,1,cosmetic,15.0 x 0.9 x 15.0,0.15,
+L10-SC09,upper,left_arm,left rear shoulder cap,1,cosmetic,15.0 x 0.9 x 15.0,0.17,
+L10-SC09,upper,left_arm,left upper arm shell,1,designed,14.0 x 14.0 x 15.2,0.83,
+L10-SC09,upper,left_arm,left elbow band,1,designed,12.6 x 12.6 x 4.0,0.08,Rigid. Drawn as a joint only.
+L10-SC09,upper,left_arm,left forearm shell,1,designed,14.0 x 14.0 x 3.7,0.18,
+L10-SC09,upper,left_arm,left wrist band,1,designed,12.6 x 12.6 x 2.4,0.05,
+L10-SC09,upper,left_arm,left hand,1,designed,14.0 x 14.0 x 22.8,1.05,Finger lines are 0.6 mm grooves.
+L10-SC09,electronics,torso,battery,1,provisional,10.0 x 35.0 x 20.0,14.9,Reserved volume
+L10-SC09,electronics,torso,regulator,1,provisional,8.8 x 20.3 x 17.8,3.3,Reserved volume
+L10-SC09,electronics,torso,imu,1,provisional,4.6 x 25.6 x 17.8,1.7,Reserved volume
+L10-SC09,electronics,torso,battery plug,1,provisional,6.0 x 8.0 x 8.0,1.0,Reserved volume
+L10-SC09,electronics,torso,torso wiring,1,provisional,10.0 x 12.0 x 10.0,5.0,Reserved volume
+L10-SC09,lower,torso,pelvis,1,designed,58.7 x 29.1 x 8.8,5.69,Bolted under the torso shell with four M2. Upper halves of both bearing rings.
+L10-SC09,lower,torso,pelvis cap,1,designed,58.7 x 29.1 x 7.4,1.94,Clamps both hip roll servos from below
+L10-SC09,lower,torso,right hip roll servo,1,supplier,27.9 x 28.4 x 12.1,13.2,SCS0009
+L10-SC09,lower,torso,left hip roll servo,1,supplier,27.9 x 28.4 x 12.1,13.2,SCS0009
+L10-SC09,lower,torso,pelvis cap screws,2,supplier,56.6 x 1.6 x 12.0,0.38,Two M1.6 x 12 in the ears
+L10-SC09,lower,torso,pelvis bolts,4,supplier,28.4 x 16.9 x 5.9,1.19,Four M2 x 6 with nuts inside the torso shell
+L10-SC09,lower,torso,hip leads,1,provisional,1.8 x 1.8 x 1.0,1.8,"Lead envelope, about 1.8 mm across"
+L10-SC09,lower,right_thigh,right thigh,1,designed,18.6 x 29.4 x 43.5,3.82,Two servo pockets in one print. Servos slide in from the outside of the leg.
+L10-SC09,lower,right_thigh,right hip pitch servo,1,supplier,28.4 x 12.1 x 27.9,13.2,SCS0009
+L10-SC09,lower,right_thigh,right knee servo,1,supplier,28.4 x 27.9 x 12.1,13.2,SCS0009
+L10-SC09,lower,right_thigh,right thigh tab screws,2,supplier,7.6 x 22.9 x 13.1,0.32,Two M1.6 x 6
+L10-SC09,lower,right_thigh,right thigh idler pins,2,supplier,4.2 x 3.0 x 33.0,0.47,"Two 3 mm pins, pushed in from outside after the fork is on"
+L10-SC09,lower,right_thigh,right thigh leads,1,provisional,1.8 x 1.8 x 29.0,1.8,"Lead envelope, about 1.8 mm across"
+L10-SC09,lower,right_shin,right shin,1,designed,30.2 x 18.9 x 40.5,2.45,Ankle pocket and inner cheek in one print
+L10-SC09,lower,right_shin,right shin plate,1,designed,3.9 x 18.9 x 26.3,1.15,Outer cheek. Holds the ankle servo in its pocket.
+L10-SC09,lower,right_shin,right shin plate screws,2,supplier,9.4 x 17.3 x 1.6,0.3,Two M1.6 x 10
+L10-SC09,lower,right_shin,right knee horn,1,supplier,3.7 x 6.9 x 12.4,0.5,"Supplied arm horn, trimmed"
+L10-SC09,lower,right_shin,right knee horn screws,3,supplier,3.8 x 3.4 x 9.5,0.11,"Two self-tapping screws and the centre screw, all from outside"
+L10-SC09,lower,right_shin,right ankle pitch servo,1,supplier,28.4 x 12.1 x 23.3,13.2,"SCS0009, both tabs trimmed"
+L10-SC09,lower,right_shin,right shin idler pin,1,supplier,4.2 x 3.0 x 3.0,0.23,3 mm pin
+L10-SC09,lower,right_shin,right shin leads,1,provisional,1.8 x 1.8 x 20.0,1.8,"Lead envelope, about 1.8 mm across"
+L10-SC09,lower,right_ankle,right ankle block,1,designed,34.1 x 17.7 x 15.3,1.02,One print. Its round boss turns in the split ring of the foot or pelvis.
+L10-SC09,lower,right_ankle,right ankle pitch horn,1,supplier,3.7 x 12.4 x 6.9,0.5,"Supplied arm horn, trimmed"
+L10-SC09,lower,right_ankle,right ankle pitch horn screws,3,supplier,3.8 x 9.5 x 3.4,0.11,
+L10-SC09,lower,right_ankle,right ankle roll horn,1,supplier,24.0 x 3.7 x 6.9,0.5,"Supplied arm horn, trimmed. Fitted before the fork goes on."
+L10-SC09,lower,right_ankle,right ankle roll horn screws,4,supplier,21.2 x 2.7 x 1.2,0.1,"Four, driven from the fork side before the leg is attached"
+L10-SC09,lower,right_hip,right hip block,1,designed,34.1 x 17.7 x 12.9,0.82,One print. Its round boss turns in the split ring of the foot or pelvis.
+L10-SC09,lower,right_hip,right hip pitch horn,1,supplier,3.7 x 12.4 x 6.9,0.5,"Supplied arm horn, trimmed"
+L10-SC09,lower,right_hip,right hip pitch horn screws,3,supplier,3.8 x 9.5 x 3.4,0.11,
+L10-SC09,lower,right_hip,right hip roll horn,1,supplier,24.0 x 3.7 x 6.9,0.5,"Supplied arm horn, trimmed. Fitted before the fork goes on."
+L10-SC09,lower,right_hip,right hip roll horn screws,4,supplier,21.2 x 2.7 x 1.2,0.1,"Four, driven from the fork side before the leg is attached"
+L10-SC09,lower,right_foot,right ankle roll servo,1,supplier,27.9 x 28.4 x 12.1,13.2,SCS0009
+L10-SC09,lower,right_foot,right foot,1,designed,30.9 x 50.0 x 8.1,4.21,"Sole, lower half of the bearing ring and servo tray"
+L10-SC09,lower,right_foot,right toe cap,1,designed,30.9 x 29.1 x 8.0,2.28,Upper half of the bearing ring. Clamps the servo.
+L10-SC09,lower,right_foot,right toe cap screws,2,supplier,1.6 x 19.7 x 9.5,0.3,Two M1.6 x 10 beside the servo
+L10-SC09,lower,right_foot,right foot lead,1,provisional,1.8 x 16.9 x 1.8,0.9,"Lead envelope, about 1.8 mm across"
+L10-SC09,lower,left_thigh,left thigh,1,designed,18.6 x 29.4 x 43.5,3.82,Two servo pockets in one print. Servos slide in from the outside of the leg.
+L10-SC09,lower,left_thigh,left hip pitch servo,1,supplier,28.4 x 12.1 x 27.9,13.2,SCS0009
+L10-SC09,lower,left_thigh,left knee servo,1,supplier,28.4 x 27.9 x 12.1,13.2,SCS0009
+L10-SC09,lower,left_thigh,left thigh tab screws,2,supplier,7.6 x 22.9 x 13.1,0.32,Two M1.6 x 6
+L10-SC09,lower,left_thigh,left thigh idler pins,2,supplier,4.2 x 3.0 x 33.0,0.47,"Two 3 mm pins, pushed in from outside after the fork is on"
+L10-SC09,lower,left_thigh,left thigh leads,1,provisional,1.8 x 1.8 x 29.0,1.8,"Lead envelope, about 1.8 mm across"
+L10-SC09,lower,left_shin,left shin,1,designed,30.2 x 18.9 x 40.5,2.45,Ankle pocket and inner cheek in one print
+L10-SC09,lower,left_shin,left shin plate,1,designed,3.9 x 18.9 x 26.3,1.15,Outer cheek. Holds the ankle servo in its pocket.
+L10-SC09,lower,left_shin,left shin plate screws,2,supplier,9.4 x 17.3 x 1.6,0.3,Two M1.6 x 10
+L10-SC09,lower,left_shin,left knee horn,1,supplier,3.7 x 6.9 x 12.4,0.5,"Supplied arm horn, trimmed"
+L10-SC09,lower,left_shin,left knee horn screws,3,supplier,3.8 x 3.4 x 9.5,0.11,"Two self-tapping screws and the centre screw, all from outside"
+L10-SC09,lower,left_shin,left ankle pitch servo,1,supplier,28.4 x 12.1 x 23.3,13.2,"SCS0009, both tabs trimmed"
+L10-SC09,lower,left_shin,left shin idler pin,1,supplier,4.2 x 3.0 x 3.0,0.23,3 mm pin
+L10-SC09,lower,left_shin,left shin leads,1,provisional,1.8 x 1.8 x 20.0,1.8,"Lead envelope, about 1.8 mm across"
+L10-SC09,lower,left_ankle,left ankle block,1,designed,34.1 x 17.7 x 15.3,1.02,One print. Its round boss turns in the split ring of the foot or pelvis.
+L10-SC09,lower,left_ankle,left ankle pitch horn,1,supplier,3.7 x 12.4 x 6.9,0.5,"Supplied arm horn, trimmed"
+L10-SC09,lower,left_ankle,left ankle pitch horn screws,3,supplier,3.8 x 9.5 x 3.4,0.11,
+L10-SC09,lower,left_ankle,left ankle roll horn,1,supplier,24.0 x 3.7 x 6.9,0.5,"Supplied arm horn, trimmed. Fitted before the fork goes on."
+L10-SC09,lower,left_ankle,left ankle roll horn screws,4,supplier,21.2 x 2.7 x 1.2,0.1,"Four, driven from the fork side before the leg is attached"
+L10-SC09,lower,left_hip,left hip block,1,designed,34.1 x 17.7 x 12.9,0.82,One print. Its round boss turns in the split ring of the foot or pelvis.
+L10-SC09,lower,left_hip,left hip pitch horn,1,supplier,3.7 x 12.4 x 6.9,0.5,"Supplied arm horn, trimmed"
+L10-SC09,lower,left_hip,left hip pitch horn screws,3,supplier,3.8 x 9.5 x 3.4,0.11,
+L10-SC09,lower,left_hip,left hip roll horn,1,supplier,24.0 x 3.7 x 6.9,0.5,"Supplied arm horn, trimmed. Fitted before the fork goes on."
+L10-SC09,lower,left_hip,left hip roll horn screws,4,supplier,21.2 x 2.7 x 1.2,0.1,"Four, driven from the fork side before the leg is attached"
+L10-SC09,lower,left_foot,left ankle roll servo,1,supplier,27.9 x 28.4 x 12.1,13.2,SCS0009
+L10-SC09,lower,left_foot,left foot,1,designed,30.9 x 50.0 x 8.1,4.21,"Sole, lower half of the bearing ring and servo tray"
+L10-SC09,lower,left_foot,left toe cap,1,designed,30.9 x 29.1 x 8.0,2.28,Upper half of the bearing ring. Clamps the servo.
+L10-SC09,lower,left_foot,left toe cap screws,2,supplier,1.6 x 19.7 x 9.5,0.3,Two M1.6 x 10 beside the servo
+L10-SC09,lower,left_foot,left foot lead,1,provisional,1.8 x 16.9 x 1.8,0.9,"Lead envelope, about 1.8 mm across"

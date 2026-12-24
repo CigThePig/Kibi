@@ -1,8 +1,24 @@
 # Kibi
 
-Kibi is a research project for an expressive humanoid robot about **25 cm tall**. The first goal is to make a design change from a phone, run the engineering checks in the cloud and see exactly where a proposed mechanism works or fails.
+Kibi is a research project for a small expressive humanoid. **25 cm is the control size.** The next mock-ups compare **32.5 and 35 cm**. The first goal is to make a design change from a phone, run the engineering checks in the cloud and see exactly where a proposed mechanism works or fails.
 
 [Read the 20-page report](research/workflow/Kibi-Workflow.pdf) · [Watch the 15-second comparison](research/workflow/out/Kibi-Reach.mp4) · [Replay the experiments](research/workflow/README.md)
+
+## Can Kibi offer someone a cup?
+
+[Read the Cup Test](research/full-body/offering/) · [Get the illustrated research report](research/full-body/offering/Kibi-Research.html?raw=1)
+
+Start with Hina’s timing, Microban’s elbow layout and MiniLoong’s separation of arm and leg control. A 35 cm body gives the most reach margin at Hina-like proportions. A 32.5 cm version can reach the same targets with 110 mm arms. Kibi’s shoulders limit how far the hands can turn inward, so try wider grips on a removable cradle. These are requested poses and static estimates.
+
+[![The 35 cm Cup Test with direct contact and a removable cradle](research/full-body/offering/grips.svg)](research/full-body/offering/)
+
+## Which legs should Kibi get first?
+
+[Read the full-body study](research/full-body/) · [Get the 29-second video](research/full-body/results/Kibi-Full-Body.mp4?raw=1) · [Run it on GitHub](https://github.com/CigThePig/Kibi/actions/workflows/full-body.yml)
+
+**For the 25 cm greeting, try two leg servos.** One leans the body and the other bends both knees. In simulation this Kibi stands on its own feet, shifts its weight, turns its head, waves and settles. A complete robot comes to about CA$906, somewhere between CA$512 and CA$1,248. The [first physical test](research/full-body/measurements/) needs no motor: load the printed legs with coins, tip the stand and see how far they rock.
+
+[![Kibi waving on its own feet, the same moment from the side, and the two-servo legs from inside](research/full-body/results/preview.png)](research/full-body/)
 
 ## Which shoulder should be built first?
 

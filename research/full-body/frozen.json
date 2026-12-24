@@ -1,0 +1,30 @@
+{
+ "schema": "kibi-full-body-frozen-1",
+ "note": "Written after the last tuning change and before any challenge case was drawn. The seed of the challenge set is the first 8 hex digits of this file's SHA-256.",
+ "recommended": "L2-SC09",
+ "candidates": [
+  "L2-SC09",
+  "L2-SC09+STS",
+  "L2-STS",
+  "L10-SC09",
+  "L10-SC09+STS",
+  "L10-STS"
+ ],
+ "sources": {
+  "experiment.json": "012208ec95ec2a4da3c816d75b4f0bfe78394a4f8b3bf7c0ac4803af1ad0092e",
+  "design.json": "a68331c679f94845722f58e9894c069ab23e86f84fcfeb3f92f598130856bbe5",
+  "candidates.json": "ed90131f349840a95e6e3e5f505762b98272ebf2bc9ea505cfdf246d763a5600",
+  "components.json": "a9f6705b4fa5adb10cd1b94cb1cd800483d6084aabf75b880f470117bbce3e86",
+  "robot.py": "cb038e9bd6793c15b688b9e7d8d6d1ca9e875af6c9217426a0f729237bf79491",
+  "cad.py": "d922f6fc4fe3b57f75ac6a3a7357a8e3eb10a1441bbe52d645eda87ba7396572",
+  "mass.py": "695263dc0f4212ba4841efee0ad2db33c46c9ebe5c29e7e0d555946bfaf3dc8d",
+  "plant.py": "1f9dfc863d54d0bb239ff61951db973a438c67684b16a766eb4dd3e186d0034d",
+  "host.py": "f0834c79b11444178f1690e2c45dc38853ec484634c872200f6389e6a4ce90db",
+  "trials.py": "39cfeb0b8b73897fc01cd4738814c3952cd7edbc762b92d1f6d527d6c6b747cc",
+  "score.py": "3c27e08d30edfc56223ac6ba387f0f348fd8acc3d20b8a02c9782f983b5bb050",
+  "bench.py": "25b0b0958dbe41318b90e0065513b391dcba4b9770fc99f7cdf3f379739d34bb",
+  "upper.py": "ee8bf4a48e2954ad57aebfa006f8be1e29b67157483a6747888eefff51029590",
+  "clearances.py": "c279fe083ae84ac80fdc6b3abaf7b9a10f2271266859b63ad4c02313e8d8116e",
+  "audit.py": "4078bcc3a0a286b952e6970b08aa5ccde35c844dd584439feb5fa86beabd1870"
+ }
+}

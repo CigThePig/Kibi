@@ -1,0 +1,27 @@
+design,section,item,count,low,expected,high,kind,group,source,note
+first experiment,lower body,waist yoke,1,0.63,3.14,5.03,estimate,prints,,"PA12, 2.7 g. The low figure is home printing."
+first experiment,lower body,squat servo keeper,1,0.4,1.98,3.17,estimate,prints,,"PA12, 0.8 g. The low figure is home printing."
+first experiment,lower body,pelvis,1,0.8,4.0,6.4,estimate,prints,,"PA12, 4.2 g. The low figure is home printing."
+first experiment,lower body,thighs,1,0.66,3.28,5.25,estimate,prints,,"PA12, 3.0 g. The low figure is home printing."
+first experiment,lower body,right inner knee plate,1,0.32,1.61,2.58,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+first experiment,lower body,right outer knee plate,1,0.35,1.74,2.78,estimate,prints,,"PA12, 0.4 g. The low figure is home printing."
+first experiment,lower body,right shin,1,0.38,1.91,3.06,estimate,prints,,"PA12, 0.7 g. The low figure is home printing."
+first experiment,lower body,right upper rod,1,0.33,1.63,2.6,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+first experiment,lower body,right lower rod,1,0.33,1.63,2.6,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+first experiment,lower body,right foot,1,0.67,3.35,5.36,estimate,prints,,"PA12, 3.1 g. The low figure is home printing."
+first experiment,lower body,left inner knee plate,1,0.32,1.61,2.58,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+first experiment,lower body,left outer knee plate,1,0.35,1.74,2.78,estimate,prints,,"PA12, 0.4 g. The low figure is home printing."
+first experiment,lower body,left shin,1,0.38,1.91,3.06,estimate,prints,,"PA12, 0.7 g. The low figure is home printing."
+first experiment,lower body,left upper rod,1,0.33,1.63,2.6,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+first experiment,lower body,left lower rod,1,0.33,1.63,2.6,estimate,prints,,"PA12, 0.2 g. The low figure is home printing."
+first experiment,lower body,left foot,1,0.67,3.35,5.36,estimate,prints,,"PA12, 3.1 g. The low figure is home printing."
+first experiment,lower body,"3 mm ground steel pin, cut to length",2,0.25,0.5,2.0,estimate,hardware,,PR 2 allows CA$2.00 a piece for short shafts. A 100 mm rod costs about CA$4 and yields ten.
+first experiment,lower body,2 mm steel dowel pin,14,0.15,0.3,1.2,estimate,hardware,,
+first experiment,lower body,M1.6 or M2 screw,14,0.07,0.15,0.3,estimate,hardware,,
+first experiment,lower body,M2 nut,4,0.04,0.08,0.16,estimate,hardware,,
+first experiment,fixtures,dummy SC09 case,2,0.23,1.73,5.31,estimate,prints,,"PLA on a home or library printer, about CA$30 a kilogram. High is a PA12 service."
+first experiment,fixtures,dummy SC09 output,2,0.03,1.53,1.99,estimate,prints,,"PLA on a home or library printer, about CA$30 a kilogram. High is a PA12 service."
+first experiment,fixtures,dummy SC09 clamp disc,2,0.01,1.51,1.59,estimate,prints,,"PLA on a home or library printer, about CA$30 a kilogram. High is a PA12 service."
+first experiment,fixtures,stand base,1,2.11,3.61,35.89,estimate,prints,,"PLA on a home or library printer, about CA$30 a kilogram. High is a PA12 service."
+first experiment,fixtures,coin cup,1,0.56,2.06,10.63,estimate,prints,,"PLA on a home or library printer, about CA$30 a kilogram. High is a PA12 service."
+first experiment,fixtures,scale post,2,0.56,2.06,10.65,estimate,prints,,"PLA on a home or library printer, about CA$30 a kilogram. High is a PA12 service."

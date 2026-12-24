@@ -1,0 +1,13 @@
+{
+  "schema": "kibi-full-body-candidates-1",
+  "note": "Every lower body and servo choice that goes through the declared trials. All of them stand under the unchanged B2 upper body.",
+  "recommended": "L2-SC09",
+  "candidates": {
+    "L2-SC09": {"label": "Two-servo legs, budget servos", "lower": "L2", "servos": {"waist": "SCS0009", "squat": "SCS0009"}, "why": "The cheapest robot that can shift its weight and bend."},
+    "L2-SC09+STS": {"label": "Two-servo legs, stronger squat", "lower": "L2", "servos": {"waist": "SCS0009", "squat": "STS3032"}, "why": "Only the squat servo carries weight for long, so only it gets the stronger motor."},
+    "L2-STS": {"label": "Two-servo legs, reference servos", "lower": "L2", "servos": {"waist": "STS3032", "squat": "STS3032"}, "why": "The same servo as the B2 shoulder in both joints."},
+    "L10-SC09": {"label": "Ten-servo legs, budget servos", "lower": "L10", "servos": "SCS0009", "why": "A full hip, knee and ankle in each leg at the lowest price."},
+    "L10-SC09+STS": {"label": "Ten-servo legs, stronger hips and ankles", "lower": "L10", "servos": {"hip_roll": "SCS0009", "hip_pitch": "STS3032", "knee": "SCS0009", "ankle_pitch": "STS3032", "ankle_roll": "SCS0009"}, "why": "Hip and ankle pitch carry the most load at rest."},
+    "L10-STS": {"label": "Ten-servo legs, reference servos", "lower": "L10", "servos": "STS3032", "why": "The B2 servo in every leg joint."}
+  }
+}

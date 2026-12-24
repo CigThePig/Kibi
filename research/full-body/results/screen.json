@@ -1,0 +1,508 @@
+{
+ "material": {
+  "e_mpa": 1650.0,
+  "g_mpa": 600.0,
+  "strength_mpa": 45.0,
+  "why": "Laser-sintered PA12, typical data-sheet values. Printed layers, holes and creep will lower them."
+ },
+ "layouts": [
+  {
+   "layout": "Ten servos: hip roll and pitch, knee, ankle pitch and roll",
+   "servos": 10,
+   "servo_cad": 129.25,
+   "servo_cad_sts": 575.08,
+   "servo_g": 132.0,
+   "shifts_weight": "hips slide sideways",
+   "bends": "yes",
+   "one_foot": "possible",
+   "leans": "yes",
+   "kept": "simulated",
+   "why": "The usual small humanoid leg. The only layout here that controls both feet fully."
+  },
+  {
+   "layout": "Two servos: leaning waist and one linked squat",
+   "servos": 2,
+   "servo_cad": 25.85,
+   "servo_cad_sts": 115.02,
+   "servo_g": 26.4,
+   "shifts_weight": "torso leans over a foot",
+   "bends": "yes",
+   "one_foot": "no",
+   "leans": "no",
+   "kept": "simulated",
+   "why": "The fewest motors that can both shift weight and bend. The legs keep both soles level by linkage."
+  },
+  {
+   "layout": "Six servos: hip roll, linked hip-knee-ankle pitch, ankle roll per leg",
+   "servos": 6,
+   "servo_cad": 77.55,
+   "servo_cad_sts": 345.05,
+   "servo_g": 79.2,
+   "shifts_weight": "hips slide sideways",
+   "bends": "yes",
+   "one_foot": "possible sideways only",
+   "leans": "no",
+   "kept": "kept in reserve",
+   "why": "Drops four servos and CA$52 from the ten-servo leg but also its fore-aft ankle control. The next thing to draw if stepping is wanted and two servos are not enough."
+  },
+  {
+   "layout": "Four servos: hip yaw and ankle roll per leg, no knee",
+   "servos": 4,
+   "servo_cad": 51.7,
+   "servo_cad_sts": 230.03,
+   "servo_g": 52.8,
+   "shifts_weight": "tilts on the ankles",
+   "bends": "no",
+   "one_foot": "yes, by tilting",
+   "leans": "no",
+   "kept": "out",
+   "why": "Cannot lower the hips, so the bend and the dip in the greeting score zero."
+  },
+  {
+   "layout": "Three servos: sideways parallelogram and two squats",
+   "servos": 3,
+   "servo_cad": 38.77,
+   "servo_cad_sts": 172.52,
+   "servo_g": 39.6,
+   "shifts_weight": "hips slide sideways",
+   "bends": "yes",
+   "one_foot": "no",
+   "leans": "no",
+   "kept": "out",
+   "why": "One more servo than the two-servo legs (CA$13, 13.2 g) and two sets of links for the same motions."
+  },
+  {
+   "layout": "Two squat servos and passive roll",
+   "servos": 2,
+   "servo_cad": 25.85,
+   "servo_cad_sts": 115.02,
+   "servo_g": 26.4,
+   "shifts_weight": "one leg shorter than the other",
+   "bends": "yes",
+   "one_foot": "no",
+   "leans": "no",
+   "kept": "out",
+   "why": "Unequal legs tip the pelvis, but nothing holds the sideways angle. One free joint has no motor."
+  },
+  {
+   "layout": "Larger servos (ROBOTIS XL330) in ten joints",
+   "servos": 10,
+   "servo_cad": 395.22,
+   "servo_cad_sts": null,
+   "servo_g": 180,
+   "shifts_weight": "hips slide sideways",
+   "bends": "yes",
+   "one_foot": "possible",
+   "leans": "yes",
+   "kept": "out",
+   "why": "Its case is 20 x 34 x 26 mm. Two legs side by side need 2 x (26 + 8) mm and more than the 41 mm torso. Thigh and shin are 29 mm each and must hold a 34 mm case plus a joint."
+  },
+  {
+   "layout": "Hobby servos (MG90S) in the two-servo legs",
+   "servos": 2,
+   "servo_cad": 7.45,
+   "servo_cad_sts": null,
+   "servo_g": 24.4,
+   "shifts_weight": "torso leans over a foot",
+   "bends": "yes",
+   "one_foot": "no",
+   "leans": "no",
+   "kept": "out",
+   "why": "Saves about CA$18 for both joints but reports no position, load or temperature, so nothing could be measured or checked on the first prototype. Its published dead band is about 0.45 deg on top of gear play."
+  }
+ ],
+ "robots": {
+  "L10-SC09": {
+   "heights": {
+    "id": "L10-SC09",
+    "rows": [
+     {
+      "extra_mm": 0,
+      "height_mm": 250,
+      "legs_share": 0.332,
+      "head_share": 0.32,
+      "com_height_mm": 107.0,
+      "static_tip_deg": 13.01,
+      "hand_height_mm": 75,
+      "segment_mm": 30.0
+     },
+     {
+      "extra_mm": 5,
+      "height_mm": 255,
+      "legs_share": 0.345,
+      "head_share": 0.314,
+      "com_height_mm": 111.2,
+      "static_tip_deg": 12.54,
+      "hand_height_mm": 80,
+      "segment_mm": 32.6
+     },
+     {
+      "extra_mm": 10,
+      "height_mm": 260,
+      "legs_share": 0.358,
+      "head_share": 0.308,
+      "com_height_mm": 115.4,
+      "static_tip_deg": 12.09,
+      "hand_height_mm": 85,
+      "segment_mm": 35.2
+     },
+     {
+      "extra_mm": 15,
+      "height_mm": 265,
+      "legs_share": 0.37,
+      "head_share": 0.302,
+      "com_height_mm": 119.6,
+      "static_tip_deg": 11.68,
+      "hand_height_mm": 90,
+      "segment_mm": 37.8
+     }
+    ],
+    "servo_with_tab_mm": 32.0,
+    "note": "A servo with both tabs is 32 mm long and needs about 6 mm more for the next joint's fork. Segments shorter than 38 mm force a trimmed tab."
+   },
+   "loads": [
+    {
+     "joint": "right_hip_roll",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": 7.59,
+     "bent 10 mm": 7.59,
+     "75 percent on the right foot": -30.16,
+     "worst_share": 0.41
+    },
+    {
+     "joint": "right_hip_pitch",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -27.36,
+     "bent 10 mm": -27.35,
+     "75 percent on the right foot": -43.79,
+     "worst_share": 0.596
+    },
+    {
+     "joint": "right_knee",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -15.88,
+     "bent 10 mm": 2.16,
+     "75 percent on the right foot": -35.74,
+     "worst_share": 0.486
+    },
+    {
+     "joint": "right_ankle_pitch",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -29.82,
+     "bent 10 mm": -32.36,
+     "75 percent on the right foot": -45.2,
+     "worst_share": 0.615
+    },
+    {
+     "joint": "right_ankle_roll",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": 7.26,
+     "bent 10 mm": 7.26,
+     "75 percent on the right foot": 11.31,
+     "worst_share": 0.154
+    },
+    {
+     "joint": "left_hip_roll",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -7.71,
+     "bent 10 mm": -7.71,
+     "75 percent on the right foot": -13.15,
+     "worst_share": 0.179
+    },
+    {
+     "joint": "left_hip_pitch",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -27.86,
+     "bent 10 mm": -27.88,
+     "75 percent on the right foot": -10.25,
+     "worst_share": 0.379
+    },
+    {
+     "joint": "left_knee",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -16.14,
+     "bent 10 mm": 2.21,
+     "75 percent on the right foot": -9.34,
+     "worst_share": 0.22
+    },
+    {
+     "joint": "left_ankle_pitch",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -30.32,
+     "bent 10 mm": -32.89,
+     "75 percent on the right foot": -11.65,
+     "worst_share": 0.447
+    },
+    {
+     "joint": "left_ankle_roll",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -7.37,
+     "bent 10 mm": -7.37,
+     "75 percent on the right foot": -3.32,
+     "worst_share": 0.1
+    }
+   ],
+   "strength": [
+    {
+     "what": "Bending in the roll boss with the whole weight on one foot",
+     "value": 0.36,
+     "unit": "MPa",
+     "limit": 9.0,
+     "ok": true,
+     "how": "Round boss of 10.4 mm in a split printed ring"
+    },
+    {
+     "what": "Pressure on the split ring",
+     "value": 0.203,
+     "unit": "MPa",
+     "limit": 10.0,
+     "ok": true,
+     "how": "Projected area of one ring"
+    },
+    {
+     "what": "Bending in the idler cheek of the shin",
+     "value": 1.609,
+     "unit": "MPa",
+     "limit": 9.0,
+     "ok": true,
+     "how": "Half the weight, 6 mm off the plate"
+    },
+    {
+     "what": "Shear in one 3 mm idler pin",
+     "value": 0.656,
+     "unit": "MPa",
+     "limit": 200.0,
+     "ok": true,
+     "how": "One shear plane"
+    },
+    {
+     "what": "Pull-out of one M1.6 screw with 5 mm in PA12",
+     "value": 188.496,
+     "unit": "N",
+     "limit": ">= 9.3",
+     "ok": true,
+     "how": "Half the thread area at a third of the shear-limited strength. Twice the robot's weight is asked."
+    }
+   ],
+   "battery": [
+    {
+     "battery_g": 0.0,
+     "pack": "none, powered by a cable",
+     "robot_g": 457.7,
+     "com_height_mm": 107.3,
+     "static_tip_deg": 13.05
+    },
+    {
+     "battery_g": 14.9,
+     "pack": "200 mAh, the drawn pack",
+     "robot_g": 472.6,
+     "com_height_mm": 107.0,
+     "static_tip_deg": 13.01
+    },
+    {
+     "battery_g": 25.0,
+     "pack": "about 350 mAh",
+     "robot_g": 482.7,
+     "com_height_mm": 106.9,
+     "static_tip_deg": 12.99
+    },
+    {
+     "battery_g": 40.0,
+     "pack": "about 550 mAh",
+     "robot_g": 497.7,
+     "com_height_mm": 106.7,
+     "static_tip_deg": 12.96
+    },
+    {
+     "battery_g": 60.0,
+     "pack": "about 850 mAh",
+     "robot_g": 517.7,
+     "com_height_mm": 106.4,
+     "static_tip_deg": 12.92
+    }
+   ]
+  },
+  "L2-SC09": {
+   "heights": {
+    "id": "L2-SC09",
+    "rows": [
+     {
+      "extra_mm": 0,
+      "height_mm": 250,
+      "legs_share": 0.332,
+      "head_share": 0.32,
+      "com_height_mm": 136.2,
+      "static_tip_deg": 9.42,
+      "hand_height_mm": 75,
+      "segment_mm": 19.5
+     },
+     {
+      "extra_mm": 5,
+      "height_mm": 255,
+      "legs_share": 0.345,
+      "head_share": 0.314,
+      "com_height_mm": 141.1,
+      "static_tip_deg": 9.1,
+      "hand_height_mm": 80,
+      "segment_mm": 22.1
+     },
+     {
+      "extra_mm": 10,
+      "height_mm": 260,
+      "legs_share": 0.358,
+      "head_share": 0.308,
+      "com_height_mm": 146.0,
+      "static_tip_deg": 8.8,
+      "hand_height_mm": 85,
+      "segment_mm": 24.6
+     },
+     {
+      "extra_mm": 15,
+      "height_mm": 265,
+      "legs_share": 0.37,
+      "head_share": 0.302,
+      "com_height_mm": 150.9,
+      "static_tip_deg": 8.52,
+      "hand_height_mm": 90,
+      "segment_mm": 27.2
+     }
+    ],
+    "servo_with_tab_mm": 32.0,
+    "note": "A servo with both tabs is 32 mm long and needs about 6 mm more for the next joint's fork. Segments shorter than 38 mm force a trimmed tab."
+   },
+   "loads": [
+    {
+     "joint": "waist",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -0.72,
+     "bent 10 mm": -0.72,
+     "75 percent on the right foot": 26.81,
+     "worst_share": 0.365
+    },
+    {
+     "joint": "squat",
+     "servo": "SCS0009",
+     "rated_mnm": 73.5,
+     "standing": -25.78,
+     "bent 10 mm": -85.79,
+     "75 percent on the right foot": -25.78,
+     "worst_share": 1.167
+    }
+   ],
+   "strength": [
+    {
+     "what": "Twist of the bar between the thighs, bent 10 mm",
+     "value": 0.351,
+     "unit": "deg",
+     "limit": 0.8,
+     "ok": true,
+     "how": "Half the squat torque through a 9 x 7.6 mm and a 9 x 5 mm section. The limit is the pin play already assumed."
+    },
+    {
+     "what": "Bending stress in one thigh with 75 percent of the weight",
+     "value": 1.068,
+     "unit": "MPa",
+     "limit": 9.0,
+     "ok": true,
+     "how": "Rectangle of 3.6 x 7.2 mm at a fifth of the printed strength"
+    },
+    {
+     "what": "Sideways bending of one shin with 75 percent of the weight",
+     "value": 0.281,
+     "unit": "MPa",
+     "limit": 9.0,
+     "ok": true,
+     "how": "Foot centre is 1.8 mm outside the shin"
+    },
+    {
+     "what": "Sideways give of one leg from that bending",
+     "value": 0.211,
+     "unit": "deg",
+     "limit": 2.0,
+     "ok": true,
+     "how": "Thigh and shin as one beam under a constant moment. The simulated roll play covers up to 1 deg each way."
+    },
+    {
+     "what": "Root stress in one knee gear tooth, bent 10 mm",
+     "value": 7.355,
+     "unit": "MPa",
+     "limit": 9.0,
+     "ok": true,
+     "how": "Lewis formula with one tooth in contact, 4.8 N, 3.6 mm face, module 1, form factor 0.18 for 9 teeth. Wear and shock are not covered."
+    },
+    {
+     "what": "Shear in one 2 mm pin",
+     "value": 0.391,
+     "unit": "MPa",
+     "limit": 200.0,
+     "ok": true,
+     "how": "Two shear planes"
+    },
+    {
+     "what": "Pressure of a pin on a 2 mm plate",
+     "value": 0.307,
+     "unit": "MPa",
+     "limit": 10.0,
+     "ok": true,
+     "how": "PA12 wears at sustained pressure above a few MPa"
+    },
+    {
+     "what": "Pull-out of one M1.6 screw with 5 mm in PA12",
+     "value": 188.496,
+     "unit": "N",
+     "limit": ">= 6.6",
+     "ok": true,
+     "how": "Half the thread area at a third of the shear-limited strength. Twice the robot's weight is asked."
+    }
+   ],
+   "battery": [
+    {
+     "battery_g": 0.0,
+     "pack": "none, powered by a cable",
+     "robot_g": 319.5,
+     "com_height_mm": 137.9,
+     "static_tip_deg": 9.37
+    },
+    {
+     "battery_g": 14.9,
+     "pack": "200 mAh, the drawn pack",
+     "robot_g": 334.4,
+     "com_height_mm": 136.2,
+     "static_tip_deg": 9.42
+    },
+    {
+     "battery_g": 25.0,
+     "pack": "about 350 mAh",
+     "robot_g": 344.5,
+     "com_height_mm": 135.2,
+     "static_tip_deg": 9.45
+    },
+    {
+     "battery_g": 40.0,
+     "pack": "about 550 mAh",
+     "robot_g": 359.5,
+     "com_height_mm": 133.7,
+     "static_tip_deg": 9.5
+    },
+    {
+     "battery_g": 60.0,
+     "pack": "about 850 mAh",
+     "robot_g": 379.5,
+     "com_height_mm": 131.9,
+     "static_tip_deg": 9.56
+    }
+   ]
+  }
+ }
+}

@@ -5,3 +5,4 @@ __pycache__/
 /research/kibi-results/
 /research/kibi-full/
 /runs/
+MUJOCO_LOG.TXT
