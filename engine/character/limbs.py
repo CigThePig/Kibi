@@ -115,7 +115,7 @@ def arm(add, L):
     s0, s1 = floor-17, floor+.5
     fore = join(here(E.cradle()), box((-6.6, -6.6, s0), (6.6, 6.6, s1)))
     fore = fore.cut(*[here(c) for c in E.pocket()], box((-4.1, -4.1, s0-1), (4.1, 4.1, s0+12)), cyl("x", 1.1, -9, 0, (0, s0+5)), cyl("y", .85, -9, -4.9, (-3.4, s0+9)))
-    add("forearm", "forearm", kit.solid(fore), module="arm frame", note="Holds the elbow servo. The hand plugs into the square socket.")
+    add("forearm", "forearm", kit.solid(fore), colour="shell", module="arm frame", note="Holds the elbow servo. Print it in white. The hand plugs into the square socket.")
     servo_set(add, E, "elbow", "forearm", "upper", here, elbow, "arm frame")
     z0, z1 = s0-5, floor-3.6
     rows = [(z0, 16.4, 13, -13), ((z0+z1)/2, 17.4, 13.8, -13.8), (z1, 16.8, 13.2, -13.2)]

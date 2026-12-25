@@ -6,6 +6,7 @@ Tools to propose, model, simulate and compare Kibis of any size. The current des
 pip install -r engine/requirements.txt       # Python 3.12
 python engine/workbench.py linked six        # from an idea to a report, about a minute for each body
 python engine/tests.py                       # every test, about 3 minutes on four cores
+python engine/model.py build                 # the drawn character: 3D page, print files, STEP, simulator files
 python engine/benchmark.py                   # does the 25 cm study still come out the same?
 ```
 
@@ -26,9 +27,10 @@ python engine/benchmark.py                   # does the 25 cm study still come o
 | Fit a servo's delay, zero and play from a recording, then predict another motion | [calibrate.py](calibration/calibrate.py) | any joint |
 | Compare shoulder drives in detail, with gears, cables and assembly order | [compare.py](shoulder/compare.py) | the 25 cm shoulders, for now |
 | Search head shape against timing while the arm is up | [optimize.py](head-turn/optimize.py) | a straight arm of up to 150 mm, with the head sizes of a 35 cm body |
+| Draw a whole body with real parts, take modules off, swap servos, test each servo, and write print, CAD and simulator files | [model.py](model.py), explained in [character](character/) | the character with ten-servo legs or on a stand, with STS3032 and SC09 servos |
 | Draw real leg parts, check their fit, and write print files and a parts list | [cad.py](whole-body/cad.py), [clearances.py](whole-body/clearances.py), [exports.py](whole-body/exports.py) | the 25 cm legs, for now |
 
-The last three come into play again when a 35 cm body gets real parts instead of blocks.
+A body with `"body": "drawn"` in [configs.json](../design/configs.json) goes through the same sizing, trials and scoring as the bodies made of blocks.
 
 ## Mistakes that must not come back
 
@@ -48,7 +50,10 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | The page shows one design's motion under another's name | `test_robot` Page, [replay_check.cjs](whole-body/replay_check.cjs) |
 | Parts float, overlap or cannot be put together | `test_solids` Fit, `test_fit` Fit and Assembly |
 | Only one end of a guess is tried, or a joint limit is ignored | `test_size` Certainty |
-| Two tools disagree about the same body | `test_blocks` Bodies and Faults |
+| Two tools disagree about the same body | `test_blocks` Bodies and Faults, `test_character` ServoBench, [show_check.cjs](character/show_check.cjs) |
+| A part that was left out still weighs something, or an added one weighs nothing | `test_character` Modules |
+| Drawn parts overlap, or the simulator sees a smaller body than the drawn one | `test_character` Fit and Outlines |
+| A print file has a hole, loose pieces or a wall that is too thin | `test_character` Files |
 
 Run one group with `python engine/tests.py Certainty`.
 

@@ -7,11 +7,13 @@ simulation and in the print files. Parts of your own go into the add list of a c
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 import cadquery as cq
 import numpy as np
@@ -27,7 +29,8 @@ from robot import Joint, Robot, SIDES
 HERE = Path(__file__).resolve().parent
 CACHE = HERE.parents[1]/"runs"/"cache"/"character"
 SHARED = ("kit.py", "bay.py", "limbs.py", "layout.py")
-KEEP = 60                                                       # drawn groups that stay on disk
+KEEP = 60                                                       # drawn groups that stay on disk, and all that were used in the last hour
+RECENT_S = 3600
 
 
 def build(config):
@@ -106,6 +109,11 @@ def fingerprint(robot):
 def drawn_groups(robot):
     """The folder of every group, drawn now if this is the first time."""
     folders = {g: CACHE/f"{g}-{key(robot, g)[:20]}" for g in GROUPS}
+    for f in folders.values():
+        try:
+            os.utime(f)                                         # the date of a folder says when it was last used
+        except OSError:
+            pass
     missing = {g: f for g, f in folders.items() if not (f/"parts.json").exists()}
     if missing:
         store(robot, missing)
@@ -151,9 +159,15 @@ def store(robot, folders):
             except OSError:
                 if not (folder/"parts.json").exists():          # not simply another process that was quicker
                     raise
-    old = sorted((f for f in CACHE.iterdir() if (f/"parts.json").exists()), key=lambda f: f.stat().st_mtime, reverse=True)[KEEP:]
-    for f in old:
-        shutil.rmtree(f, ignore_errors=True)
+    tidy_up()
+
+
+def tidy_up():
+    """Throw out the drawings that nobody used for longest. One that was used a moment ago may still be read by another process."""
+    dates = {f: f.stat().st_mtime for f in CACHE.iterdir() if (f/"parts.json").exists()}
+    for f in sorted(dates, key=dates.get, reverse=True)[KEEP:]:
+        if time.time()-dates[f] > RECENT_S:
+            shutil.rmtree(f, ignore_errors=True)
 
 
 def density(part):
@@ -172,6 +186,7 @@ def boards(robot):
 # --- collision shapes --------------------------------------------------------
 
 # Convex outlines around slices of a link, from one height to another in mm. Thin slices where arms pass close by.
+# The upper arm starts at its joint: the round end above it always touches its neighbour closely and is left to fitting.py.
 SLICES = {"head": [("head", 12, 999), ("head chin", 1.6, 12), ("head neck", -99, 1.6)],
           "torso": [("torso", -14, 999), ("torso waist", -26, -14), ("torso belly", -37, -26), ("torso hips", -99, -37)],
           "upper": [("upper arm", -25.8, 0), ("upper arm band", -36, -25.8), ("elbow drive", -99, -36)],

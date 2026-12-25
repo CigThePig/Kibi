@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kibi character model</title>
+<meta name="claude:search" content="Interactive 3D model of Kibi, a small printed humanoid robot with black hair, a coral bow and white shells. Turn it with a finger, take modules off, pull it apart, pose every joint, play simulated moves and read the servo tests. A teal stage with the robot beside a panel of controls. Also: robot CAD viewer, exploded view, servo bench.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--stage:light-dark(#1f8f8a,#0f4a4b);--floor:light-dark(#187a76,#0b3a3b);--bg:light-dark(#ffffff,#13211f);--ink:light-dark(#17201f,#eef5f3);--soft:light-dark(#54625f,#a9bab6);--line:light-dark(#d9e2e0,#2c403d);--hold:light-dark(#edf4f3,#1c302e);--accent:light-dark(#d2505a,#f08a8c);--good:light-dark(#1f8f8a,#4cc0b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden}
+main{height:100%;display:grid;grid-template:minmax(0,54fr) minmax(0,46fr)/minmax(0,1fr)}
+#stage{display:grid;grid-template-rows:minmax(0,1fr) auto;position:relative;background:var(--stage);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#view{position:relative;touch-action:none}
+#stage canvas:active{cursor:grabbing}
+header{position:absolute;left:18px;top:14px;color:#fff;pointer-events:none}
+h1{margin:0;font-size:clamp(28px,5vw,46px);line-height:1.05;font-weight:800}
+header p{margin:4px 0 0;font-size:15px;font-weight:700}
+#bar{padding:8px 14px;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;color:#fff;background:var(--floor)}
+#bar label{white-space:nowrap;display:flex;align-items:center;gap:10px;flex:1 1 170px;font-weight:700;font-size:15px;min-height:44px}
+#tip{position:absolute;right:14px;top:14px;width:min(250px,60%);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+#tip b{display:block;font-size:16px}#tip p{margin:4px 0}
+#panel{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg)}
+nav{display:flex;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto}
+nav button{flex:1 0 auto;background:none;border:0;border-bottom:4px solid transparent;border-radius:0;padding:0 10px;color:var(--soft);font-weight:800}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+section{overflow-y:auto;padding:14px 18px 28px;overscroll-behavior:contain}
+section[hidden],[hidden]{display:none!important}
+h2{font-size:19px;line-height:1.2;margin:18px 0 8px;font-weight:800}h2:first-child{margin-top:0}
+p{margin:0 0 10px;max-width:66ch}.soft{color:var(--soft);font-size:14px}
+button{font:inherit;font-weight:700;color:inherit;min-height:44px;border:0;border-radius:12px;background:var(--hold);padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#bar button{background:rgba(255,255,255,.16);color:#fff}#bar button[aria-pressed=true]{background:#fff;color:#17201f}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+input[type=range]{accent-color:var(--accent);width:100%;height:32px;margin:0;touch-action:pan-y}
+#bar input{accent-color:#fff}
+.mod{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.mod input{width:22px;height:22px;accent-color:var(--good);margin:0}
+.mod b{display:block;line-height:1.25}.mod span{font-size:14px;color:var(--soft);line-height:1.3;display:block}.mod i{font-style:normal;font-weight:800;white-space:nowrap}
+.joint{padding:7px 0;border-bottom:1px solid var(--line)}
+.joint div{display:flex;justify-content:space-between;gap:10px;font-weight:700}.joint span{color:var(--soft);font-weight:500;font-size:14px}
+.load{height:8px;border-radius:4px;background:var(--hold);position:relative;overflow:hidden;margin-top:2px}.load i{position:absolute;inset:0 auto 0 0;background:var(--good);border-radius:4px}.load.much i{background:var(--accent)}
+#detail h2{margin-top:22px}
+.test{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4em;gap:10px;align-items:center;width:100%;text-align:start;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:6px 0;min-height:48px}
+.test[aria-pressed=true]{background:var(--hold);color:inherit;border-radius:10px;padding-inline:10px}
+.test .load{height:14px;border-radius:7px;margin:0}.test b{text-align:end;font-weight:800}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;margin:0 0 12px}dt{color:var(--soft)}dd{margin:0;font-weight:800;text-align:end}
+svg{display:block;width:100%;height:150px;overflow:visible}svg text{font:700 13px Nunito,system-ui,sans-serif;fill:var(--soft)}
+#clock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin:8px 0}
+#now{min-height:1.5em;font-weight:800}
+@media(min-width:860px){main{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(360px,430px)}header{left:28px;top:22px}section{padding:18px 24px 32px}}
+@media(max-width:520px){header p{width:86px;font-size:14px;line-height:1.3}#bar{padding:4px 10px}#bar label{flex-basis:130px;font-size:14px}#bar button{padding:0 10px;font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<div id="stage"><div id="view"><canvas id="gl" aria-label="3D model of Kibi. Drag to turn, pinch or scroll to come closer, tap a part to see what it is."></canvas>
+<header><h1>Kibi</h1><p id="sum"></p></header>
+<div id="tip" hidden></div></div>
+<div id="bar"><label for="apart">Pull apart<input id="apart" type="range" min="0" max="100" value="0"></label><button id="shells">Shells on</button><button id="turn">Front</button></div></div>
+<div id="panel"><nav role="tablist"></nav>
+<section id="parts"><h2>Take modules off or put them back</h2><div class="row"><button id="bare">Only the frame</button><button id="full">Everything</button></div><div id="mods"></div><p class="soft" style="margin-top:14px">To leave a module out for good, or to add a part of your own, change design/configs.json. The simulation and the print files then follow.</p></section>
+<section id="pose" hidden><h2>Start from a pose</h2><div class="row" id="starts"></div><label for="load" class="joint" style="display:block"><div>In each hand <output id="grams">0 g</output></div><input id="load" type="range" min="0" max="150" step="5" value="0"></label><label class="mod" for="both"><input id="both" type="checkbox" checked><b>Move both sides together</b><i></i></label><p class="soft" style="margin:10px 0">Each bar shows how hard that servo works to hold the pose against gravity, as a share of its rated torque, with the torso held. Parts you take off no longer weigh anything.</p><div id="joints"></div></section>
+<section id="moves" hidden><h2>Simulated moves</h2><div class="row" id="list"></div><p id="says"></p><div id="clock"><button id="play">Play</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Time in the move"><output id="time">0.0 s</output></div><p id="now"></p><div id="mbars"></div><p class="soft" style="margin-top:12px">Played back from a physics simulation with motor limits, gear play and delay. The bars show the load at this moment, as a share of the rated torque.</p></section>
+<section id="tests" hidden><h2>Heaviest pose each servo has to hold</h2><div id="tbars"></div><div id="detail"></div><p class="soft">The torso is clamped and one joint moves at a time, both hips together. Calculated from data sheets. Nothing has been measured on a real servo yet.</p></section>
+</div>
+</main>
+<script>
+{
+"use strict";
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id),RAD=Math.PI/180,esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),cap=s=>s[0].toUpperCase()+s.slice(1);
+const off=new Set(),gone=new Set(),pose={...D.poses.Rest},cam={az:24,el:8,d:1080,t:[0,0,172]};
+let shell=0,pull=0,hand=0,picked=null,move=null,test=null,at=0,playing=false,last=0,V,I,view,W=1,H=1,pixel=1;
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,SHELLS=/shell|hands|face|hair|ears|bow/;
+async function unpack(text,T){const raw=Uint8Array.from(atob(text),c=>c.charCodeAt(0));if(!("DecompressionStream" in self))throw Error("This browser is too old to show the model. Please update it.");return new T(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())}
+const mul=(a,b)=>[0,1,2].flatMap(i=>[0,1,2].map(j=>a[3*i]*b[j]+a[3*i+1]*b[3+j]+a[3*i+2]*b[6+j]));
+const spin=(m,v)=>[0,1,2].map(i=>m[3*i]*v[0]+m[3*i+1]*v[1]+m[3*i+2]*v[2]),plus=(a,b)=>a.map((v,i)=>v+b[i]),apply=([m,p],v)=>plus(spin(m,v),p);
+function turned(a,d){const t=d*RAD,c=Math.cos(t),s=Math.sin(t),q=1-c,[x,y,z]=a;return[c+x*x*q,x*y*q-z*s,x*z*q+y*s,y*x*q+z*s,c+y*y*q,y*z*q-x*s,z*x*q-y*s,z*y*q+x*s,c+z*z*q]}
+function quat(q){const l=Math.hypot(...q),[a,b,c,d]=q.map(v=>v/l);return[1-2*(c*c+d*d),2*(b*c-a*d),2*(b*d+a*c),2*(b*c+a*d),1-2*(b*b+d*d),2*(c*d-a*b),2*(b*d-a*c),2*(c*d+a*b),1-2*(b*b+c*c)]}
+// Every joint's angle at this moment, from the sliders, a recorded move or a servo test.
+const chain=[...D.joints,...D.fixed];
+function sample(m,t){const f=Math.max(0,Math.min(m.samples-1,t/m.step)),i=Math.floor(f),j=Math.min(m.samples-1,i+1),u=f-i;return c=>m.x[c*m.samples+i]*(1-u)+m.x[c*m.samples+j]*u}
+function frames(){
+  let angle=j=>pose[j.name],root=null;
+  if(move){const g=sample(move,at);angle=j=>g(7+D.joints.indexOf(j))/100;root=[quat([3,4,5,6].map(g)),[0,1,2].map(c=>g(c)/20)]}
+  else if(test){const[,r]=test.t.traces[test.kind],i=Math.min(r.length-1,Math.floor(at/.02)),same=test.t.joint.endsWith("hip_roll")?/hip_roll$/:RegExp(`^${test.t.joint}$`),side=test.t.joint.split("_")[0];
+    angle=j=>same.test(j.name)?r[i]:/_(front|side)$/.test(test.t.joint)&&j.name===side+"_elbow"?0:D.poses.Rest[j.name]}
+  const F={torso:root||[[1,0,0,0,1,0,0,0,1],[0,0,0]]};
+  for(const j of chain)F[j.child]=[j.name?mul(F[j.parent][0],turned(j.axis,angle(j))):F[j.parent][0],apply(F[j.parent],j.at)];
+  if(!root){let low=1e9;for(const s of["right_foot","left_foot"])if(F[s])for(const x of D.sole.x)for(const y of D.sole.y)low=Math.min(low,apply(F[s],[s[0]==="l"?-x:x,y,D.sole.z])[2]);
+    const up=test?D.shoulder:-low;for(const n in F)F[n]=[F[n][0],plus(F[n][1],[0,0,up])]}
+  return F}
+const lift=()=>pull*30;
+const seat=(x,F)=>{const[R,p]=F[x.link];return pull?[R,plus(plus(p,spin(R,x.out.map(v=>v*pull))),[0,0,lift()])]:[R,p]};
+const shown=x=>!off.has(x.module)&&!gone.has(x.name)&&!(shell===2&&SHELLS.test(x.module));
+
+const canvas=$("gl"),gl=canvas.getContext("webgl2",{antialias:true,alpha:false,stencil:true});
+let prog,U={},vao;
+const VS=`#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 h;
+uniform mat4 cam; uniform mat3 rot; uniform vec3 pos; uniform float flip,grow,shade; out vec3 vn; out vec3 vp;
+void main(){vec3 s=vec3(flip,1.,1.),q=rot*(p*.01*s)+pos; vn=rot*(n*s); if(shade>0.){float a=q.z;q=vec3(q.xy+vec2(-.42,-.30)*max(a,0.)*.55,.15);}
+ vec4 c=cam*vec4(q,1.); if(grow>0.){vec4 e=cam*vec4(q+rot*(h*s),1.);vec2 d=e.xy/e.w-c.xy/c.w;float l=length(d);if(l>1e-6)c.xy+=d/l*min(l*c.w*4.,grow*c.w);c.z+=.0006*c.w;} vp=q;gl_Position=c;}`;
+const FS=`#version 300 es
+precision highp float; in vec3 vn; in vec3 vp; uniform vec4 ink; uniform vec3 eye,sun; uniform float flat_; out vec4 o;
+void main(){ if(flat_>.5){o=vec4(ink.rgb*ink.a,ink.a);return;} vec3 n=normalize(vn),v=normalize(eye-vp); if(dot(n,v)<0.)n=-n; float d=dot(n,sun);
+ float s=mix(.66,.85,smoothstep(-.14,-.04,d)); s=mix(s,1.,smoothstep(.22,.34,d)); vec3 c=ink.rgb*s+vec3(.12)*smoothstep(.955,.975,dot(n,normalize(sun+v))); o=vec4(c*ink.a,ink.a);}`;
+function start(){
+  if(!gl)throw Error("This browser cannot draw the model, because WebGL 2 is off. The lists still work.");
+  const make=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x};
+  prog=gl.createProgram();gl.attachShader(prog,make(gl.VERTEX_SHADER,VS));gl.attachShader(prog,make(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);
+  for(const n of["cam","rot","pos","flip","grow","shade","ink","eye","sun","flat_"])U[n]=gl.getUniformLocation(prog,n);
+  vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,V,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i)}
+let bound=null;
+function mesh(i){const m=D.mesh.rows[i],o=m[0]*18;if(bound!==i){gl.vertexAttribPointer(0,3,gl.SHORT,false,18,o);gl.vertexAttribPointer(1,3,gl.SHORT,true,18,o+6);gl.vertexAttribPointer(2,3,gl.SHORT,true,18,o+12);bound=i}gl.drawElements(gl.TRIANGLES,m[3],gl.UNSIGNED_INT,m[2]*4)}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function camera(){
+  const a=cam.az*RAD,e=cam.el*RAD,dir=[Math.sin(a)*Math.cos(e),Math.cos(a)*Math.cos(e),Math.sin(e)],far_=cam.d*(1+pull*.75),t=[cam.t[0],cam.t[1],cam.t[2]+pull*30],eye=t.map((v,i)=>v+dir[i]*far_),f=dir.map(v=>-v),r=[-Math.cos(a),Math.sin(a),0],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  const z=1/Math.tan(12.5*RAD),n=far_*.08,far=far_*4+400,asp=W/H,sx=asp>.86?z/asp:z/.86,sy=sx*asp,dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],A=(far+n)/(n-far),B=2*far*n/(n-far),m=[];
+  for(let c=0;c<3;c++)m.push(r[c]*sx,u[c]*sy,-A*f[c],f[c]);m.push(-dot(r,eye)*sx,-dot(u,eye)*sy,A*dot(f,eye)+B,-dot(f,eye));view={m,eye,r,u,f,far:far_}}
+let asked=0;const draw=()=>{asked||=requestAnimationFrame(()=>{asked=0;paint()})};
+function paint(){
+  if(!prog)return;camera();const F=frames();bound=null;
+  gl.viewport(0,0,canvas.width,canvas.height);const ground=getComputedStyle($("stage")).backgroundColor.match(/[\d.]+/g).slice(0,3).map(v=>v/255);gl.clearColor(...ground,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(prog);gl.bindVertexArray(vao);gl.uniformMatrix4fv(U.cam,false,view.m);gl.uniform3fv(U.eye,view.eye);const sun=view.u.map((v,i)=>.62*v-.55*view.r[i]-.62*view.f[i]),l=Math.hypot(...sun);gl.uniform3fv(U.sun,sun.map(v=>v/l));
+  const one=(x,ink,flat,grow,shade=0)=>{const[m,p]=seat(x,F);gl.uniformMatrix3fv(U.rot,true,m);gl.uniform3fv(U.pos,p);gl.uniform1f(U.flip,x.flip);gl.uniform4fv(U.ink,ink);gl.uniform1f(U.flat_,flat);gl.uniform1f(U.grow,grow);gl.uniform1f(U.shade,shade);gl.frontFace((x.flip>0)===(grow===0)?gl.CCW:gl.CW);mesh(x.mesh)};
+  const seen=D.parts.filter(shown),veil=x=>shell===1&&SHELLS.test(x.module),solid=seen.filter(x=>!veil(x)),bare=shell||pull>.05,hue=x=>x.name===picked?[1,.82,.25]:rgb(!bare&&/servo|board|gear|battery|cable/.test(x.colour)?"#4b4a52":D.colours[x.colour]||"#999999"),thin=2.4/H;
+  if(!pull&&!test&&view.eye[2]>5){gl.disable(gl.CULL_FACE);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);for(const x of seen)if(x.big)one(x,[0,.13,.13,.28],1,0,1);gl.disable(gl.STENCIL_TEST);gl.depthMask(true)}
+  gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);for(const x of solid)one(x,[...hue(x),1],0,0);for(const x of solid)if(x.big&&x.name!=="face")one(x,[.09,.1,.11,1],1,thin);
+  gl.enable(gl.BLEND);if(shell===1){gl.depthMask(false);for(const x of seen)if(veil(x))one(x,[...hue(x),.2],0,0);gl.depthMask(true)}}
+function pick(x,y){
+  if(!prog)return;const all=D.parts.filter(p=>shown(p)&&!(shell===1&&SHELLS.test(p.module))),F=frames();gl.useProgram(prog);gl.bindVertexArray(vao);bound=null;gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.flat_,1);gl.uniform1f(U.grow,0);gl.uniform1f(U.shade,0);
+  all.forEach((p,i)=>{const[m,o]=seat(p,F);gl.uniformMatrix3fv(U.rot,true,m);gl.uniform3fv(U.pos,o);gl.uniform1f(U.flip,p.flip);gl.uniform4fv(U.ink,[((i+1)&255)/255,((i+1)>>8)/255,.5,1]);gl.frontFace(p.flip>0?gl.CCW:gl.CW);mesh(p.mesh)});
+  const c=new Uint8Array(4);gl.readPixels(Math.round(x*pixel),canvas.height-Math.round(y*pixel),1,1,gl.RGBA,gl.UNSIGNED_BYTE,c);const hit=c[2]>100&&c[2]<150?all[c[0]+256*c[1]-1]:null;tell(hit&&hit.name!==picked?hit:null)}
+function tell(x){
+  picked=x?.name||null;$("tip").hidden=!x;
+  if(x){const made=x.kind==="designed"?`Printed in ${x.made||"plastic"}`:x.kind==="supplier"?"Bought":x.kind==="cosmetic"?"Paint or a second colour":"Reserved space";
+    $("tip").innerHTML=`<b>${esc(cap(x.name))}</b><p>${esc(made)}${x.grams?`, ${x.grams.toFixed(1)} g`:""}. ${x.size.map(v=>v.toFixed(0)).join(" × ")} mm. Module: ${esc(x.module)}</p>${x.note?`<p>${esc(x.note)}</p>`:""}${x.file?`<p class="soft">print/${esc(x.file)}</p>`:""}<button id="hide">Take it off</button>`;
+    $("hide").onclick=()=>{gone.add(x.name);tell(null);fresh()}}
+  draw()}
+
+// How much torque each joint needs to hold what is on it, from the weight and the middle of every part that is shown.
+function holding(){
+  const F=frames(),out={},below={};for(const j of [...chain].reverse()){below[j.child]=[j.child,...chain.filter(k=>k.parent===j.child).flatMap(k=>below[k.child])]}
+  const weight=D.parts.filter(x=>!off.has(x.module)&&!gone.has(x.name)&&x.grams).map(x=>[x.link,x.grams,apply(F[x.link],x.at)]);
+  if(hand)for(const s of["right","left"]){const l=D.tip[0].replace("right",s);weight.push([l,hand,apply(F[l],D.tip[1])])}
+  for(const j of D.joints){const o=F[j.child][1],a=spin(F[j.child][0],j.axis);let t=0;for(const[l,g,c]of weight)if(below[j.child].includes(l)){const r=c.map((v,i)=>v-o[i]);t+=-(r[1]*a[0]-r[0]*a[1])*g*9.81e-3}out[j.name]=Math.abs(t)}
+  return out}
+const bar=share=>`<div class="load ${share>.6?"much":""}"><i style="width:${Math.min(100,share*100).toFixed(1)}%"></i></div>`;
+const sides=j=>j.side?cap(j.side)+" ":"";
+const pct=v=>`${Math.round(v*100)}%`;
+function fresh(){
+  const seen=D.parts.filter(x=>!off.has(x.module)&&!gone.has(x.name)),grams=seen.reduce((s,x)=>s+x.grams,0),n=seen.filter(x=>/ servo$/.test(x.name)).length;
+  $("sum").textContent=`${D.tall/10}\u00a0cm, ${Math.round(grams)}\u00a0g, ${n}\u00a0servos`;
+  for(const m of D.modules){const e=$("m-"+m.name);e.checked=!off.has(m.name)}
+  if(!$("pose").hidden)loads();draw()}
+function loads(){const h=holding();for(const j of D.joints){const s=h[j.name]/j.rated;$("b-"+j.name).innerHTML=bar(s);$("a-"+j.name).textContent=`${Math.round(pose[j.name])}°, ${pct(s)}`;$("s-"+j.name).value=pose[j.name]}}
+function lists(){
+  $("mods").innerHTML=D.modules.map(m=>{const own=D.parts.filter(x=>x.module===m.name),g=own.reduce((s,x)=>s+x.grams,0);return`<label class="mod" for="m-${esc(m.name)}"><input type="checkbox" id="m-${esc(m.name)}" checked><div><b>${esc(cap(m.name))}</b><span>${esc(m.says)}</span></div><i>${g.toFixed(0)} g</i></label>`}).join("");
+  for(const m of D.modules)$("m-"+m.name).onchange=e=>{for(const x of D.parts)if(x.module===m.name)gone.delete(x.name);if(e.target.checked){off.delete(m.name);if(m.needs)off.delete(m.needs)}else{off.add(m.name);for(const k of D.modules)if(k.needs===m.name)off.add(k.name)}tell(null);fresh()};
+  $("bare").onclick=()=>{for(const m of D.modules)if(m.leaves)off.add(m.name);tell(null);fresh()};$("full").onclick=()=>{off.clear();gone.clear();tell(null);fresh()};
+  $("starts").innerHTML=Object.keys(D.poses).map((k,i)=>`<button data-k="${esc(k)}">${esc(k)}</button>`).join("");$("starts").onclick=e=>{const k=e.target.dataset.k;if(k){Object.assign(pose,D.poses[k]);loads();draw()}};
+  $("joints").innerHTML=D.joints.map(j=>`<div class="joint"><div><label for="s-${j.name}">${esc(sides(j)+(j.side?j.label.toLowerCase():j.label))}</label><span id="a-${j.name}"></span></div><input type="range" id="s-${j.name}" min="${j.limits[0]}" max="${j.limits[1]}" step="1"><div id="b-${j.name}" style="display:block"></div></div>`).join("");
+  for(const j of D.joints)$("s-"+j.name).oninput=e=>{pose[j.name]=+e.target.value;if($("both").checked&&j.side){const o=D.joints.find(k=>k.name===j.name.replace(j.side,j.side==="right"?"left":"right"));if(o)pose[o.name]=+e.target.value}loads();draw()};
+  $("load").oninput=e=>{hand=+e.target.value;$("grams").textContent=hand+" g";loads()};
+  $("list").innerHTML=D.moves.map((m,i)=>`<button data-i="${i}">${esc(m.title)}</button>`).join("");$("list").onclick=e=>{if(e.target.dataset.i)choose(+e.target.dataset.i,true)};
+  $("mbars").innerHTML=D.joints.map(j=>`<div class="test" style="min-height:32px"><span>${esc(sides(j)+(j.side?j.label.toLowerCase():j.label))}</span><div id="q-${j.name}"></div><b id="v-${j.name}"></b></div>`).join("");
+  $("tbars").innerHTML=D.tests.map((t,i)=>{const j=D.joints.find(j=>j.name===t.joint);return`<button class="test" data-i="${i}" aria-pressed="false"><span>${esc(j.label)}</span>${bar(t.hold.share)}<b>${pct(t.hold.share)}</b></button>`}).join("");
+  $("tbars").onclick=e=>{const b=e.target.closest("button");if(b)bench(+b.dataset.i,"sweep",true)}}
+function choose(i,go){move=D.moves[i];test=null;at=0;[...$("list").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));$("says").textContent=`${move.says} ${move.status==="pass"?"It passes every limit":"It misses a limit"}: at most ${move.lean}° off its lean and ${move.amps} A.`;play(go);clock()}
+function clock(){
+  if(move){$("seek").value=1000*at/((move.samples-1)*move.step);$("time").textContent=at.toFixed(1)+" s";const g=sample(move,at);D.joints.forEach((j,i)=>{const s=Math.abs(g(7+D.joints.length+i))/10/j.rated;$("q-"+j.name).innerHTML=bar(s);$("v-"+j.name).textContent=pct(s)});$("now").textContent=[...move.events].reverse().find(e=>e[0]<=at)?.[1]||""}
+  const c=$("cursor");if(test&&c){const n=test.t.traces[test.kind][0].length*.02,x=test.x(Math.min(at,n));c.setAttribute("x1",x);c.setAttribute("x2",x)}
+  draw()}
+const KINDS={sweep:["Slow sweep","From stop to stop at 40° per second and back"],step:["Quick step","10° at once"],dash:["Full speed","From stop to stop as fast as it goes"],hold:["Hold","The heaviest pose, for 3 s"]};
+function bench(i,kind,go){
+  const t=D.tests[i],j=D.joints.find(j=>j.name===t.joint);move=null;test={t,kind,x:null,i};at=0;[...$("tbars").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
+  const rows=[["Holds at "+Math.round(t.hold.at_deg)+"°",`${t.hold.torque_mNm.toFixed(0)} of ${t.rated_mNm.toFixed(0)} mN·m`],["Stall torque",`${t.stall_mNm.toFixed(0)} mN·m`],["Works in the slow sweep at",pct(t.sweep.share)],["Falls behind by at most",`${t.sweep.lag_deg.toFixed(1)}°`],["10° step done in",t.step.settle_ms==null?"never":`${t.step.settle_ms} ms`],["Stop to stop",t.dash.seconds==null?"not reached":`${t.dash.seconds.toFixed(2)} s`]];
+  if(t.spare)rows.push([`Extra weight the ${t.spare.at} could hold`,`${t.spare.grams} g`]);
+  $("detail").innerHTML=`<h2>${esc(j.label)}, ${esc(t.servo)}</h2><p>This servo ${esc(t.does)}.</p><div class="row">${Object.entries(KINDS).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===kind}">${v[0]}</button>`).join("")}</div><p class="soft">${KINDS[kind][1]}. Dashed is the angle it was asked for, solid is where it got.</p><svg id="angle" role="img" aria-label="Asked and reached angle over time"></svg><svg id="torque" role="img" aria-label="Torque over time" style="margin:26px 0 30px"></svg><dl>${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`;
+  $("detail").querySelector(".row").onclick=e=>{const k=e.target.dataset.k;if(k)bench(i,k,true)};charts();if(go)play(true);clock()}
+function charts(){
+  if(!test||!$("angle"))return;const[want,got,tq]=test.t.traces[test.kind],w=$("angle").clientWidth||320,h=150,n=want.length,end=n*.02,x=s=>38+(w-46)*s/end;test.x=x;
+  const plot=(id,lines,lo,hi,unit,extra="")=>{const y=v=>h-22-(h-34)*(v-lo)/(hi-lo),mid=Math.round((lo+hi)/2);$(id).setAttribute("viewBox",`0 0 ${w} ${h}`);
+    $(id).innerHTML=[lo,mid,hi].map(v=>`<line x1="38" x2="${w-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="32" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`).join("")+lines.map(([d,c,dash,o])=>`<polyline fill="none" stroke="${c}" stroke-width="${o||2.5}" stroke-linejoin="round" ${dash?'stroke-dasharray="6 5"':""} points="${d.map((v,k)=>x(k*.02).toFixed(1)+","+y(v).toFixed(1)).join(" ")}"/>`).join("")+`<text x="38" y="${h-2}">0 s</text><text x="${w-8}" y="${h-2}" text-anchor="end">${end.toFixed(1)} s</text><text x="${w-8}" y="6" text-anchor="end">${unit}</text>`+extra};
+  const all=[...want,...got],lo=Math.floor((Math.min(...all)-3)/5)*5,hi=Math.ceil((Math.max(...all)+3)/5)*5;plot("angle",[[got,"var(--good)"],[want,"var(--ink)",true,2]],lo,hi,"Angle, °",`<line id="cursor" y1="8" y2="${h-22}" x1="38" x2="38" stroke="var(--accent)" stroke-width="2"/>`);
+  const m=Math.max(20,Math.ceil(Math.max(...tq.map(Math.abs))/20)*20);plot("torque",[[tq,"var(--accent)"]],-m,m,"Torque, mN·m")}
+function play(v){playing=v&&!!(move||test);$("play").textContent=playing?"Pause":"Play";if(playing){last=performance.now();if(at>=length_()-.01)at=0;requestAnimationFrame(tick)}}
+const length_=()=>move?(move.samples-1)*move.step:test?test.t.traces[test.kind][0].length*.02:0;
+function tick(now){if(!playing)return;at+=Math.min(.1,(now-last)/1000);last=now;if(at>=length_()){at=length_();clock();return play(false)}clock();requestAnimationFrame(tick)}
+const TABS=[["parts","Parts"],["pose","Pose"],["moves","Moves"],["tests","Servo tests"]];
+function show(id){
+  for(const[k]of TABS)$(k).hidden=k!==id;[...document.querySelectorAll("nav button")].forEach(b=>b.setAttribute("aria-selected",b.dataset.k===id));play(false);
+  if(id==="moves"){if(!move)choose(0,!calm)}else if(id==="tests"){if(!test)bench(Math.max(0,D.tests.findIndex(t=>t.hold.share===Math.max(...D.tests.map(t=>t.hold.share)))),"sweep",!calm)}else{move=test=null}
+  if(id==="pose")loads();try{history.replaceState(null,"","#"+id)}catch{}draw()}
+function size(){const b=$("view").getBoundingClientRect();pixel=Math.min(2.5,devicePixelRatio||1);W=b.width;H=b.height;canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);charts();if(test)clock();paint()}
+function hands(){
+  const on=new Map();let moved=0,span=0,mid=null;
+  canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);on.set(e.pointerId,[e.offsetX,e.offsetY]);if(on.size===1)moved=0;span=0;mid=null});
+  canvas.addEventListener("pointermove",e=>{const p=on.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];on.set(e.pointerId,[e.offsetX,e.offsetY]);moved+=Math.abs(dx)+Math.abs(dy);
+    if(on.size===1&&!e.shiftKey){cam.az+=dx*.45;cam.el=Math.max(-40,Math.min(85,cam.el+dy*.4))}
+    else{const a=[...on.values()],s=a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):0,c=a.length>1?[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2]:[e.offsetX,e.offsetY];if(span&&s)cam.d=Math.max(160,Math.min(2400,cam.d*span/s));if(mid){const u=cam.d*.44/H;cam.t=cam.t.map((v,i)=>v-view.r[i]*(c[0]-mid[0])*u+view.u[i]*(c[1]-mid[1])*u)}span=s;mid=c}draw()});
+  const up=e=>{if(on.size===1&&moved<6&&e.type==="pointerup")pick(e.offsetX,e.offsetY);on.delete(e.pointerId);span=0;mid=null};canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);
+  canvas.addEventListener("wheel",e=>{e.preventDefault();cam.d=Math.max(160,Math.min(2400,cam.d*Math.exp(e.deltaY*.001)));draw()},{passive:false});
+  const TURNS=[["Front",0],["Side",90],["Back",180],["Corner",24]];let k=3;$("turn").textContent="Front";$("turn").onclick=()=>{k=(k+1)%4;Object.assign(cam,{az:TURNS[k][1],el:TURNS[k][0]==="Corner"?8:2,d:1080,t:[0,0,172]});$("turn").textContent=TURNS[(k+1)%4][0];draw()};
+  $("apart").oninput=e=>{pull=e.target.value/100;draw()};$("shells").onclick=()=>{shell=(shell+1)%3;$("shells").textContent=["Shells on","Shells see-through","Shells off"][shell];$("shells").setAttribute("aria-pressed",shell>0);draw()};
+  $("play").onclick=()=>play(!playing);$("seek").oninput=e=>{play(false);at=e.target.value/1000*length_();clock()}}
+document.querySelector("nav").innerHTML=TABS.map(([k,n])=>`<button role="tab" data-k="${k}">${n}</button>`).join("");document.querySelector("nav").onclick=e=>{if(e.target.dataset.k)show(e.target.dataset.k)};
+const key=TABS.map(t=>t[0]);const first=()=>key.includes(location.hash.slice(1))?location.hash.slice(1):"parts";
+(async()=>{
+  try{
+    V=await unpack(D.mesh.v,Int16Array);I=await unpack(D.mesh.i,Uint32Array);
+    for(const m of D.moves){const d=await unpack(m.data,Int16Array),n=m.samples,x=new Int16Array(d.length);for(let c=0;c<m.columns;c++){let s=0;for(let i=0;i<n;i++){s=(s+d[c*n+i])<<16>>16;x[c*n+i]=s}}m.x=x}
+    lists();hands();fresh();start();const seen=new ResizeObserver(size);seen.observe($("view"));size();show(first());addEventListener("hashchange",()=>show(first()));matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);new MutationObserver(draw).observe(document.documentElement,{attributeFilter:["data-theme"]});self.kibi={data:D,hold:p=>{const old={...pose};Object.assign(pose,p);const h=holding();Object.assign(pose,old);return h},seen:()=>D.parts.filter(shown).length,where:()=>({at,length:length_(),playing,picked,pull,az:cam.az}),pixels(){paint();const n=canvas.width*canvas.height,d=new Uint8Array(4*n);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,d);let k=0;for(let i=0;i<n;i++)if(Math.abs(d[4*i]-d[0])+Math.abs(d[4*i+1]-d[1])+Math.abs(d[4*i+2]-d[2])>24)k++;return k/n}};document.body.dataset.ready="1";
+  }catch(e){$("sum").textContent=e.message;document.body.dataset.ready="failed"}
+})();
+}
+</script>
+</body>
+</html>

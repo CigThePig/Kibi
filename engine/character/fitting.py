@@ -90,16 +90,22 @@ def moved_by(robot, joint):
 
 
 def sweep(rows, robot, joint, base=None, step=STEP, only=None):
-    """Turn one joint each way until a part on one side meets a part on the other. Returns the free range in deg and what stops it."""
+    """Turn one joint each way until a part on one side meets a part on the other. Returns the free range in deg and what stops it.
+
+    Both hips tilt sideways together, as they do whenever Kibi leans with its feet on the floor.
+    """
     j = robot.joint(joint)
     base = dict(base or rb.rest(robot))
     far = moved_by(robot, joint)
     near_rows = [p for p in rows if p.link not in far and (only is None or only(p))]
     far_rows = [p for p in rows if p.link in far and (only is None or only(p))]
     fixed = rb.frames(robot, rb.complete(robot, base))
+    pair = [f"{s}_hip_roll" for s in ("right", "left")] if joint.endswith("hip_roll") else []
     near = [p.placed(fixed[p.link]) for p in near_rows]
 
     def hits(angle):
+        if pair:
+            return touching([p for p in rows if only is None or only(p)], rb.frames(robot, rb.complete(robot, {**base, **dict.fromkeys(pair, angle)})), False)
         f = rb.frames(robot, rb.complete(robot, {**base, joint: angle}))
         out = []
         for p in far_rows:
@@ -190,9 +196,8 @@ def everything(config):
         return dict(open=[p.name for p in rows if not p.closed], parts=len(rows), rest=at_rest(rows, robot), travel=[t.result() for t in turns], paths=[p.result() for p in paths])
 
 
-if __name__ == "__main__":
-    t = time.time()
-    found = everything(sys.argv[1:] or ["character"])
+def tell(found):
+    """Prints it and says whether everything fits."""
     print(f"{found['parts']} parts. Not closed: {found['open']}")
     for v in found["rest"]:
         print("  overlap at rest", *v)
@@ -200,4 +205,14 @@ if __name__ == "__main__":
         print(f"{v['joint']:20} asked {v['asked'][0]:.0f} to {v['asked'][1]:.0f}, free {v['free'][0]} to {v['free'][1]}", v["stopped_by"])
     for v in found["paths"]:
         print(v["trial"], "path:", v.get("why") or f"{len(v['overlaps'])} overlaps", *(f"\n   {q}" for q in v["overlaps"][:6]))
+    short = [v["joint"] for v in found["travel"] if v["free"][0] > v["asked"][0]+.5 or v["free"][1] < v["asked"][1]-.5]
+    good = not (found["open"] or found["rest"] or short or any(v["overlaps"] or not v["reached"] for v in found["paths"]))
+    print("Everything fits." if good else "Not everything fits."+(f" Less travel than asked: {', '.join(short)}" if short else ""))
+    return good
+
+
+if __name__ == "__main__":
+    t = time.time()
+    fine = tell(everything(sys.argv[1:] or ["character"]))
     print(f"{time.time()-t:.1f} s")
+    raise SystemExit(not fine)

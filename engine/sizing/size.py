@@ -99,6 +99,8 @@ def load(name, changes=()):
             value = json.loads(value)
         except ValueError:
             pass
+        if key == "without" and isinstance(value, str):
+            value = [v.strip() for v in value.split(",") if v.strip()]
         *path, last = key.split(".")
         if (path and path not in (["servos"], ["limits"], ["control"], ["moves"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits", "control", "moves"):
             raise ValueError(f"Unknown setting {key}")
@@ -457,13 +459,14 @@ def study(c):
 def unproven(r):
     """What has to be true for this configuration and that nobody has shown."""
     c, out, never = r["config"], [], []
+    drawn = c["limits"] if c["body"] == "drawn" else BOOK["drawn"]      # a drawn body is checked over its whole travel by engine/character/fitting.py
     for joint, (low, high) in r["turns"].items():
-        name, seen = joint.replace("_", " "), BOOK["drawn"].get(joint)
+        name, seen = joint.replace("_", " "), drawn.get(joint)
         if seen is None:
             never.append(name)
         elif low < seen[0]-.5 or high > seen[1]+.5:
             out.append(f"The {name} joint has to turn from {low:.0f}° to {high:.0f}°. The widest one drawn so far goes from {seen[0]}° to {seen[1]}°")
-    never += [j.replace("_", " ") for j in [*c["extras"], *LEGS[c["legs"]]] if j not in r["turns"] and j not in BOOK["drawn"]]
+    never += [j.replace("_", " ") for j in [*c["extras"], *LEGS[c["legs"]]] if j not in r["turns"] and j not in drawn]
     if never:
         out.append(f"Nobody has drawn these joints yet: {', '.join(never)}")
     buses = sorted({SERVOS[s]["bus"] for s in r["servos"]})

@@ -50,6 +50,20 @@ jobs:
           if [ "$DEPTH" = 'simulation with every hard case' ]; then options+=(--full); fi
           if [ "$STEP" = true ]; then options+=(--step); fi
           .venv/bin/python -u engine/workbench.py "${options[@]}" --out runs/result -- "$IDEAS"
+      - name: Print files and 3D page of a drawn character
+        if: env.DEPTH != 'only sizing' && contains(env.IDEAS, 'character')
+        run: |
+          set -f
+          n=0
+          npm install --silent --no-save --prefix runs/browser playwright-core@1.56.1
+          while IFS= read -r idea; do
+            read -ra words <<< "$idea"
+            if [ "${words[0]:-}" != character ] || [[ " $idea " == *' body=blocks '* ]]; then continue; fi
+            n=$((n+1))
+            .venv/bin/python -u engine/model.py build "${words[@]}" --out "runs/result/character-$n"
+            PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
+              node engine/character/show_check.cjs "runs/result/character-$n/Character.html" "runs/result/character-$n/shots"
+          done <<< "${IDEAS//;/$'\n'}"
       - name: Check the page in a browser
         if: env.DEPTH != 'only sizing'
         run: |

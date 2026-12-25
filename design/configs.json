@@ -59,11 +59,11 @@
       "servos": {"neck": "XL330", "shoulder": "XL330", "elbow": "XL330", "legs": "XL330"}
     },
     "character": {
-      "why": "The character from the concept art, drawn with real parts: thirteen small servos, a printed frame and printed shells that screw on. body=blocks turns it back into plain blocks.",
+      "why": "The character from the concept art, drawn with real parts: seventeen small servos, a printed frame and printed shells that screw on. body=blocks turns it back into plain blocks.",
       "body": "drawn", "look": "concept", "legs": "ten", "shoulder_span_mm": 84.3, "hip_spacing_mm": 53, "foot_mm": [80, 50], "hang_deg": 24,
       "moves": {"wave_out_deg": 15, "palms_mm": 150}, "arm_radius_mm": 13,
       "control": {"ankle_p": 0.6, "ankle_d": 0.05, "hip_p": 0.1, "roll_p": 0.4},
-      "limits": {"shoulder_pitch": [-60, 110], "shoulder_roll": [16, 110], "elbow": [0, 115], "hip_roll": [-15, 15], "hip_pitch": [-30, 85], "knee": [0, 100], "ankle_pitch": [-30, 36], "ankle_roll": [-19, 19]},
+      "limits": {"shoulder_pitch": [-60, 110], "shoulder_roll": [17, 110], "elbow": [0, 115], "hip_roll": [-15, 15], "hip_pitch": [-30, 85], "knee": [0, 100], "ankle_pitch": [-30, 36], "ankle_roll": [-19, 19]},
       "servos": {"neck": "STS3032", "shoulder": "STS3032", "elbow": "STS3032", "legs": "STS3032"}
     }
   }

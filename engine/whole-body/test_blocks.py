@@ -25,6 +25,7 @@ import workbench
 
 size = blocks.size
 NAMES = list(size.BOOK["configs"])
+DRAWN = [n for n in NAMES if size.BOOK["configs"][n].get("body") == "drawn"]
 
 
 def ready(*words):
@@ -53,7 +54,7 @@ class Bodies(unittest.TestCase):
         for name in NAMES:
             found = audit.check(*ready(name))
             self.assertTrue(found["ok"], (name, {k: v for k, v in found["checks"].items() if not v["ok"]}))
-            self.assertIn("sizing", found["checks"])
+            self.assertEqual("sizing" in found["checks"], name not in DRAWN)       # sizing only guesses the parts that a drawing weighs
 
     def test_extra_joints_and_drives_that_do_not_exist_yet_run_too(self):
         for words in (["linked", 'extras=["nod","arm_twist","wrist"]'], ["six", "servos.elbow=STRAIN5", "servos.shoulder=STRAIN5"]):
@@ -72,7 +73,11 @@ class Bodies(unittest.TestCase):
         for name in NAMES:
             robot, table = ready(name)
             foot = rb.frames(robot, rb.complete(robot, rb.rest(robot)))["right_foot"][1][1]+sum(robot.dims["foot"]["y"])/2
-            self.assertAlmostEqual(foot, mass.centre(robot, table, rb.rest(robot))[1], places=2, msg=name)
+            weight = mass.centre(robot, table, rb.rest(robot))[1]
+            if name in DRAWN:                                   # its feet reach further forward, as in the art, so the weight only has to be well inside
+                self.assertLess(abs(foot-weight), .15*np.ptp(robot.dims["foot"]["y"]), name)
+            else:
+                self.assertAlmostEqual(foot, weight, places=2, msg=name)
 
     def test_a_changed_setting_never_reuses_an_old_mass(self):
         prints = {mass.fingerprint(ready(*w)[0]) for w in (["six"], ["six", "height_mm=340"], ["six", "battery_g=80"], ["six", "foot_mm=[70,40]"])}

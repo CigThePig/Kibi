@@ -262,7 +262,7 @@ def proposed(record, folder, out):
     first = next(iter(designs))
     keys = [r["key"] for r in runs if r["design"] == first]
     start = next((k for k in ("required-offer", "required-hello-20-g") if k in keys), keys[0])
-    info = dict(revision=record["revision"], banner="Bodies made of plain blocks. Passing here does not mean that real parts fit or that it works.", first=dict(design=first, trial=start), first_s=3.1, compare=record["compare"], answer=record["answer"])
+    info = dict(revision=record["revision"], banner="Bodies made of plain blocks. Passing here does not mean that real parts fit or that it works." if not all(record["bodies"][k]["config"].get("body") == "drawn" for k in designs) else "Drawn parts in a simulation. Nothing has been printed or built yet.", first=dict(design=first, trial=start), first_s=3.1, compare=record["compare"], answer=record["answer"])
     return save(designs, runs, meshes, info, out, record, folder)
 
 

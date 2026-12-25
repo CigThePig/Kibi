@@ -31,6 +31,7 @@ import body                     # noqa: E402  puts the other folders on the path
 import kit
 import cad
 import exports
+import fitting
 import mass
 import plant as pl
 import robot as rb
@@ -367,7 +368,8 @@ def everything(config, out, cad_file=True):
         more = {w: crew.submit(part_of_the_work, (w, config, str(out))) for w in ("sim", *["step"]*cad_file)}
         made = prints(rows, out/"print", crew)
         record = dict(schema="kibi-character-files-1", note="Nothing has been printed or built yet.", config=robot.dims["config"], mass_g=round(table["total_g"], 1), prints=made, shopping=lists(rows, out), **{k: v.result() for k, v in more.items()})
-    record["ok"] = bool(all(r["ok"] for r in made) and record["sim"]["ok"] and (not cad_file or record["step"]["ok"]))
+    record["overlaps"] = fitting.at_rest(fitting.parts(robot), robot)       # a swapped servo or an added part can end up inside another
+    record["ok"] = bool(not record["overlaps"] and all(r["ok"] for r in made) and record["sim"]["ok"] and (not cad_file or record["step"]["ok"]))
     (out/"files.json").write_text(json.dumps(record, indent=1, default=float)+"\n", encoding="utf-8")
     return record
 
@@ -380,6 +382,8 @@ def tell(r, out):
     for p in r["prints"]:
         if not p["ok"]:
             print("   PROBLEM", p["part"], [k for k, v in p["checks"].items() if not v], f"{p['thin_share']:.0%} thinner than {SPEC['print']['thinnest_mm']} mm")
+    for v, a, b in r["overlaps"]:
+        print(f"   PROBLEM {a} and {b} share {v} mm3")
     print("most support:", ", ".join(f"{p['part']} {p['support_cm2']} cm2" for p in sorted(r["prints"], key=lambda p: -p["support_cm2"])[:5]))
     if "step" in r:
         print("Kibi.step", "ok" if r["step"]["ok"] else "PROBLEM", r["step"])

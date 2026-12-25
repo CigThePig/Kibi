@@ -86,8 +86,8 @@ class Meshes:
     def __init__(self):
         self.vertices, self.indices, self.rows, self.count, self.known = [], [], [], 0, {}
 
-    def add(self, shape):
-        v, i = triangles(shape)
+    def add(self, shape, tolerance=.12, angle=.35):
+        v, i = triangles(shape, tolerance, angle)
         key = dm.digest(v.tobytes()+i.tobytes())
         if key not in self.known:
             self.known[key] = len(self.rows)

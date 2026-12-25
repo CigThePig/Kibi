@@ -1,0 +1,31 @@
+// Opens the finished character page offline at phone and desktop size and checks what it shows.
+// Usage: node show_check.cjs PAGE.html [SCREENSHOT_FOLDER]
+const path=require("path"),fs=require("fs"),assert=require("assert");
+const {chromium}=require(process.env.PLAYWRIGHT||"playwright");
+const file=path.resolve(process.argv[2]),shots=path.resolve(process.argv[3]||"runs/shots");fs.mkdirSync(shots,{recursive:true});
+const sum=p=>p.textContent("#sum"),grams=async p=>+(await sum(p)).match(/([\d.]+)\sg/)[1];
+async function open(browser,width,height,phone){
+  const context=await browser.newContext({viewport:{width,height},hasTouch:phone,isMobile:phone,offline:true}),page=await context.newPage(),bad=[];
+  // The page asks for one web font and falls back on the system's own. Anything else from the network is a mistake.
+  page.on("pageerror",e=>bad.push(e.message));page.on("request",r=>/^(https?|wss?):/.test(r.url())&&!r.url().startsWith("https://fonts.googleapis.com/")&&bad.push("network "+r.url()));
+  await page.goto("file://"+file);await page.waitForFunction(()=>document.body.dataset.ready,null,{timeout:60000});assert.equal(await page.evaluate(()=>document.body.dataset.ready),"1",await sum(page));
+  assert.equal(await page.evaluate(()=>document.scrollingElement.scrollWidth),width,"no sideways scrolling");return{context,page,bad}}
+async function look(browser,width,height,phone){
+  const{context,page,bad}=await open(browser,width,height,phone),D=await page.evaluate(()=>{const{data:d}=kibi;return{modules:d.modules,check:d.check,poses:d.poses,parts:d.parts.map(({name,module,grams})=>({name,module,grams})),grams:d.grams,moves:d.moves.length,tests:d.tests.length}});
+  assert(await page.evaluate(()=>kibi.pixels())>.05,"Kibi is drawn");
+  // The page adds up weights and levers itself. The simulator has to agree in every pose.
+  for(const[pose,by]of Object.entries(D.check)){const got=await page.evaluate(p=>kibi.hold(p),D.poses[pose]);for(const[j,v]of Object.entries(by))assert(Math.abs(got[j]-v)<=2,`${pose}, ${j}: page ${got[j]}, simulator ${v}`)}
+  // Every module comes off with its weight, and back on.
+  assert(Math.abs(await grams(page)-D.grams)<=1.5,"weight of the whole robot");
+  for(const m of D.modules){const box=page.locator(`[id="m-${m.name}"]`),before=await grams(page),gone=D.modules.filter(k=>k.name===m.name||k.needs===m.name).map(k=>k.name),w=D.parts.filter(p=>gone.includes(p.module)).reduce((s,p)=>s+p.grams,0);
+    await box.uncheck();assert(Math.abs(before-w-await grams(page))<=1.5,m.name+" takes its weight along");assert.equal(await page.evaluate(()=>kibi.seen()),D.parts.filter(p=>!gone.includes(p.module)).length,m.name+" is no longer drawn");await page.click("#full")}
+  await page.locator("#apart").fill("70");assert.equal((await page.evaluate(()=>kibi.where())).pull,.7);await page.screenshot({path:path.join(shots,`character-${width}-apart.png`)});await page.locator("#apart").fill("0");
+  // A tap names a part and takes it off.
+  const b=await page.locator("#gl").boundingBox();let hit=null;for(let k=1;k<9&&!hit;k++){await page.mouse.click(b.x+b.width/2,b.y+b.height*k/9);hit=(await page.evaluate(()=>kibi.where())).picked}
+  assert(hit,"a tap finds a part");assert((await page.textContent("#tip")).toLowerCase().includes(hit.toLowerCase()));const n=await page.evaluate(()=>kibi.seen());await page.click("#hide");assert.equal(await page.evaluate(()=>kibi.seen()),n-1);await page.click("#full");
+  await page.click("nav [data-k=pose]");await page.locator("#starts button").nth(1).click();await page.screenshot({path:path.join(shots,`character-${width}-pose.png`)});
+  await page.click("nav [data-k=moves]");for(let i=0;i<D.moves;i++){await page.locator("#list button").nth(i).click();const a=await page.evaluate(()=>kibi.where());assert(a.playing);await page.waitForFunction(t=>kibi.where().at>t+.3,a.at,{timeout:20000});await page.click("#play");assert(!(await page.evaluate(()=>kibi.where())).playing);await page.locator("#seek").fill("1000");const e=await page.evaluate(()=>kibi.where());assert(Math.abs(e.at-e.length)<.05,"the slider reaches the end")}
+  await page.click("nav [data-k=tests]");for(let i=0;i<D.tests;i++){await page.locator("#tbars button").nth(i).click();for(const k of["step","dash","hold","sweep"]){await page.click(`#detail [data-k=${k}]`);assert.equal(await page.locator("#angle polyline").count(),2);assert(!/NaN|undefined/.test(await page.innerHTML("#detail")),"a chart without numbers")}}
+  await page.screenshot({path:path.join(shots,`character-${width}-tests.png`)});assert.equal(await page.evaluate(()=>document.scrollingElement.scrollWidth),width,"no sideways scrolling");assert.deepEqual(bad,[]);await context.close()}
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+  try{await look(browser,360,740,true);await look(browser,1280,800,false);console.log("The character page works at phone and desktop size.")}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -29,7 +29,7 @@ sys.path[:0] = [str(ENGINE/"whole-body"), str(ENGINE/"sizing")]
 import size                     # noqa: E402  needs no packages, so a wrong name is refused before anything slow starts
 
 QUICK_CASES = ("worn", "worst forward", "worst sideways")       # in a short run
-BLIND = "Not looked at by any step here: whether real parts fit around each other, strength, heat over many minutes, wear, noise, cables and falls"
+BLIND = "Not looked at by any step here: whether real parts fit around each other (for a drawn body, python engine/model.py fit does), strength, heat over many minutes, wear, noise, cables and falls"
 
 
 def parse(ideas):
@@ -150,7 +150,10 @@ def answer(record):
     done = {k: b for k, b in record["bodies"].items() if "required" in b}
     good = [k for k, b in done.items() if b["simulated"] == "pass"]
     said = f"{len(good)} of {len(done)} simulated bodies pass every required trial"+(f": {'; '.join(good)}." if good else ".")
-    return said+" These are plain blocks, so the comparison says what to draw next and not which Kibi is best."
+    drawn = [k for k, b in done.items() if b["config"].get("body") == "drawn"]
+    if len(drawn) == len(done):
+        return said+" The parts are drawn, but nothing has been printed, built or measured."
+    return said+(f" {'; '.join(drawn)} has drawn parts, the rest is plain blocks." if drawn else " These are plain blocks.")+" So the comparison says what to draw next and not which Kibi is best."
 
 
 def report(record):
