@@ -5,6 +5,12 @@ import sys
 
 import cadquery as cq
 import numpy as np
+from OCP.BRep import BRep_Tool
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.BRepTools import BRepTools
+from OCP.IMeshTools import IMeshTools_Parameters
+from OCP.TopAbs import TopAbs_REVERSED
+from OCP.TopLoc import TopLoc_Location
 
 WHOLE = Path(__file__).resolve().parents[1]/"whole-body"
 if str(WHOLE) not in sys.path:
@@ -92,15 +98,85 @@ def largest(shape):
     return max(shape.Solids(), key=lambda s: s.Volume())
 
 
-FINE, TURN = .03, .15                                           # mm and rad between a mesh and the drawn surface
+FINE, TURN = .08, .3                                            # mm and rad between a mesh and the drawn surface
+
+
+def triangles(shape, far=FINE, turn=TURN):
+    """Corners and triangles no further than far mm from the surface. The CAD kernel leaves big curved faces angular, so edges inside a face that stray are split here."""
+    BRepTools.Clean_s(shape.wrapped)
+    p = IMeshTools_Parameters()
+    p.Deflection, p.Angle, p.Relative = far, turn, False
+    BRepMesh_IncrementalMesh(shape.wrapped, p)
+    points, faces, n = [], [], 0
+    for f in shape.Faces():
+        place = TopLoc_Location()
+        t = BRep_Tool.Triangulation_s(f.wrapped, place)
+        if t is None:
+            continue
+        q = np.array([(a.X(), a.Y(), a.Z()) for a in (t.Node(i) for i in range(1, t.NbNodes()+1))])
+        k = np.array([t.Triangle(i).Get() for i in range(1, t.NbTriangles()+1)])-1
+        if not place.IsIdentity():
+            m = place.Transformation()
+            m = np.array([[m.Value(r, c) for c in range(1, 5)] for r in range(1, 4)])
+            q = q@m[:, :3].T+m[:, 3]
+        if f.geomType() not in ("PLANE", "CYLINDER") and t.HasUVNodes():
+            uv = np.array([(a.X(), a.Y()) for a in (t.UVNode(i) for i in range(1, t.NbNodes()+1))])
+            q, k = split(BRep_Tool.Surface_s(f.wrapped), q, uv, k, far)
+        if f.wrapped.Orientation() == TopAbs_REVERSED:
+            k = k[:, ::-1]
+        points.append(q)
+        faces.append(k+n)
+        n += len(q)
+    return np.concatenate(points), np.concatenate(faces)
+
+
+def split(surface, points, uv, faces, far):
+    """Halve every edge inside one face whose middle lies further than far from the surface, until none does. The border stays, so the neighbours still fit."""
+    good = set()
+    for _ in range(8):
+        edges = np.sort(faces[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+        pairs, where, count = np.unique(edges, axis=0, return_inverse=True, return_counts=True)
+        new = np.full(len(pairs), -1)
+        fresh, flat = [], []
+        for i in np.flatnonzero(count == 2):
+            a, b = pairs[i]
+            if (a, b) in good:
+                continue
+            u, v = (uv[a]+uv[b])/2
+            q = surface.Value(u, v)
+            q = np.array((q.X(), q.Y(), q.Z()))
+            if np.linalg.norm(q-(points[a]+points[b])/2) > far:
+                new[i] = len(points)+len(fresh)
+                fresh.append(q)
+                flat.append((u, v))
+            else:
+                good.add((a, b))
+        if not fresh:
+            break
+        points, uv = np.concatenate([points, fresh]), np.concatenate([uv, flat])
+        out = []
+        for (a, b, c), (x, y, z) in zip(faces.tolist(), new[where.ravel()].reshape(-1, 3).tolist()):
+            for _ in range(3):                                  # turn the triangle until its split edges come first
+                if (x >= 0 and z < 0) or (x < 0 and y < 0 and z < 0) or (x >= 0 and y >= 0):
+                    break
+                a, b, c, x, y, z = b, c, a, y, z, x
+            if x < 0:
+                out.append((a, b, c))
+            elif y < 0:
+                out += [(a, x, c), (x, b, c)]
+            elif z < 0:
+                out += [(x, b, y), (a, x, y), (a, y, c)]
+            else:
+                out += [(a, x, z), (x, b, y), (z, y, c), (x, y, z)]
+        faces = np.array(out)
+    return points, faces
 
 
 def mesh(shape):
     """(points, triangles) of a CAD shape with the points of neighbouring faces merged, so every solid is one closed surface."""
     points, faces, n = [], [], 0
     for s in shape.Solids():
-        p, f = s.tessellate(FINE, TURN)
-        p, f = np.array([q.toTuple() for q in p]), np.array(f)
+        p, f = triangles(s)
         _, first, same = np.unique(np.round(p, 5), axis=0, return_index=True, return_inverse=True)
         f = same.ravel()[f]
         f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]

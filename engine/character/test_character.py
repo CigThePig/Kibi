@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import body
 import files
 import fitting
+import head
+import kit
 import servos
 import show
 from layout import MODULES, Layout
@@ -111,6 +113,41 @@ class Outlines(unittest.TestCase):
             self.assertLess(out.max(), .02, p["name"])
 
 
+class Head(unittest.TestCase):
+    def test_the_drawn_surfaces_follow_the_outlines_read_off_the_sheet(self):
+        for name in ("face", "cap", "bob", "fringe"):
+            shape = getattr(head, name)
+            drawn = trimesh.Trimesh(*kit.triangles(shape.solid(), .1), process=True)
+            lo, hi = shape.sections[0], shape.sections[-1]
+            for z in np.linspace(lo+(hi-lo)*.15, hi-4, 9):
+                with self.subTest(name, z=round(z)):
+                    ring = drawn.section([0, 0, 1], [0, 0, z]).vertices
+                    half, front, back = shape.section(z)
+                    np.testing.assert_allclose([ring[:, 0].max(), ring[:, 1].max(), ring[:, 1].min()], [half, front, back], atol=.4)
+
+    def test_the_nose_sticks_out_and_the_fringe_reaches_over_it(self):
+        nose, brow, chin = (head.face.front(0, z) for z in (28, 55, 3))
+        self.assertGreater(nose, brow+4)
+        self.assertGreater(brow, chin+4)
+        self.assertGreater(head.fringe.front(0, head.FRINGE), nose+3)
+
+    def test_a_mesh_keeps_to_the_surface_and_stays_closed(self):
+        drawn = next(r for r in body.solids(body.build(["character"])) if r.name == "hair back").shape
+        for far in (.08, .3):
+            m = trimesh.Trimesh(*kit.triangles(drawn, far), process=True)
+            self.assertTrue(m.is_watertight)
+            self.assertAlmostEqual(m.volume/drawn.Volume(), 1, delta=far/10)
+            z = 55.                                             # above the hole for the ear screw
+            ring = m.section([0, 0, 1], [0, 0, z])
+            outer = max(ring.discrete, key=lambda p: np.ptp(p[:, 0]))
+            middle = (outer[1:]+outer[:-1])/2                   # the middle of an edge is where a coarse mesh strays most
+            a, f, b = head.BOB(z)
+            r = (np.abs(middle[:, 0]/a)**head.ROUND+np.abs((middle[:, 1]-(f+b)/2)/((f-b)/2))**head.ROUND)**(1/head.ROUND)
+            outside = middle[(r > .99) & (middle[:, 1] < head.SEAM-2)]
+            self.assertGreater(len(outside), 20)
+            self.assertLess(np.abs(r[(r > .99) & (middle[:, 1] < head.SEAM-2)]-1).max()*70, far+.25)
+
+
 class Fit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -163,6 +200,14 @@ class Files(unittest.TestCase):
                 self.assertAlmostEqual(flat.volume/files.solid_mesh(r).volume, 1, 6)
                 self.assertAlmostEqual(flat.volume/r.shape.Volume(), 1, delta=.03)      # the CAD kernel weighs smooth shells less exactly
                 self.assertGreater(rests, 0)
+
+    def test_support_stays_off_the_side_people_see(self):
+        rows = {r.name: r for r in body.solids(body.build(["character"]))}
+        for name in ("hair back", "face", "torso shell front"):
+            with self.subTest(name):
+                flat, hangs, _ = files.lying(files.solid_mesh(rows[name]), True)
+                seen = flat.area_faces[(flat.face_normals[:, 2] < files.STEEP) & (flat.triangles[:, :, 2].max(1) >= files.TOUCHES) & files.outside(flat)].sum()/100
+                self.assertLess(seen, hangs/5)
 
     def test_the_simulator_files_weigh_and_stand_like_the_robot(self):
         robot = body.build(["character"])
@@ -233,6 +278,10 @@ class Page(unittest.TestCase):
         self.assertEqual([p["name"] for p in parts], [r.name for r in rows])
         self.assertAlmostEqual(sum(p["grams"] for p in parts), mass.table(robot)["total_g"], delta=.01*len(parts))
         self.assertEqual({p["file"] for p in parts if p["made"]}, {f"{files.tidy(r.module)}/{files.tidy(r.name)}.stl" for r in files.printed(rows)})
+        out = {p["name"]: p["out"] for p in parts}
+        for paint, part in {"fringe lines": "hair front", "parting line": "hair front", "hem lines": "hair back", "left ear ring": "left ear", "smile": "face"}.items():
+            with self.subTest(paint):                           # pulled apart, paint stays on its part
+                self.assertEqual(out[paint], out[part])
 
     def test_poses_stay_inside_the_limits(self):
         robot = body.build(["character"])

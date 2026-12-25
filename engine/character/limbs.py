@@ -120,7 +120,7 @@ def arm(add, L):
     z0, z1 = s0-5, floor-3.6
     rows = [(z0, 16.4, 13, -13), ((z0+z1)/2, 17.4, 13.8, -13.8), (z1, 16.8, 13.2, -13.2)]
     barrel = loft(rows, 3).cut(loft([(z0-1, 14.9, 11.5, -11.5), rows[1][:1]+(15.9, 12.3, -12.3), (z1+1, 15.3, 11.7, -11.7)], 3))
-    ringed = loft([(z0+5, 19, 16, -16), (z0+5.8, 19, 16, -16)], 3).cut(loft([(z0+4, 16.2, 12.7, -12.7), (z0+7, 16.4, 12.9, -12.9)], 3))
+    ringed = loft([(z0+5, 19, 16, -16), (z0+5.8, 19, 16, -16)], 3).cut(loft([(z0+4, 16.55, 13.05, -13.05), (z0+7, 16.75, 13.25, -13.25)], 3))
     barrel = kit.onto(barrel.cut(ringed), cyl("y", 3.2, -12.4, -6.7, (-3.4, s0+9)))
     screw, cut = shell_screw("y", -12.9, -1, (-3.4, s0+9), 6)
     add("forearm shell", "forearm", largest(barrel.cut(*cut)), colour="shell", module="arm shells", material="shell", note="Slides on from below before the hand, one M2 x 6 screw")

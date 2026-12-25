@@ -18,7 +18,7 @@ python engine/character.py sim                       # the full trials and hard 
 | In `runs/character` | What it is |
 | --- | --- |
 | `Character.html` | The 3D page: take modules off, pull it apart, pose it, watch the moves, read the servo tests. One file, works on a phone and offline |
-| `print/` | One STL for each printed part, in a folder for each module, turned the way we suggest to print it. `print.csv` has material, weight and the area that needs support |
+| `print/` | One STL for each printed part, in a folder for each module, turned the way we suggest to print it. `print.csv` has material, weight, the area that needs support and how much of it is on the outside |
 | `Kibi.step` | The whole robot with named parts, for any CAD program |
 | `sim/Kibi.xml` | MuJoCo model with a position servo at each joint. `python -m mujoco.viewer --mjcf=runs/character/sim/Kibi.xml` opens it |
 | `sim/Kibi.urdf` | The same body for ROS, PyBullet or Isaac |
@@ -59,10 +59,15 @@ A new kind of servo needs its case, tabs and horn in [character.json](../../desi
 
 ![The concept art on the left, the drawn body on the right](../../design/concept-and-model.jpg)
 
+The head follows its own sheet with eight views, at the same scale. Where the views of the sheet disagree, the front view wins.
+
+![Six views of the head sheet above, the drawn head from the same sides below](../../design/head-and-model.jpg)
+
 - **Wider and deeper hips, longer feet.** Six servos sit around the hips, and the feet keep it from tipping.
 - **Visible servo joints.** Knees, elbows and ankles are boxes instead of slim hinges.
-- **A flat face in profile.** The art has a nose and a rounder mouth and chin. From the front they are only drawn on.
-- **Plainer hair and bow.** No separate strands in the fringe, no flick at the back, and a smaller bow from the side.
+- **Flat screens for eyes.** They sit up to 5 mm behind the curve of the face, so from the side you see less of them than in the sheet.
+- **Strands are grooves 1 mm deep.** The model shows the bottom of each groove painted dark, like the lines in the sheet. Without paint they only show in light from the side. The shine on the hair is left out.
+- **An opening under the chin.** The neck servo reaches through it, and the black neck is shorter than in the sheet.
 - **A straight edge at the hips.** The black bodysuit ends above the hip servos instead of curving around the legs. The chest and back are flatter too.
 - **Arms hang 24° out** instead of about 17°, and the hands are mittens without moving fingers.
 - **The wave leans 15° outward**, because the ears stick out. **The cup is held between hands 150 mm apart**, because the hips are in the way of a narrower hold.
@@ -83,7 +88,8 @@ A good first print is one elbow: the upper arm, the forearm and one servo.
 | File | Does |
 | --- | --- |
 | [kit.py](kit.py), [bay.py](bay.py) | Shapes, and the servo cradle with its fork |
-| [limbs.py](limbs.py), [trunk.py](trunk.py), [layout.py](layout.py) | Arms and legs, torso and head, and which modules there are |
+| [limbs.py](limbs.py), [trunk.py](trunk.py), [layout.py](layout.py) | Arms and legs, the torso, and which modules there are |
+| [head.py](head.py), [smooth.py](smooth.py) | The head. Its outlines stand in tables at the top, as heights and widths in mm, so a rounder cheek or a longer fringe is a change of numbers |
 | [body.py](body.py) | Turns the drawing into a robot for the simulator, with collision outlines around the real parts |
 | [fitting.py](fitting.py) | Overlaps at rest, over every joint's travel and during the moves |
 | [servos.py](servos.py) | Slow sweep, 10° step, full speed and heaviest pose for each servo, with a clamped torso |

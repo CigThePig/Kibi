@@ -17,6 +17,7 @@ import time
 import mujoco
 import numpy as np
 from OCP.BRepTools import BRepTools
+from scipy.spatial import cKDTree
 
 import body                     # puts the other folders on the path
 import bench
@@ -45,6 +46,12 @@ def named(joint):
     return NAMES[joint] if joint in NAMES else NAMES[rest], side if joint not in NAMES else ""
 
 
+def under(paint, rows):
+    """The part that paint sits on: the nearest one of its own module."""
+    near = [r for r in rows if r.link == paint.link and r.module == paint.module and r.kind != "cosmetic"]
+    return min(near, key=lambda r: np.median(cKDTree(r.mesh[0]).query(paint.mesh[0])[0])) if near else paint
+
+
 def geometry(robot, rows):
     """Every part once, with its mesh, its middle and the way it moves when the body is pulled apart."""
     meshes, known, out = view.Meshes(), {}, []
@@ -67,7 +74,8 @@ def geometry(robot, rows):
             known[r.name] = index, r.shape.Volume()
         q, p = frames[r.link]
         centre = files.solid_mesh(r).center_mass if r.kind != "cosmetic" else r.mesh[0].mean(0)
-        box = (r.mesh[0].min(0)+r.mesh[0].max(0))/2
+        moved = under(r, rows).mesh[0] if r.kind == "cosmetic" else r.mesh[0]
+        box = (moved.min(0)+moved.max(0))/2
         size = np.ptp(r.mesh[0], axis=0)
         push = (q@middle[r.link]+p-core)*[.95, .55, .75]+q@((box-middle[r.link])*1.5)
         out.append(dict(name=r.name, link=r.link, module=r.module, mesh=index, flip=flip, kind=r.kind, colour=r.colour, grams=round(float(r.mass), 2), at=[round(float(v), 2) for v in centre], out=[round(float(v), 1) for v in q.T@push],

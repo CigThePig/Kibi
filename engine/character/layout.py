@@ -10,6 +10,7 @@ import numpy as np
 import kit
 from bay import SPEC, Bay
 import limbs
+import head
 import trunk
 import blocks
 import cad
@@ -74,7 +75,7 @@ class Layout:
 
 # --- drawing -----------------------------------------------------------------
 
-GROUPS = ("arm", "leg", "torso", "head", "hair")                  # drawn side by side, one process each
+GROUPS = ("arm", "leg", "torso", "head", "fringe", "hair")                  # drawn side by side, one process each
 FIELDS = ("name", "link", "kind", "colour", "mass", "note", "group", "module", "material", "servo")
 
 
@@ -111,9 +112,11 @@ def draw(robot, group):
     elif group == "torso":
         trunk.torso(middle, L)
     elif group == "head":
-        trunk.head(middle, L)
+        head.head(middle, L)
+    elif group == "fringe":
+        head.front_piece(middle)
     elif group == "hair":
-        trunk.hair(middle, L)
+        head.hair(middle, L)
     elif group == "more":
         if c["legs"] == "stand":
             stand(put, robot, L)
@@ -172,6 +175,7 @@ def write(robot, group, folder):
 
 
 cad.sd.COLOURS.setdefault("added", "#7d5ba6")
+cad.sd.COLOURS.update(hair="#403c39", skin="#f4ccaa", bow="#ee7a76", blush="#eda08c")       # as on the head sheet
 
 if __name__ == "__main__":                                      # one group, asked for by body.solids()
     import body

@@ -23,7 +23,6 @@ from xml.sax.saxutils import quoteattr
 
 import cadquery as cq
 import mujoco
-from OCP.BRepTools import BRepTools
 import numpy as np
 import trimesh
 
@@ -53,9 +52,15 @@ def solid_mesh(part):
     return trimesh.Trimesh(*part.mesh, process=False)
 
 
-def lying(m):
-    """Turn a mesh so that little hangs in the air and much lies on the bed. A suggestion, the slicer has the last word."""
+def outside(m):
+    """The faces of a hollow part that look away from its middle. Support would leave marks where people look."""
+    return ((m.triangles_center-m.bounds.mean(0))*m.face_normals).sum(1) > 0
+
+
+def lying(m, shown=False):
+    """Turn a mesh so that little hangs in the air and much lies on the bed. If its outside is shown, support there counts twice. A suggestion, the slicer has the last word."""
     n, area = m.face_normals, m.area_faces
+    price = area*(1+outside(m)) if shown else area
     ways = [np.array(v, float) for v in ((0, 0, -1), (0, 0, 1), (0, -1, 0), (0, 1, 0), (-1, 0, 0), (1, 0, 0))]
     flat = Counter()
     for k, a in zip(map(tuple, np.round(n, 2)), area):
@@ -74,7 +79,7 @@ def lying(m):
         hangs = float(area[(face < STEEP) & ~bed].sum())
         rests = float(area[bed].sum())
         height = float(z.max()-low)
-        cost = hangs-.5*rests+4*height+(1e3 if rests < 15 else 0)
+        cost = float(price[(face < STEEP) & ~bed].sum())-.5*rests+4*height+(1e3 if rests < 15 else 0)
         if best is None or cost < best[0]-1e-6:
             best = cost, turn, hangs, rests
     out = m.copy()
@@ -115,7 +120,8 @@ def print_one(task):
     name, module, material, colour, note, v, f, folder = task
     m = trimesh.Trimesh(v, f, process=False)
     p = SPEC["print"]
-    flat, hangs, rests = lying(m)
+    flat, hangs, rests = lying(m, material == "shell")
+    marks = float(flat.area_faces[(flat.face_normals[:, 2] < STEEP) & (flat.triangles[:, :, 2].max(1) >= TOUCHES) & outside(flat)].sum())/100
     path = Path(folder)/tidy(module)/f"{tidy(name)}.stl"
     exports.write_stl(path, flat.triangles)
     back = trimesh.load(path)                                   # joins the corners again, as a slicer does
@@ -123,7 +129,7 @@ def print_one(task):
     size = flat.extents
     thin = float((wall < p["thinnest_mm"]-.02).mean())
     row = dict(file=f"{path.parent.name}/{path.name}", part=name, module=module, material=p[material]["material"], colour=colour, size_mm=[round(float(x), 1) for x in size], grams=round(m.volume*p[material]["density"]/1000, 1),
-               bed_cm2=round(rests, 1), support_cm2=round(hangs, 1), usual_wall_mm=round(float(np.median(wall[np.isfinite(wall)])), 1), thin_share=round(thin, 3), note=note)
+               bed_cm2=round(rests, 1), support_cm2=round(hangs, 1), marks_cm2=round(marks, 1), usual_wall_mm=round(float(np.median(wall[np.isfinite(wall)])), 1), thin_share=round(thin, 3), note=note)
     row["checks"] = dict(closed=bool(back.is_watertight and back.is_winding_consistent), one_piece=sum(b.volume > 0 for b in back.split(only_watertight=False)) == 1, same_volume=bool(abs(back.volume/m.volume-1) < .002),
                          fits_bed=bool((np.sort(size) <= np.sort(p["bed_mm"])).all()), walls=thin <= THIN_SHARE)
     row["ok"] = all(row["checks"].values())
@@ -143,9 +149,9 @@ def prints(rows, folder, crew):
     out = list(crew.map(print_one, [(r.name, r.module, r.material or "shell", r.colour, r.note, *r.mesh, str(folder)) for r in todo], chunksize=2))
     with (folder/"print.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["file", "part", "module", "material", "colour", "grams", "size_mm", "area_on_bed_cm2", "area_that_needs_support_cm2", "usual_wall_mm", "checked", "note"])
+        w.writerow(["file", "part", "module", "material", "colour", "grams", "size_mm", "area_on_bed_cm2", "area_that_needs_support_cm2", "of_that_on_the_outside_cm2", "usual_wall_mm", "checked", "note"])
         for r in out:
-            w.writerow([r["file"], r["part"], r["module"], r["material"], r["colour"], r["grams"], " x ".join(map(str, r["size_mm"])), r["bed_cm2"], r["support_cm2"], r["usual_wall_mm"], "yes" if r["ok"] else "PROBLEM", r["note"]])
+            w.writerow([r["file"], r["part"], r["module"], r["material"], r["colour"], r["grams"], " x ".join(map(str, r["size_mm"])), r["bed_cm2"], r["support_cm2"], r["marks_cm2"], r["usual_wall_mm"], "yes" if r["ok"] else "PROBLEM", r["note"]])
     return out
 
 
@@ -242,10 +248,8 @@ def link_meshes(robot, rows, folder):
     return out, touch
 
 
-def coarse(shape, tolerance=.15, angle=.4):
-    BRepTools.Clean_s(shape.wrapped)                            # or the fine mesh it was saved with is used again
-    v, t = shape.tessellate(tolerance, angle)
-    return trimesh.Trimesh(np.array([p.toTuple() for p in v]), np.array(t), process=False)
+def coarse(shape, tolerance=.2, angle=.6):
+    return trimesh.Trimesh(*kit.triangles(shape, tolerance, angle), process=False)
 
 
 def inertial(table, link):
@@ -384,7 +388,7 @@ def tell(r, out):
             print("   PROBLEM", p["part"], [k for k, v in p["checks"].items() if not v], f"{p['thin_share']:.0%} thinner than {SPEC['print']['thinnest_mm']} mm")
     for v, a, b in r["overlaps"]:
         print(f"   PROBLEM {a} and {b} share {v} mm3")
-    print("most support:", ", ".join(f"{p['part']} {p['support_cm2']} cm2" for p in sorted(r["prints"], key=lambda p: -p["support_cm2"])[:5]))
+    print("most support:", ", ".join(f"{p['part']} {p['support_cm2']} cm2 ({p['marks_cm2']} on the outside)" for p in sorted(r["prints"], key=lambda p: -p["support_cm2"])[:5]))
     if "step" in r:
         print("Kibi.step", "ok" if r["step"]["ok"] else "PROBLEM", r["step"])
     print("simulator files", "ok" if r["sim"]["ok"] else "PROBLEM", r["sim"])

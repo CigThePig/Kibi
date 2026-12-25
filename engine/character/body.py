@@ -91,7 +91,7 @@ def key(robot, group):
     c = robot.dims["config"]
     keys = ("servos", "legs", "arm_mm", "hip_spacing_mm", "battery_g", "stand_mm", "stand_g")+("eyes",)*(group == "head")
     text = json.dumps([group, {k: c[k] for k in keys}], sort_keys=True).encode()
-    for f in (*(HERE/n for n in SHARED+("trunk.py",)*(group in ("torso", "head", "hair"))), DATA, blocks.size.DESIGN/"parts.json", HERE.parent/"shoulder"/"solids.py"):
+    for f in (*(HERE/n for n in SHARED+("trunk.py",)*(group == "torso")+("head.py", "smooth.py")*(group in ("head", "fringe", "hair"))), DATA, blocks.size.DESIGN/"parts.json", HERE.parent/"shoulder"/"solids.py"):
         text += f.read_bytes()
     return hashlib.sha256(text).hexdigest()
 
@@ -194,6 +194,7 @@ SLICES = {"head": [("head", 12, 999), ("head chin", 1.6, 12), ("head neck", -99,
           "hip": [("hip fork", -12.6, 99), ("hip drive", -99, -12.6)], "thigh": [("thigh", -99, 99)], "shin": [("shin", -99, 99)], "ankle": [("ankle", -12, 99), ("ankle rim", -14, -12), ("ankle front", -15.6, -14), ("ankle horn", -99, -15.6)],
           "foot": [("shoe", -99, -3), ("toe shoe", -3, 99)]}
 APART = {"ears": "head", "bow": "head bow"}                      # modules of the head that stick out get outlines of their own
+UNDER = {"face": "head jaw", "hair front": "head lock", "hair back": "head hem"}     # so do the lowest bits of these parts, because raised shoulders pass between them
 FLOOR = 1.5                                                     # a shoe's outline starts this far above the floor, which its sole points touch
 
 
@@ -223,7 +224,7 @@ FACES = {**dict.fromkeys(["head", *(n for n, _, _ in SLICES["torso"]), *(f"{s} u
 def hull(points, normals):
     """The convex body with the given face directions that just holds all points, as (corners, edges, normals, offsets). It never cuts into a part."""
     offsets = (points@normals.T).max(0)
-    q = HalfspaceIntersection(np.column_stack([normals, -offsets]), (points.min(0)+points.max(0))/2).intersections
+    q = HalfspaceIntersection(np.column_stack([normals, -offsets]), points.mean(0)).intersections
     q = q[np.unique(np.round(q, 6), axis=0, return_index=True)[1]]
     on = np.abs(q@normals.T-offsets) < 1e-6
     keep = on.sum(0) >= 3                                       # faces that only touch in a corner or an edge are not needed
@@ -252,6 +253,11 @@ def shapes(robot):
         for name, lo, hi in rows:
             lo = max(lo, ground) if piece == "foot" else lo
             q = sliced(*part["mesh"], lo, hi) if lo < hi else ()
+            if name == "head neck" and part["name"] in UNDER and len(q):
+                name = UNDER[part["name"]]
+                if name == "head lock":
+                    found.setdefault((part["link"], "head left lock"), []).append(q[q[:, 0] < 0])
+                    name, q = "head right lock", q[q[:, 0] > 0]
             if len(q):
                 found.setdefault((part["link"], name), []).append(q)
     out, where = [], {}

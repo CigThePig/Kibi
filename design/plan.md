@@ -66,19 +66,19 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 
 ## The character from the concept art
 
-Since 25 December 2026 one body has real parts instead of blocks: `character` in [configs.json](configs.json). It follows the [concept art](concept.jpg), with ten-servo legs and an STS3032 at every joint. The [guide](../engine/character/) shows how to change it.
+Since 25 December 2026 one body has real parts instead of blocks: `character` in [configs.json](configs.json). It follows the [concept art](concept.jpg) and the [head sheet](concept-head.jpg), with ten-servo legs and an STS3032 at every joint. The [guide](../engine/character/) shows how to change it.
 
 ![The drawn Kibi, the same with see-through shells, and pulled apart](character.png)
 
 | | character |
 | --- | ---: |
 | Servos | 17 STS3032, CA$978 before tax and shipping |
-| Mass in simulation | 1,076 g. Sizing had guessed 780 to 940 g |
-| Printed | 55 parts, 284 g PETG and 243 g PLA if solid |
+| Mass in simulation | 1,101 g. Sizing had guessed 780 to 940 g |
+| Printed | 55 parts, 284 g PETG and 269 g PLA if solid |
 | Real parts that touch, at rest, over every joint's travel and during the moves | none |
 | Required trials | **18 of 18** |
-| Hard cases | 28 of 36, with 4 falls |
-| Hardest worked servo in the trials | 55% of its rated torque |
+| Hard cases | 29 of 36, with 4 falls |
+| Hardest worked servo in the trials | 56% of its rated torque |
 | Highest current | 3.6 A. The old supply gives 3.3 A |
 
 **What the drawing taught us**
