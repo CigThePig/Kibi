@@ -6,11 +6,11 @@ The Kibi from the concept art as real parts: 17 bought servos, a printed frame, 
 
 ```sh
 pip install -r engine/requirements.txt           # Python 3.12
-python engine/model.py build                     # everything, in runs/character. About two minutes the first time
-python engine/model.py list                      # modules, weights and servos
-python engine/model.py fit                       # do real parts touch?
-python engine/model.py servo --joint elbow       # test one servo, or leave --joint out for all of them
-python engine/model.py sim                       # the full trials and hard cases
+python engine/character.py build                     # everything, in runs/character. About two minutes the first time
+python engine/character.py list                      # modules, weights and servos
+python engine/character.py fit                       # do real parts touch?
+python engine/character.py servo --joint elbow       # test one servo, or leave --joint out for all of them
+python engine/character.py sim                       # the full trials and hard cases
 ```
 
 ## What `build` writes

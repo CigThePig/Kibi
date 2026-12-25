@@ -60,7 +60,7 @@ jobs:
             read -ra words <<< "$idea"
             if [ "${words[0]:-}" != character ] || [[ " $idea " == *' body=blocks '* ]]; then continue; fi
             n=$((n+1))
-            .venv/bin/python -u engine/model.py build "${words[@]}" --out "runs/result/character-$n"
+            .venv/bin/python -u engine/character.py build "${words[@]}" --out "runs/result/character-$n"
             PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
               node engine/character/show_check.cjs "runs/result/character-$n/Character.html" "runs/result/character-$n/shots"
           done <<< "${IDEAS//;/$'\n'}"

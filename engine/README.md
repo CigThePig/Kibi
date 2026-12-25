@@ -6,7 +6,7 @@ Tools to propose, model, simulate and compare Kibis of any size. The current des
 pip install -r engine/requirements.txt       # Python 3.12
 python engine/workbench.py linked six        # from an idea to a report, about a minute for each body
 python engine/tests.py                       # every test, about 3 minutes on four cores
-python engine/model.py build                 # the drawn character: 3D page, print files, STEP, simulator files
+python engine/character.py build                 # the drawn character: 3D page, print files, STEP, simulator files
 python engine/benchmark.py                   # does the 25 cm study still come out the same?
 ```
 
@@ -27,7 +27,7 @@ python engine/benchmark.py                   # does the 25 cm study still come o
 | Fit a servo's delay, zero and play from a recording, then predict another motion | [calibrate.py](calibration/calibrate.py) | any joint |
 | Compare shoulder drives in detail, with gears, cables and assembly order | [compare.py](shoulder/compare.py) | the 25 cm shoulders, for now |
 | Search head shape against timing while the arm is up | [optimize.py](head-turn/optimize.py) | a straight arm of up to 150 mm, with the head sizes of a 35 cm body |
-| Draw a whole body with real parts, take modules off, swap servos, test each servo, and write print, CAD and simulator files | [model.py](model.py), explained in [character](character/) | the character with ten-servo legs or on a stand, with STS3032 and SC09 servos |
+| Draw a whole body with real parts, take modules off, swap servos, test each servo, and write print, CAD and simulator files | [character.py](character.py), explained in [character](character/) | the character with ten-servo legs or on a stand, with STS3032 and SC09 servos |
 | Draw real leg parts, check their fit, and write print files and a parts list | [cad.py](whole-body/cad.py), [clearances.py](whole-body/clearances.py), [exports.py](whole-body/exports.py) | the 25 cm legs, for now |
 
 A body with `"body": "drawn"` in [configs.json](../design/configs.json) goes through the same sizing, trials and scoring as the bodies made of blocks.

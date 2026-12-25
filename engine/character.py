@@ -1,17 +1,17 @@
 """The character model: see what is in it, change it, test it and write its files.
 
-    python engine/model.py list                             modules, servos and printed parts, with weights and prices
-    python engine/model.py build                            print files, STEP, simulator files and the 3D page, in runs/character
-    python engine/model.py show                             only the 3D page
-    python engine/model.py fit                              do real parts touch, at rest, over every joint's travel and during the moves?
-    python engine/model.py servo --joint elbow --load 40    test each servo on a virtual bench
-    python engine/model.py sim                              the full simulated trials, the same ones as for every other body
+    python engine/character.py list                             modules, servos and printed parts, with weights and prices
+    python engine/character.py build                            print files, STEP, simulator files and the 3D page, in runs/character
+    python engine/character.py show                             only the 3D page
+    python engine/character.py fit                              do real parts touch, at rest, over every joint's travel and during the moves?
+    python engine/character.py servo --joint elbow --load 40    test each servo on a virtual bench
+    python engine/character.py sim                              the full simulated trials, the same ones as for every other body
 
 Changes go after the command, for this run only:
 
-    python engine/model.py list without=bow,ears
-    python engine/model.py servo servos.elbow=SC09 --joint elbow
-    python engine/model.py build control.ankle_d=0.08 --out runs/softer
+    python engine/character.py list without=bow,ears
+    python engine/character.py servo servos.elbow=SC09 --joint elbow
+    python engine/character.py build control.ankle_d=0.08 --out runs/softer
 
 To keep a change, or to add a part of your own, edit the configuration called character in design/configs.json. A word without an
 equals sign is the name of another drawn configuration.

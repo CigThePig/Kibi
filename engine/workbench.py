@@ -29,7 +29,7 @@ sys.path[:0] = [str(ENGINE/"whole-body"), str(ENGINE/"sizing")]
 import size                     # noqa: E402  needs no packages, so a wrong name is refused before anything slow starts
 
 QUICK_CASES = ("worn", "worst forward", "worst sideways")       # in a short run
-BLIND = "Not looked at by any step here: whether real parts fit around each other (for a drawn body, python engine/model.py fit does), strength, heat over many minutes, wear, noise, cables and falls"
+BLIND = "Not looked at by any step here: whether real parts fit around each other (for a drawn body, python engine/character.py fit does), strength, heat over many minutes, wear, noise, cables and falls"
 
 
 def parse(ideas):

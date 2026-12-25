@@ -162,7 +162,7 @@ Stay below each servo's rated torque for long holds and below 60% of its stall t
 
 ### 3. Build the bust
 
-Start from the drawn character on a stand: `python engine/model.py build legs=stand`. If other drives passed the bench test, swap them in first. Fit it together without power first, then power one arm, then both.
+Start from the drawn character on a stand: `python engine/character.py build legs=stand`. If other drives passed the bench test, swap them in first. Fit it together without power first, then power one arm, then both.
 
 - **Shoulder.** Measure how far it turns inward. With less than 16°, Kibi needs the cradle.
 - **Wave.** The arm has to come to rest within 1.5° in 0.4 s after a wave with 20 g in the hand.
