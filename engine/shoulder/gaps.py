@@ -132,7 +132,7 @@ def floor(a, b, ra, pa, rb, pb):
     low = np.linalg.norm(np.einsum("tij,j->ti", r, b.centre)+p-a.centre, axis=1)-a.reach-b.reach+a.r+b.r
     if len(a.n):
         # Lowest point of b along each normal of a.
-        low = np.maximum(low, (np.einsum("fi,tij,kj->tfk", a.n, r, b.v).min(2)+p@a.n.T-a.o).max(1))
+        low = np.maximum(low, ((a.n@(r@b.v.T)).min(2)+p@a.n.T-a.o).max(1))
     if len(b.n):
         local = np.einsum("tji,kj->tki", r, a.v)-np.einsum("tji,tj->ti", r, p)[:, None]
         low = np.maximum(low, ((local@b.n.T).min(1)-b.o).max(1))

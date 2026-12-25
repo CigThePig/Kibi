@@ -16,6 +16,9 @@ UPPER_SOURCES = ("design.json", "candidates.json", "solids.py", "design.py")
 
 def fingerprint(robot):
     """Changes whenever anything that shapes a part changes."""
+    if robot.dims.get("drawn"):
+        import blocks
+        return dm.digest(dict(body=blocks.character().fingerprint(robot), files={n: dm.digest(HERE/n) for n in ("robot.py", "cad.py", "mass.py", "../character/body.py")}))
     if robot.shapes is not None:
         return dm.digest(dict(files={n: dm.digest(HERE/n) for n in ("blocks.py", "robot.py", "cad.py", "mass.py", "../shoulder/solids.py", "../sizing/size.py")}, parts=dm.digest(HERE.parents[1]/"design"/"parts.json"), config=robot.dims["config"], foot=robot.dims["foot"]))
     files = {n: dm.digest((rb.DATA if n.endswith(".json") else HERE)/n) for n in SOURCES}

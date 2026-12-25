@@ -42,6 +42,12 @@ def masses(robot, table, rows, plant):
     links = sum(v["mass_g"] for v in table["links"].values())
     model = plant.mass*1e3
     one_each = len({r.name for r in rows}) == len(rows)
+    if robot.dims.get("drawn"):              # printed parts are weighed a second time from their meshes
+        body = __import__("blocks").character()
+        mine = [r for r in rows if r.kind == "designed" and r.module != "added"]
+        meshes = sum(by_mesh(r.shape)[0]*body.density(r)/1000 for r in mine)
+        drawn = sum(r.mass for r in mine)
+        return row(abs(parts-links) < .01 and abs(parts-model) < .01 and abs(meshes/drawn-1) < .01 and one_each, parts_g=round(parts, 3), links_g=round(links, 3), physics_g=round(model, 3), printed_g=round(drawn, 2), printed_from_meshes_g=round(meshes, 2))
     if robot.shapes is not None:            # built from the numbers of engine/sizing, so it has to weigh the same
         import blocks
         c = robot.dims["config"]
@@ -61,6 +67,8 @@ def pieces(robot, rows):
     boxes = sorted(r.name for r in rows if r.group == "electronics")
     if robot.shapes is not None:
         want_boxes = ["battery"] if robot.dims["config"]["battery_g"] else []
+        if robot.dims.get("drawn"):
+            want_boxes = __import__("blocks").character().boards(robot)
         return row(len(servos) == len(robot.driven) and abs(want-have) < .01 and boxes == want_boxes, servos=len(servos), driven_joints=len(robot.driven), servo_g=round(have, 2), expected_servo_g=round(want, 2), electronics=boxes)
     return row(len(servos) == len(robot.driven) and abs(want-have) < .01 and boxes == sorted(robot.design["torso_contents"]), servos=len(servos), driven_joints=len(robot.driven), servo_g=round(have, 2), expected_servo_g=round(want, 2), electronics=boxes)
 
@@ -75,7 +83,8 @@ def centres(robot, rows, plant):
     d = plant.d
     seen = (d.subtree_com[plant.torso]-d.xpos[plant.torso])*1e3
     gap = float(np.linalg.norm(drawn-seen))
-    return row(gap < .05, drawn_mm=np.round(drawn, 3).tolist(), physics_mm=np.round(seen, 3).tolist(), apart_mm=round(gap, 4))
+    limit = .15 if robot.dims.get("drawn") else .05         # the CAD kernel weighs smooth shells less exactly than boxes
+    return row(gap < limit, drawn_mm=np.round(drawn, 3).tolist(), physics_mm=np.round(seen, 3).tolist(), apart_mm=round(gap, 4))
 
 
 def uneven(robot):
@@ -106,7 +115,9 @@ def axes(robot, rows):
     """Each lower joint's axis must run through a round face drawn on both parts it joins."""
     import exports
     found, bad = {}, []
-    for j in robot.joints[5:]:
+    for j in robot.joints[0 if robot.dims.get("drawn") else 5:]:
+        if j.fixed:
+            continue
         def nearest(link, at):
             best = 9.
             for r in rows:
@@ -293,12 +304,12 @@ def check(robot, table=None, rows=None, text=None):
     rows = rows or cad.everything(robot)
     plant = pl.Plant(robot, table, text=text)
     out = dict(mass=masses(robot, table, rows, plant), pieces=pieces(robot, rows), free_base=free(plant), centre=centres(robot, rows, plant), frames=frames(robot, plant))
-    if robot.shapes is None:
+    if robot.shapes is None or robot.dims.get("drawn"):
         out["axes"] = axes(robot, rows)     # blocks have no round holes to look for
     out["weight_on_floor"], held = standing(robot, table, text)
     if held is not None:
         out["holding_torque"] = held
-    if robot.shapes is not None:
+    if robot.shapes is not None and not robot.dims.get("drawn"):    # sizing guesses the weight of parts that are drawn here
         out["sizing"] = sizing(robot, table, (held or {}).get("torque_mNm"))
     return dict(id=robot.id, ok=all(v["ok"] for v in out.values()), checks=out)
 

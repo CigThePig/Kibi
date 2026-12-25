@@ -38,7 +38,7 @@ def rounded(x, y, r):
 def boxes(robot):
     """Plain collision shapes used to notice contact that should not happen. (link, name, kind, size, position), mm.
 
-    A capsule runs down -Z of its link. Its size is (radius, start, end).
+    A capsule runs down -Z of its link. Its size is (radius, start, end). A hull is any convex body: its size is (corners, edges, normals, offsets).
     """
     if robot.shapes is not None:
         return robot.shapes
@@ -88,6 +88,9 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     g = (G*math.sin(lean)*math.cos(toward), G*math.sin(lean)*math.sin(toward), -G*math.cos(lean))
     put(f'<mujoco model={quoteattr(robot.id)}><compiler angle="radian" autolimits="true" inertiafromgeom="false" balanceinertia="false" boundmass="0"/>')
     put(f'<option timestep="{step}" gravity="{g[0]:.9g} {g[1]:.9g} {g[2]:.9g}" integrator="implicitfast" cone="elliptic" impratio="10" iterations="60" tolerance="1e-10"/>')
+    hulls = [(name, size) for _, name, kind, size, _ in boxes(robot) if kind == "hull"]
+    if hulls:
+        put('<asset>'+"".join(f'<mesh name="{name}" vertex="{" ".join(f"{x*MM:.9g}" for v in size[0] for x in v)}"/>' for name, size in hulls)+'</asset>')
     put('<default><geom contype="0" conaffinity="0"/></default><worldbody>')
     put('<geom name="floor" type="plane" size="1 1 .1"/>')
     children = {}
@@ -109,7 +112,9 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
         i = inertia
         put(f'<inertial pos="{fmt(p)}" mass="{m:.9g}" fullinertia="{i[0, 0]:.9g} {i[1, 1]:.9g} {i[2, 2]:.9g} {i[0, 1]:.9g} {i[0, 2]:.9g} {i[1, 2]:.9g}"/>')
         for name, kind, size, at in shapes.get(link, []):
-            if kind == "box":
+            if kind == "hull":
+                put(f'<geom name="{name}" type="mesh" mesh="{name}" pos="{fmt(at, MM)}"/>')
+            elif kind == "box":
                 put(f'<geom name="{name}" type="box" size="{fmt(size, MM)}" pos="{fmt(at, MM)}"/>')
             else:
                 put(f'<geom name="{name}" type="capsule" size="{size[0]*MM:.9g}" fromto="0 0 {size[1]*MM:.9g} 0 0 {size[2]*MM:.9g}"/>')
