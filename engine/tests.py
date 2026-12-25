@@ -1,6 +1,6 @@
 """Every regression test of the engine, spread over the processor cores.
 
-    python engine/tests.py                      all of them, about 3 minutes on four cores
+    python engine/tests.py                      all of them, about 4 minutes on four cores, 7 the first time
     python engine/tests.py sizing whole-body    only these folders, or part of a name such as test_blocks or Gaps
 
 Each test class runs in a process of its own. A class that does not run counts as a failure.

@@ -4,7 +4,7 @@ Kibi is a small expressive humanoid, about **35 cm** tall, with a big head, a bl
 
 ![Five possible Kibis at 35 cm, from a bust on a stand to twelve-servo legs](design/configurations.svg)
 
-**The character is drawn.** The Kibi from the concept art now exists as real parts: 17 servos, a printed frame and printed shells that come off one by one. `python engine/character.py build` writes a 3D page, print files, a STEP file and simulator files. The [guide](engine/character/) shows how to leave parts out, swap servos and add your own.
+**The character is drawn.** The Kibi from the [concept art](design/concept.jpg) now exists as real parts: 17 servos, a printed frame and printed shells that come off one by one. `python engine/character.py build` writes a 3D page, print files, a STEP file and simulator files. The [guide](engine/character/) shows how to leave parts out, swap servos and add your own.
 
 ![The drawn Kibi, the same with see-through shells, and pulled apart](design/character.png)
 

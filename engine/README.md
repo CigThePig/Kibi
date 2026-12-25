@@ -5,7 +5,7 @@ Tools to propose, model, simulate and compare Kibis of any size. The current des
 ```sh
 pip install -r engine/requirements.txt       # Python 3.12
 python engine/workbench.py linked six        # from an idea to a report, about a minute for each body
-python engine/tests.py                       # every test, about 3 minutes on four cores
+python engine/tests.py                       # every test, about 4 minutes on four cores, 7 the first time
 python engine/character.py build                 # the drawn character: 3D page, print files, STEP, simulator files
 python engine/benchmark.py                   # does the 25 cm study still come out the same?
 ```

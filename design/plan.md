@@ -66,7 +66,7 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 
 ## The character from the concept art
 
-Since 25 December 2026 one body has real parts instead of blocks: `character` in [configs.json](configs.json). It follows the concept art, with ten-servo legs and an STS3032 at every joint. The [guide](../engine/character/) shows how to change it.
+Since 25 December 2026 one body has real parts instead of blocks: `character` in [configs.json](configs.json). It follows the [concept art](concept.jpg), with ten-servo legs and an STS3032 at every joint. The [guide](../engine/character/) shows how to change it.
 
 ![The drawn Kibi, the same with see-through shells, and pulled apart](character.png)
 

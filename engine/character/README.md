@@ -1,6 +1,6 @@
 # The character model
 
-The Kibi from the concept art as real parts: 17 bought servos, a printed frame, and printed shells that screw or plug on. One drawing feeds the 3D page, the simulation, the servo tests and the print files, so a change shows up in all of them.
+The Kibi from the [concept art](../../design/concept.jpg) as real parts: 17 bought servos, a printed frame, and printed shells that screw or plug on. One drawing feeds the 3D page, the simulation, the servo tests and the print files, so a change shows up in all of them.
 
 **Nothing has been printed, built or measured.** The numbers come from data sheets, weighed drawings and simulation.
 
@@ -57,8 +57,13 @@ A new kind of servo needs its case, tabs and horn in [character.json](../../desi
 
 ## Where it differs from the art
 
+![The concept art on the left, the drawn body on the right](../../design/concept-and-model.jpg)
+
 - **Wider and deeper hips, longer feet.** Six servos sit around the hips, and the feet keep it from tipping.
 - **Visible servo joints.** Knees, elbows and ankles are boxes instead of slim hinges.
+- **A flat face in profile.** The art has a nose and a rounder mouth and chin. From the front they are only drawn on.
+- **Plainer hair and bow.** No separate strands in the fringe, no flick at the back, and a smaller bow from the side.
+- **A straight edge at the hips.** The black bodysuit ends above the hip servos instead of curving around the legs. The chest and back are flatter too.
 - **Arms hang 24° out** instead of about 17°, and the hands are mittens without moving fingers.
 - **The wave leans 15° outward**, because the ears stick out. **The cup is held between hands 150 mm apart**, because the hips are in the way of a narrower hold.
 
