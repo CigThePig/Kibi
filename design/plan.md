@@ -1,0 +1,189 @@
+# The plan for a 35 cm Kibi
+
+**Keep the design open and let tests settle it.** Every idea goes through the same steps: propose, size, simulate, compare, draw, and then check on the bench. What we build first is a test body with a head, arms and legs that can be swapped, starting with the head and arms on a stand.
+
+Nothing has been built or measured yet. The numbers here are estimates and simulations from 24 December 2026.
+
+![Five Kibis at 35 cm, from a bust on a stand to twelve-servo legs](configurations.svg)
+
+Blue blocks are servos at their real size.
+
+## What we are after
+
+| In this order | How we tell now | What only a real part can show |
+| --- | --- | --- |
+| **Expressive movement** | Hand wobble, tracking, settling and head turn in simulation | Whether people read the greeting and the offer |
+| **Low cost** | Price of the servos | The whole robot, shipped and taxed. At 25 cm it was CA$906 |
+| **Mechanical reliability** | Hard cases with wear, slopes and weak supplies | Heat, wear, strength and falls |
+| **A finished look** | Whether the drives fit inside the shape | Noise, hidden cables, clean seams and easy repairs |
+
+## From an idea to a decision
+
+| Step | What you do | Takes | What it can say |
+| --- | --- | --- | --- |
+| **1. Propose** | Add a line to [configs.json](configs.json), or type a change. A new drive goes into [parts.json](parts.json), with guesses marked | Minutes | |
+| **2. Size** | `size.py`, or *only sizing* in [Try an idea](https://github.com/CigThePig/Kibi/actions/workflows/try.yml) | A second | Ruled out, in doubt or not ruled out |
+| **3. Simulate** | `workbench.py`. It builds the body from blocks and runs the trials in [trials.json](trials.json) | 1 minute for each body, 3 with every hard case | Passes or fails each trial, with a page to watch it |
+| **4. Compare** | Put two or more in one run. Keep the one that does more, or does the same for less. One hard case more or less counts as the same, because it can be rounding | | What to draw next |
+| **5. Draw** | Replace the blocks with real parts and check the fit, cables and assembly | Days | Whether it can be built |
+| **6. Bench** | Build the cheapest part that could prove the idea wrong. Put what you measure into `parts.json` and go back to step 2 | Days | The only real answer |
+
+An idea that fails early costs a minute. Change trials and limits before tuning a design, never to rescue one. The [engine guide](../engine/) lists the tools, and which of them still only know the 25 cm body.
+
+## What the first runs say
+
+All five bodies at 350 mm, with the middle look and bought servos.
+
+| | bust | linked | six | ten | twelve |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Servos in the legs / in all | 0 / 7 | 2 / 9 | 6 / 13 | 10 / 17 | 12 / 19 |
+| Its joints allow | wave, turn, offer | also sway and dip | also stand on one foot | also step and lean | also turn on its feet |
+| Sizing | not ruled out | not ruled out | not ruled out | not ruled out | not ruled out |
+| Required trials | **4 of 4** | 16 of 18 | 15 of 18 | **18 of 18** | 17 of 18 |
+| Hard cases | 29 of 36 | 27 of 36 | 27 of 36 | 23 of 36 | 28 of 36 |
+| Falls in the hard cases | 0 | 0 | 0 | 2 | 4 |
+| Mass in simulation | 1,061 g with its stand | 712 g | 829 g | 1,187 g | 884 g |
+| Servos alone, before tax and shipping | CA$313 | CA$397 | CA$595 | CA$571 | CA$751 |
+
+Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Without it, it passes 13 of 18. The other bodies have not been tuned, so the numbers don't rank them yet. To repeat the table, run `python engine/workbench.py bust linked six ten "twelve control.ankle_d=0.08" --full`, which takes about 8 minutes.
+
+**Shown to fail, in this model**
+
+- **Linked and six rock too long.** Set down leaning 2° forward or back, they need more than 2 s to come to rest. The limit is 1 s. They have no ankle joint that could push back. A longer foot hardly helps.
+- **Six and twelve slide a little.** A foot travels 3.7 and 3.2 mm when set down leaning to the right. The limit is 3 mm.
+
+**In doubt**
+
+- **The SC09 is a weak elbow.** When it is worn, soft or sticky, the hands end up more than 1.5° away from where they should hold the cup, on every body that uses it. With an STS3032 there, the bust passes 32 of 36 hard cases instead of 29, for CA$89 and 15 g more. The XL330 arms of twelve don't have the problem.
+- **More joints, more trouble when worn.** Ten and twelve fall only in the combined worst cases, and linked and six never do.
+- **The linked waist** has to turn 14° to each side. The widest one drawn so far turns 12°.
+
+**Not verified**
+
+- Elbow joints, the knee linkage of six and the turning hips of twelve exist only as blocks.
+- How long the hip servos can carry more than their rated torque.
+- Heat, wear, noise, cables, falls, and whether anyone reads the gesture.
+
+## What is fixed for now
+
+- **Height.** About 35 cm from soles to the top of the head, without the bow. Anything from 32 to 38 cm is fair to test.
+- **Character.** Big head, black bob, red bow, simple face on a screen, sturdy feet.
+- **First two jobs.** Greet someone (notice, turn, wave) and offer them a cup.
+- **Elbows.** Two shoulder joints and an elbow on each side, about 110 mm from shoulder to palm. The old arm had no elbow and could not reach a cup.
+
+## What stays open
+
+| Choice | Options | Start with | What settles it |
+| --- | --- | --- | --- |
+| Look | chibi, middle, slim | middle | You pick from cardboard fronts, step 1 |
+| Height | 325 to 375 mm | 350 mm | The same cardboard fronts |
+| Drives | Feetech servos, XL330, or [our own](../reference/inspiration.md#our-own-joint-drives) | the three Feetech servos | Bench test, step 2 |
+| Shoulder | drive at the joint, or in the torso | at the joint | Loaded wave on the bust, step 3 |
+| Elbow | SC09, or a stronger STS3032 | STS3032, if its price is fine with you | Play and stiffness on the bench, step 2 |
+| Neck | turn, or turn and nod | turn, with room left for a nod | Whether people read the offer, step 3 |
+| Holding the cup | in a cradle, or straight between the palms | cradle | How far the new shoulder turns inward, step 3 |
+| Legs | linked, six, ten, twelve, or something else | none chosen | Simulation, then a build, steps 4 and 5 |
+| Walking | yes or no | not a goal yet | Decide once Kibi stands and greets |
+
+**The look limits the legs.** Sizing with today's servos shows how much:
+
+| Look | Legs that sizing does not rule out at 350 mm |
+| --- | --- |
+| chibi | linked. Twelve is in doubt |
+| middle | all four |
+| slim | None is free of doubt, because a raised arm has only 0.5 mm of room under the head. With arms of 16 mm instead of 20, six and twelve are fine |
+
+![The linked legs in three looks at 35 cm, and at 32.5 cm](looks.svg)
+
+**Wide shoulders cost inward turn.** With shoulders 86 mm apart, the cradle needs none, and a cup straight between the palms needs 16°. At 120 mm the cradle needs 22°, and sizing rules it out. The limit we aim for is 16°, and the old shoulder reached 3°.
+
+## Rules that keep parts swappable
+
+1. **One plate at the waist.** The stand and every pair of legs use the same screw holes and one plug for power and data.
+2. **Arms and head come off whole.** Each arm has its own plate and plug, and so does the neck.
+3. **A drive has a place, not a name.** Leave room for the largest one still in the running and screw it to an adapter plate. Then our own drive can replace a servo later.
+4. **One bus for each branch.** The Feetech servos can share a bus and a 6 V supply. The XL330 and our own drives need other electronics, so each is a branch of its own.
+5. **Motions name body parts, not servos.** Write "right palm to this point" or "lean left". Then the same wave plays on any arm or leg.
+6. **Two tested options before a final choice**, unless one fails outright.
+
+## The steps
+
+Steps 1, 2 and 4 don't depend on each other and can run side by side.
+
+### 1. Pick the look
+
+Print the [cut-out sheets](looks-to-print.pdf) at 100%, glue them to cardboard and pin on the arms. They show all three looks at 35 cm, with the arms and a 50 mm cup. For another height, scale the body pages and keep the arms and cup at 100%. At 93% Kibi is 32.5 cm tall.
+
+- **Done when** you have picked one look and one height.
+- **Cost:** paper and cardboard.
+
+### 2. Measure the drives
+
+Buy one SC09, one STS3032, one STS3215 and the Waveshare bus adapter, about CA$103 before tax and shipping. The STS3032 is back-ordered, so start with the other two if needed. Clamp each servo to a table with a 100 mm lever.
+
+| Load to hold | Stands for |
+| ---: | --- |
+| 45 mN·m | Shoulder with the arm straight out, holding a cup |
+| 145 mN·m | Linked legs standing |
+| 300 mN·m, for a second | Hip while standing on one foot |
+| 400 mN·m, for a second | Linked legs in a dip |
+
+Stay below each servo's rated torque for long holds and below 60% of its stall torque for a second. Measure free play, droop, case temperature after ten minutes, and noise. [calibrate.py](../engine/calibration/calibrate.py) works out play, delay and zero from a recording.
+
+- **Done when** each servo has measured numbers in `parts.json`, or is ruled out. Then run all bodies again.
+- **Look for:** under 1° of free play at a shoulder. The simulated 25 cm shoulder passed with 1° and failed with 1.5°.
+
+**Side branch: our own drive.** Ask for the price of one size 5 strain-wave gear and draw the smallest drive you can around it on paper. Go on only if it comes out clearly smaller than the 29 × 29 × 42 mm we guessed, or gives an arm that looks better, and you are happy with the price of six. Then build one and put it on the same lever test. The first bust doesn't wait for it.
+
+### 3. Build the bust
+
+Draw the head, torso and both arms around the drives that passed, on a stand with the waist plate. Fit it together without power first, then power one arm, then both.
+
+- **Shoulder.** Measure how far it turns inward. With less than 16°, Kibi needs the cradle.
+- **Wave.** The arm has to come to rest within 1.5° in 0.4 s after a wave with 20 g in the hand.
+- **Cup test.** Run the [six-second offer](../reference/inspiration.md#the-six-second-offer) without sound for five people. Ask each what Kibi wants. Handing over the cup is a separate test.
+- **Done when** four of the five describe an offer without a hint.
+
+### 4. Narrow down the legs in simulation
+
+The first runs are done. Next, in this order:
+
+1. **Stop the rocking of linked and six.** Watch it on the page, then try the settings of the [balance controller](../engine/whole-body/host.py), a spring or damper at the ankle, and a shorter body. If nothing works, add a forward ankle joint.
+2. **Give every body the same amount of tuning**, on the required trials only. Then compare the hard cases.
+3. **Use the measured drives** from step 2 as soon as they exist.
+4. **Try something odd.** Mix drives, or give one leg layout the joints of another. The configurations are there to be broken.
+
+- **Done when** one or two options pass every required trial with measured drives and are worth building.
+
+### 5. Build the legs
+
+Draw the best option with real parts and check its fit. Print it and load it with coins, without motors. Tip the stand until the legs rock, and measure the jump. That shows the free play before any servo is at risk. The [old test plan](../reference/kibi-25cm/whole-body/measurements/) has the method. Then add power, and then the bust.
+
+- **Done when** Kibi stands on its own feet and does the greeting and the offer.
+- If two options are close, build the one with fewer servos first.
+
+### 6. Settle the design
+
+Freeze the design when all of these are true.
+
+- Every row in the open table was settled by a test or by you.
+- Greeting and offer both work ten times in a row on Kibi's own feet, with no hands helping.
+- No servo is still getting hotter after ten minutes of use.
+- A shoulder or knee drive can be swapped without breaking a part.
+
+Leave polished shells, a custom circuit board and paint until then.
+
+## What would change the plan
+
+| If this happens | Then |
+| --- | --- |
+| Feetech servos are too loose, loud or hot | Move to the XL330 and Microban's layout, or push our own drive forward. The XL330 is sold out until the end of February 2027 |
+| People don't read the offer | Try the nod and slower timing before adding arm joints |
+| No legs pass the trials | Try bigger feet, then 325 mm, then a wider stance |
+| A measurement and the simulation disagree | Fix the model first, and run the benchmark, before choosing anything with it |
+| Kibi gets heavier than its estimate | Weigh every part, update the numbers and look at the knees first |
+| Power dips when several servos move | Expect this. Ten-servo legs drew 4.6 A in simulation, and the old supply gives 3.3 A |
+
+## What to do first
+
+Print the cut-out sheets and pick a look. Order the test servos the same day, so they can travel in the meantime.

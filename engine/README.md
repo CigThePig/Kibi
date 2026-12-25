@@ -1,0 +1,59 @@
+# The engine
+
+Tools to propose, model, simulate and compare Kibis of any size. The current designs are in [design](../design/). The old 25 cm study in [reference](../reference/kibi-25cm/) is the known answer that shows whether the engine still works.
+
+```sh
+pip install -r engine/requirements.txt       # Python 3.12
+python engine/workbench.py linked six        # from an idea to a report, about a minute for each body
+python engine/tests.py                       # every test, about 3 minutes on four cores
+python engine/benchmark.py                   # does the 25 cm study still come out the same?
+```
+
+## What it can do
+
+| To | Use | Works for |
+| --- | --- | --- |
+| Rule out weak servos, short arms, tipping and tight spots in a second | [sizing/size.py](sizing/size.py) | any configuration |
+| Get the angle, load and size a drive needs at each joint | `size.py NAME --needs` | any configuration |
+| Search many combinations | `size.py NAME --grid KEY=A/B/C` | any configuration |
+| Make a 3D model of a body from its configuration | [blocks.py](whole-body/blocks.py), plain blocks with real masses | any configuration |
+| Simulate it standing free in MuJoCo, with servo limits, play, delay and a sagging supply | [plant.py](whole-body/plant.py), [host.py](whole-body/host.py) | any configuration |
+| Score trials and hard cases, and say when evidence is missing | [score.py](whole-body/score.py), [trials.json](../design/trials.json) | any configuration |
+| Measure the gap between arms, head and body, also between two frames | [clear.py](whole-body/clear.py), [gaps.py](shoulder/gaps.py) | any configuration |
+| Weigh and load a model a second way | [audit.py](whole-body/audit.py) | any configuration |
+| Look at the result, also on a phone and offline | [replay.py](whole-body/replay.py) | any configuration |
+| Export STEP files | `workbench.py NAME --step` | any configuration |
+| Fit a servo's delay, zero and play from a recording, then predict another motion | [calibrate.py](calibration/calibrate.py) | any joint |
+| Compare shoulder drives in detail, with gears, cables and assembly order | [compare.py](shoulder/compare.py) | the 25 cm shoulders, for now |
+| Search head shape against timing while the arm is up | [optimize.py](head-turn/optimize.py) | a straight arm of up to 150 mm, with the head sizes of a 35 cm body |
+| Draw real leg parts, check their fit, and write print files and a parts list | [cad.py](whole-body/cad.py), [clearances.py](whole-body/clearances.py), [exports.py](whole-body/exports.py) | the 25 cm legs, for now |
+
+The last three come into play again when a 35 cm body gets real parts instead of blocks.
+
+## Mistakes that must not come back
+
+Each of these happened once, or nearly did. A test puts it back on purpose and has to notice.
+
+| Mistake | Test |
+| --- | --- |
+| A joint turns the wrong way or about the wrong axis | `test_blocks` Faults, `test_robot` SecondOpinion, `test_checks` Joints |
+| A mass is missing, doubled or in the wrong place | `test_robot` SecondOpinion |
+| Something invisible holds Kibi up | `test_robot` SecondOpinion |
+| A collision between two frames goes unseen | `test_model` ContinuousBounds, `test_checks` BetweenSamples, `test_fit` Fit |
+| The physics engine reports a wrong distance | `test_blocks` Gaps, `test_checks` Engines |
+| A run is cut short, blows up or misses data, and still counts as a pass | `test_robot` Evidence, `test_checks` Verdicts |
+| A verdict depends on the time step | `test_robot` Ranking |
+| A verdict depends on how a processor rounds, or a real change is waved through as rounding | `test_robot` Published |
+| The unseen trial shapes the choice | `test_model` Motion, `test_pipeline` OtherRuns, `test_checks` Reserve |
+| The page shows one design's motion under another's name | `test_robot` Page, [replay_check.cjs](whole-body/replay_check.cjs) |
+| Parts float, overlap or cannot be put together | `test_solids` Fit, `test_fit` Fit and Assembly |
+| Only one end of a guess is tried, or a joint limit is ignored | `test_size` Certainty |
+| Two tools disagree about the same body | `test_blocks` Bodies and Faults |
+
+Run one group with `python engine/tests.py Certainty`.
+
+## Changing the engine
+
+1. Add a test that fails without the change.
+2. Run `tests.py`, then `benchmark.py`. If a published number moves, find out why before going on.
+3. Limits and trials are data. Change them in [trials.json](../design/trials.json), before tuning a design and never to rescue one.

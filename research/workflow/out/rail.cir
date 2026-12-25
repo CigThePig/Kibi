@@ -1,7 +1,0 @@
-Synthetic rail
-Vsrc raw 0 5
-Rwire raw rail 0.4
-Crail rail 0 1000u
-Iload rail 0 PULSE(0 1 1m 1n 1n 3m 10m)
-.tran 1u 3m 0 1u
-.end

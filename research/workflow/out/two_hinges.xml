@@ -1,6 +1,0 @@
-<mujoco><option gravity="0 0 -9.81"/><worldbody>
-    <body name="carrier"><joint axis="1 0 0"/><geom type="sphere" size=".003" mass=".003"/>
-    <body name="link"><joint axis="0 -1 0"/>
-    <geom type="capsule" size=".007" fromto="0 0 0 0 0 -.070" mass="0.05"/>
-    <geom type="sphere" size=".006" pos="0 0 -.070" mass="0.02"/>
-    </body></body></worldbody></mujoco>

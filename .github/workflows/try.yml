@@ -1,0 +1,74 @@
+name: Try an idea
+on:
+  pull_request:
+    paths: ['design/*.json', 'engine/**', '.github/workflows/try.yml']
+  workflow_dispatch:
+    inputs:
+      ideas:
+        description: 'A name from design/configs.json with any changes behind it. A semicolon starts the next one, such as: linked; linked look=slim height_mm=325'
+        default: linked
+      depth:
+        description: How far to take it. Sizing takes seconds. Simulation adds about a minute for each Kibi, and every hard case about three.
+        type: choice
+        options: [only sizing, simulation, simulation with every hard case]
+        default: simulation
+      step:
+        description: Also make STEP files to open in CAD
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-${{ github.ref }}-${{ github.event_name }}-${{ inputs.ideas }}-${{ inputs.depth }}
+  cancel-in-progress: true
+
+jobs:
+  workbench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      IDEAS: ${{ inputs.ideas || 'bust; linked; linked look=slim extras=["nod"]' }}
+      DEPTH: ${{ inputs.depth || 'simulation' }}
+      STEP: ${{ inputs.step }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Size it
+        run: python3 engine/workbench.py --size --out runs/result -- "$IDEAS"
+      - name: Install pinned tools
+        if: env.DEPTH != 'only sizing'
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet -r engine/requirements.txt
+      - name: Model, simulate and compare
+        if: env.DEPTH != 'only sizing'
+        run: |
+          options=()
+          if [ "$DEPTH" = 'simulation with every hard case' ]; then options+=(--full); fi
+          if [ "$STEP" = true ]; then options+=(--step); fi
+          .venv/bin/python -u engine/workbench.py "${options[@]}" --out runs/result -- "$IDEAS"
+      - name: Check the page in a browser
+        if: env.DEPTH != 'only sizing'
+        run: |
+          if [ ! -f runs/result/Kibi.html ]; then echo 'Sizing ruled every idea out, so there is no page.'; exit 0; fi
+          npm install --silent --no-save --prefix runs/browser playwright-core@1.56.1
+          PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
+            node engine/whole-body/replay_check.cjs runs/result/Kibi.html runs/result/replay-check.json runs/result/shots
+      - name: Write the job summary
+        if: always()
+        run: |
+          if [ -f runs/result/report.md ]; then
+            cat runs/result/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '## No result\n\nThe run stopped before it finished. Open the log for the reason.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: Kibi-${{ github.run_id }}
+          path: runs/result/
+          if-no-files-found: warn
+          retention-days: 30
