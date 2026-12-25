@@ -64,6 +64,31 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 - How long the hip servos can carry more than their rated torque.
 - Heat, wear, noise, cables, falls, and whether anyone reads the gesture.
 
+## The character from the concept art
+
+Since 25 December 2026 one body has real parts instead of blocks: `character` in [configs.json](configs.json). It follows the [concept art](concept.jpg) and the [head sheet](concept-head.jpg), with ten-servo legs and an STS3032 at every joint. The [guide](../engine/character/) shows how to change it.
+
+![The drawn Kibi, the same with see-through shells, and pulled apart](character.png)
+
+| | character |
+| --- | ---: |
+| Servos | 17 STS3032, CA$978 before tax and shipping |
+| Mass in simulation | 1,101 g. Sizing had guessed 780 to 940 g |
+| Printed | 55 parts, 284 g PETG and 269 g PLA if solid |
+| Real parts that touch, at rest, over every joint's travel and during the moves | none |
+| Required trials | **18 of 18** |
+| Hard cases | 29 of 36, with 4 falls |
+| Hardest worked servo in the trials | 56% of its rated torque |
+| Highest current | 3.6 A. The old supply gives 3.3 A |
+
+**What the drawing taught us**
+
+- **The hips decide the shape.** Six servos have to fit there, so the hips are wider and deeper than in the art, and the feet are longer.
+- **The ears and hips shape the moves.** The wave leans 15° outward to clear the ears. The cup is held between hands 150 mm apart, because a narrower hold puts the forearms into the hips.
+- **The hip that lifts a leg forward is the hardest worked.** Holding a leg straight out takes 80% of the servo's rated torque. The trials never ask for that, but walking or kicking would.
+
+**In doubt.** The hips tilt 14° of the 15° they have, so play in the gears can use up the rest. A soft servo, a badly set zero and the combined worst cases still fail. Measured servos will show whether those cases are real.
+
 ## What is fixed for now
 
 - **Height.** About 35 cm from soles to the top of the head, without the bow. Anything from 32 to 38 cm is fair to test.
@@ -75,14 +100,14 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 
 | Choice | Options | Start with | What settles it |
 | --- | --- | --- | --- |
-| Look | chibi, middle, slim | middle | You pick from cardboard fronts, step 1 |
+| Look | the concept art, chibi, middle, slim | the concept art | You look at the drawn body, or at cardboard fronts, step 1 |
 | Height | 325 to 375 mm | 350 mm | The same cardboard fronts |
 | Drives | Feetech servos, XL330, or [our own](../reference/inspiration.md#our-own-joint-drives) | the three Feetech servos | Bench test, step 2 |
 | Shoulder | drive at the joint, or in the torso | at the joint | Loaded wave on the bust, step 3 |
 | Elbow | SC09, or a stronger STS3032 | STS3032, if its price is fine with you | Play and stiffness on the bench, step 2 |
 | Neck | turn, or turn and nod | turn, with room left for a nod | Whether people read the offer, step 3 |
 | Holding the cup | in a cradle, or straight between the palms | cradle | How far the new shoulder turns inward, step 3 |
-| Legs | linked, six, ten, twelve, or something else | none chosen | Simulation, then a build, steps 4 and 5 |
+| Legs | linked, six, ten, twelve, or something else | ten, the ones drawn for the character | Simulation, then a build, steps 4 and 5 |
 | Walking | yes or no | not a goal yet | Decide once Kibi stands and greets |
 
 **The look limits the legs.** Sizing with today's servos shows how much:
@@ -137,7 +162,7 @@ Stay below each servo's rated torque for long holds and below 60% of its stall t
 
 ### 3. Build the bust
 
-Draw the head, torso and both arms around the drives that passed, on a stand with the waist plate. Fit it together without power first, then power one arm, then both.
+Start from the drawn character on a stand: `python engine/character.py build legs=stand`. If other drives passed the bench test, swap them in first. Fit it together without power first, then power one arm, then both.
 
 - **Shoulder.** Measure how far it turns inward. With less than 16°, Kibi needs the cradle.
 - **Wave.** The arm has to come to rest within 1.5° in 0.4 s after a wave with 20 g in the hand.
@@ -186,4 +211,4 @@ Leave polished shells, a custom circuit board and paint until then.
 
 ## What to do first
 
-Print the cut-out sheets and pick a look. Order the test servos the same day, so they can travel in the meantime.
+Open the 3D page of the character and say what you would change. Order the test servos the same day, so they can travel in the meantime. Then print one elbow around the first real servo.

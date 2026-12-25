@@ -3,11 +3,18 @@
   "looks": {
     "chibi": {"head": 0.32, "shoulder": 0.58, "hip": 0.285, "note": "The 25 cm Kibi, scaled up"},
     "middle": {"head": 0.29, "shoulder": 0.645, "hip": 0.385, "note": "Halfway between the other two"},
-    "slim": {"head": 0.26, "shoulder": 0.71, "hip": 0.483, "note": "Hina, measured from one photo"}
+    "slim": {"head": 0.26, "shoulder": 0.71, "hip": 0.483, "note": "Hina, measured from one photo"},
+    "concept": {"head": 0.354, "shoulder": 0.58, "hip": 0.34, "note": "The character from the concept art, measured from one picture. The hip is where its real servo has to go"}
   },
   "base": {
     "height_mm": 350,
+    "body": "blocks",
     "look": "middle",
+    "without": [],
+    "add": [],
+    "eyes": "screens",
+    "hang_deg": 10,
+    "moves": {},
     "shoulder_span_mm": 86,
     "hip_spacing_mm": 56,
     "foot_mm": [70, 40],
@@ -50,6 +57,14 @@
       "why": "Microban's servo and leg layout, with hip yaw so Kibi can turn on its feet. Runs on ROBOTIS electronics. Microban's own hips are 72 mm apart, which overloads the hip servos here and puts the thighs in the way of the hands.",
       "legs": "twelve", "hip_spacing_mm": 60, "battery_g": 95,
       "servos": {"neck": "XL330", "shoulder": "XL330", "elbow": "XL330", "legs": "XL330"}
+    },
+    "character": {
+      "why": "The character from the concept art, drawn with real parts: seventeen small servos, a printed frame and printed shells that screw on. body=blocks turns it back into plain blocks.",
+      "body": "drawn", "look": "concept", "legs": "ten", "shoulder_span_mm": 84.3, "hip_spacing_mm": 53, "foot_mm": [80, 50], "hang_deg": 24,
+      "moves": {"wave_out_deg": 15, "palms_mm": 150}, "arm_radius_mm": 13,
+      "control": {"ankle_p": 0.6, "ankle_d": 0.05, "hip_p": 0.1, "roll_p": 0.4},
+      "limits": {"shoulder_pitch": [-60, 110], "shoulder_roll": [17, 110], "elbow": [0, 115], "hip_roll": [-15, 15], "hip_pitch": [-30, 85], "knee": [0, 100], "ankle_pitch": [-30, 36], "ankle_roll": [-19, 19]},
+      "servos": {"neck": "STS3032", "shoulder": "STS3032", "elbow": "STS3032", "legs": "STS3032"}
     }
   }
 }

@@ -31,6 +31,8 @@ SKIN = 2.                               # printed wall around a servo
 def build(config):
     name, *changes = config
     c = size.load(name, changes)
+    if c["body"] == "drawn":
+        return character().drawn(c)
     if "waist_turn" in c["extras"]:
         raise ValueError("The simulator cannot turn the waist yet. Leave waist_turn out of extras")
     z, sizes = size.body(c)
@@ -57,7 +59,7 @@ def build(config):
             above, down = p("lower_upper"), a/2
         rows.append(Joint(p("elbow"), above, p("forearm"), (0, 0, -down), (1, 0, 0), lim["elbow"], servo("elbow")))
         channels += [p("front"), p("side"), *([p("twist")] if twist else []), p("elbow")]
-        rest += [0., 10., *([0.] if twist else []), 10.]
+        rest += [0., float(c["hang_deg"]), *([0.] if twist else []), 10.]
         if wrist:
             rows.append(Joint(p("wrist"), p("forearm"), p("hand"), (0, 0, -(a-15)), (1, 0, 0), lim["wrist"], servo("wrist")))
             channels.append(p("wrist"))
@@ -116,6 +118,15 @@ def build(config):
     return r
 
 
+def character():
+    """The module that draws a body with real parts."""
+    folder = str(HERE.parent/"character")
+    if folder not in sys.path:
+        sys.path.append(folder)
+    import body
+    return body
+
+
 def control(c):
     import host
     wrong = set(c["control"])-set(host.CONTROL)
@@ -130,7 +141,15 @@ def trials_for(c):
     for t in e["trials"].values():
         if "depth_share" in t:
             t["depth"] = [[a, b*c["height_mm"]] for a, b in t["depth_share"]]
-    e["trials"]["offer"]["between_palms_mm"] = e["trials"]["offer"]["between_palms_mm"][c["grip"]]
+    for t in e["trials"].values():                                          # the trials are written for arms that hang 10 deg out
+        for side in ("right_side", "left_side"):
+            if side in t:
+                t[side] = [[a, c["hang_deg"] if b == 10 else b] for a, b in t[side]]
+    e["trials"]["offer"]["between_palms_mm"] = c["moves"].get("palms_mm", e["trials"]["offer"]["between_palms_mm"][c["grip"]])
+    out = c["moves"].get("wave_out_deg", 0)                                 # the same wave with the forearm further from the head
+    wave = e["trials"]["hello"]["wave"]
+    e["trials"]["hello"][wave["joint"]] = [[a, b-out if b >= wave["low"] else b] for a, b in e["trials"]["hello"][wave["joint"]]]
+    wave["high"], wave["low"] = wave["high"]-out, wave["low"]-out
     return e
 
 
@@ -213,6 +232,8 @@ def shapes(robot):
 
 def solids(robot):
     """Every part as a solid with its mass, on the link that carries it."""
+    if robot.dims.get("drawn"):
+        return character().solids(robot)
     import cad
     import cadquery as cq
     sd = cad.sd
@@ -331,7 +352,9 @@ def solids(robot):
 
 
 def recentred(robot, table):
-    """Feet or stand moved under the centre of mass at rest, which is what a builder would do."""
+    """Feet or stand moved under the centre of mass at rest, which is what a builder would do. A drawn body stays as it is drawn."""
+    if robot.dims.get("drawn"):
+        return robot
     import mass
     r = copy.copy(robot)
     r.dims = dict(robot.dims)

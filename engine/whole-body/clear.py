@@ -12,10 +12,13 @@ import robot as rb
 import upper            # noqa: F401  puts engine/shoulder on the path
 import gaps as g
 
+AT_ONCE = 100
 
 
 def shape(kind, half, at):
     at = np.asarray(at, float)
+    if kind == "hull":
+        return g.Shape(*(np.array(part) for part in half)).moved(at)
     if kind == "capsule":
         return g.capsule((0, 0, half[1]), (0, 0, half[2]), half[0]).moved(at)
     return g.box(at-half, at+half)
@@ -51,16 +54,24 @@ def arms(robot, rec):
     parts = {name: (link, shape(kind, half, at)) for link, name, kind, half, at in robot.shapes}
     out = {}
     for group in ("head", "body"):
-        pairs = [(a, b) for a, b in robot.clear_of if a in parts and any(w in a for w in ("arm", "elbow", "hand")) and (b == "head") == (group == "head")]
-        low = np.stack([g.floor(parts[a][1], parts[b][1], *f[parts[a][0]], *f[parts[b][0]]) for a, b in pairs])
+        pairs = [(a, b) for a, b in robot.clear_of if a in parts and any(w in a for w in ("arm", "elbow", "hand")) and (b.split()[0] == "head") == (group == "head")]
+        middle = {n: f[parts[n][0]][1]+f[parts[n][0]][0]@parts[n][1].centre for n in {n for pair in pairs for n in pair}}
+        rough = np.stack([np.linalg.norm(middle[a]-middle[b], axis=1)-parts[a][1].reach-parts[b][1].reach for a, b in pairs])     # as if both were balls
         best = (math.inf, 0., "", 0.)
-        for k in np.argsort(low.min(1)):
-            todo = np.flatnonzero(low[k]-slack < best[0])
-            if not len(todo):
-                continue
+        for k in np.argsort((rough-slack).min(1)):
             (la, a), (lb, b) = (parts[n] for n in pairs[k])
-            gap = g.measure(a, b, *(x[todo] for x in f[la]), *(x[todo] for x in f[lb]))
-            i = int(np.argmin(gap-slack[todo]))
-            best = min(best, (float(gap[i]-slack[todo][i]), float(gap[i]), " and ".join(pairs[k]), float(rec["time"][todo[i]])))
+            near = np.flatnonzero(rough[k]-slack < best[0])
+            if not len(near):
+                break
+            low = g.floor(a, b, *(x[near] for x in f[la]), *(x[near] for x in f[lb]))-slack[near]
+            order = np.argsort(low)
+            for start in range(0, len(order), AT_ONCE):         # the closest instants first, a few at a time: outlines with many edges need much memory
+                some = order[start:start+AT_ONCE]
+                todo = np.sort(near[some[low[some] < best[0]]])
+                if not len(todo):
+                    break
+                gap = g.measure(a, b, *(x[todo] for x in f[la]), *(x[todo] for x in f[lb]))
+                i = int(np.argmin(gap-slack[todo]))
+                best = min(best, (float(gap[i]-slack[todo][i]), float(gap[i]), " and ".join(pairs[k]), float(rec["time"][todo[i]])))
         out[group] = dict(zip(("lower", "gap", "pair", "at_s"), best))
     return out

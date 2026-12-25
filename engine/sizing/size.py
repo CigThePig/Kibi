@@ -66,7 +66,7 @@ REST_BEND = 12                          # thigh angle when standing
 DIP = max(v for _, v in JOBS["bend"]["depth_share"])            # a readable dip, as a share of height
 LOAD = JOBS["offer"]["cup_g"]           # empty cup and cradle together
 CUP = dict(near=JOBS["offer"]["near_mm"], far=JOBS["offer"]["far_mm"], down=JOBS["offer"]["down_mm"], **{k: v/2 for k, v in JOBS["offer"]["between_palms_mm"].items()})
-HANG = max(JOBS["hello"]["right_side"][0][1], 0)                # how far the arms stand off the body when they hang
+HANG = max(JOBS["hello"]["right_side"][0][1], 0)                # how far the arms hang off the body in the written trials. Each body has its own hang_deg
 STRAIGHT = 10                           # an elbow bent less than this has no room left to correct the hand
 # A lean of 5 deg is where a stance starts to look wrong and an ordinary table can slope 1.5 deg.
 TIP_NEEDED = 6.5
@@ -99,12 +99,29 @@ def load(name, changes=()):
             value = json.loads(value)
         except ValueError:
             pass
+        if key == "without" and isinstance(value, str):
+            value = [v.strip() for v in value.split(",") if v.strip()]
         *path, last = key.split(".")
-        if (path and path not in (["servos"], ["limits"], ["control"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits", "control"):
+        if (path and path not in (["servos"], ["limits"], ["control"], ["moves"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits", "control", "moves"):
             raise ValueError(f"Unknown setting {key}")
         (c[path[0]] if path else c)[last] = value
     c["name"] = ", ".join([name, *changes])
     return check(c)
+
+
+MOVES = {"wave_out_deg": (0, 45), "palms_mm": (40, 200)}       # how one body may do its moves: the wave leaning away from the head, and the hands further apart
+
+
+def own_move(c, joint, angle):
+    """An angle of the written greeting as this body does it: with its own way of hanging the arms, and its own wave."""
+    if joint == "shoulder_roll" and angle == HANG:
+        return c["hang_deg"]
+    return angle-c["moves"].get("wave_out_deg", 0) if joint == "elbow" and angle >= JOBS["hello"]["wave"]["low"] else angle
+
+
+def palm_out(c, grip=None):
+    """How far each palm is from the middle when the cup is held, in mm."""
+    return CUP[grip] if grip else c["moves"]["palms_mm"]/2 if "palms_mm" in c["moves"] else CUP[c["grip"]]
 
 
 def check(c):
@@ -119,6 +136,14 @@ def check(c):
         raise ValueError(f"{c['name']}: look must be one of {', '.join(BOOK['looks'])}, or give head, shoulder and hip as shares of height")
     if not 0 < look["hip"] < look["shoulder"] <= 1-look["head"] < 1:
         raise ValueError(f"{c['name']}: from the floor up, a look has hip, shoulder and then head")
+    if c["body"] not in ("blocks", "drawn"):
+        raise ValueError(f"{c['name']}: body is blocks or drawn")
+    if not all(isinstance(c[k], list) for k in ("without", "add")) or not all(isinstance(v, dict) for v in c["add"]):
+        raise ValueError(f"{c['name']}: without is a list of module names, and add is a list of parts")
+    if c["body"] == "blocks" and (c["without"] or c["add"]):
+        raise ValueError(f"{c['name']}: only a drawn body has modules to leave out or parts to add")
+    if isinstance(c["hang_deg"], bool) or not isinstance(c["hang_deg"], (int, float)) or not 0 <= c["hang_deg"] <= 45:
+        raise ValueError(f"{c['name']}: hang_deg is how far the arms hang out, from 0 to 45")
     if not isinstance(c["extras"], list) or set(c["extras"])-set(EXTRAS):
         raise ValueError(f"{c['name']}: extras is a list with any of {', '.join(EXTRAS)}")
     joints = joints_of(c)
@@ -136,6 +161,10 @@ def check(c):
     for k in ("foot_mm", "stand_mm"):
         if not pair(c[k]) or not all(0 < v < 2000 for v in c[k]):
             raise ValueError(f"{c['name']}: {k} must be [length, width]")
+    if not isinstance(c["moves"], dict) or set(c["moves"])-set(MOVES) or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in c["moves"].values()):
+        raise ValueError(f"{c['name']}: moves can hold {' and '.join(MOVES)}, each a number")
+    if not all(MOVES[k][0] <= v <= MOVES[k][1] for k, v in c["moves"].items()):
+        raise ValueError(f"{c['name']}: moves go from "+", ".join(f"{lo} to {hi} for {k}" for k, (lo, hi) in MOVES.items()))
     if c["grip"] not in JOBS["offer"]["between_palms_mm"]:
         raise ValueError(f"{c['name']}: grip must be one of {', '.join(JOBS['offer']['between_palms_mm'])}")
     known = set(UPPER) | set(EXTRAS) | {j for legs in LEGS.values() for j in legs}
@@ -178,7 +207,7 @@ def arm_pose(a, b, lateral, forward, down):
 def reach(c, grip=None):
     """Can the palms follow the cup, and what range does each arm joint have to turn through for it?"""
     a = c["arm_mm"]/2
-    poses = [arm_pose(a, a, CUP[grip or c["grip"]]-c["shoulder_span_mm"]/2, y, CUP["down"]) for y in range(CUP["near"], CUP["far"]+1)]
+    poses = [arm_pose(a, a, palm_out(c, grip)-c["shoulder_span_mm"]/2, y, CUP["down"]) for y in range(CUP["near"], CUP["far"]+1)]
     if not all(poses):
         return dict(ok=False, why="out of reach")
     pitch, out, bend = ((min(v), max(v)) for v in zip(*poses))
@@ -260,7 +289,7 @@ def movement(c, z, guess):
     hand = reach(c)
     out = {"neck": (0., max(peak("yaw", "hello", "offer")))}
     for joint, track in (("shoulder_pitch", "right_front"), ("shoulder_roll", "right_side"), ("elbow", "right_elbow")):
-        seen = peak(track, "hello")+(list(hand[joint]) if hand["ok"] else [])
+        seen = [own_move(c, joint, v) for v in peak(track, "hello")]+(list(hand[joint]) if hand["ok"] else [])
         out[joint] = min(seen), max(seen)
     if not LEGS[c["legs"]]:
         return out
@@ -357,15 +386,15 @@ def demands(c, guess):
                 Need(f"the feet overlap, because each is {{}} wide and the hips are {spacing:.0f} mm apart", width, spacing, " mm")]
 
     # Hanging hands beside the legs. Strong leg servos made the thighs so wide at 25 cm that the hands hit them.
-    if legs and c["arm_mm"]*cos(radians(HANG)) > z["shoulder"]-z["hip"]:
+    if legs and c["arm_mm"]*cos(radians(c["hang_deg"])) > z["shoulder"]-z["hip"]:
         turning = [servo_of(c, j) for j in ("hip_pitch", "bend") if j in legs]
         wide = max([15.]+[SERVOS[s]["size_mm"][2] for s in turning]+([SERVOS[servo_of(c, "knee")]["size_mm"][2]+4] if "knee" in legs else []))
-        beside = c["shoulder_span_mm"]/2+(z["shoulder"]-z["hip"])*tan(radians(HANG))-c["arm_radius_mm"]-(spacing+(0 if c["legs"] == "linked" else wide))/2
+        beside = c["shoulder_span_mm"]/2+(z["shoulder"]-z["hip"])*tan(radians(c["hang_deg"]))-c["arm_radius_mm"]-(spacing+(0 if c["legs"] == "linked" else wide))/2
         out.append(Need("the hanging hands pass the legs at {} and need 1 mm", beside, 1, " mm", True, digits=1))
 
     # Balance, with the feet or the stand centred under the body at rest. Two arms, and one cup between them.
     hand = reach(c)
-    lean = arm_pose(a, a, CUP[c["grip"]]-c["shoulder_span_mm"]/2, CUP["far"], CUP["down"])
+    lean = arm_pose(a, a, palm_out(c)-c["shoulder_span_mm"]/2, CUP["far"], CUP["down"])
     ahead = CUP["far"] if lean else c["arm_mm"]
     elbow_y = a*sin(radians(lean[0])) if lean else a
     moved = 2*(elbow_g*elbow_y+shell*(elbow_y+ahead/2)/2+at("hand")*ahead)+LOAD*ahead
@@ -430,13 +459,14 @@ def study(c):
 def unproven(r):
     """What has to be true for this configuration and that nobody has shown."""
     c, out, never = r["config"], [], []
+    drawn = c["limits"] if c["body"] == "drawn" else BOOK["drawn"]      # a drawn body is checked over its whole travel by engine/character/fitting.py
     for joint, (low, high) in r["turns"].items():
-        name, seen = joint.replace("_", " "), BOOK["drawn"].get(joint)
+        name, seen = joint.replace("_", " "), drawn.get(joint)
         if seen is None:
             never.append(name)
         elif low < seen[0]-.5 or high > seen[1]+.5:
             out.append(f"The {name} joint has to turn from {low:.0f}° to {high:.0f}°. The widest one drawn so far goes from {seen[0]}° to {seen[1]}°")
-    never += [j.replace("_", " ") for j in [*c["extras"], *LEGS[c["legs"]]] if j not in r["turns"] and j not in BOOK["drawn"]]
+    never += [j.replace("_", " ") for j in [*c["extras"], *LEGS[c["legs"]]] if j not in r["turns"] and j not in drawn]
     if never:
         out.append(f"Nobody has drawn these joints yet: {', '.join(never)}")
     buses = sorted({SERVOS[s]["bus"] for s in r["servos"]})
