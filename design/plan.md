@@ -77,7 +77,7 @@ Since 25 December 2026 one body has real parts instead of blocks: `character` in
 | Printed | 55 parts, 284 g PETG and 269 g PLA if solid |
 | Real parts that touch, at rest, over every joint's travel and during the moves | none |
 | Required trials | **18 of 18** |
-| Hard cases | 28 of 36, with 3 falls |
+| Hard cases | 28 of 36, with 3 falls. One of the eight failures comes and goes with a billionth of the weight |
 | Hardest worked servo in the trials | 56% of its rated torque |
 | Highest current of the servos | 0.6 A in the required trials, 3.6 A in a fall. See [power](#power) |
 
@@ -88,6 +88,8 @@ Since 25 December 2026 one body has real parts instead of blocks: `character` in
 - **The hip that lifts a leg forward is the hardest worked.** Holding a leg straight out takes 80% of the servo's rated torque. The trials never ask for that, but walking or kicking would.
 
 **In doubt.** The hips tilt 14° of the 15° they have, so play in the gears can use up the rest. A soft servo, a badly set zero and the combined worst cases still fail. Measured servos will show whether those cases are real.
+
+**One required trial has no margin.** After a light push from the front, Kibi may take 1.0 s to stand still. It takes 0.8 s, but with half a percent less weight 1.04 s. Between those two lies a rocking in the play of the gears, and no simulation can say which way it ends. A full run now repeats every required trial at four nearby weights and lists what changes: 70 of 72 pass.
 
 ### Power
 
@@ -105,10 +107,34 @@ Since 25 December 2026 one body has real parts instead of blocks: `character` in
 
 - **The old supply** is sold as 3.3 A. From a two-cell battery it holds about 3.6 A, or 2.9 A in a warm, closed chest.
 - **With two cells, none of the three supplies we looked at passes.** The larger ones need about 1 V more than they give, and an empty battery doesn't have it.
-- **With three cells, the Pololu D36V50F6 passes** (5.5 A, US$44.95). It is an example, not a choice. The battery, its place and its weight would change too.
+- **With three cells, the Pololu D36V50F6 is enough** (5.5 A, US$44.95). In simulation all 18 required trials pass on it, with the battery nearly empty. It is an example, not a choice. The battery, its place and its weight would change too.
 - **No supply here can feed 17 stalled servos.** So it has to limit its current, and the wires need a fuse.
 
 Nothing here was measured. The bench test in step 2 gives the first real current, and it belongs under `measured` in `power.json`.
+
+### Cheaper servos
+
+Seventeen STS3032 cost CA$978. The SC09 costs a quarter as much, with half the torque. It fits at five joints without a new part. The body in the first row stays as it is for now.
+
+| SC09 at | Servos alone | Required trials | The same at nearby weights | Hard cases | Hardest servo, of rated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| nowhere, all STS3032 | CA$978 | 18 of 18 | 70 of 72 | 28 of 36 | 56% |
+| **neck** | CA$933 | 18 of 18 | 70 of 72 | 28 of 36 | 56% |
+| elbows | CA$888 | 17 of 18 | 70 of 72 | 27 of 36 | 56% |
+| **neck and elbows** | CA$844 | 17 of 18 | 71 of 72 | 27 of 36 | 56% |
+| neck, elbows and knees | CA$755 | 18 of 18 | 71 of 72 | 27 of 36 | 82% |
+| knees | CA$888 | 15 of 18 | 64 of 72 | 27 of 36 | 86% |
+| sideways shoulders | CA$888 | 17 of 18 | 72 of 72 | 13 of 36 | 56% |
+| front ankles | CA$888 | 14 of 18 | 57 of 72 | 22 of 36 | 58% |
+
+One trial more or less means nothing here, because it can hang on half a percent of weight. Larger differences do count.
+
+- **Ask for a better price first.** On 26 December 2026 the STS3032 cost US$40 at two shops that had none left, and [US$36.99 in stock](https://shop.babsco.com/feetech-sts3032-4-5kg-compact-smart-servo-c001) at a third. A search result showed about US$24 each from three pieces in [Feetech's own shop](https://www.alibaba.com/product-detail/_1601295537526.html), but the page itself didn't open. At that price 17 cost about CA$585, which saves more than any mix and changes nothing on the robot.
+- **Neck and elbows are worth a try of their own**, once an SC09 has been on the bench. They save CA$134. With 40 g in the hand the elbow then works at up to 35% of its rated torque instead of 18%, and the hands follow the path of the cup to 2.2 mm instead of 1.7.
+- **Leave the knees, sideways shoulders and ankles.** An SC09 knee works at over 80% of its rating, and Kibi also falls when the servos are soft. With SC09 shoulders the arms sag until they touch the body. The ankle needs more torque than the SC09 has.
+- **The SC09 measures more coarsely**, in steps of 0.29° instead of 0.09°. Its sensor is a potentiometer rated for 100,000 cycles, and the one in the STS3032 doesn't wear. Both data sheets promise at most 0.5° of play and 50,000 cycles at a fifth of the stall torque.
+
+All of this is simulated from data sheets. Stiffness, real play and wear are not in them.
 
 ## What is fixed for now
 

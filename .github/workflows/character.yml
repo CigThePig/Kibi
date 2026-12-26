@@ -1,6 +1,6 @@
 name: Character
 # Builds the drawn character as it is and with changes, and reads back everything that was written. Every pull request gets the required
-# trials and four of the hard cases. All hard cases, and the required trials on the real supply, run after a merge, by hand, or when a
+# trials and six of the hard cases. All hard cases, and the required trials on the real supply, run after a merge, by hand, or when a
 # pull request gets the label full-character.
 on:
   pull_request:
