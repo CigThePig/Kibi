@@ -7,6 +7,8 @@ from dataclasses import dataclass
 import math
 
 import cadquery as cq
+from OCP.BRepGProp import BRepGProp
+from OCP.GProp import GProp_GProps
 import numpy as np
 
 import design as dm
@@ -436,13 +438,20 @@ def assembly(key, spec, sides=("right", "left")):
     return rows
 
 
+def properties(shape):
+    """Volume in mm3, centre in mm and the spread of volume about the centre in mm5. The CAD kernel's quick way, Shape.Volume(), is up to 2 percent off for a smooth shoe or hand, so this one refines until it settles."""
+    found = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape.wrapped, found, 1e-6, False, False)
+    m = found.MatrixOfInertia()
+    return found.Mass(), np.array(found.CentreOfMass().Coord()), np.array([[m.Value(i, k) for k in (1, 2, 3)] for i in (1, 2, 3)])
+
+
 def weigh(rows):
     """Mass in g, centre in mm and inertia about the link origin in kg.m2, with uniform density inside each part."""
     total, moment, inertia = 0., np.zeros(3), np.zeros((3, 3))
     for r in rows:
-        volume = r.shape.Volume()
-        c = np.array(cq.Shape.centerOfMass(r.shape).toTuple())
-        own = np.array(cq.Shape.matrixOfInertia(r.shape))*(r.mass/volume)          # g.mm2 about its centre
+        volume, c, own = properties(r.shape)
+        own = own*(r.mass/volume)                               # g.mm2 about its centre
         total += r.mass
         moment += r.mass*c
         inertia += own+r.mass*((c@c)*np.eye(3)-np.outer(c, c))

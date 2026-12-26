@@ -12,10 +12,10 @@ from OCP.IMeshTools import IMeshTools_Parameters
 from OCP.TopAbs import TopAbs_REVERSED
 from OCP.TopLoc import TopLoc_Location
 
-WHOLE = Path(__file__).resolve().parents[1]/"whole-body"
-if str(WHOLE) not in sys.path:
-    sys.path.append(str(WHOLE))
-from cad import sd          # noqa: E402  the drawing helpers of the other bodies
+SHOULDER = Path(__file__).resolve().parents[1]/"shoulder"
+if str(SHOULDER) not in sys.path:
+    sys.path.append(str(SHOULDER))
+import solids as sd         # noqa: E402  the drawing helpers of the other bodies
 
 V = cq.Vector
 box, cyl, ring, extrude, join, cone = sd.box, sd.cyl, sd.ring, sd.extrude, sd.join, sd.cone

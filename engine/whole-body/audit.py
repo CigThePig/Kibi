@@ -83,8 +83,7 @@ def centres(robot, rows, plant):
     d = plant.d
     seen = (d.subtree_com[plant.torso]-d.xpos[plant.torso])*1e3
     gap = float(np.linalg.norm(drawn-seen))
-    limit = .15 if robot.dims.get("drawn") else .05         # the CAD kernel weighs smooth shells less exactly than boxes
-    return row(gap < limit, drawn_mm=np.round(drawn, 3).tolist(), physics_mm=np.round(seen, 3).tolist(), apart_mm=round(gap, 4))
+    return row(gap < .05, drawn_mm=np.round(drawn, 3).tolist(), physics_mm=np.round(seen, 3).tolist(), apart_mm=round(gap, 4))
 
 
 def uneven(robot):

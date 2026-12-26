@@ -97,7 +97,9 @@ def arm(add, L):
     if low > top-4:
         raise ValueError(f"The upper arm is too short for {R.name} at the shoulder and {E.name} at the elbow. arm_mm has to be at least {2*(a+low-top+4):.0f}")
     upper = join(down(R.cheeks(R.web_far)), elbow(E.cheeks(E.web_near, half=4.6, shift=-E.wide+4.6)), box((-9, -E.wide, low-1), (out+9, 4.5, top+1)))
-    upper = upper.cut(*[down(c) for c in R.fork_cuts()], *[elbow(c) for c in E.fork_cuts()], cyl("y", .85, -3, 9, (0, (top+low)/2)))
+    inner = out+E.idler_out-E.mid                               # this corner comes closest to the torso when the arm hangs
+    corner = extrude([(inner-.1, low+.1), (inner+2, low+.1), (inner-.1, low-2)], "y", -99, 99)
+    upper = upper.cut(corner, *[down(c) for c in R.fork_cuts()], *[elbow(c) for c in E.fork_cuts()], cyl("y", .85, -3, 9, (0, (top+low)/2)))
     add("upper arm", "upper", kit.solid(upper), module="arm frame", note="Fork over the shoulder roll servo and fork for the elbow servo in one print")
     for bay, name, move in ((R, "shoulder roll", down), (E, "elbow", elbow)):
         fasten(add, bay, name, "upper", move, "arm frame")
@@ -158,6 +160,7 @@ def leg(add, L):
     web = -R.web_near-j["web"]
     hip = join(up(R.cheeks(R.web_near)), drop(H.cheeks(H.web_near)), cyl("z", 12.5, web, web+j["web"]))
     corner = [extrude([(s*H.x(H.horn_out), web+j["web"]+.1), (s*H.x(H.horn_out), web-1), (s*(H.x(H.horn_out)-4), web+j["web"]+.1)], "y", -99, 99) for s in (-1, 1)]
+    corner += [extrude([(R.wide-1, s*(R.horn_out-R.mid+.1)), (R.wide+.1, s*(R.horn_out-R.mid+.1)), (R.wide+.1, s*(R.horn_out-R.mid-4.5))], "z", -8, 8) for s in (-1, 1)]       # to swing inside the torso shell
     add("hip fork", "hip", kit.solid(hip.cut(*corner, *[up(c) for c in R.fork_cuts()], *[drop(c) for c in H.fork_cuts()])), module="leg frame", note="Joins the hip roll servo in the pelvis to the hip pitch servo in the thigh")
     fasten(add, R, "hip roll", "hip", up, "leg frame")
     fasten(add, H, "hip pitch", "hip", drop, "leg frame")
@@ -212,14 +215,15 @@ def bell(add, name, bay, low, floor, spot):
     rows = lambda d: [(z0-(4 if d else 0), 21.8-d, 14.6-d, -14.2+d), ((z0+z1)/2, 20.8-d, 14.2-d, -14+d), (z1+(4 if d else 0), 19.4-d, 13.2-d, -13.2+d)]
     shell = loft(rows(0), 3.6, x=-.6).cut(loft(rows(WALL), 3.6, x=-.6))
     arch = prism([(-12.5, z0-9), (12.5, z0-9), (9.5, z0+5.5), (-9.5, z0+5.5)], "y", 0, 99, 2)
-    halves(add, name, "shin", shell.cut(arch), bay.wide+.1, spot, 13.7, -13.7, "leg shells")
+    room = box((bay.x(bay.back_out)-.25, -bay.wide-.05, -99), (bay.x(bay.rim)+.25, bay.wide+.05, 0))          # for the corners of the cradle
+    halves(add, name, "shin", shell.cut(arch, room), bay.wide+.1, spot, 13.7, -13.7, "leg shells")
 
 
 def ankle(add, L, A, F):
     """A ring around the ankle servo. Its sides turn on the pitch axis and its front and back on the roll axis below."""
     j, z = A.j, -L.ankle_drop
     y1, y0 = A.web_near+j["web"], -(A.web_near+.4+j["back"])
-    top, skirt = -.5, z-3.2
+    top, skirt = -.5, z-3                                       # low enough for the bearing, and clear of the shoe when it tips sideways
     rise = z-min(F.wide, 7.)
     x = (A.x(A.idler_out), A.x(A.idler_in), A.x(A.horn_in), A.x(A.horn_out))
     side = [(y0, skirt), (y1, skirt), (y1, top), (A.wide, 0), (-A.wide, 0), (y0, top)]

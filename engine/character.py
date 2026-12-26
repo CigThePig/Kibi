@@ -5,6 +5,7 @@
     python engine/character.py show                             only the 3D page
     python engine/character.py fit                              do real parts touch, at rest, over every joint's travel and during the moves?
     python engine/character.py servo --joint elbow --load 40    test each servo on a virtual bench
+    python engine/character.py power                            what the supply has to give, and which known ones can
     python engine/character.py sim                              the full simulated trials, the same ones as for every other body
 
 Changes go after the command, for this run only:
@@ -49,7 +50,7 @@ def listing(config):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["list", "build", "show", "fit", "servo", "sim"])
+    p.add_argument("what", choices=["list", "build", "show", "fit", "servo", "power", "sim"])
     p.add_argument("config", nargs="*", metavar="CHANGE", help="such as without=bow or servos.elbow=SC09")
     p.add_argument("--out", type=Path, help="folder for the results, runs/character by default")
     p.add_argument("--no-step", action="store_true", help="build: leave out the STEP file, which takes longest")
@@ -81,15 +82,21 @@ def main(argv=None):
         print(f"Open {r['path']} in a browser, also on a phone. {r['bytes']/1e6:.1f} MB, needs no network")
         good &= "fail" not in r["moves"].values()
         print("moves:", ", ".join(f"{k} {v}" for k, v in r["moves"].items()))
+    if a.what == "build":
+        import agree
+        good &= agree.tell(agree.compare(out, not a.no_step))
     if a.what == "fit":
         import fitting
         good = fitting.tell(fitting.everything(config))
     if a.what == "servo":
         import servos
         servos.main([*config, *(w for j in a.joint or [] for w in ("--joint", j)), "--load", str(a.load), *(["--volts", str(a.volts)] if a.volts else []), *(["--out", str(a.out)] if a.out else [])])
+    if a.what == "power":
+        import power
+        power.main(config)
     if a.what == "sim":
         import subprocess
-        good = subprocess.run([sys.executable, str(ENGINE/"workbench.py"), " ".join(config), "--full", *(["--out", str(a.out)] if a.out else [])]).returncode == 0
+        good = subprocess.run([sys.executable, str(ENGINE/"workbench.py"), " ".join(config), "--full", "--must-pass", *(["--out", str(a.out)] if a.out else [])]).returncode == 0
     print(f"{time.time()-began:.0f} s")
     if not good:
         raise SystemExit("Something did not pass. It is named above.")

@@ -387,7 +387,7 @@ def tell(r, out):
         if not p["ok"]:
             print("   PROBLEM", p["part"], [k for k, v in p["checks"].items() if not v], f"{p['thin_share']:.0%} thinner than {SPEC['print']['thinnest_mm']} mm")
     for v, a, b in r["overlaps"]:
-        print(f"   PROBLEM {a} and {b} share {v} mm3")
+        print(f"   PROBLEM {a} is {v} mm inside {b}")
     print("most support:", ", ".join(f"{p['part']} {p['support_cm2']} cm2 ({p['marks_cm2']} on the outside)" for p in sorted(r["prints"], key=lambda p: -p["support_cm2"])[:5]))
     if "step" in r:
         print("Kibi.step", "ok" if r["step"]["ok"] else "PROBLEM", r["step"])

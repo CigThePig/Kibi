@@ -77,14 +77,13 @@ def torso(add, L):
         add(f"{side} hip roll servo", "torso", move(hip(R.servo())), "supplier", "servo", module="servos", note=R.name, servo=f"{side}_hip_roll")
         add(f"{side} hip roll tab screws", "torso", move(hip(R.tab_screws())), "supplier", "metal", density=7.85, module="servos", note=f"{len(R.s['holes'])} x M2 x {j['tab_screw']} self-tapping")
         idle(lambda n, l, s, *a, **k: add(f"{side} {n}", l, move(s), *a, **k), R, "hip roll", "torso", hip, "torso frame")
-    electronics(add, L, P, deck, trays)
-    if "torso shell" not in L.without:
-        leotard(add, L, P, top, deck, (b0+b1)/2, y1+5.5)
+    electronics(add, L, P, deck, top, trays)
+    leotard(add, L, P, top, deck, (b0+b1)/2, y1+5.5)
 
 
-def electronics(add, L, P, deck, trays):
+def electronics(add, L, P, deck, top, trays):
     """Boards on two trays, one in front of the shoulder servos and one behind. Hole patterns are not known, so boards are strapped on."""
-    h0, h1 = deck+5, deck+35
+    h0, h1 = deck+5, min(deck+35, top-7.4)                       # the posts of the shell for its upper screws are above
     for name, s in (("front", 1), ("back", -1)):
         y = s*(P.wide+.1)
         a, b = sorted((y, y+s*1.6))

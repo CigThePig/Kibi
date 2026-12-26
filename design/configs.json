@@ -20,7 +20,7 @@
     "foot_mm": [70, 40],
     "arm_mm": 110,
     "arm_radius_mm": 10,
-    "battery_g": 60,
+    "battery_g": 60, "battery_cells": 2, "supply": null,
     "legs": "stand",
     "extras": [],
     "servos": {"neck": "STS3032", "shoulder": "STS3032", "elbow": "SC09"},

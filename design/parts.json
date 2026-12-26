@@ -2,18 +2,20 @@
   "read_on": "2026-12-24",
   "usd_cad": 1.4377,
   "note": "One unit, before tax and shipping. Sizes in mm with the output along the last one, torque in mN.m at volts. rated is what a drive can hold for a long time. guess lists every figure of ours that no maker states. usd is null while no price is known.",
-  "motor": "Only the simulator uses motor. coulomb is dry friction in mN.m and rotor_inertia is in kg.m2, both at the output. lash_factor scales the gear play of a test case. The STS3215 friction and inertia are the values in TheRobotStudio's SO-101 model. The XL330 values are the middle of what BAM measured for servos of that class. The two small Feetech values are guesses carried over from the 25 cm study.",
+  "motor": "Only the simulator and the power budget use motor. no_load_a is the current of a servo that turns freely at full speed. coulomb is dry friction in mN.m and rotor_inertia is in kg.m2, both at the output. lash_factor scales the gear play of a test case. The STS3215 friction and inertia are the values in TheRobotStudio's SO-101 model. The XL330 values are the middle of what BAM measured for servos of that class. The two small Feetech values are guesses carried over from the 25 cm study.",
   "servos": {
     "SC09": {
       "name": "Feetech SCS0009, sold as Waveshare SC09", "size_mm": [12.1, 23.3, 25.25], "mass_g": 13.2, "rated": 73.5, "stall": 225.6, "rpm": 100, "usd": 8.99, "bus": "Feetech",
       "note": "10-bit potentiometer, 0.29 deg steps. Horns included. Rated for 50,000 cycles at a fifth of stall.",
-      "motor": {"volts": 6, "stall_a": 1.0, "coulomb": 15, "rotor_inertia": 0.0011, "resolution_deg": 0.293, "lash_deg": 0.5}, "guess": ["coulomb", "rotor_inertia"],
+      "input_v": [4, 7.4],
+      "motor": {"volts": 6, "stall_a": 1.0, "no_load_a": 0.15, "coulomb": 15, "rotor_inertia": 0.0011, "resolution_deg": 0.293, "lash_deg": 0.5}, "guess": ["coulomb", "rotor_inertia"],
       "spec": "https://pages.switch-science.com/comparison/files/feetech/serial-scs/SCS0009_datasheet.pdf", "shop": "https://www.waveshare.com/sc09-servo.htm"
     },
     "STS3032": {
       "name": "Feetech STS3032", "size_mm": [12, 23, 27.5], "mass_g": 20.6, "rated": 147.1, "stall": 441.3, "rpm": 111, "usd": 40.00, "bus": "Feetech",
       "note": "12-bit magnetic encoder. Back-ordered, price from a search listing.",
-      "motor": {"volts": 6, "stall_a": 1.2, "coulomb": 15, "rotor_inertia": 0.0006, "resolution_deg": 0.088, "lash_deg": 0.5}, "guess": ["coulomb", "rotor_inertia"],
+      "input_v": [4, 7.4],
+      "motor": {"volts": 6, "stall_a": 1.2, "no_load_a": 0.15, "coulomb": 15, "rotor_inertia": 0.0006, "resolution_deg": 0.088, "lash_deg": 0.5}, "guess": ["coulomb", "rotor_inertia"],
       "spec": "https://www.feetechrc.com/Data/feetechrc/upload/file/20211019/6377025719620052024350972.pdf", "shop": "https://aifitlab.com/products/feetech-sts3032-servo-motor"
     },
     "STS3215": {

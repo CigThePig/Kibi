@@ -77,9 +77,9 @@ Since 25 December 2026 one body has real parts instead of blocks: `character` in
 | Printed | 55 parts, 284 g PETG and 269 g PLA if solid |
 | Real parts that touch, at rest, over every joint's travel and during the moves | none |
 | Required trials | **18 of 18** |
-| Hard cases | 29 of 36, with 4 falls |
+| Hard cases | 28 of 36, with 3 falls |
 | Hardest worked servo in the trials | 56% of its rated torque |
-| Highest current | 3.6 A. The old supply gives 3.3 A |
+| Highest current of the servos | 0.6 A in the required trials, 3.6 A in a fall. See [power](#power) |
 
 **What the drawing taught us**
 
@@ -88,6 +88,27 @@ Since 25 December 2026 one body has real parts instead of blocks: `character` in
 - **The hip that lifts a leg forward is the hardest worked.** Holding a leg straight out takes 80% of the servo's rated torque. The trials never ask for that, but walking or kicking would.
 
 **In doubt.** The hips tilt 14° of the 15° they have, so play in the gears can use up the rest. A soft servo, a badly set zero and the combined worst cases still fail. Measured servos will show whether those cases are real.
+
+### Power
+
+**The supply of the 25 cm Kibi is too small for this one.** `python engine/character.py power` adds up what a body needs and holds it against each supply in [power.json](power.json). If a configuration names a supply that is too small, the command fails.
+
+| At 6 V | For seconds | At most | Where from |
+| --- | ---: | ---: | --- |
+| Servos in the required trials | 0.3 A | 0.6 A | simulated |
+| Servos in the hard cases, when Kibi falls | 2.4 A | 3.6 A | simulated |
+| A quarter on top, until a servo has been measured | 0.6 A | 0.9 A | our guess |
+| Controller, two screens, motion sensor, bus board | 0.2 A | 0.7 A | makers, partly guessed |
+| Kept free for a small computer in the backpack | 0.3 A | 0.9 A | our guess |
+| **The supply has to give** | **3.5 A** | **6.1 A** | calculated |
+| All 17 servos stalled at once | | 20 A | maker |
+
+- **The old supply** is sold as 3.3 A. From a two-cell battery it holds about 3.6 A, or 2.9 A in a warm, closed chest.
+- **With two cells, none of the three supplies we looked at passes.** The larger ones need about 1 V more than they give, and an empty battery doesn't have it.
+- **With three cells, the Pololu D36V50F6 passes** (5.5 A, US$44.95). It is an example, not a choice. The battery, its place and its weight would change too.
+- **No supply here can feed 17 stalled servos.** So it has to limit its current, and the wires need a fuse.
+
+Nothing here was measured. The bench test in step 2 gives the first real current, and it belongs under `measured` in `power.json`.
 
 ## What is fixed for now
 
@@ -153,7 +174,7 @@ Buy one SC09, one STS3032, one STS3215 and the Waveshare bus adapter, about CA$1
 | 300 mN·m, for a second | Hip while standing on one foot |
 | 400 mN·m, for a second | Linked legs in a dip |
 
-Stay below each servo's rated torque for long holds and below 60% of its stall torque for a second. Measure free play, droop, case temperature after ten minutes, and noise. [calibrate.py](../engine/calibration/calibrate.py) works out play, delay and zero from a recording.
+Stay below each servo's rated torque for long holds and below 60% of its stall torque for a second. Measure free play, droop, case temperature after ten minutes, current while moving and stalled, and noise. [calibrate.py](../engine/calibration/calibrate.py) works out play, delay and zero from a recording.
 
 - **Done when** each servo has measured numbers in `parts.json`, or is ruled out. Then run all bodies again.
 - **Look for:** under 1° of free play at a shoulder. The simulated 25 cm shoulder passed with 1° and failed with 1.5°.
@@ -207,7 +228,7 @@ Leave polished shells, a custom circuit board and paint until then.
 | No legs pass the trials | Try bigger feet, then 325 mm, then a wider stance |
 | A measurement and the simulation disagree | Fix the model first, and run the benchmark, before choosing anything with it |
 | Kibi gets heavier than its estimate | Weigh every part, update the numbers and look at the knees first |
-| Power dips when several servos move | Expect this. Ten-servo legs drew 4.6 A in simulation, and the old supply gives 3.3 A |
+| Power dips when several servos move | Compare the measured current with the [power table](#power), then name a larger supply |
 
 ## What to do first
 

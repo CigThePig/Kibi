@@ -40,8 +40,11 @@ def frames(robot, q):
 
 def reach_of(robot, joint):
     """The furthest that anything carried by a joint can be from its axis, in mm."""
-    links, start = robot.below(joint), robot.origin[robot.joint(joint).child]
-    return max([0.]+[float(np.linalg.norm(robot.origin[link]-start+s.centre))+s.reach for link, _, kind, half, at in robot.shapes if link in links for s in [shape(kind, half, at)]])
+    far = {robot.joint(joint).child: 0.}                                    # to the origin of every link further out, whatever the joints in between do
+    for j in robot.joints:
+        if j.parent in far:
+            far[j.child] = far[j.parent]+float(np.linalg.norm(j.at))
+    return max([0.]+[far[link]+float(np.linalg.norm(s.centre))+s.reach for link, _, kind, half, at in robot.shapes if link in far for s in [shape(kind, half, at)]])
 
 
 def arms(robot, rec):

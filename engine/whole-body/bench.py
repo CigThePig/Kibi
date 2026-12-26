@@ -59,6 +59,8 @@ def one(job):
     states = score.grade(found, job["trial"], exp, regulator_a(robot), robot.legs != "stand")
     row = dict(label=job.get("label", ""), trial=job["trial"], case=job.get("case_name", "nominal"), status=score.overall(states), states=states, metrics=judge.plain(found),
                recovered=score.recovered(states))
+    if "config" in job["build"] and "whole_amps" in rec:        # for power.py. Not a metric: no gate looks at it, and the published records have none
+        row["amps"] = rec["whole_amps"]
     if job.get("keep"):
         row["record"] = rec
     return row

@@ -1,0 +1,147 @@
+"""Does the power budget notice a supply that is too small, and does the simulated supply behave like one?"""
+import contextlib
+import copy
+import io
+from pathlib import Path
+import sys
+import unittest
+from unittest import mock
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import bench
+import plant as pl
+import power
+import robot as rb
+import trials
+
+size = power.size
+
+
+def ran(peak, busy=None, mean=.3, falls=False, label="hello"):
+    """One simulated trial, as far as the budget looks at it."""
+    return dict(label=label, states=dict(fall_tilt_deg="fail" if falls else "pass"), amps=dict(peak=peak, busy=busy or peak/2, mean=mean, surge=peak*1.2))
+
+
+def body(*changes, **more):
+    c = size.load("character", list(changes))
+    c.update(more)
+    return size.check(c)
+
+
+class Budget(unittest.TestCase):
+    def test_the_old_supply_is_reported_too_small_for_the_simulated_peak(self):
+        """3.6 A of servos on a supply sold as 3.3 A went unnoticed, because nothing compared the two."""
+        old = power.study(body("supply=D30V30F6"), [ran(3.6)])
+        self.assertIs(old["ok"], False)
+        self.assertIn("TOO SMALL", power.headline(old))
+        wrong = [r[0] for r in old["supplies"]["D30V30F6"]["rows"] if not r[3]]
+        self.assertIn("highest current over 50 ms", wrong)
+        good = power.study(body("supply=D36V50F6", "battery_cells=3"), [ran(3.6)])
+        self.assertIs(good["ok"], True)
+        self.assertIs(power.study(body("supply=D36V50F6", "battery_cells=3"), [ran(9.)])["ok"], False)
+        self.assertIsNone(power.study(body(), [ran(3.6)])["ok"])
+
+    def test_a_trial_that_broke_off_leaves_the_verdict_open(self):
+        broken = dict(label="offer", states=dict(complete="fail"), metrics=dict(complete=0.))
+        for change, verdict in (("supply=D36V50F6", "missing"), ("supply=null", "missing"), ("supply=D30V30F6", False)):
+            with self.subTest(change):
+                found = power.study(body(change, "battery_cells=3"), [ran(4.), broken])
+                self.assertEqual((found["ok"], found["missing"]), (verdict, ["offer"]))
+        nothing = power.study(body("supply=D36V50F6", "battery_cells=3"), [broken])
+        self.assertEqual((nothing["ok"], nothing["need"]), ("missing", None))
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            power.tell(body("supply=D36V50F6"), nothing)
+        self.assertIn("No verdict", said.getvalue())
+        self.assertIn("unknown", power.headline(nothing))
+
+    def test_every_kind_of_limit_can_be_the_one_that_fails(self):
+        c, runs = body("supply=D36V50F6", "battery_cells=3"), [ran(3.6)]
+        failing = lambda c, runs: {r[0].split(",")[0] for r in power.study(c, runs)["supplies"]["D36V50F6"]["rows"] if not r[3]}
+        self.assertEqual(failing(c, runs), set())
+        self.assertEqual(failing(c, [ran(3.6, busy=5.5)]), {"current for seconds"})
+        self.assertIn("voltage at the servos then", failing(dict(c, battery_cells=2), runs))
+        self.assertIn("battery inside its input range", failing(dict(c, battery_cells=1), runs))
+        self.assertIn("discharge of the battery", failing(dict(c, battery_g=5), runs))
+        supply = copy.deepcopy(power.BOOK["supplies"]["D36V50F6"])
+        with mock.patch.dict(power.BOOK["supplies"], D36V50F6=dict(supply, volts=8.4)):
+            self.assertIn("voltage the servos accept", failing(c, runs))
+
+    def test_everything_that_is_on_the_robot_is_counted(self):
+        base = power.needs(body(), [ran(2.)])
+        self.assertAlmostEqual(base["peak_a"], 2*1.25+sum(v[2] for v in base["loads"]))
+        self.assertLess(power.needs(body("eyes=printed"), [ran(2.)])["peak_a"], base["peak_a"])
+        pack = dict(name="backpack", link="torso", box=[40, 20, 50], mass_g=60, power_w=6)
+        self.assertAlmostEqual(power.needs(body(add=[pack]), [ran(2.)])["peak_a"]-base["peak_a"], 1.)
+        self.assertGreater(power.needs(body(), [ran(2.), ran(3., falls=True, label="offer")])["peak_a"], base["peak_a"])
+        found = power.needs(body(), [ran(2.), ran(3., falls=True, label="offer")])["servos"]
+        self.assertEqual((found["upright"], found["peak_in"]), (2., "offer, where it falls"))
+        with self.assertRaisesRegex(ValueError, "no simulated trial"):
+            power.needs(body(), [dict(label="x", states={}, metrics={})])
+
+    def test_a_measured_value_replaces_a_guess_and_says_so(self):
+        c = body()
+        guess = {v[0]: v for v in power.loads(c)}["controller"]
+        with mock.patch.dict(power.BOOK["loads"]["controller"], measured=dict(typical_a=.2, peak_a=.45)):
+            real = {v[0]: v for v in power.loads(c)}["controller"]
+        self.assertEqual((guess[3], real[3]), ("guess, maker", "measured"))
+        self.assertEqual(real[1:3], (.2, .45))
+        for group in (*power.BOOK["loads"].values(), *power.BOOK["supplies"].values(), power.BOOK["reserve"], power.BOOK["battery"]):
+            self.assertLessEqual(set(group["guess"]) | set(group["measured"]), set(group), "names a field that does not exist")
+
+    def test_a_supply_nobody_knows_is_refused(self):
+        for change, word in (("supply=BIG", "supply must be"), ("battery_cells=0", "battery_cells"), ("battery_cells=true", "battery_cells")):
+            with self.subTest(change), self.assertRaisesRegex(ValueError, word):
+                body(change)
+
+    def test_the_command_ends_with_an_error_when_the_named_supply_is_too_small(self):
+        class Crew:
+            def __init__(self, *a, **k): pass
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+        for supply, fails in (("D30V30F6", True), ("D36V50F6", False)):
+            with self.subTest(supply), mock.patch.object(power, "ProcessPoolExecutor", Crew), mock.patch.object(bench, "run", lambda *a: [ran(3.6)]), contextlib.redirect_stdout(io.StringIO()) as said:
+                run = lambda: power.main(["bust", f"supply={supply}", "battery_cells=3"])
+                if fails:
+                    self.assertRaisesRegex(SystemExit, "does not fit", run)
+                else:
+                    run()
+            self.assertIn("Nothing here was measured", said.getvalue())
+
+
+class Line(unittest.TestCase):
+    """The simulated supply: a voltage behind a resistance, with a limit to its current."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.robot, cls.table = bench.ready(dict(config=["bust"]))
+
+    def pull(self, **case):
+        """Every servo is asked for a position far away at once."""
+        p = pl.Plant(self.robot, self.table, case)
+        p.place({**rb.rest(self.robot), **rb.rest_upper(self.robot)})
+        rows = [p.advance(p.encoders()+1.)[3:4]+(p.volts,) for _ in range(40)]
+        return np.array(rows)[5:]
+
+    def test_a_limit_holds_the_current_and_lets_the_voltage_go(self):
+        free, tight = self.pull(), self.pull(limit_a=2.)
+        self.assertGreater(free[:, 0].max(), 4)
+        self.assertLess(tight[-10:, 0].max(), 2.2)
+        self.assertLess(tight[-10:, 1].max(), .7*free[-10:, 1].min())
+        self.assertTrue(np.allclose(self.pull(limit_a=50.), free))
+
+    def test_a_turning_servo_takes_what_its_data_sheet_says(self):
+        p = pl.Plant(self.robot, self.table)
+        s = p.servos[0]
+        friction = 15/(s["stall"]*1e3+15)*s["amps"]
+        self.assertAlmostEqual(s["lost"]+friction, size.SERVOS[s["name"]]["motor"]["no_load_a"], places=6)
+        move = trials.motion(self.robot, self.table, "hello", None, self.robot.exp)
+        rec = trials.run(self.robot, self.table, move)
+        whole = rec["whole_amps"]
+        self.assertGreater(whole["peak"], rec["peak_amps_50ms"])
+        self.assertTrue(whole["mean"] < whole["busy"] <= whole["peak"] <= whole["surge"])
+
+
+if __name__ == "__main__":
+    unittest.main()

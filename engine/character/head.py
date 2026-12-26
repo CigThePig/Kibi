@@ -161,7 +161,7 @@ def head(add, L):
     skin = kit.onto(skin, *[cyl("z", 4.4, JAW+1, LOW+3, (s*mx, my)) for s in (-1, 1)])
     skin = skin.cut(*[cyl("z", 1.4, -9, 9, (s*mx, my)) for s in (-1, 1)], *[cyl("z", 2.4, -9, LOW+1.6, (s*mx, my)) for s in (-1, 1)])
     eye = lambda s, r=0.: pill("y", (12+r, 15.2+r), 9.8+r, 30, 90, (s*EYE[0], EYE[1]))
-    add("face", "head", largest(skin.cut(*[eye(s, .15) for s in (-1, 1)])), colour="skin", module="face", material="shell", note="Mask with two eye openings. Two M2.5 x 8 screws from below.")
+    add("face", "head", largest(skin.cut(*[eye(s, .15) for s in (-1, 1)], *[look(box((-11.2, -3.6, -19.45), (11.2, 0, 19.45)), s) for s in (-1, 1)]*(L.eyes == "screens"))), colour="skin", module="face", material="shell", note="Mask with two eye openings. Two M2.5 x 8 screws from below.")
     add("face screws", "head", cq.Compound.makeCompound([join(cyl("z", 1.05, LOW+1.6, LOW+9.6, (s*mx, my)), cyl("z", 2.25, LOW, LOW+1.6, (s*mx, my))) for s in (-1, 1)]), "supplier", "metal", density=7.85, module="face", note="2 x M2.5 x 8 self-tapping")
     eyes(add, L, eye, floor)
     features(add, solid)

@@ -19,7 +19,7 @@ HARD = 'solimp="0.9995 0.9999 0.0001"'          # light links carry the whole ro
 HARD_L = 'solimplimit="0.9995 0.9999 0.0001"'
 IDLE_A = 0.006              # published idle current of the SCS0009, used for every servo
 CASE = dict(floor_friction=.7, floor_slope_deg=0., slope_toward_deg=0., mass_factor=1., com_shift_mm=[0., 0.], hand_load_g=0., lash_deg=.5, link_play_deg=.8,
-            servo_gain_factor=1., friction_factor=1., rotor_factor=1., supply_v=VOLTS, source_ohm=.1, delay_ms=10, zero_error_deg=0., cup_g=0.)          # cup_g is a cup held between both hands, half its weight in each
+            servo_gain_factor=1., friction_factor=1., rotor_factor=1., supply_v=VOLTS, source_ohm=.1, limit_a=0., delay_ms=10, zero_error_deg=0., cup_g=0.)          # limit_a is what the supply gives at most, 0 for no limit. cup_g is a cup held between both hands, half its weight in each
 SPUR_PLAY = math.degrees(.08/6.5)       # gear stage in front of each B2 shoulder's front axis
 
 
@@ -75,7 +75,7 @@ def servo_model(robot, joint, case):
     stall, coulomb, speed = a["stall"]*MM, a["coulomb"]*MM, a["no_load_rpm"]*math.pi/30
     play = case["lash_deg"]*a.get("lash_factor", 1.)+(robot.dims.get("front_gear_deg", SPUR_PLAY) if joint.name.endswith("_front") else 0.)
     return dict(stall=stall, rated=a["rated"]*MM, electric=stall+coulomb, slope=stall/speed, friction=coulomb*case["friction_factor"], rotor=a["rotor_inertia"]*case["rotor_factor"], volts=a["volts"],
-                play=math.radians(play), amps=a["stall_a"], step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
+                play=math.radians(play), amps=a["stall_a"], lost=max(0., a.get("no_load_a", 0.)-coulomb/(stall+coulomb)*a["stall_a"]), step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
 
 
 def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
@@ -296,10 +296,15 @@ class Plant:
         d.ctrl[:] = force
         mujoco.mj_step(m, d)
         # The motor's current follows its torque, and the bridge draws duty times that from the supply.
-        motor = (force-self.slope*w)/self.electric*self.amps
-        draw = np.maximum(duty*motor, 0)
-        amps = float(draw.sum())+IDLE_A*len(self.names)
+        drawn = lambda volts: float(np.maximum(duty*(self.electric*duty*volts/self.rating-self.slope*w)/self.electric*self.amps, 0).sum())+IDLE_A*len(self.names)
+        amps = drawn(self.volts)
         target = max(self.supply-self.case["source_ohm"]*amps, 2.)
+        if drawn(target) > self.case["limit_a"] > 0:                        # a regulator at its limit lets the voltage go until the current fits
+            low, high = 0., target
+            for _ in range(12):
+                middle = (low+high)/2
+                low, high = (low, middle) if drawn(middle) > self.case["limit_a"] else (middle, high)
+            target = low
         self.volts += (target-self.volts)*min(1., self.step_s/1e-3)
         out = self.output_torque()
         return want, duty, out, amps, w

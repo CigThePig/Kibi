@@ -50,6 +50,9 @@ def sized(words):
     return dict(verdict=r["verdict"], fails=r["fails"], doubts=r["doubts"], unproven=r["unproven"], mass_g=r["mass_g"], servos=r["servos"], servo_cad=r["servo_cad"], unpriced=r["unpriced"], tips=r["tips"]), r
 
 
+UNSEEN = ("head_gap_mm", "body_gap_mm")                         # not measured in the repeats, because that takes long and the weight hardly moves them
+
+
 def jobs_for(build, exp, legs, full):
     """Everything to simulate for one body."""
     import bench
@@ -64,6 +67,8 @@ def jobs_for(build, exp, legs, full):
         out += tag(kibi.numeric_jobs(build, None, exp), "numerics")
         if full:
             out += [dict(j, group="push", gaps=False) for j in bench.ladder(build, None, exp)]
+    if full:
+        out += [dict(j, group="nearby", gaps=False, label=f"{j['label']}, {100*(f-1):+g}% weight", case=dict(j["case"] or {}, mass_factor=f)) for f in exp["nearby"]["mass_factor"] for j in bench.required(build, exp=exp)]
     return out
 
 
@@ -74,8 +79,8 @@ def simulate(crew, words, out, full):
     import kibi
     import score
     build = dict(config=words)
-    checked = crew.submit(audit.job, build)
     robot, table = bench.ready(build)
+    checked = crew.submit(audit.job, build)                     # after the body has been drawn, or both would draw it
     legs, folder = robot.legs != "stand", kibi.tidy(robot.id)
     jobs = jobs_for(build, robot.exp, legs, full)
     keep = [dict(j, folder=str(out/"traces"/folder) if j["group"] in ("required", "cases") else None, trace=f"{j['group']}-{kibi.tidy(j['label'])}") for j in jobs]
@@ -90,6 +95,10 @@ def simulate(crew, words, out, full):
         if full:
             best = bench.pushes(found["push"])
             row["push"] = dict(quiet_after=best, falls_at=kibi.knocked(found["push"]), tested=robot.exp["trials"]["push"]["impulses_mNs"])
+    if full:
+        row["nearby"] = dict(trials=len(found["nearby"]), failing=[dict(label=r["label"], states={k: v for k, v in r["states"].items() if v != "pass"}, metrics={k: r["metrics"].get(k) for k, v in r["states"].items() if v != "pass"})
+                                                                   for r in found["nearby"] if any(v != "pass" for k, v in r["states"].items() if k not in UNSEEN)])
+    row["power"] = __import__("power").study(robot.dims["config"], found["required"]+found["cases"])
     if not row["audit"]["ok"]:
         row["simulated"] = "missing"        # a model that contradicts itself proves nothing, whatever its trials say
     return row
@@ -117,6 +126,7 @@ def worst(rows, key, pick=max):
 
 def rows_of(record):
     """The comparison as (question, one answer per body)."""
+    import power
     bodies = list(record["bodies"].values())
     number = lambda v, form="{:.1f}": "–" if v is None else form.format(v)
     ran = lambda f: [f(b) if "required" in b else "not simulated" for b in bodies]
@@ -124,6 +134,7 @@ def rows_of(record):
     rows = [("Sizing", [b["sizing"]["verdict"] for b in bodies]),
             ("Simulation", ran(lambda b: WORD[b["simulated"]])),
             ("Required trials passed", ran(lambda b: f"{b['passed']} of {len(b['required'])}")),
+            ("The same with up to 1% less or more weight", ran(lambda b: f"{b['nearby']['trials']-len(b['nearby']['failing'])} of {b['nearby']['trials']}" if "nearby" in b else "–")),
             ("Hard cases passed", ran(lambda b: f"{b['cases_passed']} of {len(b['cases'])}")),
             ("Mass", [f"{b['mass_g']:.0f} g" if "mass_g" in b else f"{b['sizing']['mass_g'][0]:.0f} to {b['sizing']['mass_g'][1]:.0f} g" for b in bodies]),
             ("Servos", [" + ".join(f"{n} {s}" for s, n in sorted(b["sizing"]["servos"].items())) for b in bodies]),
@@ -134,7 +145,8 @@ def rows_of(record):
             ("Hands off the path of the cup", ran(lambda b: number(worst(b["required"], "cup_error_mm"), "{:.1f} mm"))),
             ("Smallest gap at the head / at the body", ran(lambda b: f"{number(worst(b['required'], 'head_gap_mm', min))} / {number(worst(b['required'], 'body_gap_mm', min))} mm")),
             ("Hardest worked servo, of its rated torque", ran(lambda b: number(worst(b["required"], "rated_torque"), "{:.0%}"))),
-            ("Highest supply current", ran(lambda b: number(worst(b["required"]+b["cases"], "supply_a"), "{:.1f} A")))]
+            ("Highest current of the servos, all trials / those without a fall", ran(lambda b: f"{b['power']['need']['servos']['peak']:.1f} / {b['power']['need']['servos']['upright']:.1f} A" if b["power"]["need"] else "no evidence")),
+            ("The supply has to give, with a reserve", ran(lambda b: power.headline(b["power"])))]
     if any("push" in b for b in bodies):
         def weakest(b, key):
             values = b["push"][key].values() if "push" in b else ()
@@ -144,6 +156,20 @@ def rows_of(record):
             return "–" if not values else f"none up to {b['push']['tested'][-1]} mN·s" if not known else f"{min(known)} mN·s"
         rows += [("Quiet again within 1 s after pushes up to", ran(lambda b: weakest(b, "quiet_after"))), ("First push that knocks it over", ran(lambda b: weakest(b, "falls_at")))]
     return rows
+
+
+def short_of(record):
+    """What keeps each body from passing, one line for each."""
+    import power
+    out = []
+    for name, b in record["bodies"].items():
+        if "required" not in b:
+            out.append(f"{name}: was not simulated")
+        elif b["simulated"] != "pass":
+            out.append(f"{name}: {WORD[b['simulated']]}. {'; '.join(failing(b['required']))}")
+        elif b["power"]["ok"] not in (None, True):
+            out.append(f"{name}: {power.says(b['power'])}")
+    return out
 
 
 def answer(record):
@@ -168,6 +194,9 @@ def report(record):
         unsure = [f"By calculation, for part of the range: {t}" for t in s["doubts"]]
         if "required" in b:
             (shown if b["simulated"] != "missing" else unsure).extend(f"In simulation, everything as assumed: {t}" for t in failing(b["required"]))
+            near = b.get("nearby", dict(failing=[]))["failing"]
+            if near:
+                unsure.append(f"In simulation, with up to 1% less or more weight, {len(near)} of {b['nearby']['trials']} trials fail: {'; '.join(n['label'] for n in near[:6])}"+(f" and {len(near)-6} more" if len(near) > 6 else ""))
             bad = failing(b["cases"])
             unsure += [f"In simulation, hard case: {t}" for t in bad[:8]]+([f"and {len(bad)-8} more hard cases, all in record.json"] if len(bad) > 8 else [])
             if not b["audit"]["ok"]:
@@ -247,6 +276,7 @@ def main(argv=None):
     p.add_argument("--size", action="store_true", help="stop after sizing, and show what each joint asks of its drive")
     p.add_argument("--step", action="store_true", help="also write STEP files")
     p.add_argument("--anyway", action="store_true", help="simulate even what sizing rules out")
+    p.add_argument("--must-pass", action="store_true", help="end with an error unless every body passes all required trials and its supply is enough")
     p.add_argument("--out", type=Path, default=ENGINE.parent/"runs"/"workbench", help="folder for the results")
     a = p.parse_args(argv)
     try:
@@ -255,7 +285,10 @@ def main(argv=None):
         p.error(str(e))
     if a.size:
         return only_size(a.ideas, a.out)
-    run(a.ideas, a.out, a.full, a.step, a.anyway)
+    record = run(a.ideas, a.out, a.full, a.step, a.anyway)
+    wrong = short_of(record) if a.must_pass else []
+    if wrong:
+        raise SystemExit("\n".join(wrong))
 
 
 if __name__ == "__main__":

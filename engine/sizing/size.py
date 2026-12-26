@@ -33,6 +33,7 @@ DESIGN = HERE.parents[1]/"design"
 PARTS = json.loads((DESIGN/"parts.json").read_text(encoding="utf-8"))
 BOOK = json.loads((DESIGN/"configs.json").read_text(encoding="utf-8"))
 TRIALS = json.loads((DESIGN/"trials.json").read_text(encoding="utf-8"))
+POWER = json.loads((DESIGN/"power.json").read_text(encoding="utf-8"))
 JOBS, GATES = TRIALS["trials"], TRIALS["gates"]         # the poses that every body has to take, and what counts as passing
 SERVOS = PARTS["servos"]
 G = 9.80665e-3                          # mN.m per g.mm
@@ -157,6 +158,10 @@ def check(c):
     for k in ("height_mm", "shoulder_span_mm", "hip_spacing_mm", "arm_mm", "arm_radius_mm", "battery_g", "stand_g"):
         if isinstance(c[k], bool) or not isinstance(c[k], (int, float)) or not 0 <= c[k] < 2000 or (c[k] == 0 and k != "battery_g"):
             raise ValueError(f"{c['name']}: {k} must be a positive number")
+    if c["supply"] is not None and c["supply"] not in POWER["supplies"]:
+        raise ValueError(f"{c['name']}: supply must be null or one of {', '.join(POWER['supplies'])}, from design/power.json")
+    if isinstance(c["battery_cells"], bool) or c["battery_cells"] not in (1, 2, 3, 4):
+        raise ValueError(f"{c['name']}: battery_cells is 1 to 4 cells in a row")
     pair = lambda v: isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)
     for k in ("foot_mm", "stand_mm"):
         if not pair(c[k]) or not all(0 < v < 2000 for v in c[k]):

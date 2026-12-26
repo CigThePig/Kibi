@@ -146,7 +146,8 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
                up=f32(3), torso=f32(3), volts=f32(), amps=f32(), stray=np.zeros(saves, bool), qpos=f32(p.m.nq), estimate=f32(2))
     strays, square, peak, fast, sat = {}, np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
     electric = mechanical = 0.
-    amps_fine = np.zeros(steps, np.float32)
+    amps_fine, whole = np.zeros(steps, np.float32), np.zeros(steps, np.float32)
+    lost = np.array([s["lost"]/s["speed"] for s in p.servos])               # what a turning servo takes by its data sheet beyond the friction in the model
     commands = [plan.command[0].copy()]
     point = np.array([0, 0, robot.dims.get("push_z", -25.)*1e-3])
     com = p.d.subtree_com
@@ -193,7 +194,7 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
         peak = np.maximum(peak, abs(out))
         fast = np.maximum(fast, abs(w))
         sat += abs(want) >= 1
-        amps_fine[i] = amps
+        amps_fine[i], whole[i] = amps, amps+float(lost@np.abs(w))
         electric += amps*p.volts*step
         mechanical += float(np.maximum(out*w, 0).sum())*step
         if (i+1) % every == 0:
@@ -207,8 +208,10 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
     rec = {k: v[:saves] for k, v in rec.items()}
     window = max(1, round(.05/step))
     run_mean = np.convolve(amps_fine, np.ones(window)/window, "valid")
+    summed = np.concatenate([[0.], np.cumsum(whole, dtype=float)])
+    most = lambda s: float((lambda n: (summed[n:]-summed[:-n]).max()/n)(max(1, min(steps, round(s/step)))))
     rec.update(time=np.arange(saves)*every*step, names=p.names, ended=ended, declared=steps//every+1, down=down, strays=strays, rms_torque=np.sqrt(square/steps), peak_torque=peak, peak_speed=fast,
-               saturated=sat/steps, electric_j=electric, mechanical_j=mechanical, peak_amps_50ms=float(run_mean.max()), mean_amps=float(amps_fine.mean()), case=p.case, weight=p.mass*pl.G,
+               saturated=sat/steps, electric_j=electric, mechanical_j=mechanical, peak_amps_50ms=float(run_mean.max()), mean_amps=float(amps_fine.mean()), whole_amps=dict(peak=most(.05), busy=most(2.), mean=float(whole.mean()), surge=float(whole.max())), case=p.case, weight=p.mass*pl.G,
                joints={**p.all_q, **{f"{j.child} roll play": int(p.m.jnt_qposadr[p.m.joint(f'{j.child} roll play').id]) for j in robot.joints if j.play}},
                rated=np.array([s["rated"] for s in p.servos]), placed=placed, push=push, tilt=list(tilt), joint_error=joint_error, seed=seed, step=step, contact=contact, sabotaged=sabotage is not None,
                path=plan.path, control=plan.c, plan_roll=np.degrees(plan.lean), plan_pitch=np.degrees(plan.nod))

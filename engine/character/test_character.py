@@ -1,10 +1,13 @@
 """The drawn character: do its modules come off everywhere, do its parts fit, and are planted faults noticed?"""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -12,18 +15,23 @@ import numpy as np
 import trimesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import agree
 import body
+import draw
 import files
 import fitting
 import head
 import kit
+import layout
 import servos
 import show
 from layout import MODULES, Layout
 import audit
 import blocks
 import mass
+import moving
 import plant as pl
+import recipe
 import robot as rb
 
 size = blocks.size
@@ -67,6 +75,8 @@ class Modules(unittest.TestCase):
         self.assertAlmostEqual((pl.Plant(more, b, {}).m.body_mass.sum()-pl.Plant(whole, a, {}).m.body_mass.sum())*1e3, 5, 3)
         with self.assertRaises(ValueError):
             with_added(dict(CREAM, link="tail"))
+        with self.assertRaisesRegex(ValueError, "unknown mass"):                    # was drawn as solid plastic without a word
+            body.solids(with_added(dict(CREAM, mass=5)))
         inside = with_added(dict(CREAM, name="lost box", link="torso", at=[0, 0, -30]))
         self.assertTrue(any("lost box" in v for v in fitting.at_rest(fitting.parts(inside), inside)), "a part inside another went unseen")
 
@@ -76,21 +86,127 @@ class Modules(unittest.TestCase):
         table = mass.table(robot)
         self.assertAlmostEqual(table["total_g"], sum(r.mass for r in body.solids(robot)), 6)
 
-    def test_a_drawing_is_only_used_for_the_choices_it_was_made_for(self):
-        a, b = (body.build(["character", *w]) for w in ([], ["servos.elbow=SC09"]))
-        self.assertNotEqual(body.key(a, "arms"), body.key(b, "arms"))
-        self.assertEqual(body.key(a, "hair"), body.key(body.build(["character", "without=bow"]), "hair"))
 
+class History(unittest.TestCase):
+    """A body must come out the same whatever was drawn, weighed or changed before it."""
+
+    MODIFIED = ("without=torso shell,arm shells", "servos.elbow=SC09")
+
+    @staticmethod
+    def everything(changes=()):
+        """All that other tools take from a body, in a form that can be compared exactly."""
+        robot = body.build(["character", *changes])
+        table = mass.table(robot)
+        table.pop("fingerprint")
+        parts = [(json.dumps({k: p[k] for k in body.FIELDS}, sort_keys=True), *(m.tobytes() for m in p["mesh"])) for p in body.outlines(robot)]
+        solids = [(r.name, r.module, r.mass, round(r.shape.Volume(), 6)) for r in body.solids(robot)]
+        return dict(parts=parts, solids=solids, table=json.dumps(table, sort_keys=True), simulator=pl.xml(robot, mass.table(robot), {}), printed=[r[0] for r in solids if r[1]])
+
+    def same(self, a, b, about):
+        for k in a:
+            self.assertEqual(a[k], b[k], f"{k}: {about}")
+
+    def test_from_an_empty_cache_no_earlier_or_simultaneous_build_changes_a_body(self):
+        """This was wrong once: a build without the torso shell left a torso without a shell behind, and the next standard body got it.
+        Only the torso is drawn here, in three empty caches at once."""
+        standard, bare, heavy = [], ["without=torso shell"], ["battery_g=90"]
+
+        def torso(cache, changes):
+            robot = SimpleNamespace(dims=dict(config=size.load("character", changes)))
+            return [(row, *(m.tobytes() for m in mesh)) for _, _, row, mesh in body.saved(robot, cache)]
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(body, "GROUPS", {"torso": body.GROUPS["torso"]}), ThreadPoolExecutor(4) as crew:
+            one, two, three = (Path(d)/n/"drawings" for n in ("one", "two", "three"))
+            after = lambda cache, *orders: [torso(cache, changes) for changes in orders]
+            bare_first, standard_first = crew.submit(after, one, bare, standard, bare), crew.submit(after, two, standard, bare, standard)
+            together = [crew.submit(torso, three, changes) for changes in (bare, standard, heavy)]
+            found = dict(bare_first=bare_first.result(), standard_first=standard_first.result(), together=[f.result() for f in together])
+        whole, empty = found["standard_first"][:2]
+        shell = [row["name"] for row, *_ in whole if row["module"] == "torso shell"]
+        self.assertGreater(len(shell), 1)
+        self.assertEqual([p for p in whole if p[0]["name"] not in shell], empty)
+        self.assertEqual(found["bare_first"], [empty, whole, empty])
+        self.assertEqual(found["standard_first"], [whole, empty, whole])
+        self.assertEqual(found["together"][:2], [empty, whole])
+        self.assertNotEqual(found["together"][2], whole)
+
+    def test_changing_back_and_forth_gives_the_same_body_every_time(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(mass, "CACHE", Path(d)):
+            whole, bare = self.everything(), self.everything(self.MODIFIED)
+            self.same(self.everything(), whole, "standard again")
+            self.same(self.everything(self.MODIFIED), bare, "modified again")
+        self.assertNotEqual(whole["table"], bare["table"])
+
+    def test_bodies_with_the_same_parts_share_weights_but_not_a_name(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(mass, "CACHE", Path(d)):
+            a, b = (mass.table(body.build(["character", *w])) for w in ([], ["control.roll_p=0.3"]))
+            self.assertEqual(len(list(Path(d).iterdir())), 1)
+        self.assertEqual(a["links"], b["links"])
+        self.assertNotEqual(a["id"], b["id"])
+
+    def test_the_name_of_a_drawing_holds_every_choice_file_and_tool(self):
+        a = body.build(["character"])
+        self.assertEqual({g for g in body.GROUPS if body.key(a, g) != body.key(body.build(["character", "without=torso shell,bow"]), g)}, set())
+        self.assertEqual({g for g in body.GROUPS if body.key(a, g) != body.key(body.build(["character", "eyes=printed"]), g)}, {"head"})
+        for g in body.GROUPS:
+            before, about = body.key(a, g), json.loads(body.made_from(a, g))
+            for k in about["inputs"]:
+                changed = json.loads(json.dumps(about["inputs"]))
+                changed[k] = "something else"
+                with self.subTest(g, choice=k), mock.patch.object(body, "inputs", lambda *_: changed):
+                    self.assertNotEqual(body.key(a, g), before)
+            for f in about["files"]:
+                with self.subTest(g, file=f), mock.patch.object(recipe, "digests", lambda files: {**about["files"], f: "edited"}):
+                    self.assertNotEqual(body.key(a, g), before)
+            with self.subTest(g, tool="another CAD kernel"), mock.patch.object(recipe, "tools", lambda: {**about["tools"], "cadquery-ocp": "0"}):
+                self.assertNotEqual(body.key(a, g), before)
+
+    def test_every_weight_depends_on_the_whole_recipe(self):
+        for build in (dict(config=["character"]), dict(config=["six"]), dict(lower="L10")):
+            robot = rb.build(**build)
+            before, real = mass.fingerprint(robot), recipe.digests
+            for f in ("engine/whole-body/cad.py", "engine/shoulder/solids.py", "engine/shoulder/design.py", *["engine/character/extras.py"]*("config" in build)):
+                with self.subTest(build, file=f), mock.patch.object(recipe, "digests", lambda files: {**real(files), **({f: "edited"} if f in files else {})}):
+                    self.assertNotEqual(mass.fingerprint(robot), before)
+            with self.subTest(build, tool="another CAD kernel"), mock.patch.object(recipe, "tools", lambda: {}):
+                self.assertNotEqual(mass.fingerprint(robot), before)
+
+    def test_a_drawing_that_uses_something_unnamed_stops(self):
+        c = size.load("character", ["legs=stand"])
+        known = body.wanted(c, "torso")
+        with self.assertRaisesRegex(ValueError, "asks for eyes"):
+            _ = Layout(draw.Inputs(known)).eyes
+        with self.assertRaisesRegex(ValueError, "asks for battery_g"):
+            layout.draw(draw.Inputs({k: v for k, v in known.items() if k != "battery_g"}), "torso")
+        with tempfile.TemporaryDirectory() as d:                                                        # the leg of a bust has no parts, so this takes no time to draw
+            files = [f for f in body.sources("leg") if not f.endswith("bay.py")]
+            done = subprocess.run([sys.executable, str(body.HERE/"draw.py")], input=json.dumps(dict(group="leg", inputs=body.wanted(c, "leg"), files=files, made_from="", folder=d)), text=True, capture_output=True)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("uses engine/character/bay.py", done.stderr)
+            self.assertFalse((Path(d)/"parts.json").exists())
+
+    def test_a_damaged_drawing_is_drawn_again(self):
+        robot = SimpleNamespace(dims=dict(config=size.load("character", ["legs=stand"])))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(body, "GROUPS", {"leg": body.GROUPS["leg"]}):
+            cache = Path(d)/"drawings"
+            folder = body.drawn_groups(robot, cache)["leg"]
+            good = (folder/"mesh.npz").read_bytes()
+            for fault in (lambda: (folder/"mesh.npz").unlink(), lambda: (folder/"mesh.npz").write_bytes(good[:-5]), lambda: (folder/"parts.json").write_text("[]"),
+                          lambda: (folder/"parts.json").write_text((folder/"parts.json").read_text().replace("hip_spacing_mm", "hip_spacing"))):
+                fault()
+                self.assertEqual(body.drawn_groups(robot, cache)["leg"], folder)
+                self.assertEqual((folder/"mesh.npz").read_bytes(), good)
+                self.assertTrue(body.sound(folder, body.made_from(robot, "leg")))
 
     def test_the_cache_forgets_old_drawings_but_none_in_use(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(body, "CACHE", Path(d)), mock.patch.object(body, "KEEP", 2):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(body, "KEEP", 2):
+            cache = Path(d)/"drawings"
             for name, hours in (("new", 0), ("used", .5), ("recent", .9), ("old", 5)):
-                (Path(d)/name).mkdir()
-                (Path(d)/name/"parts.json").write_text("[]", encoding="utf-8")
+                (cache/name).mkdir(parents=True)
+                (cache/name/"parts.json").write_text("[]", encoding="utf-8")
                 when = time.time()-3600*hours
-                os.utime(Path(d)/name, (when, when))
-            body.tidy_up()
-            self.assertEqual({f.name for f in Path(d).iterdir()}, {"new", "used", "recent"})
+                os.utime(cache/name, (when, when))
+            body.tidy_up(cache)
+            self.assertEqual({f.name for f in cache.iterdir()}, {"new", "used", "recent"})
 
 
 class Outlines(unittest.TestCase):
@@ -149,23 +265,36 @@ class Head(unittest.TestCase):
 
 
 class Fit(unittest.TestCase):
+    """The body as it is, and faults planted in it that an earlier version of these checks did not see."""
+
     @classmethod
     def setUpClass(cls):
         cls.robot = body.build(["character"])
         cls.rows = fitting.parts(cls.robot)
 
+    def only(self, robot, *names):
+        """Just these parts of a body, which is quicker."""
+        rows = [p for p in fitting.parts(robot) if p.name in names]
+        self.assertEqual({p.name for p in rows}, set(names))
+        return rows
+
     def test_nothing_overlaps_at_rest_and_a_shifted_part_is_noticed(self):
         self.assertEqual([p.name for p in self.rows if not p.closed], [])
         self.assertEqual(fitting.at_rest(self.rows, self.robot), [])
         frames = rb.frames(self.robot, rb.rest(self.robot))
-        q, p = frames["head"]
-        for r in self.rows:
-            if r.name == "face":
-                moved = fitting.touching([r], {**frames, "head": (q, p)})
-                self.assertEqual(moved, [])
         near = [r for r in self.rows if r.link in ("right_upper", "right_forearm")]
         q, p = frames["right_forearm"]
-        self.assertTrue(fitting.touching(near, {**frames, "right_forearm": (q, p+q@np.array([0, 0, 1.5]))}, False), "a forearm 1.5 mm too high went unseen")
+        self.assertTrue(fitting.touching(near, {**frames, "right_forearm": (q, p+q@np.array([0, 0, 1.5]))}, lambda a, b: a != b), "a forearm 1.5 mm too high went unseen")
+
+    def test_an_overlap_is_judged_by_its_depth_and_not_by_its_volume(self):
+        """A corner 0.7 mm inside another part shares only 0.3 mm3. The old limit of 0.6 mm3 let that pass, and with it a hip fork that rubbed on the torso shell."""
+        block = dict(name="block", link="head", box=[10, 10, 10], at=[0, 0, 200], mass_g=1)
+        for by, seen in ((.7, True), (.12, True), (.05, False), (-.2, False)):
+            corner = with_added(block, dict(block, name="corner", at=[10-by, 10-by, 210-by]))
+            flat = with_added(block, dict(block, name="flat", at=[0, 0, 210-by]))
+            for robot, name in ((corner, "corner"), (flat, "flat")):
+                with self.subTest(name, by=by):
+                    self.assertEqual(bool(fitting.at_rest(self.only(robot, "block", name), robot)), seen)
 
     def test_an_elbow_stops_where_its_parts_meet(self):
         near = lambda p: p.link in ("right_upper", "right_forearm")
@@ -175,6 +304,88 @@ class Fit(unittest.TestCase):
         far = fitting.sweep(self.rows, wide, "right_elbow", only=near)
         self.assertLess(far["free"][1], 165)
         self.assertTrue(far["stopped_by"][1])
+
+    def test_two_thin_parts_that_pass_between_two_looks_are_found(self):
+        """0.4 mm wide, 20 mm from the elbow: they share space for 2 deg only, between the 5 deg steps of the old sweep."""
+        a, at = np.radians(37.5), self.robot.joint("right_elbow").at
+        fixed = dict(name="right pin", link="right_upper", box=[.4, .4, .4], at=[40, 20*np.sin(a)+at[1], at[2]-20*np.cos(a)], mass_g=.1)
+        robot = with_added(fixed, dict(fixed, name="right needle", link="right_forearm", at=[40, 0, -20]))
+        rows, rest = self.only(robot, "right pin", "right needle"), rb.rest(robot)
+        self.assertFalse([d for d in range(10, 116, 5) if fitting.touching(rows, rb.frames(robot, {**rest, "right_elbow": float(d)}))])
+        found = fitting.sweep(rows, robot, "right_elbow")
+        self.assertAlmostEqual(found["free"][1], 36.3, delta=.4)
+        self.assertEqual(set(found["stopped_by"][1][0][1:3]), {"right pin", "right needle"})
+        self.assertTrue(fitting.wrong(dict(open=[], rest=[], travel=[found], paths=[], poses=dict(meet={}, poses=0))))
+
+    def test_a_proved_gap_is_never_larger_than_the_real_one(self):
+        """Two parts that pass 1 mm from each other: what is said about the whole way is compared with looks every 0.02 deg."""
+        at = self.robot.joint("right_elbow").at
+        still = dict(name="right pin", link="right_upper", box=[3, 1, 1], at=[40, 21+at[1], at[2]-9], mass_g=.1)
+        robot = with_added(still, dict(still, name="right needle", link="right_forearm", at=[43.6, 0, -23]))
+        rows, rest = self.only(robot, "right pin", "right needle"), rb.rest(robot)
+        path = moving.Path(robot, [rest, {**rest, "right_elbow": 115.}])
+        found = moving.follow(moving.Scene(robot, rows), path)
+        gap = lambda t: (lambda f: rows[0].placed(f[rows[0].link])[0].min_gap(rows[1].placed(f[rows[1].link])[0], 9.))(path.frames(t))
+        true = min(gap(t) for t in np.linspace(0, 1, 5000))
+        self.assertFalse(found["hits"] or found["only_looked"])
+        self.assertLessEqual(found["floor"], true+1e-6)
+        self.assertGreater(found["floor"], moving.MOVE-1e-6)
+        self.assertGreaterEqual(found["nearest"]["moving"][0], true-1e-6)
+
+    def test_a_part_on_the_left_arm_only_is_found_on_the_left(self):
+        """The old check turned the joints of the right side and took the left for its mirror image."""
+        bag = dict(name="left bag", link="left_upper", box=[14, 14, 14], at=[0, 27, -24], mass_g=10)
+        robot = with_added(bag)
+        rows = [p for p in fitting.parts(robot) if p.link in ("left_upper", "left_forearm", "left_carrier")]
+        self.assertEqual({n for n, _ in fitting.turning(robot)}, {j.name for j in robot.joints if not j.fixed})
+        plain = [p for p in rows if p.name != "left bag"]
+        self.assertEqual(fitting.sweep(plain, robot, "left_elbow")["free"][1], 115)
+        found = fitting.sweep(rows, robot, "left_elbow")
+        self.assertLess(found["free"][1], 110)
+        self.assertIn("left bag", found["stopped_by"][1][0])
+
+    def test_one_hip_alone_is_not_taken_for_both(self):
+        legs = lambda p: "hip" in p.link or "thigh" in p.link or "shin" in p.link or "ankle" in p.link or "foot" in p.link
+        for joint, k, inward in (("right_hip_roll", 1, 1), ("left_hip_roll", 0, -1)):
+            alone = fitting.sweep(self.rows, self.robot, joint, only=legs)
+            with self.subTest(joint):
+                self.assertTrue(2.5 <= inward*alone["free"][k] < 5, alone["free"])
+                self.assertEqual(abs(alone["free"][1-k]), 15)
+                self.assertEqual({p.split()[0] for p in alone["stopped_by"][k][0][1:3]}, {"left", "right"})
+        self.assertEqual(fitting.sweep(self.rows, self.robot, "right_hip_roll", only=legs, with_other=True)["free"], (-15, 15))
+
+    def test_something_in_the_way_of_a_move_is_found_as_asked_and_as_simulated(self):
+        """A bead that the right hand passes on its way up. No joint on its own reaches it."""
+        table = mass.table(self.robot)
+        move = fitting.trials.motion(self.robot, table, "hello", None, self.robot.exp)
+        t = int(np.argmax(move.upper[:, move.move and self.robot.channels.index("right_front")] > 60))
+        R, p = rb.frames(self.robot, rb.complete(self.robot, {**rb.rest(self.robot), **dict(zip(self.robot.channels, move.upper[t]))}))["right_forearm"]
+        hand = next(r for r in self.rows if r.name == "right hand")
+        robot = with_added(dict(name="bead", link="torso", ball=16, at=(R@hand.mesh.bounds.mean(0)+p).tolist(), mass_g=.01))
+        rows = self.only(robot, "bead", "right hand")
+        self.assertEqual(fitting.at_rest(rows, robot), [])
+        for simulated in (False, True):
+            with self.subTest(simulated=simulated):
+                found = fitting.along(self.robot, "hello", rows, simulated)               # the simulated body does not know the bead, which would stop its hand
+                self.assertTrue(found["overlaps"])
+                self.assertAlmostEqual(min(v[3] for v in found["overlaps"]), move.time[t], delta=.5)
+
+    def test_what_meets_only_in_combined_poses_is_told_and_new_pairs_are_faults(self):
+        robot = with_added(dict(name="left post", link="left_foot", cylinder=[4, 90], at=[0, -14, 45], mass_g=5))
+        some = list(fitting.poses(robot, 24))
+        rows = [p for p in fitting.parts(robot) if p.link in ("left_foot", "left_shin", "left_thigh")]
+        found = fitting.combined(rows, robot, some)["meet"]
+        self.assertIn(("foot", "thigh", ""), found)
+        self.assertNotIn(("foot", "thigh", ""), fitting.MAY_MEET)
+        self.assertNotIn(("foot", "thigh", ""), fitting.combined([p for p in rows if p.name != "left post"], robot, some)["meet"])
+        text = fitting.wrong(dict(open=[], rest=[], travel=[], paths=[], poses=dict(poses=24, meet=found)))
+        self.assertTrue(any("left post" in w for w in text))
+
+    def test_only_a_servo_and_its_own_shaft_may_touch_without_a_proof(self):
+        self.assertTrue(fitting.bought("right knee fork screws", "right knee servo"))
+        for a, b in (("left knee horn", "right knee servo"), ("right shin", "right knee servo"), ("right knee horn", "right shin"), ("right knee bearing", "right knee servo")):
+            with self.subTest(a, b=b):
+                self.assertFalse(fitting.bought(a, b))
 
 
 class Files(unittest.TestCase):
@@ -192,13 +403,24 @@ class Files(unittest.TestCase):
                 with self.subTest(name):
                     self.assertFalse(self.check(mesh, d)[broken])
 
+    def test_every_part_weighs_and_balances_like_its_closed_mesh(self):
+        """The CAD kernel's quick volume made a shoe 2 percent lighter than its print file and put its middle 2 mm too high. A tolerance of 3 percent hid that."""
+        rows = [r for r in body.solids(body.build(["character"])) if r.kind == "designed"]
+        for r in rows:
+            m, (volume, centre, _) = files.solid_mesh(r), body.cad.sd.properties(r.shape)
+            with self.subTest(r.name):
+                self.assertAlmostEqual(m.volume/volume, 1, delta=.006)
+                self.assertLess(np.linalg.norm(m.center_mass-centre), .1)
+                self.assertAlmostEqual(r.mass/(volume*files.SPEC["print"][r.material]["density"]/1000), 1, 6)
+        foot = next(r for r in rows if r.name == "right foot")
+        self.assertGreater(abs(foot.shape.Volume()/files.solid_mesh(foot).volume-1), .015, "the quick way is exact now, so properties() can go")
+
     def test_every_part_lies_flat_and_keeps_its_size(self):
         for r in files.printed(body.solids(body.build(["character"])))[::9]:
             with self.subTest(r.name):
                 flat, _, rests = files.lying(files.solid_mesh(r))
                 self.assertAlmostEqual(float(flat.bounds[0][2]), 0, 3)
                 self.assertAlmostEqual(flat.volume/files.solid_mesh(r).volume, 1, 6)
-                self.assertAlmostEqual(flat.volume/r.shape.Volume(), 1, delta=.03)      # the CAD kernel weighs smooth shells less exactly
                 self.assertGreater(rests, 0)
 
     def test_support_stays_off_the_side_people_see(self):
@@ -225,6 +447,73 @@ class Files(unittest.TestCase):
         text = json.dumps(files.shopping(rows))
         self.assertIn("STS3032", text)
         self.assertIn("SC09", text)
+
+
+class Agreement(unittest.TestCase):
+    """Faults put into finished files, one at a time. The check that ends every build has to name each of them."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        cls.config = ["character", "without=bow,ears,hair,arm shells,leg shells",
+                      'add=[{"name":"left pack","link":"left_upper","box":[8,12,16],"at":[-32,0,-20],"mass_g":9}]']
+        robot = body.build(cls.config)
+        rows, table = body.solids(robot), mass.table(robot)
+        with mock.patch.object(files, "thickness", lambda m: (np.full(9, 2.), None)):           # slow, and not what this is about
+            made = files.prints(rows, cls.folder/"print", SimpleNamespace(map=lambda f, todo, chunksize: map(f, todo)))
+        record = dict(config=robot.dims["config"], mass_g=round(table["total_g"], 1), prints=made, shopping=files.lists(rows, cls.folder), sim=files.simulators(robot, table, rows, cls.folder/"sim"))
+        (cls.folder/"files.json").write_text(json.dumps(record, default=float), encoding="utf-8")
+        parts, mesh = show.geometry(robot, rows)
+        joints = [dict(name=j.name, limits=list(map(float, j.limits))) for j in robot.joints if not j.fixed]
+        cls.page = dict(name="character", parts=parts, joints=joints)
+        (cls.folder/"Character.html").write_text("const D="+json.dumps(cls.page, separators=(",", ":"), default=float)+";", encoding="utf-8")
+
+    def faults(self):
+        return agree.compare(self.folder, cad_file=False)
+
+    def test_a_sound_build_with_a_part_on_one_side_only_agrees(self):
+        self.assertEqual(self.faults(), [])
+
+    def test_every_planted_disagreement_is_named(self):
+        def swap(name, old, new, count=1):
+            path = self.folder/name
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            return path, text.replace(old, new, count)
+
+        def page(change):
+            d = json.loads(json.dumps(self.page, default=float))
+            change(d)
+            return self.folder/"Character.html", "const D="+json.dumps(d, separators=(",", ":"))+";"
+        line = lambda name, start: next(v+"\n" for v in (self.folder/name).read_text(encoding="utf-8").splitlines() if v.startswith(start))
+        elbow = line("parts.csv", "left elbow servo,")
+        shin = f'{mass.table(body.build(self.config))["links"]["left_shin"]["mass_g"]*1e-3:.6g}'
+        for (path, text), said in ((swap("parts.csv", line("parts.csv", "left shin,"), ""), "left shin is in"),
+                                   (swap("shopping.csv", "17,STS3032 servo", "16,STS3032 servo"), "shopping.csv buys other servos"),
+                                   (swap("parts.csv", elbow, elbow.replace("STS3032", "SC09")), "the configuration asks for"),
+                                   (swap("sim/Kibi.xml", f'mass="{shin}"', 'mass="0.0111"'), "shin weighs 11.10 g in Kibi.xml"),
+                                   (swap("sim/Kibi.urdf", f'<mass value="{shin}"', '<mass value="0.0111"'), "in Kibi.urdf"),
+                                   (page(lambda d: d["parts"].pop()), "is in parts.csv but not in the page"),
+                                   (page(lambda d: d["parts"][0].update(grams=1.)), "g on"),
+                                   (page(lambda d: d["parts"][0].update(link="torso")), "g on torso on the page"),
+                                   (page(lambda d: d["joints"][0].update(limits=[-90, 90])), "yaw turns"),
+                                   (page(lambda d: next(p for p in d["parts"] if p["name"] == "left pack").update(at=[32, 0, -20])), "left_upper balances")):
+            was = path.read_text(encoding="utf-8")
+            with self.subTest(said):
+                try:
+                    path.write_text(text, encoding="utf-8")
+                    self.assertTrue(any(said in w for w in self.faults()), self.faults())
+                finally:
+                    path.write_text(was, encoding="utf-8")
+        path = next((self.folder/"print").rglob("left-shin.stl"))
+        was = path.read_bytes()
+        for new, said in ((None, "left-shin.stl is in print.csv but not in the print folder"), (was[:80]+(int.from_bytes(was[80:84], "little")-9).to_bytes(4, "little")+was[84:-450], "left-shin.stl is not a closed solid")):
+            with self.subTest(said):
+                try:
+                    path.write_bytes(new) if new else path.unlink()
+                    self.assertTrue(any(said in w for w in self.faults()), self.faults())
+                finally:
+                    path.write_bytes(was)
 
 
 class ServoBench(unittest.TestCase):
@@ -283,6 +572,19 @@ class Page(unittest.TestCase):
             with self.subTest(paint):                           # pulled apart, paint stays on its part
                 self.assertEqual(out[paint], out[part])
 
+    def test_a_left_part_that_is_not_the_mirror_image_is_shown_as_it_is(self):
+        """The page took any left part for the mirror image of the right one if only their volumes were the same."""
+        pack = dict(name="right pack", link="right_upper", box=[8, 12, 20], at=[30, 0, -10], mass_g=5)
+        same, turned, moved = [with_added(pack, dict(pack, name="left pack", link="left_upper", **k)) for k in (dict(at=[-30, 0, -10]), dict(at=[-30, 0, -10], box=[12, 8, 20]), dict(at=[-30, 3, -10]))]
+        for robot, alike in ((same, True), (turned, False), (moved, False)):
+            rows = {r.name: r for r in body.solids(robot)}
+            with self.subTest(robot.dims["config"]["add"][1]):
+                self.assertEqual(bool(show.mirrored(rows["right pack"], rows["left pack"])), alike)
+        parts, mesh = show.geometry(turned, [r for r in body.solids(turned) if r.name.endswith("pack")])
+        self.assertEqual(([p["flip"] for p in parts], len({p["mesh"] for p in parts})), ([1, 1], 2))
+        rows = {r.name: r for r in body.solids(body.build(["character"]))}
+        self.assertEqual([n for n in rows if n.startswith("left ") and not show.mirrored(rows[n.replace("left", "right", 1)], rows[n])], [])
+
     def test_poses_stay_inside_the_limits(self):
         robot = body.build(["character"])
         for name, pose in show.poses(robot).items():
@@ -296,7 +598,7 @@ class Layouts(unittest.TestCase):
     def test_what_is_not_drawn_is_refused_in_words(self):
         for change in ("legs=\"twelve\"", "servos.elbow=XL330", "eyes=lamps", "extras=[\"nod\"]"):
             with self.subTest(change), self.assertRaises(ValueError) as e:
-                Layout(size.load("character", [change]))
+                body.drawn(size.load("character", [change]))
             self.assertGreater(len(str(e.exception)), 20)
 
     def test_the_same_body_can_go_back_to_blocks(self):

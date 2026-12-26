@@ -1,55 +1,62 @@
-"""Layout of the drawn body, and the drawing of its parts one group at a time."""
-import json
-import math
-from pathlib import Path
-import sys
+"""Layout of the drawn body, and the drawing of its parts one group at a time.
 
-import cadquery as cq
-import numpy as np
+Nothing in here, in draw.py or in the files that draw parts may look anywhere but in the inputs it is given. A drawing is kept and
+used again for every body with the same inputs, so whatever else it depended on would end up in the wrong body. draw.py watches over this.
+"""
+import importlib
+import math
 
 import kit
 from bay import SPEC, Bay
-import limbs
-import head
-import trunk
-import blocks
-import cad
-from robot import SIDES
 
 # What can be left out. The rest is the frame, without which nothing holds together.
 MODULES = {"bow": "Coral bow", "ears": "White discs over the ears", "hair": "Fringe with side locks, and the bob", "face": "Face mask", "eyes": "Two small screens or printed eyes",
            "torso shell": "Black body in two halves", "arm shells": "White parts of the arms", "hands": "Mittens", "leg shells": "White parts of the legs and shoes",
            "battery": "Battery in the pelvis", "electronics": "Boards, their trays and the wiring allowance"}
 NEEDS = {"bow": "hair", "ears": "hair"}                         # a module that has nothing to hold on to without another
-KINDS = {"neck": "neck", "shoulder_pitch": "front", "shoulder_roll": "side", "elbow": "elbow"}
+KINDS = {"neck": "yaw", "shoulder_pitch": "front", "shoulder_roll": "side"}      # joints with another name in the simulator than in a configuration
+JOINTS = ("neck", "shoulder_pitch", "shoulder_roll", "elbow")
+LEG_JOINTS = ("hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll")
+
+
+def left_out(c):
+    """The modules that a configuration leaves out, with what hangs on them."""
+    wrong = set(c["without"])-set(MODULES)
+    if wrong:
+        raise ValueError(f"without can hold {', '.join(MODULES)}, not {', '.join(sorted(wrong))}")
+    out = set(c["without"])
+    for k, v in NEEDS.items():
+        if v in out:
+            out.add(k)
+    return out
+
+
+def inputs(c, servo_of, mass_of, group=None):
+    """Everything about a configuration that shapes its printed and bought parts, or one group of them. Nothing else reaches a drawing."""
+    if c["legs"] not in ("ten", "stand"):
+        raise ValueError(f"The drawn body has legs ten or stand, not {c['legs']}")
+    if c["extras"]:
+        raise ValueError(f"Not drawn yet: {', '.join(c['extras'])}. Use body=blocks to try such joints")
+    if c["height_mm"] != 350 or c["look"] != "concept":
+        raise ValueError("The drawn body is 350 mm tall and has the look called concept. Use body=blocks for other proportions")
+    if c["eyes"] not in ("screens", "printed"):
+        raise ValueError("eyes has to be screens or printed")
+    left_out(c)
+    servos = {j: servo_of(c, j) for j in (*JOINTS, *LEG_JOINTS*(c["legs"] == "ten"))}
+    out = dict(legs=c["legs"], servos=servos, servo_g={n: float(mass_of[n]["mass_g"]) for n in sorted(set(servos.values()))}, arm_mm=float(c["arm_mm"]), hip_spacing_mm=float(c["hip_spacing_mm"]), battery_g=float(c["battery_g"]))
+    if group in (None, "head"):
+        out["eyes"] = c["eyes"]
+    return out
 
 
 class Layout:
-    """Every length that more than one part has to agree on."""
+    """Every length that more than one part has to agree on, from the result of inputs()."""
 
     def __init__(self, c):
-        size, p = blocks.size, SPEC["place"]
-        self.c = c
-        if c["legs"] not in ("ten", "stand"):
-            raise ValueError(f"The drawn body has legs ten or stand, not {c['legs']}")
-        if c["extras"]:
-            raise ValueError(f"Not drawn yet: {', '.join(c['extras'])}. Use body=blocks to try such joints")
-        if c["height_mm"] != 350 or c["look"] != "concept":
-            raise ValueError("The drawn body is 350 mm tall and has the look called concept. Use body=blocks for other proportions")
-        wrong = set(c["without"])-set(MODULES)
-        if wrong:
-            raise ValueError(f"without can hold {', '.join(MODULES)}, not {', '.join(sorted(wrong))}")
-        self.without = set(c["without"])
-        for k, v in NEEDS.items():
-            if v in self.without:
-                self.without.add(k)
-        joints = ["neck", "shoulder_pitch", "shoulder_roll", "elbow"]+["hip_roll", "hip_pitch", "knee", "ankle_pitch", "ankle_roll"]*(c["legs"] == "ten")
-        self.bay = {j: Bay(size.servo_of(c, j)) for j in joints}
+        p, self.c = SPEC["place"], c
+        self.bay = {j: Bay(s) for j, s in c["servos"].items()}
         if c["legs"] == "stand":
             self.bay["hip_roll"] = Bay("STS3032")               # the pelvis is the same print, with empty places for the legs
-        self.eyes = c["eyes"]
-        if self.eyes not in ("screens", "printed"):
-            raise ValueError("eyes has to be screens or printed")
         self.shoulder, self.chin, self.neck_horn, self.shoulder_gap = p["shoulder"], p["chin"], p["neck_horn"], p["shoulder_gap"]
         self.arm, self.elbow_out = c["arm_mm"]/2, p["elbow_out"]
         self.hub = 2.6
@@ -72,29 +79,28 @@ class Layout:
         self.battery = (*self.battery[:2], max(self.battery_g, 1)/2.2*1000/self.battery[0]/self.battery[1])
         self.back_lug = self.battery[1]/2-self.leg_y+.2          # the back shell screws onto a lug above the battery
 
+    @property
+    def eyes(self):
+        return self.c["eyes"]                                   # only the drawing of the head is told about them
+
 
 # --- drawing -----------------------------------------------------------------
 
-GROUPS = ("arm", "leg", "torso", "head", "fringe", "hair")                  # drawn side by side, one process each
+# Which file draws which group of parts. Groups are drawn side by side, one process each, and a process loads only the file it needs.
+GROUPS = {"arm": "limbs", "leg": "limbs", "torso": "trunk", "head": "head", "fringe": "head", "hair": "head"}
 FIELDS = ("name", "link", "kind", "colour", "mass", "note", "group", "module", "material", "servo")
 
 
-def draw(robot, group):
-    """One group of parts as solids."""
-    c = robot.dims["config"]
-    L = Layout(c)
-    record = blocks.size.SERVOS
+def draw(inputs, group):
+    """One group of parts as solids, always complete. What a configuration leaves out is taken away later, by body.solids()."""
+    L = Layout(inputs)
     out = []
 
     def put(name, link, shape, kind="designed", colour="dark", mass=None, density=None, module="", material="frame", note="", servo=None, group=None):
         if servo:
-            mass = record[robot.joint(servo).servo]["mass_g"]
-        if mass is None:
-            mass = shape.Volume()*(density or SPEC["print"][material]["density"])/1000
-        s = cad.Solid(name, link, shape, kind, colour, mass, note)
-        s.module, s.material, s.servo = module, material if kind == "designed" else "", servo
-        s.group = group or ("lower" if any(w in link for w in ("hip", "thigh", "shin", "ankle", "foot")) else "upper")
-        out.append(s)
+            which = servo.removeprefix("right_").removeprefix("left_")
+            mass = inputs["servo_g"][inputs["servos"][{v: k for k, v in KINDS.items()}.get(which, which)]]
+        out.append(part(name, link, shape, kind, colour, mass, density, module, material, note, servo, group))
 
     def limb(name, link, shape, *a, servo=None, **k):
         """Draw a right part and its mirror image."""
@@ -103,80 +109,25 @@ def draw(robot, group):
             put(f"{side} {name}", f"{side}_{link}", s, *a, servo=joint and f"{side}_{joint}", **k)
 
     def middle(name, link, shape, *a, servo=None, **k):
-        if c["legs"] == "ten" or "hip roll" not in name:
-            put(name, link, shape, *a, servo="yaw" if servo == "neck" else servo, **k)
-    if group == "arm":
-        limbs.arm(limb, L)
-    elif group == "leg" and c["legs"] == "ten":
-        limbs.leg(limb, L)
-    elif group == "torso":
-        trunk.torso(middle, L)
-    elif group == "head":
-        head.head(middle, L)
-    elif group == "fringe":
-        head.front_piece(middle)
-    elif group == "hair":
-        head.hair(middle, L)
-    elif group == "more":
-        if c["legs"] == "stand":
-            stand(put, robot, L)
-        added(put, robot)
+        if inputs["legs"] == "ten" or "hip roll" not in name:
+            put(name, link, shape, *a, servo=KINDS.get(servo, servo), **k)
+    if group == "leg" and inputs["legs"] != "ten":
+        return out
+    file = importlib.import_module(GROUPS[group])
+    {"arm": lambda: file.arm(limb, L), "leg": lambda: file.leg(limb, L), "torso": lambda: file.torso(middle, L), "head": lambda: file.head(middle, L), "fringe": lambda: file.front_piece(middle),
+     "hair": lambda: file.hair(middle, L)}[group]()
     return out
 
 
-def stand(put, robot, L):
-    """What a bust stands on: a plate with a post that fills the battery side of the pelvis from below."""
-    c, f = robot.dims["config"], robot.dims["foot"]
-    top = L.deck-2.5-L.battery[2]-.6-1.6-.1
-    for side, s in SIDES:
-        lo, hi = sorted((0, s*f["x"][1]))
-        x0, x1 = sorted((0, s*12))
-        body = kit.join(kit.box((lo, f["y"][0], 0), (hi, f["y"][1], 8)), kit.box((x0, L.leg_y-14, 7.9), (x1, L.leg_y+14, top)))
-        put(f"{side} half of the stand", f"{side}_foot", body, "provisional", "metal", mass=c["stand_g"]/2, module="stand", note="Holds the bust until there are legs. Not a finished part.")
+def part(name, link, shape, kind="designed", colour="dark", mass=None, density=None, module="", material="frame", note="", servo=None, group=None):
+    """A solid with everything the other tools want to know about it. Without a mass of its own it is weighed."""
+    if mass is None:
+        mass = kit.sd.properties(shape)[0]*(density or SPEC["print"][material]["density"])/1000
+    s = kit.sd.Solid(name, link, shape, kind, colour, mass, note)
+    s.module, s.material, s.servo = module, material if kind == "designed" else "", servo
+    s.group = group or ("lower" if any(w in link for w in ("hip", "thigh", "shin", "ankle", "foot")) else "upper")
+    return s
 
 
-def added(put, robot):
-    """Parts from the add list of a configuration: a box, a cylinder, a ball or a STEP file on any link."""
-    for k, part in enumerate(robot.dims["config"]["add"]):
-        name, link = part.get("name"), part.get("link")
-        if not name or link not in robot.links:
-            raise ValueError(f"add[{k}] needs a name and a link out of {', '.join(robot.links)}")
-        shape = own_shape(part)
-        shape = shape.rotate(kit.V(0, 0, 0), kit.V(0, 0, 1), part.get("turn_deg", 0)).moved(cq.Location(kit.V(*map(float, part.get("at", (0, 0, 0))))))
-        put(name, link, shape, "designed" if part.get("print", False) else "supplier", part.get("colour", "added"), mass=part.get("mass_g"), module="added", note=part.get("note", "Added in the configuration"))
-
-
-def own_shape(part):
-    kinds = [k for k in ("box", "cylinder", "ball", "file") if k in part]
-    if len(kinds) != 1:
-        raise ValueError(f"{part['name']}: give one of box, cylinder, ball or file")
-    v = part[kinds[0]]
-    if kinds[0] == "box":
-        return cq.Workplane("XY").box(*map(float, v)).val()
-    if kinds[0] == "cylinder":
-        return cq.Workplane("XY").cylinder(float(v[1]), float(v[0])/2).val()
-    if kinds[0] == "ball":
-        return cq.Workplane("XY").sphere(float(v)/2).val()
-    path = (blocks.size.DESIGN/v).resolve()
-    if blocks.size.DESIGN.resolve() not in path.parents:
-        raise ValueError(f"{part['name']}: put the file inside the design folder")
-    return cq.importers.importStep(str(path)).val()
-
-
-def write(robot, group, folder):
-    """Draw one group into a folder."""
-    rows, meshes = [], {}
-    for i, r in enumerate(draw(robot, group)):
-        meshes[f"p{i}"], meshes[f"f{i}"] = kit.mesh(r.shape)
-        r.shape.exportBrep(str(Path(folder)/f"{i}.brep"))
-        rows.append({k: getattr(r, k) for k in FIELDS})
-    np.savez(Path(folder)/"mesh.npz", **meshes)
-    (Path(folder)/"parts.json").write_text(json.dumps(rows), encoding="utf-8")
-
-
-cad.sd.COLOURS.setdefault("added", "#7d5ba6")
-cad.sd.COLOURS.update(hair="#403c39", skin="#f4ccaa", bow="#ee7a76", blush="#eda08c")       # as on the head sheet
-
-if __name__ == "__main__":                                      # one group, asked for by body.solids()
-    import body
-    write(body.drawn(json.loads(sys.argv[3]), shaped=False), sys.argv[1], sys.argv[2])
+kit.sd.COLOURS.setdefault("added", "#7d5ba6")
+kit.sd.COLOURS.update(hair="#403c39", skin="#f4ccaa", bow="#ee7a76", blush="#eda08c")       # as on the head sheet

@@ -8,7 +8,8 @@ The Kibi from the [concept art](../../design/concept.jpg) as real parts: 17 boug
 pip install -r engine/requirements.txt           # Python 3.12
 python engine/character.py build                     # everything, in runs/character. About two minutes the first time
 python engine/character.py list                      # modules, weights and servos
-python engine/character.py fit                       # do real parts touch?
+python engine/character.py fit                       # do real parts touch? About 90 seconds
+python engine/character.py power supply=D36V50F6     # what the supply has to give, and whether this one can
 python engine/character.py servo --joint elbow       # test one servo, or leave --joint out for all of them
 python engine/character.py sim                       # the full trials and hard cases
 ```
@@ -24,6 +25,8 @@ python engine/character.py sim                       # the full trials and hard 
 | `sim/Kibi.urdf` | The same body for ROS, PyBullet or Isaac |
 | `shopping.csv`, `parts.csv` | What to buy, and every part with its weight |
 
+At the end `build` reads all of these back and compares them part by part and link by link. [agree.py](agree.py) does the same for a folder you already have.
+
 ## Take off, swap, add
 
 Type a change behind the command to try it once. To keep it, write it into `character` in [configs.json](../../design/configs.json).
@@ -35,6 +38,7 @@ Type a change behind the command to try it once. To keep it, write it into `char
 | Print the eyes instead of using screens | `eyes=printed` |
 | Put it on a stand without legs | `legs=stand` |
 | Change how far a joint may turn | `limits.elbow=[0,100]` |
+| Name a supply and a battery | `supply=D36V50F6 battery_cells=3`. The ones we know are in [power.json](../../design/power.json) |
 | Go back to plain blocks | `body=blocks`, with `workbench.py` |
 
 A part of your own goes into the `add` list. This one weighs 12 g, sits on the back and is printed:
@@ -45,9 +49,21 @@ A part of your own goes into the `add` list. This one weighs 12 g, sits on the b
 
 `link` is the part of the body it moves with, such as `head`, `torso`, `right_upper`, `right_forearm` or `left_foot`. `at` counts from that link's joint in mm, with x to Kibi's right, y forward and z up. The shape is a `box`, a `cylinder` as diameter and height, a `ball`, or a STEP `file` inside `design/`. `build` tells you when something you added or swapped shares space with another part.
 
-An added part gets weighed, collides in the simulation and shows up in the page and the files.
+An added part gets weighed, collides in the simulation and shows up in the page and the files. It may sit on one side only. If it needs power, add `"power_w": 2`, and `power` counts it.
 
 A new kind of servo needs its case, tabs and horn in [character.json](../../design/character.json) and its torque and price in [parts.json](../../design/parts.json).
+
+## What `fit` proves, and what it doesn't
+
+| | How | What it means |
+| --- | --- | --- |
+| **One joint at a time**, left and right each for itself, both hips together and one hip alone | Between two poses, the check works out how far a part can have travelled at most. It halves the step until that is less than the gap | Proved for the drawn shapes, within 0.03 mm: nothing in between was missed. Parts that touch on purpose, such as a horn on its servo, leave no gap to reason with. They are looked at every 0.5 mm of travel |
+| **Moves asked for, and moves simulated** | The same, along the whole path | Proved for these paths, not for others |
+| **Several joints at once** | 200 poses spread over all joints, half of them at the stops | **Sampled.** A pose in between can still collide |
+
+Some links can meet when several joints move at once, such as a forearm and a thigh. These pairs are listed in [trials.json](../../design/trials.json) under `clearance`, and whatever moves Kibi has to keep them apart. Any other pair that meets is an error.
+
+Parts of neighbouring links have to stay 0.2 mm apart. Next to a joint's own axis, where one part runs on another, 0.05 mm is enough. A print is less exact than that, so these gaps show that the drawing is right, not that the first print will fit.
 
 ## How it goes together
 
@@ -91,6 +107,7 @@ A good first print is one elbow: the upper arm, the forearm and one servo.
 | [limbs.py](limbs.py), [trunk.py](trunk.py), [layout.py](layout.py) | Arms and legs, the torso, and which modules there are |
 | [head.py](head.py), [smooth.py](smooth.py) | The head. Its outlines stand in tables at the top, as heights and widths in mm, so a rounder cheek or a longer fringe is a change of numbers |
 | [body.py](body.py) | Turns the drawing into a robot for the simulator, with collision outlines around the real parts |
-| [fitting.py](fitting.py) | Overlaps at rest, over every joint's travel and during the moves |
+| [fitting.py](fitting.py), [moving.py](moving.py) | Overlaps at rest, over every joint's travel, during the moves and with several joints at once |
+| [draw.py](draw.py), [extras.py](extras.py) | Draws one group of parts for the cache, from a list of everything its shape depends on. Parts you add yourself |
 | [servos.py](servos.py) | Slow sweep, 10° step, full speed and heaviest pose for each servo, with a clamped torso |
-| [files.py](files.py), [show.py](show.py) | Print, CAD and simulator files, and the 3D page |
+| [files.py](files.py), [show.py](show.py), [agree.py](agree.py) | Print, CAD and simulator files, the 3D page, and whether they agree |

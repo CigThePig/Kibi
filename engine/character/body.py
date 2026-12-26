@@ -9,7 +9,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,16 +18,21 @@ import cadquery as cq
 import numpy as np
 from scipy.spatial import HalfspaceIntersection
 
-from bay import DATA, SPEC
-from layout import FIELDS, GROUPS, Layout, draw
-import blocks
-import cad
-import kit
-from robot import Joint, Robot, SIDES
-
 HERE = Path(__file__).resolve().parent
-CACHE = HERE.parents[1]/"runs"/"cache"/"character"
-SHARED = ("kit.py", "bay.py", "limbs.py", "layout.py")
+for folder in ("whole-body", "sizing"):
+    if str(HERE.parent/folder) not in sys.path:
+        sys.path.append(str(HERE.parent/folder))
+from bay import DATA, SPEC      # noqa: E402
+import blocks                   # noqa: E402
+import cad                      # noqa: E402
+import extras                   # noqa: E402
+import kit                      # noqa: E402
+from layout import FIELDS, GROUPS, Layout, inputs, left_out     # noqa: E402
+import recipe                   # noqa: E402
+from robot import Joint, Robot, SIDES                           # noqa: E402
+
+ROOT = HERE.parents[1]
+CACHE = ROOT/"runs"/"cache"/"character"
 KEEP = 60                                                       # drawn groups that stay on disk, and all that were used in the last hour
 RECENT_S = 3600
 
@@ -39,9 +43,14 @@ def build(config):
     return drawn(c)
 
 
-def drawn(c, shaped=True):
-    L = Layout(c)
+def wanted(c, group=None):
+    """What a configuration asks of the drawing, or of one group of it."""
+    return inputs(c, blocks.size.servo_of, blocks.size.SERVOS, group)
+
+
+def drawn(c):
     size = blocks.size
+    L = Layout(wanted(c))
     lim = {k: tuple(v) for k, v in c["limits"].items()}
     servo = lambda j: size.servo_of(c, j)
     z = lambda h: h-L.shoulder
@@ -57,7 +66,7 @@ def drawn(c, shaped=True):
     _, sizes = size.body(c)
     heights = dict(crown=c["height_mm"], chin=L.chin, shoulder=L.shoulder, hip=L.hip_pitch, knee=(L.hip_pitch+L.ankle_pitch)/2, ankle=L.ankle_pitch, thigh=L.half)
     dims = dict(id=c["name"], config=c, heights=heights, sizes=sizes, span=2*L.shoulder_x, arm=(L.arm, L.arm), rest_upper=dict(zip(channels, rest)), front_gear_deg=0., imu_z=z(L.deck)+4, push_z=.3*z(L.hip_pitch),
-                tip=("right_forearm", (0., 0., -L.arm)), half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True)
+                tip=("right_forearm", (0., 0., -L.arm)), half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
     if c["legs"] == "stand":
         w, l = c["stand_mm"]
         rows += [Joint(f"{side}_stand", "torso", f"{side}_foot", (0, 0, -L.shoulder), (0, 1, 0), (0, 0), fixed=True) for side, _ in SIDES]
@@ -80,94 +89,144 @@ def drawn(c, shaped=True):
     for j in rows:
         place[j.child] = place[j.parent]+np.array(j.at, float)
     r.origin = place
-    r.shapes, r.clear_of = shapes(r) if shaped else ([], [])
+    r.shapes, r.clear_of = shapes(r)
     return r
 
 
 # --- parts -------------------------------------------------------------------
 
+def sources(group):
+    """Every file that a group is drawn with: draw.py, what it imports, what that imports and so on, and the data."""
+    return sorted([*recipe.sources(HERE/"draw.py", HERE/f"{GROUPS[group]}.py", folders=(HERE, HERE.parent/"shoulder")), DATA.relative_to(ROOT).as_posix()])
+
+
+def made_from(robot, group):
+    """All that a group of parts depends on, as text. Bodies for which this is the same share one drawing."""
+    return json.dumps(dict(group=group, inputs=wanted(robot.dims["config"], group), files=recipe.digests(sources(group)), tools=recipe.tools()), sort_keys=True)
+
+
 def key(robot, group):
-    """Changes whenever a drawing, a rule or a choice that shapes this group changes."""
-    c = robot.dims["config"]
-    keys = ("servos", "legs", "arm_mm", "hip_spacing_mm", "battery_g", "stand_mm", "stand_g")+("eyes",)*(group == "head")
-    text = json.dumps([group, {k: c[k] for k in keys}], sort_keys=True).encode()
-    for f in (*(HERE/n for n in SHARED+("trunk.py",)*(group == "torso")+("head.py", "smooth.py")*(group in ("head", "fringe", "hair"))), DATA, blocks.size.DESIGN/"parts.json", HERE.parent/"shoulder"/"solids.py"):
-        text += f.read_bytes()
-    return hashlib.sha256(text).hexdigest()
+    """Changes whenever a drawing, a rule, a tool or a choice that shapes this group changes."""
+    return hashlib.sha256(made_from(robot, group).encode()).hexdigest()
 
 
 def fingerprint(robot):
     """One value for the whole drawn body, with what is left out and what is added."""
     c = robot.dims["config"]
-    text = json.dumps([[key(robot, g) for g in GROUPS], sorted(c["without"]), c["add"]], sort_keys=True).encode()
+    text = json.dumps([[key(robot, g) for g in GROUPS], sorted(left_out(c)), c["add"], [c["stand_mm"], c["stand_g"]]*(c["legs"] == "stand")], sort_keys=True).encode()+(HERE/"extras.py").read_bytes()
     for extra in c["add"]:
         if extra.get("file"):
             text += (blocks.size.DESIGN/extra["file"]).read_bytes()
     return hashlib.sha256(text).hexdigest()
 
 
-def drawn_groups(robot):
-    """The folder of every group, drawn now if this is the first time."""
-    folders = {g: CACHE/f"{g}-{key(robot, g)[:20]}" for g in GROUPS}
+def sound(folder, text):
+    """Is this the drawing that was made from exactly that, and is it all there?"""
+    try:
+        note = json.loads((folder/"parts.json").read_text(encoding="utf-8"))
+        return note["made_from"] == text and all((folder/n).stat().st_size == s for n, s in note["files"].items())
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def drawn_groups(robot, cache=None):
+    """The folder of every group, drawn now if this is the first time or if the saved one is damaged."""
+    cache = cache or CACHE
+    texts = {g: made_from(robot, g) for g in GROUPS}
+    folders = {g: cache/f"{g}-{hashlib.sha256(t.encode()).hexdigest()[:20]}" for g, t in texts.items()}
     for f in folders.values():
         try:
             os.utime(f)                                         # the date of a folder says when it was last used
         except OSError:
             pass
-    missing = {g: f for g, f in folders.items() if not (f/"parts.json").exists()}
+    missing = {g: f for g, f in folders.items() if not sound(f, texts[g])}
     if missing:
-        store(robot, missing)
+        store(robot, missing, texts, cache)
     return folders
+
+
+def saved(robot, cache=None):
+    """What the configuration keeps of every saved group: (folder, number, facts, mesh)."""
+    without = left_out(robot.dims["config"])
+    for folder in drawn_groups(robot, cache).values():
+        rows = json.loads((folder/"parts.json").read_text(encoding="utf-8"))["parts"]
+        with np.load(folder/"mesh.npz") as file:
+            for i, row in enumerate(rows):
+                if row["module"] not in without:
+                    yield folder, i, row, (file[f"p{i}"], file[f"f{i}"])
 
 
 def solids(robot):
     """Every part on the link that carries it. Drawn once and then read from runs/cache."""
-    folders = drawn_groups(robot)
-    without = Layout(robot.dims["config"]).without
     rows = []
-    for folder in folders.values():
-        with np.load(folder/"mesh.npz") as file:
-            meshes = dict(file)
-        for i, row in enumerate(json.loads((folder/"parts.json").read_text(encoding="utf-8"))):
-            if row["module"] in without:
-                continue
-            s = cad.Solid(row["name"], row["link"], cq.Shape.importBrep(str(folder/f"{i}.brep")), row["kind"], row["colour"], row["mass"], row["note"])
-            s.group, s.module, s.material, s.servo = row["group"], row["module"], row["material"], row["servo"]
-            s.mesh = meshes[f"p{i}"], meshes[f"f{i}"]
-            rows.append(s)
-    more = draw(robot, "more")
+    for folder, i, row, mesh in saved(robot):
+        s = cad.Solid(row["name"], row["link"], cq.Shape.importBrep(str(folder/f"{i}.brep")), row["kind"], row["colour"], row["mass"], row["note"])
+        s.group, s.module, s.material, s.servo = row["group"], row["module"], row["material"], row["servo"]
+        s.mesh = mesh
+        rows.append(s)
+    more = extras.draw(robot)
     for s in more:
         s.mesh = kit.mesh(s.shape)
     return rows+more
 
 
-def store(robot, folders):
+def store(robot, folders, texts, cache):
     """Draw groups side by side, each in a folder of its own that moves to its place in one step, so a half-drawn group is never read."""
-    CACHE.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=CACHE.parent) as work:
+    cache.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=cache.parent) as work:
         crew = {}
         for g in folders:
             (Path(work)/g).mkdir()
-            crew[g] = subprocess.Popen([sys.executable, str(HERE/"layout.py"), g, str(Path(work)/g), json.dumps(robot.dims["config"])], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+            job = dict(group=g, inputs=wanted(robot.dims["config"], g), files=sources(g), made_from=texts[g], folder=str(Path(work)/g))
+            crew[g] = subprocess.Popen([sys.executable, str(HERE/"draw.py")], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+            crew[g].stdin.write(json.dumps(job))
+            crew[g].stdin.close()
+            crew[g].stdin = None
         wrong = {g: p.communicate()[1] for g, p in crew.items()}
+        trouble = [f"Could not draw the {g}: {(wrong[g].strip().splitlines() or ['no reason given'])[-1]}" for g, p in crew.items() if p.returncode]
         for g, p in crew.items():
-            if p.returncode:
-                raise ValueError(f"Could not draw the {g}: {(wrong[g].strip().splitlines() or ['no reason given'])[-1]}")
-        for g, folder in folders.items():
-            try:
-                (Path(work)/g).rename(folder)
-            except OSError:
-                if not (folder/"parts.json").exists():          # not simply another process that was quicker
-                    raise
-    tidy_up()
+            if not p.returncode and made_from(robot, g) != texts[g]:
+                trouble.append(f"A file changed while the {g} was drawn. Run this again")
+            elif not p.returncode:
+                settle(Path(work)/g, folders[g], texts[g])
+        if trouble:
+            raise ValueError(". ".join(trouble))
+    tidy_up(cache)
 
 
-def tidy_up():
+def settle(new, folder, text):
+    """Move a finished drawing to its place. A sound one that another process put there first stays, a damaged one goes."""
+    for _ in range(5):
+        try:
+            new.rename(folder)
+            return
+        except OSError:
+            if sound(folder, text):
+                return
+            throw_out(folder)
+    raise OSError(f"Could not save a drawing as {folder}")
+
+
+def throw_out(folder):
+    """Move first and delete then, so that nobody finds half a drawing under its name."""
+    try:
+        with tempfile.TemporaryDirectory(dir=folder.parent.parent, ignore_cleanup_errors=True) as bin_:
+            folder.rename(Path(bin_)/folder.name)
+    except OSError:
+        pass                                                    # another process was quicker
+
+
+def tidy_up(cache):
     """Throw out the drawings that nobody used for longest. One that was used a moment ago may still be read by another process."""
-    dates = {f: f.stat().st_mtime for f in CACHE.iterdir() if (f/"parts.json").exists()}
+    dates = {}
+    for f in cache.iterdir():
+        try:
+            dates[f] = f.stat().st_mtime
+        except OSError:
+            pass
     for f in sorted(dates, key=dates.get, reverse=True)[KEEP:]:
         if time.time()-dates[f] > RECENT_S:
-            shutil.rmtree(f, ignore_errors=True)
+            throw_out(f)
 
 
 def density(part):
@@ -176,10 +235,10 @@ def density(part):
 
 def boards(robot):
     """What the body has to carry besides servos, by the names the parts have here."""
-    c, L = robot.dims["config"], Layout(robot.dims["config"])
-    out = ["battery"]*(bool(c["battery_g"]) and "battery" not in L.without)
-    out += ["controller", "motion sensor", "regulator", "servo bus board"]*("electronics" not in L.without)
-    out += ["left eye screen", "right eye screen"]*(L.eyes == "screens" and "eyes" not in L.without)
+    c, without = robot.dims["config"], left_out(robot.dims["config"])
+    out = ["battery"]*(bool(c["battery_g"]) and "battery" not in without)
+    out += ["controller", "motion sensor", "regulator", "servo bus board"]*("electronics" not in without)
+    out += ["left eye screen", "right eye screen"]*(c["eyes"] == "screens" and "eyes" not in without)
     return sorted(out)
 
 
@@ -276,11 +335,4 @@ def shapes(robot):
 
 def outlines(robot):
     """Names and meshes of all parts, without the solids behind them."""
-    out = []
-    without = Layout(robot.dims["config"]).without
-    for folder in drawn_groups(robot).values():
-        with np.load(folder/"mesh.npz") as file:
-            for i, row in enumerate(json.loads((folder/"parts.json").read_text(encoding="utf-8"))):
-                if row["module"] not in without:
-                    out.append(dict(row, mesh=(file[f"p{i}"], file[f"f{i}"])))
-    return out+[dict({k: getattr(s, k) for k in FIELDS}, mesh=kit.mesh(s.shape)) for s in draw(robot, "more")]
+    return [dict(row, mesh=mesh) for _, _, row, mesh in saved(robot)]+[dict({k: getattr(s, k) for k in FIELDS}, mesh=kit.mesh(s.shape)) for s in extras.draw(robot)]

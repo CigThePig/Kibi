@@ -1,0 +1,37 @@
+{
+  "read_on": "2026-12-26",
+  "note": "What feeds the servos and everything else, for engine/whole-body/power.py. No supply is chosen yet: a configuration can name one with supply, and is then checked against it. Every figure is the maker's, except the fields listed in guess, which are ours. Put a figure that you measured under measured, with the same field name, and it replaces both. Nothing has been measured so far.",
+  "servo_spare": {"value": 1.25, "why": "The servo currents are simulated with guessed friction and inertia. A quarter on top until one servo of each kind has been measured on a bench."},
+  "lowest_v": {"value": 4.8, "why": "At the servos, while the most current flows. The lowest voltage for which Feetech states what the SC09 can do. It accepts 4 V but gets slow and weak, and a servo that drops out lets Kibi fall."},
+  "closed_chest": {"value": 0.8, "why": "Ours. The makers' curves are for a board in open air at room temperature. In a closed chest it gets hotter, so it can hold less for long."},
+  "burst_ms": {"value": 5, "why": "Ours. How long a spike above the 50 ms average has to be covered by a capacitor next to the servos, and by how much the voltage may dip meanwhile.", "dip_v": 0.3},
+  "loads": {
+    "controller": {"name": "ESP32-S3-Zero", "count": 1, "typical_a": 0.1, "peak_a": 0.5, "guess": ["typical_a"], "measured": {},
+      "note": "The data sheet asks for a supply of 500 mA or more. Sending over Wi-Fi alone takes 340 mA, and both cores at 240 MHz take 66 to 93 mA. It has a linear regulator, so it takes the same current from 6 V as at 3.3 V and turns the difference into heat.", "spec": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf"},
+    "screens": {"name": "1.47 inch screen", "count": 2, "typical_a": 0.048, "peak_a": 0.07, "guess": [], "measured": {},
+      "note": "Backlight 40 mA, at most 60, and 8 to 10 mA for the panel, from the panel maker's sheet. The board around it may take more.", "spec": "https://files.waveshare.com/wiki/ESP32-C6-LCD-1.47/1.47_LCD_Manual.pdf"},
+    "motion sensor": {"name": "LSM6DSOX board", "count": 1, "typical_a": 0.001, "peak_a": 0.001, "guess": ["typical_a", "peak_a"], "measured": {}, "note": "Too little to matter."},
+    "servo bus board": {"name": "half-duplex buffer", "count": 1, "typical_a": 0.01, "peak_a": 0.02, "guess": ["typical_a", "peak_a"], "measured": {}, "note": "A buffer chip and its pull-ups."}
+  },
+  "reserve": {"name": "room for a small computer in the backpack", "typical_w": 1.75, "peak_w": 5.0, "converter": 0.9, "guess": ["peak_w", "converter"], "measured": {},
+    "note": "The class of a Raspberry Pi Zero 2 W, for which the maker states 350 mA at 5 V. The peak is ours. Parts in the add list of a configuration can ask for more with power_w.", "spec": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"},
+  "battery": {"lowest_v": 3.3, "full_v": 4.2, "middle_v": 3.7, "wh_per_g": 0.105, "cell_ohm": 0.015, "leads_ohm": 0.02, "usable": 0.8, "discharge_c": 20, "guess": ["lowest_v", "wh_per_g", "cell_ohm", "leads_ohm", "usable", "discharge_c"], "measured": {},
+    "note": "A lithium polymer pack of battery_g grams with battery_cells cells in a row. No pack is chosen. lowest_v is per cell while it is loaded."},
+  "supplies": {
+    "D30V30F6": {
+      "name": "Pololu D30V30F6, the supply of the 25 cm study", "volts": 6, "input_v": [6, 45], "holds_a": [[6.5, 3.6], [12, 3.87], [24, 3.55], [30, 3.3], [36, 2.95], [45, 2.58]],
+      "dropout_v": [[0, 0.04], [1, 0.15], [2, 0.25], [3, 0.39], [4, 0.6], [5, 0.73]], "efficiency": 0.94, "size_mm": [17.8, 20.3, 8.8], "mass_g": 3.3, "usd": 44.95, "guess": [], "measured": {},
+      "note": "Sold as 3.3 A, which is what it holds from 30 V. From two cells it holds 3.6 A. Read off the maker's curves.", "spec": "https://www.pololu.com/product/4893"
+    },
+    "D36V50F6": {
+      "name": "Pololu D36V50F6", "volts": 6, "input_v": [6.5, 50], "holds_a": [[7.5, 7.55], [12, 8.1], [18, 7.9], [24, 7.2], [36, 5.6], [50, 3.4]],
+      "dropout_v": [[0, 0.5], [0.5, 0.9], [1, 0.93], [3, 1.0], [5, 1.08], [7, 1.22], [9, 1.38]], "efficiency": 0.95, "size_mm": [25.4, 25.4, 9.5], "mass_g": 7.0, "usd": 44.95, "guess": [], "measured": {},
+      "note": "Sold as 5.5 A, which is what it holds from 36 V. It needs about 1 V more at its input than it gives. Read off the maker's curves.", "spec": "https://www.pololu.com/product/4092"
+    },
+    "D42V110F6": {
+      "name": "Pololu D42V110F6", "volts": 6, "input_v": [6, 60], "holds_a": [[7, 13.5], [12, 15], [24, 13], [42, 11], [60, 8]],
+      "dropout_v": [[0, 0.12], [0.5, 0.94], [3, 1.0], [6, 1.08], [8, 1.15], [10, 1.24]], "efficiency": 0.94, "size_mm": [31.8, 43.2, 9], "mass_g": 14.0, "usd": 69.95, "guess": ["holds_a", "dropout_v", "mass_g"], "measured": {},
+      "note": "The maker states 11 A from 42 V, and 8 to 15 A over the whole range. The curve in between lies between those drawn for 5 and 8.4 V, and the dropout is that of the 3.3 V version. Too large for the present board tray.", "spec": "https://www.pololu.com/product/5673"
+    }
+  }
+}

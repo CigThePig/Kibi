@@ -52,6 +52,20 @@ def under(paint, rows):
     return min(near, key=lambda r: np.median(cKDTree(r.mesh[0]).query(paint.mesh[0])[0])) if near else paint
 
 
+def outline(r, side=1):
+    """Numbers that tell one shape from another: size, surface, edges, middle, and how its volume is spread. side=-1 gives those of the mirror image."""
+    m, s = files.solid_mesh(r), np.array([side, 1, 1])
+    ends = np.sort(m.bounds*s, axis=0).ravel()
+    return np.r_[np.cbrt(m.volume), np.sqrt(m.area), ends, m.center_mass*s, (m.moment_inertia*np.outer(s, s)/m.volume/m.extents.max()).ravel()]
+
+
+def mirrored(a, b):
+    """Whether b is the mirror image of a, so that the page can show one mesh twice."""
+    if a.kind == "cosmetic":                                    # paint is a sheet without a volume
+        return len(a.mesh[0]) == len(b.mesh[0]) and np.abs(np.sort(a.mesh[0]*[-1, 1, 1], axis=0)-np.sort(b.mesh[0], axis=0)).max() < .02
+    return np.abs(outline(a, -1)-outline(b)).max() < .02
+
+
 def geometry(robot, rows):
     """Every part once, with its mesh, its middle and the way it moves when the body is pulled apart."""
     meshes, known, out = view.Meshes(), {}, []
@@ -65,13 +79,13 @@ def geometry(robot, rows):
     where = {f"{r.module}/{r.name}": f"{files.tidy(r.module)}/{files.tidy(r.name)}.stl" for r in files.printed(rows)}
     for r in rows:
         twin = known.get(r.name.replace("left ", "right ", 1)) if r.name.startswith("left ") else None
-        if twin and abs(twin[1]-r.shape.Volume()) < 2e-3*twin[1]+1e-3:
+        if twin and mirrored(twin[1], r):
             index, flip = twin[0], -1
         else:
             BRepTools.Clean_s(r.shape.wrapped)
             smooth = r.colour in ("skin", "hair", "bow") or r.kind == "designed" and "shell" in r.module or r.module in ("ears", "hands")
             index, flip = meshes.add(r.shape, *((.05, .16) if smooth else (.12, .4))), 1
-            known[r.name] = index, r.shape.Volume()
+            known[r.name] = index, r
         q, p = frames[r.link]
         centre = files.solid_mesh(r).center_mass if r.kind != "cosmetic" else r.mesh[0].mean(0)
         moved = under(r, rows).mesh[0] if r.kind == "cosmetic" else r.mesh[0]
