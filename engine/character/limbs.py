@@ -119,15 +119,21 @@ def arm(add, L):
     fore = fore.cut(*[here(c) for c in E.pocket()], box((-4.1, -4.1, s0-1), (4.1, 4.1, s0+12)), cyl("x", 1.1, -9, 0, (0, s0+5)), cyl("y", .85, -9, -4.9, (-3.4, s0+9)))
     add("forearm", "forearm", kit.solid(fore), colour="shell", module="arm frame", note="Holds the elbow servo. Print it in white. The hand plugs into the square socket.")
     servo_set(add, E, "elbow", "forearm", "upper", here, elbow, "arm frame")
+    forearm_shell(add, s0, floor)
+    hand(add, s0)
+
+
+def forearm_shell(add, s0, floor, driver=None):
+    """White tube over the elbow servo and the socket. driver is the radius of a hole on the palm side, through which the screw of a hand can be reached."""
     z0, z1 = s0-5, floor-3.6
     rows = [(z0, 16.4, 13, -13), ((z0+z1)/2, 17.4, 13.8, -13.8), (z1, 16.8, 13.2, -13.2)]
     barrel = loft(rows, 3).cut(loft([(z0-1, 14.9, 11.5, -11.5), rows[1][:1]+(15.9, 12.3, -12.3), (z1+1, 15.3, 11.7, -11.7)], 3))
     ringed = loft([(z0+5, 19, 16, -16), (z0+5.8, 19, 16, -16)], 3).cut(loft([(z0+4, 16.55, 13.05, -13.05), (z0+7, 16.75, 13.25, -13.25)], 3))
     barrel = kit.onto(barrel.cut(ringed), cyl("y", 3.2, -12.4, -6.7, (-3.4, s0+9)))
     screw, cut = shell_screw("y", -12.9, -1, (-3.4, s0+9), 6)
-    add("forearm shell", "forearm", largest(barrel.cut(*cut)), colour="shell", module="arm shells", material="shell", note="Slides on from below before the hand, one M2 x 6 screw")
+    cut = [*cut, *([cyl("x", driver, -30, 0, (0, s0+5))] if driver else [])]
+    add("forearm shell", "forearm", largest(barrel.cut(*cut)), colour="shell", module="arm shells", material="shell", note="Slides on from below before the hand, one M2 x 6 screw"+". The hole on the palm side is for the screw of the hand"*bool(driver))
     add("forearm shell screw", "forearm", screw, "supplier", "metal", density=7.85, module="arm shells", note="M2 x 6 self-tapping")
-    hand(add, s0)
 
 
 def hand(add, socket):

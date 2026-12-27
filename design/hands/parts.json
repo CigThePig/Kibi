@@ -1,0 +1,39 @@
+{
+  "read_on": "2026-12-27",
+  "note": "What the hands are made of besides printed parts. Prices in US dollars for one unit or pack, before tax and shipping, turned into Canadian dollars with usd_cad in design/parts.json. guess names every figure that no maker or shop states. Nothing was bought or measured. Put figures that you measured under measured.",
+  "servos": {
+    "FS0307": {
+      "name": "Feetech FS0307", "size_mm": [8.3, 17.3, 20.0], "mass_g": 4.4, "rated": 19.6, "stall": 58.8, "rpm": 111, "usd": 9.95, "travel_deg": 120, "pulse_us": [900, 2100],
+      "motor": {"volts": 6, "stall_a": 0.5, "no_load_a": 0.06, "idle_a": 0.006, "coulomb": 3, "rotor_inertia": 0.00008}, "guess": ["coulomb", "rotor_inertia"], "measured": {},
+      "note": "Analogue, plastic gears, no feedback, 15 cm lead. Pulses of 900 to 2100 us turn it by 120 deg. Without pulses it lets go. A shop measured about 180 deg over a wider pulse range, which is not counted on here.",
+      "spec": "https://www.feetechrc.com/Data/feetechrc/upload/file/20220608/6379029528194935652722624.pdf", "shop": "https://www.pololu.com/product/3420"
+    },
+    "X06": {
+      "name": "KST X06", "size_mm": [7, 20, 16.6], "mass_g": 6.0, "rated": 40, "stall": 147, "rpm": 125, "usd": 45, "travel_deg": 120, "motor": {"volts": 6, "stall_a": 0.58, "no_load_a": null, "idle_a": null, "coulomb": 4, "rotor_inertia": 0.0001}, "guess": ["coulomb", "rotor_inertia"], "measured": {},
+      "note": "Steel gears, twice the rated torque, about four times the price. The way out if the FS0307 turns out too weak: the bed of the palm then needs its size. The price is from one shop listing.",
+      "spec": "https://www.hyperflight.co.uk/getfile.asp?code=KST-X06&code2=1"
+    }
+  },
+  "springs": {
+    "soft": {
+      "name": "McMaster-Carr 1942N49", "n_per_mm": 0.149, "start_n": 0.36, "free_mm": 15, "max_mm": 37.7, "max_n": 3.74, "outside_mm": 3, "wire_mm": 0.3, "pack": 5, "usd": 9, "guess": ["usd"], "measured": {},
+      "note": "Stainless extension spring. Any spring close to these figures will do: 0.12 to 0.18 N/mm, 3 mm outside, about 0.4 N to start.", "shop": "https://www.mcmaster.com/1942N49/"
+    },
+    "thumb": {"name": "torsion spring, 0.3 mm wire, 4 turns, 3.2 mm outside", "pack": 10, "usd": 4, "guess": ["usd"], "measured": {}, "note": "Wound by hand around a 2 mm drill if none can be found."}
+  },
+  "small": {
+    "note": "Per hand: how many, and the price of the smallest pack that is usually sold. All prices here are ours.",
+    "steel rod 1.5 mm": {"count": 1, "usd": 3, "for": "knuckle, middle joints, thumb and springs, 11 cm in all"},
+    "steel wire 1 mm": {"count": 1, "usd": 2, "for": "the two bent wires"},
+    "braided line 0.3 mm": {"count": 1, "usd": 8, "for": "pull strings and spring strings, polyethylene fishing line of about 15 kg"},
+    "PTFE tube 1 x 2 mm": {"count": 1, "usd": 3, "for": "eyes of the pull strings"},
+    "screws M2 x 6 and M2 x 8, self-tapping": {"count": 5, "usd": 2, "for": "cover, palm skin and the hand itself"},
+    "3-pin plug and socket": {"count": 1, "usd": 2, "for": "between hand and forearm, so a hand comes off without solder"},
+    "TPU 95A": {"count": 1, "usd": 0.1, "for": "2.3 g for skin and pads"},
+    "PLA and PETG": {"count": 1, "usd": 0.4, "for": "about 14 g"}
+  },
+  "electronics": {
+    "pulses": {"name": "one timer pin of the controller for each hand, 50 pulses a second", "usd": 0},
+    "power": {"name": "6 V from the line of the big servos, over a fuse of 0.75 A for each hand and 470 uF next to the board", "usd": 2}
+  }
+}

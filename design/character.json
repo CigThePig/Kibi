@@ -32,7 +32,7 @@
     "elbow_out": 5, "foot_x": [-18, 32], "foot_y": [-25, 55], "rest_bend_deg": 12
   },
   "print": {
-    "frame": {"material": "PETG", "density": 1.27}, "shell": {"material": "PLA", "density": 1.24}, "bed_mm": [180, 180, 180], "thinnest_mm": 0.8,
+    "frame": {"material": "PETG", "density": 1.27}, "shell": {"material": "PLA", "density": 1.24}, "soft": {"material": "TPU 95A", "density": 1.21}, "bed_mm": [180, 180, 180], "thinnest_mm": 0.8,
     "note": "The thinnest wall is two lines of a 0.4 mm nozzle. Weighed as solid plastic. A sparse infill makes the thick parts lighter than this."
   }
 }

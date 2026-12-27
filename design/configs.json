@@ -1,5 +1,5 @@
 {
-  "note": "Every version of Kibi. A configuration is base plus its own changes. Lengths in mm, joint limits in degrees. Limits are targets for the design: shoulder_roll is negative inward, and knees and elbows are 0 when straight.",
+  "note": "Every version of Kibi. A configuration is base plus its own changes, and one with like starts from that other one. Lengths in mm, joint limits in degrees. Limits are targets for the design: shoulder_roll is negative inward, and knees and elbows are 0 when straight.",
   "looks": {
     "chibi": {"head": 0.32, "shoulder": 0.58, "hip": 0.285, "note": "The 25 cm Kibi, scaled up"},
     "middle": {"head": 0.29, "shoulder": 0.645, "hip": 0.385, "note": "Halfway between the other two"},
@@ -13,6 +13,7 @@
     "without": [],
     "add": [],
     "eyes": "screens",
+    "hands": {"right": "mitten", "left": "mitten"},
     "hang_deg": 10,
     "moves": {},
     "shoulder_span_mm": 86,
@@ -65,6 +66,11 @@
       "control": {"ankle_p": 0.6, "ankle_d": 0.05, "hip_p": 0.1, "roll_p": 0.4},
       "limits": {"shoulder_pitch": [-60, 110], "shoulder_roll": [17, 110], "elbow": [0, 115], "hip_roll": [-15, 15], "hip_pitch": [-30, 85], "knee": [0, 100], "ankle_pitch": [-30, 36], "ankle_roll": [-19, 19]},
       "servos": {"neck": "STS3032", "shoulder": "STS3032", "elbow": "STS3032", "legs": "STS3032"}
+    },
+    "expressive": {
+      "why": "The character with a small servo in each hand, which opens the fingers or points. Its thumb stands out while it waves, so the forearm leans 10 deg further away from the head, and the ankles hold a little firmer against the heavier hands.",
+      "like": "character", "hands": {"right": "one", "left": "one"},
+      "moves": {"wave_out_deg": 25}, "control": {"ankle_p": 0.7, "ankle_d": 0.07}
     }
   }
 }
