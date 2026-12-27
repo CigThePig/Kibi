@@ -84,7 +84,7 @@ Costs are for one hand: what goes into it, and what somebody pays who has to buy
 
 Every prop is loose from start to end. It is never glued on and never moved by hand. Contact, gravity, springs and strings do all the work, and friction runs from 0.3 to 0.8.
 
-80 of 89 tests pass. `hand_bench.py` runs them again in half a minute, [bench.json](bench.json) keeps every result, and `hand_page.py` makes one page that plays them, failures included.
+80 of 89 tests pass. `hand_bench.py` runs them again in half a minute and ends with an error if one comes out differently. [bench.json](bench.json) keeps every result, and `hand_page.py` makes one page that plays them, failures included.
 
 | Test | Result |
 | --- | --- |

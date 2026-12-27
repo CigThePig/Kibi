@@ -631,6 +631,12 @@ def plain(v):
     return v.item() if isinstance(v, np.generic) else v
 
 
+def surprises(rows, kept):
+    """What ends differently than in the results that are kept. A failure that is known stays a failure, and one that is new must not go unnoticed."""
+    known = {r["name"]: r["ok"] for r in kept}
+    return [f"   {r['name']}: {'passes' if r['ok'] else 'fails'}, {'was not there' if r['name'] not in known else 'used to '+('pass' if known[r['name']] else 'fail')}" for r in rows if known.get(r["name"]) != r["ok"]]
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--held-out", action="store_true", help="the frozen cases instead of the usual ones")
@@ -656,6 +662,10 @@ def main(argv=None):
             (a.out/"traces"/f"{re.sub(r'[^a-zA-Z0-9.]+', '-', r['name'])}.json").write_text(json.dumps(plain(rows)), encoding="utf-8")
     (a.out/("held-out.json" if a.held_out else "bench.json")).write_text(json.dumps(plain([r for r, _ in found]), indent=1)+"\n", encoding="utf-8")
     print(f"{sum(r['ok'] for r, _ in found)} of {len(found)} pass, {time.time()-t:.0f} s")
+    new = surprises([r for r, _ in found], json.loads(KEPT.read_text(encoding="utf-8"))["held_out" if a.held_out else "tests"])
+    if new:
+        sys.exit("\n".join(["Not what design/hands/bench.json says. If that is meant, --write keeps the new results:", *new]))
+    print("Every test ends as design/hands/bench.json has it, the failures too.")
 
 
 if __name__ == "__main__":

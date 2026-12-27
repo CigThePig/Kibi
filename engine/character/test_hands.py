@@ -346,6 +346,11 @@ class Bench(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), self.assertRaisesRegex(ValueError, "broke off"):       # MuJoCo writes its complaint into the folder it runs in
             b.run(.1, each=lambda t: b.d.qvel.__setitem__(slice(None), np.nan))
 
+    def test_a_result_that_changes_is_named_and_a_known_failure_is_no_news(self):
+        kept = [dict(name="rod", ok=True), dict(name="ball", ok=False)]
+        self.assertEqual(bench.surprises(kept, kept), [])
+        self.assertEqual(bench.surprises([dict(name="rod", ok=False), dict(name="cup", ok=True)], kept), ["   rod: fails, used to pass", "   cup: passes, was not there"])
+
     def test_nothing_that_breaks_or_jams_makes_it_dangerous(self):
         r = bench.failures(self.links)
         self.assertTrue(r["ok"], {k: v for k, v in r["cases"].items() if not v["harmless"]})

@@ -62,6 +62,7 @@ jobs:
       - name: Put one hand on its virtual bench and play it back
         if: matrix.check == 'files and page' && matrix.body == 'moving hands'
         run: |
+          .venv/bin/python -u engine/character/hand_bench.py --out runs/result/hand | tee runs/result/bench.txt
           .venv/bin/python -u engine/character/hand_page.py --out runs/result/hand | tee runs/result/hand.txt
           .venv/bin/python -u engine/character/hand_first.py --out runs/result/first | tee runs/result/first.txt
           PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
