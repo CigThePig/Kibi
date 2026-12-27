@@ -437,19 +437,27 @@ class Fit(unittest.TestCase):
 
     def test_a_thin_sheet_that_a_finger_passes_between_two_looks_is_found(self):
         """Only the closed and the open hand are looked at, and the sheet touches neither of them."""
-        self.robot = body.build(["character", "hands.right=one"])
-        self.rows = fitting.parts(self.robot, lambda p: p.name in ("right fingers inner half", "right fingers outer half", "right hand screw"))
+        self.robot = body.build(["character", "hands=one"])
         top = self.robot.dims["tip"][1][2]-FACE["palm_z"]
         out = kit.at(kit.box((-.1, -9, -10), (.1, 0, -7.5)).rotate(kit.V(0, 0, 0), kit.V(0, 1, 0), digits.F["close_deg"]/2), digits.F["knuckle"][0], 0, digits.F["knuckle"][1]+top)
-        v, f = kit.mesh(out)
-        sheet = fitting.Part(SimpleNamespace(name="sheet", link="right_forearm", mesh=(np.asarray(v), np.asarray(f)), kind="designed", module="added", colour="shell"))
-        with mock.patch.object(fitting, "HAND_STEP", digits.OPEN):
-            free, hit = (fitting.gestured(rows, self.robot, "right", "opens") for rows in (self.rows, [*self.rows, sheet]))
-        self.assertFalse(free["overlaps"] or free["close"], free)
-        self.assertTrue([v for v in hit["overlaps"] if "sheet" in v[1:3]], hit)
-        for turn in (digits.CLOSED, digits.OPEN):
-            other = body.hands_at(self.robot, turn)
-            self.assertFalse([v for v in fitting.at_rest([*self.rows, sheet], other) if "sheet" in v[1:3]])
+        for side, shape in (("right", out), ("left", kit.mirrored(out))):
+            with self.subTest(side):
+                rows = fitting.parts(self.robot, lambda p: p.name in (f"{side} fingers inner half", f"{side} fingers outer half", f"{side} hand screw"))
+                v, f = kit.mesh(shape)
+                sheet = fitting.Part(SimpleNamespace(name="sheet", link=f"{side}_forearm", mesh=(np.asarray(v), np.asarray(f)), kind="designed", module="added", colour="shell"))
+                with mock.patch.object(fitting, "HAND_STEP", digits.OPEN):
+                    free, hit = (fitting.gestured(some, self.robot, side, "opens") for some in (rows, [*rows, sheet]))
+                self.assertFalse(free["overlaps"] or free["close"], free)
+                self.assertTrue([v for v in hit["overlaps"] if "sheet" in v[1:3]], hit)
+                for turn in (digits.CLOSED, digits.OPEN):
+                    other = body.hands_at(self.robot, turn)
+                    self.assertFalse([v for v in fitting.at_rest([*rows, sheet], other) if "sheet" in v[1:3]])
+
+    def test_every_hand_that_moves_is_followed_through_all_it_can_do(self):
+        """The left hand was skipped as the mirror image of the right one. A part that somebody adds to the left forearm alone has no such twin."""
+        for words, sides in (("hands=one", {"right", "left"}), ("hands.left=one", {"left"}), ("hands.right=one", {"right"}), ("hands=open", set())):
+            with self.subTest(words):
+                self.assertEqual({args for what, args in fitting.of_hands(body.build(["character", words])) if what == "hand"}, {(s, n) for s in sides for n in fitting.GESTURED})
 
     def test_the_outline_of_a_hand_holds_every_pose_of_its_fingers(self):
         """The trials keep the fingers closed. Their outline has to be as large as all they can do, or an open thumb goes through an ear unseen."""

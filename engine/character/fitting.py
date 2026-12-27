@@ -267,12 +267,12 @@ def held(robot, how, what, name):
 
 
 def of_hands(robot):
-    """What there is to look at because of fingers that move: (kind of work, arguments). A left hand is the mirror image of a right one, so inside a hand one side is enough."""
+    """What there is to look at because of fingers that move: (kind of work, arguments). Both hands are followed, although they are mirror images, because a part that somebody adds to one forearm is not."""
     mine = [side for side, _ in rb.SIDES if any(j.name == f"{side}_spool" for j in robot.joints)]
     if not mine:
         return []
     arms = [f"{side}_{j}" for side in mine for j in ("front", "side", "elbow")]
-    return [("hand", (side, n)) for side in mine[:1] for n in GESTURED]+[("held", (how, "sweep", j)) for how in HELD for j in arms]+[("held", (how, "path", t)) for how in HELD for t in asked_of(robot) if t in ("hello", "offer")]
+    return [("hand", (side, n)) for side in mine for n in GESTURED]+[("held", (how, "sweep", j)) for how in HELD for j in arms]+[("held", (how, "path", t)) for how in HELD for t in asked_of(robot) if t in ("hello", "offer")]
 
 
 task.config = task.rows = None
