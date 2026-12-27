@@ -2,8 +2,10 @@
 import copy
 import itertools
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -25,6 +27,7 @@ import workbench
 
 size = blocks.size
 NAMES = list(size.BOOK["configs"])
+DRAWN = [n for n in NAMES if size.BOOK["configs"][n].get("body") == "drawn"]
 
 
 def ready(*words):
@@ -53,7 +56,7 @@ class Bodies(unittest.TestCase):
         for name in NAMES:
             found = audit.check(*ready(name))
             self.assertTrue(found["ok"], (name, {k: v for k, v in found["checks"].items() if not v["ok"]}))
-            self.assertIn("sizing", found["checks"])
+            self.assertEqual("sizing" in found["checks"], name not in DRAWN)       # sizing only guesses the parts that a drawing weighs
 
     def test_extra_joints_and_drives_that_do_not_exist_yet_run_too(self):
         for words in (["linked", 'extras=["nod","arm_twist","wrist"]'], ["six", "servos.elbow=STRAIN5", "servos.shoulder=STRAIN5"]):
@@ -72,7 +75,11 @@ class Bodies(unittest.TestCase):
         for name in NAMES:
             robot, table = ready(name)
             foot = rb.frames(robot, rb.complete(robot, rb.rest(robot)))["right_foot"][1][1]+sum(robot.dims["foot"]["y"])/2
-            self.assertAlmostEqual(foot, mass.centre(robot, table, rb.rest(robot))[1], places=2, msg=name)
+            weight = mass.centre(robot, table, rb.rest(robot))[1]
+            if name in DRAWN:                                   # its feet reach further forward, as in the art, so the weight only has to be well inside
+                self.assertLess(abs(foot-weight), .15*np.ptp(robot.dims["foot"]["y"]), name)
+            else:
+                self.assertAlmostEqual(foot, weight, places=2, msg=name)
 
     def test_a_changed_setting_never_reuses_an_old_mass(self):
         prints = {mass.fingerprint(ready(*w)[0]) for w in (["six"], ["six", "height_mm=340"], ["six", "battery_g=80"], ["six", "foot_mm=[70,40]"])}
@@ -204,12 +211,36 @@ class Gaps(unittest.TestCase):
                 self.assertIn(frozenset(("right forearm", "right thigh")), seen, name)
 
 
+class Repeats(unittest.TestCase):
+    def test_a_trial_is_the_same_to_the_last_digit_in_every_process(self):
+        """Weights were summed in the order of a set, which Python shuffles at every start. The last digit moved, and with it the verdict of trials that hang on it."""
+        script = ("import hashlib, numpy as np, bench, host, robot as rb, trials; r, t = bench.ready(dict(config=['ten'])); some = np.random.default_rng(1); "
+                  "held = [host.carrying(r, t, dict(rb.rest(r), **{n: some.uniform(*r.joint(n).limits) for n in r.channels})) for _ in range(300)]; "
+                  "m = trials.motion(r, t, 'hello', None, r.exp); p = host.Plan(r, t, m); print(hashlib.sha256(repr(held).encode()+p.command.tobytes()).hexdigest())")
+        bench.ready(dict(config=["ten"]))
+        runs = [subprocess.Popen([sys.executable, "-c", script], cwd=Path(__file__).parent, env=dict(os.environ, PYTHONHASHSEED=str(k)), stdout=subprocess.PIPE, text=True) for k in range(1, 5)]
+        found = [p.communicate()[0].strip() for p in runs]
+        self.assertEqual(len(found[0]), 64)
+        self.assertEqual(len(set(found)), 1, found)
+
+
 class Workbench(unittest.TestCase):
     def test_ideas_are_read_and_mistakes_refused(self):
         self.assertEqual(workbench.parse(["linked; six look=slim", "bust"]), {"linked": ["linked"], "six, look=slim": ["six", "look=slim"], "bust": ["bust"]})
         for wrong in (["linkd"], ["linked hight_mm=3"], ["  "]):
             with self.assertRaises(ValueError):
                 workbench.parse(wrong)
+
+    def test_a_value_may_hold_spaces(self):
+        """without=torso shell,arm shells was cut in two at the space."""
+        text = 'add=[{"name": "my box; a=b", "link": "torso", "box": [5, 5, 5], "at": [0, 30, 0], "mass_g": 3}]'
+        for words in (["character", "without=torso shell,arm shells", "eyes=printed"], ["character", text, "without=bow"]):
+            with self.subTest(words[1]):
+                self.assertEqual(list(workbench.parse([json.dumps(words)]).values()), [words])
+        self.assertEqual(list(workbench.parse(["linked;  character without=torso shell, arm shells  servos.neck=SC09 "]).values()), [["linked"], ["character", "without=torso shell, arm shells", "servos.neck=SC09"]])
+        for wrong in ("character torso shell", '["character", 3]', '["character"', "[]"):
+            with self.subTest(wrong), self.assertRaises(ValueError):
+                workbench.parse([wrong])
 
     def test_from_an_idea_to_a_report_and_a_page(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(workbench, "QUICK_CASES", ("worn",)), mock.patch("builtins.print"):
@@ -241,6 +272,39 @@ class Workbench(unittest.TestCase):
         body = dict(row, sizing=workbench.sized(["bust"])[0])
         text = workbench.report(dict(full=False, revision="x", tools={}, answer="", bodies=dict(bust=body)))
         self.assertIn("The model contradicts itself, so no trial counts: frames", text)
+        self.assertIn("unknown, no trial ran to its end", text)
+
+    def test_a_pass_that_hangs_on_half_a_percent_of_weight_is_named(self):
+        """The character passed 18 of 18, and with 0.5% less weight it needed longer than allowed to settle after a push. Nothing said so."""
+        class Now:
+            def submit(self, f, *a):
+                return mock.Mock(result=lambda: dict(ok=True, checks={}))
+
+            def map(self, f, jobs, chunksize=1):
+                light = [abs((j.get("case") or {}).get("mass_factor", 1)-.995) < 1e-9 and "20 g" in j["label"] for j in jobs]
+                return [dict(label=j["label"], trial=j["trial"], case="nominal", status="missing" if j.get("gaps") is False else "pass", inputs={}, metrics=dict(settle_s=1.2 if bad else .5, head_gap_mm=None if j.get("gaps") is False else 1.),
+                             states=dict(settle_s="fail" if bad else "pass", head_gap_mm="missing" if j.get("gaps") is False else "pass")) for j, bad in zip(jobs, light)]
+        row = workbench.simulate(Now(), ["bust"], Path("unused"), True)
+        self.assertEqual((row["simulated"], row["passed"]), ("pass", len(row["required"])))
+        self.assertEqual(row["nearby"]["trials"], 4*len(row["required"]))
+        self.assertEqual([n["label"] for n in row["nearby"]["failing"]], ["hello, 20 g, -0.5% weight"])
+        text = workbench.report(dict(full=True, revision="x", tools={}, answer="", bodies=dict(bust=dict(row, sizing=workbench.sized(["bust"])[0]))))
+        self.assertIn("with up to 1% less or more weight, 1 of 16 trials fail: hello, 20 g, -0.5% weight", text)
+
+    def test_a_failing_body_reaches_the_exit_code(self):
+        """The workbench used to end with 0 whatever it found, and so did character.py sim. A check that runs it by itself would never have turned red."""
+        trial = lambda status: [dict(label="hello, 0 g", trial="hello", case="nominal", status=status, states=dict(fall_tilt_deg=status), metrics=dict(fall_tilt_deg=60.))]
+        body = lambda status, supply=None: dict(simulated=status, required=trial(status), power=dict(ok=supply, named="D30V30F6", missing=["hello, worn"]))
+        for bodies, said in ((dict(a=body("pass")), []), (dict(a=body("pass", True)), []), (dict(a=body("pass"), b=body("fail")), ["b: "]), (dict(a=body("missing")), ["a: "]),
+                             (dict(a=body("pass", False)), ["a: D30V30F6 is not enough"]), (dict(a=body("pass", "missing")), ["a: No verdict, because trials broke off: hello, worn"]), (dict(a=dict(sizing={})), ["a: was not simulated"])):
+            for asked in (["--must-pass"], []):
+                with self.subTest(said=said, asked=asked), mock.patch.object(workbench, "run", return_value=dict(bodies=bodies)):
+                    if not said or not asked:
+                        workbench.main(["bust", *asked])
+                        continue
+                    with self.assertRaises(SystemExit) as e:
+                        workbench.main(["bust", *asked])
+                    self.assertTrue(str(e.exception.code).startswith(said[0]), e.exception.code)
 
 
 if __name__ == "__main__":

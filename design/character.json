@@ -1,0 +1,38 @@
+{
+  "note": "Everything that shapes the drawn Kibi, the character from the concept art with real servos inside. Lengths in mm. Which servo sits at which joint, which modules are left out and which parts are added is decided in design/configs.json, under the configuration called character.",
+  "servos": {
+    "note": "What a joint has to know about a servo. The output points along +X and the long side of the case hangs down. Positions along the output count from the back of the case, positions across it from the output axis. unsure lists what no drawing states, so measure it on the real servo before printing. A servo without an entry here cannot be used in a drawn body yet.",
+    "STS3032": {
+      "case": [12, 23, 27.5], "near": 5.71, "tab_z": [20.5, 22], "tab_near": 10.21, "tab_far": 21.79,
+      "holes": [[8.21, 3.5], [8.21, -3.5], [-19.79, 3.5], [-19.79, -3.5]], "hole_radius": 1.25,
+      "boss": [5.5, 1.0], "spline": [2.475, 3.4],
+      "horn": {"face": 33.1, "disc_radius": 9, "disc": 2, "hub_radius": 3.5, "hub_from": 28.6, "circle": 6, "screws": 4, "first_deg": 45, "mass_g": 1.6, "name": "supplied metal disc horn, 18 mm across with M2 threads"},
+      "unsure": ["hole offset to the side", "where the lead leaves the case", "mass of the horn"],
+      "source": "Feetech STS3032 product specification, pages 6 and 7"
+    },
+    "SC09": {
+      "case": [12.1, 23.3, 25.25], "near": 5.95, "tab_z": [16.8, 18.4], "tab_near": 10.55, "tab_far": 21.95,
+      "holes": [[8.55, 0], [-19.95, 0]], "hole_radius": 1.05,
+      "boss": [4.5, 0.3], "spline": [1.975, 2.9],
+      "horn": {"face": 29.35, "disc_radius": 10.5, "disc": 1.6, "hub_radius": 3.45, "hub_from": 25.65, "circle": 7, "screws": 4, "first_deg": 45, "mass_g": 0.7, "name": "supplied plastic disc horn. Self-tapping M2 screws go into holes drilled through it"},
+      "unsure": ["size and holes of the disc horn, read off a photo", "where the lead leaves the case"],
+      "source": "Feetech SCS0009 product specification and the supplier model measured for the 25 cm study"
+    }
+  },
+  "joint": {
+    "note": "The one joint that every limb uses. A servo sits in a printed cradle and hangs on its tabs. The next part is a fork that slides over it from the side: four M2 screws hold it to the horn and one M3 screw with a brass spacer is the bearing on the other side.",
+    "pocket": 0.15, "wall": 1.6, "back": 2.8, "horn_plate": 3.0, "idler_plate": 2.8, "seat": 0.1, "swing": 0.6, "web": 3.0,
+    "boss": [3.5, 0.3], "spacer": [2.5, 3.0], "spacer_hole": 2.6, "washer": [3.5, 0.5], "m3_head": [2.85, 1.65], "m3_length": 6, "m3_hole": 1.6, "nut": [5.5, 1.8], "nut_pocket": [5.7, 1.9],
+    "m2_head": [1.9, 1.3], "m2_hole": 1.1, "m2_length": 4, "m2_pilot": 0.85, "tab_screw": 8, "centre_hole": 3.0
+  },
+  "place": {
+    "note": "Where the joints are. Heights count from the floor.",
+    "shoulder": 203, "chin": 226.1, "neck_horn": 222.4, "shoulder_gap": 0.6,
+    "hip_x": 26.5, "leg_y": -2, "hip_pitch": 118.5, "ankle_pitch": 20.5, "ankle_roll": 12,
+    "elbow_out": 5, "foot_x": [-18, 32], "foot_y": [-25, 55], "rest_bend_deg": 12
+  },
+  "print": {
+    "frame": {"material": "PETG", "density": 1.27}, "shell": {"material": "PLA", "density": 1.24}, "bed_mm": [180, 180, 180], "thinnest_mm": 0.8,
+    "note": "The thinnest wall is two lines of a 0.4 mm nozzle. Weighed as solid plastic. A sparse infill makes the thick parts lighter than this."
+  }
+}

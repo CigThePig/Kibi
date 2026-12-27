@@ -64,6 +64,78 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 - How long the hip servos can carry more than their rated torque.
 - Heat, wear, noise, cables, falls, and whether anyone reads the gesture.
 
+## The character from the concept art
+
+Since 25 December 2026 one body has real parts instead of blocks: `character` in [configs.json](configs.json). It follows the [concept art](concept.jpg) and the [head sheet](concept-head.jpg), with ten-servo legs and an STS3032 at every joint. The [guide](../engine/character/) shows how to change it.
+
+![The drawn Kibi, the same with see-through shells, and pulled apart](character.png)
+
+| | character |
+| --- | ---: |
+| Servos | 17 STS3032, CA$978 before tax and shipping |
+| Mass in simulation | 1,101 g. Sizing had guessed 780 to 940 g |
+| Printed | 55 parts, 284 g PETG and 269 g PLA if solid |
+| Real parts that touch, at rest, over every joint's travel and during the moves | none |
+| Required trials | **18 of 18** |
+| Hard cases | 28 of 36, with 3 falls. One of the eight failures comes and goes with a billionth of the weight |
+| Hardest worked servo in the trials | 56% of its rated torque |
+| Highest current of the servos | 0.6 A in the required trials, 3.6 A in a fall. See [power](#power) |
+
+**What the drawing taught us**
+
+- **The hips decide the shape.** Six servos have to fit there, so the hips are wider and deeper than in the art, and the feet are longer.
+- **The ears and hips shape the moves.** The wave leans 15° outward to clear the ears. The cup is held between hands 150 mm apart, because a narrower hold puts the forearms into the hips.
+- **The hip that lifts a leg forward is the hardest worked.** Holding a leg straight out takes 80% of the servo's rated torque. The trials never ask for that, but walking or kicking would.
+
+**In doubt.** The hips tilt 14° of the 15° they have, so play in the gears can use up the rest. A soft servo, a badly set zero and the combined worst cases still fail. Measured servos will show whether those cases are real.
+
+**One required trial has no margin.** After a light push from the front, Kibi may take 1.0 s to stand still. It takes 0.8 s, but with half a percent less weight 1.04 s. Between those two lies a rocking in the play of the gears, and no simulation can say which way it ends. A full run now repeats every required trial at four nearby weights and lists what changes: 70 of 72 pass.
+
+### Power
+
+**The supply of the 25 cm Kibi is too small for this one.** `python engine/character.py power` adds up what a body needs and holds it against each supply in [power.json](power.json). If a configuration names a supply that is too small, the command fails.
+
+| At 6 V | For seconds | At most | Where from |
+| --- | ---: | ---: | --- |
+| Servos in the required trials | 0.3 A | 0.6 A | simulated |
+| Servos in the hard cases, when Kibi falls | 2.4 A | 3.6 A | simulated |
+| A quarter on top, until a servo has been measured | 0.6 A | 0.9 A | our guess |
+| Controller, two screens, motion sensor, bus board | 0.2 A | 0.7 A | makers, partly guessed |
+| Kept free for a small computer in the backpack | 0.3 A | 0.9 A | our guess |
+| **The supply has to give** | **3.5 A** | **6.1 A** | calculated |
+| All 17 servos stalled at once | | 20 A | maker |
+
+- **The old supply** is sold as 3.3 A. From a two-cell battery it holds about 3.6 A, or 2.9 A in a warm, closed chest.
+- **With two cells, none of the three supplies we looked at passes.** The larger ones need about 1 V more than they give, and an empty battery doesn't have it.
+- **With three cells, the Pololu D36V50F6 is enough** (5.5 A, US$44.95). In simulation all 18 required trials pass on it, with the battery nearly empty. It is an example, not a choice. The battery, its place and its weight would change too.
+- **No supply here can feed 17 stalled servos.** So it has to limit its current, and the wires need a fuse.
+
+Nothing here was measured. The bench test in step 2 gives the first real current, and it belongs under `measured` in `power.json`.
+
+### Cheaper servos
+
+Seventeen STS3032 cost CA$978. The SC09 costs a quarter as much, with half the torque. It fits at five joints without a new part. The body in the first row stays as it is for now.
+
+| SC09 at | Servos alone | Required trials | The same at nearby weights | Hard cases | Hardest servo, of rated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| nowhere, all STS3032 | CA$978 | 18 of 18 | 70 of 72 | 28 of 36 | 56% |
+| **neck** | CA$933 | 18 of 18 | 70 of 72 | 28 of 36 | 56% |
+| elbows | CA$888 | 17 of 18 | 70 of 72 | 27 of 36 | 56% |
+| **neck and elbows** | CA$844 | 17 of 18 | 71 of 72 | 27 of 36 | 56% |
+| neck, elbows and knees | CA$755 | 18 of 18 | 71 of 72 | 27 of 36 | 82% |
+| knees | CA$888 | 15 of 18 | 64 of 72 | 27 of 36 | 86% |
+| sideways shoulders | CA$888 | 17 of 18 | 72 of 72 | 13 of 36 | 56% |
+| front ankles | CA$888 | 14 of 18 | 57 of 72 | 22 of 36 | 58% |
+
+One trial more or less means nothing here, because it can hang on half a percent of weight. Larger differences do count.
+
+- **Ask for a better price first.** On 26 December 2026 the STS3032 cost US$40 at two shops that had none left, and [US$36.99 in stock](https://shop.babsco.com/feetech-sts3032-4-5kg-compact-smart-servo-c001) at a third. A search result showed about US$24 each from three pieces in [Feetech's own shop](https://www.alibaba.com/product-detail/_1601295537526.html), but the page itself didn't open. At that price 17 cost about CA$585, which saves more than any mix and changes nothing on the robot.
+- **Neck and elbows are worth a try of their own**, once an SC09 has been on the bench. They save CA$134. With 40 g in the hand the elbow then works at up to 35% of its rated torque instead of 18%, and the hands follow the path of the cup to 2.2 mm instead of 1.7.
+- **Leave the knees, sideways shoulders and ankles.** An SC09 knee works at over 80% of its rating, and Kibi also falls when the servos are soft. With SC09 shoulders the arms sag until they touch the body. The ankle needs more torque than the SC09 has.
+- **The SC09 measures more coarsely**, in steps of 0.29° instead of 0.09°. Its sensor is a potentiometer rated for 100,000 cycles, and the one in the STS3032 doesn't wear. Both data sheets promise at most 0.5° of play and 50,000 cycles at a fifth of the stall torque.
+
+All of this is simulated from data sheets. Stiffness, real play and wear are not in them.
+
 ## What is fixed for now
 
 - **Height.** About 35 cm from soles to the top of the head, without the bow. Anything from 32 to 38 cm is fair to test.
@@ -75,14 +147,14 @@ Twelve is shown with more damping at the ankles (`control.ankle_d=0.08`). Withou
 
 | Choice | Options | Start with | What settles it |
 | --- | --- | --- | --- |
-| Look | chibi, middle, slim | middle | You pick from cardboard fronts, step 1 |
+| Look | the concept art, chibi, middle, slim | the concept art | You look at the drawn body, or at cardboard fronts, step 1 |
 | Height | 325 to 375 mm | 350 mm | The same cardboard fronts |
 | Drives | Feetech servos, XL330, or [our own](../reference/inspiration.md#our-own-joint-drives) | the three Feetech servos | Bench test, step 2 |
 | Shoulder | drive at the joint, or in the torso | at the joint | Loaded wave on the bust, step 3 |
 | Elbow | SC09, or a stronger STS3032 | STS3032, if its price is fine with you | Play and stiffness on the bench, step 2 |
 | Neck | turn, or turn and nod | turn, with room left for a nod | Whether people read the offer, step 3 |
 | Holding the cup | in a cradle, or straight between the palms | cradle | How far the new shoulder turns inward, step 3 |
-| Legs | linked, six, ten, twelve, or something else | none chosen | Simulation, then a build, steps 4 and 5 |
+| Legs | linked, six, ten, twelve, or something else | ten, the ones drawn for the character | Simulation, then a build, steps 4 and 5 |
 | Walking | yes or no | not a goal yet | Decide once Kibi stands and greets |
 
 **The look limits the legs.** Sizing with today's servos shows how much:
@@ -128,7 +200,7 @@ Buy one SC09, one STS3032, one STS3215 and the Waveshare bus adapter, about CA$1
 | 300 mN·m, for a second | Hip while standing on one foot |
 | 400 mN·m, for a second | Linked legs in a dip |
 
-Stay below each servo's rated torque for long holds and below 60% of its stall torque for a second. Measure free play, droop, case temperature after ten minutes, and noise. [calibrate.py](../engine/calibration/calibrate.py) works out play, delay and zero from a recording.
+Stay below each servo's rated torque for long holds and below 60% of its stall torque for a second. Measure free play, droop, case temperature after ten minutes, current while moving and stalled, and noise. [calibrate.py](../engine/calibration/calibrate.py) works out play, delay and zero from a recording.
 
 - **Done when** each servo has measured numbers in `parts.json`, or is ruled out. Then run all bodies again.
 - **Look for:** under 1° of free play at a shoulder. The simulated 25 cm shoulder passed with 1° and failed with 1.5°.
@@ -137,7 +209,7 @@ Stay below each servo's rated torque for long holds and below 60% of its stall t
 
 ### 3. Build the bust
 
-Draw the head, torso and both arms around the drives that passed, on a stand with the waist plate. Fit it together without power first, then power one arm, then both.
+Start from the drawn character on a stand: `python engine/character.py build legs=stand`. If other drives passed the bench test, swap them in first. Fit it together without power first, then power one arm, then both.
 
 - **Shoulder.** Measure how far it turns inward. With less than 16°, Kibi needs the cradle.
 - **Wave.** The arm has to come to rest within 1.5° in 0.4 s after a wave with 20 g in the hand.
@@ -182,8 +254,8 @@ Leave polished shells, a custom circuit board and paint until then.
 | No legs pass the trials | Try bigger feet, then 325 mm, then a wider stance |
 | A measurement and the simulation disagree | Fix the model first, and run the benchmark, before choosing anything with it |
 | Kibi gets heavier than its estimate | Weigh every part, update the numbers and look at the knees first |
-| Power dips when several servos move | Expect this. Ten-servo legs drew 4.6 A in simulation, and the old supply gives 3.3 A |
+| Power dips when several servos move | Compare the measured current with the [power table](#power), then name a larger supply |
 
 ## What to do first
 
-Print the cut-out sheets and pick a look. Order the test servos the same day, so they can travel in the meantime.
+Open the 3D page of the character and say what you would change. Order the test servos the same day, so they can travel in the meantime. Then print one elbow around the first real servo.

@@ -88,5 +88,20 @@
     "worst forward": {"floor_slope_deg": 1.5, "slope_toward_deg": 90, "mass_factor": 1.2, "com_shift_mm": [0, 4], "lash_deg": 1.5, "link_play_deg": 2.0, "servo_gain_factor": 0.5, "supply_v": 5.0, "source_ohm": 0.4, "delay_ms": 40, "zero_error_deg": 1.5},
     "worst sideways": {"floor_slope_deg": 1.5, "slope_toward_deg": 0, "mass_factor": 1.2, "com_shift_mm": [4, 0], "lash_deg": 1.5, "link_play_deg": 2.0, "servo_gain_factor": 0.5, "friction_factor": 2.0, "rotor_factor": 2.5, "supply_v": 5.0, "source_ohm": 0.4, "delay_ms": 40, "zero_error_deg": -1.5},
     "worst lively": {"floor_friction": 0.4, "mass_factor": 0.85, "com_shift_mm": [-4, -4], "lash_deg": 1.5, "link_play_deg": 2.0, "friction_factor": 0.3, "rotor_factor": 2.5, "servo_gain_factor": 1.5, "delay_ms": 40}
+  },
+  "nearby": {
+    "why": "A pass that turns into a fail with half a percent of weight is luck, not a margin. A full run repeats every required trial with these weights and reports what changes. It is no gate of its own.",
+    "mass_factor": [0.99, 0.995, 1.005, 1.01]
+  },
+  "clearance": {
+    "note": "Smallest gaps while the body moves, checked by engine/character/fitting.py. A printed face can be off by 0.1 mm, so two faces that are not a bearing need 0.2 mm.",
+    "moving_mm": 0.2,
+    "running_mm": 0.05, "running_radius_mm": 8, "running": "Up to 8 mm from the axis of a joint its two sides run on each other: a brass spacer and washers with 0.1 mm of play, to be fitted by hand.",
+    "one_hip_alone_deg": [-15, 2.5], "one_hip_alone": "Out and in. Both hips tilt together when Kibi leans. A hip on its own can swing its leg out all the way, but inward the ankles meet soon.",
+    "may_meet": {
+      "why": "Links that meet in some poses when all joints are free. A controller has to keep them apart, and no trial comes near them. A new pair that is not listed here is a fault. Within one leg: the shin shell and the toe or heel, when the ankle is at its stop forward or back and tilted by more than 8 deg, and the thigh and the torso shell, when the leg is lifted by more than 55 deg and the hip tilted.",
+      "same": [["foot", "shin"], ["thigh", "torso"], ["forearm", "torso"], ["forearm", "hip"], ["forearm", "thigh"], ["forearm", "shin"], ["foot", "forearm"], ["head", "upper"], ["forearm", "head"]],
+      "other_side": [["hip", "hip"], ["hip", "thigh"], ["thigh", "thigh"], ["shin", "thigh"], ["ankle", "thigh"], ["foot", "thigh"], ["shin", "shin"], ["ankle", "shin"], ["foot", "shin"], ["ankle", "ankle"], ["ankle", "foot"], ["foot", "foot"]]
+    }
   }
 }

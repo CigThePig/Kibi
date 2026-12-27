@@ -1,0 +1,130 @@
+name: Character
+# Builds the drawn character as it is and with changes, and reads back everything that was written. Every pull request gets the required
+# trials and six of the hard cases. All hard cases, and the required trials on the real supply, run after a merge, by hand, or when a
+# pull request gets the label full-character.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: ['design/*.json', 'engine/**', '.github/workflows/character.yml']
+  push:
+    branches: [main]
+    paths: ['design/*.json', 'engine/**', '.github/workflows/character.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: character-${{ github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash                 # with pipefail, so that a failure in front of a tee counts
+
+env:
+  # Another servo, printed eyes, two parts left out and a part on one side only, all at once. No spaces inside a change.
+  CHANGED: 'without=bow,ears eyes=printed servos.neck=SC09 add=[{"name":"left-pouch","link":"left_thigh","box":[5,14,16],"at":[-24,0,-24],"mass_g":9}]'
+
+jobs:
+  build:
+    name: ${{ matrix.body }}, ${{ matrix.check }}
+    if: github.event.action != 'labeled'
+    strategy:
+      fail-fast: false
+      matrix:
+        body: [as drawn, changed]
+        check: [files and page, fit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install pinned tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet -r engine/requirements.txt
+      - name: Print files, STEP, MuJoCo, URDF and page, all read back and compared
+        if: matrix.check == 'files and page'
+        run: |
+          words=()
+          if [ "${{ matrix.body }}" = changed ]; then read -ra words <<< "$CHANGED"; fi
+          mkdir -p runs/result
+          .venv/bin/python -u engine/character.py build "${words[@]}" --out runs/result/character | tee runs/result/build.txt
+      - name: Use the page in a browser
+        if: matrix.check == 'files and page'
+        run: |
+          npm install --silent --no-save --prefix runs/browser playwright-core@1.56.1
+          PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
+            node engine/character/show_check.cjs runs/result/character/Character.html runs/result/shots
+      - name: Move every joint, on both sides and together
+        if: matrix.check == 'fit'
+        run: |
+          words=()
+          if [ "${{ matrix.body }}" = changed ]; then read -ra words <<< "$CHANGED"; fi
+          mkdir -p runs/result
+          .venv/bin/python -u engine/character.py fit "${words[@]}" | tee runs/result/fit.txt
+      - name: Write the job summary
+        if: always()
+        run: |
+          for f in runs/result/*.txt; do
+            if [ -f "$f" ]; then { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: ${{ matrix.body }}, ${{ matrix.check }}, ${{ github.run_id }}
+          path: runs/result/
+          if-no-files-found: error
+          retention-days: 14
+
+  trials:
+    name: ${{ matrix.body }}, trials and power
+    strategy:
+      fail-fast: false
+      matrix:
+        body: [as drawn, changed]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ALL: ${{ github.event_name != 'pull_request' || github.event.label.name == 'full-character' }}
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-character'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install pinned tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet -r engine/requirements.txt
+      - name: Pass every required trial
+        run: |
+          idea=character
+          if [ "${{ matrix.body }}" = changed ]; then idea="character $CHANGED"; fi
+          options=(--must-pass)
+          if [ "$ALL" = true ]; then options+=(--full); fi
+          .venv/bin/python -u engine/workbench.py "${options[@]}" --out runs/result -- "$idea"
+      - name: Current and supply
+        run: |
+          words=()
+          if [ "${{ matrix.body }}" = changed ]; then read -ra words <<< "$CHANGED"; fi
+          options=()
+          if [ "$ALL" = true ]; then options+=(--full --try); fi
+          .venv/bin/python -u engine/whole-body/power.py character "${words[@]}" battery_cells=3 supply=D36V50F6 "${options[@]}" | tee runs/result/power.txt
+          if .venv/bin/python -u engine/whole-body/power.py character "${words[@]}" supply=D30V30F6 > runs/result/too-small.txt; then
+            echo 'A supply that is known to be too small went through.'; exit 1
+          fi
+          grep -q 'is not enough' runs/result/too-small.txt
+      - name: Write the job summary
+        if: always()
+        run: |
+          if [ -f runs/result/report.md ]; then cat runs/result/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f runs/result/power.txt ]; then { echo '```'; cat runs/result/power.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: ${{ matrix.body }}, trials, ${{ github.run_id }}
+          path: runs/result/
+          if-no-files-found: error
+          retention-days: 14

@@ -5,22 +5,25 @@ from pathlib import Path
 
 import numpy as np
 
+import recipe
 import robot as rb
 from upper import dm
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE.parents[1]/"runs"/"cache"
-SOURCES = ("design.json", "robot.py", "cad.py", "upper.py", "mass.py")
-UPPER_SOURCES = ("design.json", "candidates.json", "solids.py", "design.py")
+FOLDERS = tuple(HERE.parent/n for n in ("whole-body", "sizing", "shoulder", "character"))
 
 
 def fingerprint(robot):
-    """Changes whenever anything that shapes a part changes."""
-    if robot.shapes is not None:
-        return dm.digest(dict(files={n: dm.digest(HERE/n) for n in ("blocks.py", "robot.py", "cad.py", "mass.py", "../shoulder/solids.py", "../sizing/size.py")}, parts=dm.digest(HERE.parents[1]/"design"/"parts.json"), config=robot.dims["config"], foot=robot.dims["foot"]))
-    files = {n: dm.digest((rb.DATA if n.endswith(".json") else HERE)/n) for n in SOURCES}
-    files.update({f"upper/{n}": dm.digest((dm.DATA if n.endswith(".json") else HERE.parent/"shoulder")/n) for n in UPPER_SOURCES})
-    return dm.digest(dict(files=files, picked=robot.dims["picked"], design=robot.design, lower=robot.lower))
+    """Changes whenever anything that shapes or weighs a part changes: the body itself, the data, the code and the tools."""
+    body = dict(links=robot.links, dims=robot.dims, design=robot.design, lower=robot.lower)
+    if robot.dims.get("drawn"):
+        import blocks
+        body = dict(links=robot.links, drawn=blocks.character().fingerprint(robot))         # most settings leave its parts as they are
+    elif robot.shapes is None:
+        body["upper"] = robot.upper_spec
+    data = rb.DATA/"design.json" if robot.shapes is None else recipe.ROOT/"design"/"parts.json"
+    return dm.digest(dict(body, data=dm.digest(data), files=recipe.digests(recipe.sources(HERE/"mass.py", folders=FOLDERS)), tools=recipe.tools()))
 
 
 def size(shape):
@@ -33,10 +36,10 @@ def table(robot, cache=True):
     key = fingerprint(robot)
     path = CACHE/f"mass-{key[:20]}.json"
     if cache and path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
+        return dict(json.loads(path.read_text(encoding="utf-8")), id=robot.id)          # bodies with the same parts share a table, not a name
     import cad
     rows = cad.everything(robot)
-    out = dict(fingerprint=key, id=robot.id, links={}, parts=[dict(name=r.name, link=r.link, kind=r.kind, group=r.group, pieces=len(r.shape.Solids()), size_mm=size(r.shape), mass_g=round(r.mass, 4), note=r.note) for r in rows])
+    out = dict(fingerprint=key, links={}, parts=[dict(name=r.name, link=r.link, kind=r.kind, group=r.group, pieces=len(r.shape.Solids()), size_mm=size(r.shape), mass_g=round(r.mass, 4), note=r.note) for r in rows])
     names = [r.name for r in rows]
     if len(set(names)) != len(names):
         raise ValueError(f"Parts listed twice: {sorted({n for n in names if names.count(n) > 1})}")
@@ -53,7 +56,7 @@ def table(robot, cache=True):
         tmp = path.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps(out)+"\n", encoding="utf-8")
         tmp.replace(path)
-    return out
+    return dict(out, id=robot.id)
 
 
 def centre(robot, table, angles):

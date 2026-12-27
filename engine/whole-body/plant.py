@@ -19,7 +19,7 @@ HARD = 'solimp="0.9995 0.9999 0.0001"'          # light links carry the whole ro
 HARD_L = 'solimplimit="0.9995 0.9999 0.0001"'
 IDLE_A = 0.006              # published idle current of the SCS0009, used for every servo
 CASE = dict(floor_friction=.7, floor_slope_deg=0., slope_toward_deg=0., mass_factor=1., com_shift_mm=[0., 0.], hand_load_g=0., lash_deg=.5, link_play_deg=.8,
-            servo_gain_factor=1., friction_factor=1., rotor_factor=1., supply_v=VOLTS, source_ohm=.1, delay_ms=10, zero_error_deg=0., cup_g=0.)          # cup_g is a cup held between both hands, half its weight in each
+            servo_gain_factor=1., friction_factor=1., rotor_factor=1., supply_v=VOLTS, source_ohm=.1, limit_a=0., delay_ms=10, zero_error_deg=0., cup_g=0.)          # limit_a is what the supply gives at most, 0 for no limit. cup_g is a cup held between both hands, half its weight in each
 SPUR_PLAY = math.degrees(.08/6.5)       # gear stage in front of each B2 shoulder's front axis
 
 
@@ -38,7 +38,7 @@ def rounded(x, y, r):
 def boxes(robot):
     """Plain collision shapes used to notice contact that should not happen. (link, name, kind, size, position), mm.
 
-    A capsule runs down -Z of its link. Its size is (radius, start, end).
+    A capsule runs down -Z of its link. Its size is (radius, start, end). A hull is any convex body: its size is (corners, edges, normals, offsets).
     """
     if robot.shapes is not None:
         return robot.shapes
@@ -75,7 +75,7 @@ def servo_model(robot, joint, case):
     stall, coulomb, speed = a["stall"]*MM, a["coulomb"]*MM, a["no_load_rpm"]*math.pi/30
     play = case["lash_deg"]*a.get("lash_factor", 1.)+(robot.dims.get("front_gear_deg", SPUR_PLAY) if joint.name.endswith("_front") else 0.)
     return dict(stall=stall, rated=a["rated"]*MM, electric=stall+coulomb, slope=stall/speed, friction=coulomb*case["friction_factor"], rotor=a["rotor_inertia"]*case["rotor_factor"], volts=a["volts"],
-                play=math.radians(play), amps=a["stall_a"], step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
+                play=math.radians(play), amps=a["stall_a"], lost=max(0., a.get("no_load_a", 0.)-coulomb/(stall+coulomb)*a["stall_a"]), step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
 
 
 def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
@@ -88,6 +88,9 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     g = (G*math.sin(lean)*math.cos(toward), G*math.sin(lean)*math.sin(toward), -G*math.cos(lean))
     put(f'<mujoco model={quoteattr(robot.id)}><compiler angle="radian" autolimits="true" inertiafromgeom="false" balanceinertia="false" boundmass="0"/>')
     put(f'<option timestep="{step}" gravity="{g[0]:.9g} {g[1]:.9g} {g[2]:.9g}" integrator="implicitfast" cone="elliptic" impratio="10" iterations="60" tolerance="1e-10"/>')
+    hulls = [(name, size) for _, name, kind, size, _ in boxes(robot) if kind == "hull"]
+    if hulls:
+        put('<asset>'+"".join(f'<mesh name={quoteattr(name)} vertex="{" ".join(f"{x*MM:.9g}" for v in size[0] for x in v)}"/>' for name, size in hulls)+'</asset>')
     put('<default><geom contype="0" conaffinity="0"/></default><worldbody>')
     put('<geom name="floor" type="plane" size="1 1 .1"/>')
     children = {}
@@ -109,10 +112,13 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
         i = inertia
         put(f'<inertial pos="{fmt(p)}" mass="{m:.9g}" fullinertia="{i[0, 0]:.9g} {i[1, 1]:.9g} {i[2, 2]:.9g} {i[0, 1]:.9g} {i[0, 2]:.9g} {i[1, 2]:.9g}"/>')
         for name, kind, size, at in shapes.get(link, []):
-            if kind == "box":
-                put(f'<geom name="{name}" type="box" size="{fmt(size, MM)}" pos="{fmt(at, MM)}"/>')
+            name = quoteattr(name)                              # a part can have any name, with quotes too
+            if kind == "hull":
+                put(f'<geom name={name} type="mesh" mesh={name} pos="{fmt(at, MM)}"/>')
+            elif kind == "box":
+                put(f'<geom name={name} type="box" size="{fmt(size, MM)}" pos="{fmt(at, MM)}"/>')
             else:
-                put(f'<geom name="{name}" type="capsule" size="{size[0]*MM:.9g}" fromto="0 0 {size[1]*MM:.9g} 0 0 {size[2]*MM:.9g}"/>')
+                put(f'<geom name={name} type="capsule" size="{size[0]*MM:.9g}" fromto="0 0 {size[1]*MM:.9g} 0 0 {size[2]*MM:.9g}"/>')
         if link.endswith("_foot"):
             s = 1 if link.startswith("right") else -1
             f = robot.dims["foot"]
@@ -163,7 +169,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
             for k in range(8):
                 put(f'<pair geom1="floor" geom2="{side}_foot sole {k}" condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001" solref="{ref:.9g} 1"/>')
         for a, b in stray_pairs(robot):
-            put(f'<pair geom1="{a}" geom2="{b}" condim="3" friction="0.4 0.4 0.005 0.0001 0.0001" solref="0.004 1"/>')
+            put(f'<pair geom1={quoteattr(a)} geom2={quoteattr(b)} condim="3" friction="0.4 0.4 0.005 0.0001 0.0001" solref="0.004 1"/>')
         put('</contact><tendon>')
         for j in robot.driven:
             half = servo_model(robot, j, c)["play"]/2
@@ -230,6 +236,7 @@ class Plant:
         self.torso = self.m.body("torso").id
         self.sites = [self.m.site(f"{s}_foot").id for s, _ in rb.SIDES]
         self.foot_bodies = [self.m.body(f"{s}_foot").id for s, _ in rb.SIDES]
+        self.lost = np.array([s["lost"]/s["speed"] for s in self.servos])       # A per rad/s: what a turning servo takes by its data sheet beyond the friction in the model
         self.supply = self.case["supply_v"]*(robot.volts/VOLTS)
         self.volts = self.supply
         self.sole = np.zeros(self.m.ngeom, int)-1
@@ -281,7 +288,7 @@ class Plant:
         return np.round((self.d.qpos[self.rq]+self.zero)/self.grain)*self.grain
 
     def advance(self, command):
-        """One physics step. command is the servo target in rad. Returns duty, output torque, supply current and drive power."""
+        """One physics step. command is the servo target in rad. Returns the wanted and the real duty, output torque, the supply current that makes torque, and the rotor speeds."""
         d, m = self.d, self.m
         w = d.qvel[self.rv].copy()
         seen = self.encoders()
@@ -291,10 +298,17 @@ class Plant:
         d.ctrl[:] = force
         mujoco.mj_step(m, d)
         # The motor's current follows its torque, and the bridge draws duty times that from the supply.
-        motor = (force-self.slope*w)/self.electric*self.amps
-        draw = np.maximum(duty*motor, 0)
-        amps = float(draw.sum())+IDLE_A*len(self.names)
-        target = max(self.supply-self.case["source_ohm"]*amps, 2.)
+        drawn = lambda volts: float(np.maximum(duty*(self.electric*duty*volts/self.rating-self.slope*w)/self.electric*self.amps, 0).sum())+IDLE_A*len(self.names)
+        amps, limit = drawn(self.volts), self.case["limit_a"]
+        # A real supply also feeds what turning servos lose. The plain supply of the trials has no limit and leaves that out, as it always did.
+        extra = float(self.lost@np.abs(w)) if limit > 0 else 0.
+        target = max(self.supply-self.case["source_ohm"]*(amps+extra), 2.)
+        if drawn(target)+extra > limit > 0:                                 # a regulator at its limit lets the voltage go until the current fits
+            low, high = 0., target
+            for _ in range(12):
+                middle = (low+high)/2
+                low, high = (low, middle) if drawn(middle)+extra > limit else (middle, high)
+            target = low
         self.volts += (target-self.volts)*min(1., self.step_s/1e-3)
         out = self.output_torque()
         return want, duty, out, amps, w

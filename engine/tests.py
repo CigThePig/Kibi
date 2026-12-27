@@ -1,6 +1,6 @@
 """Every regression test of the engine, spread over the processor cores.
 
-    python engine/tests.py                      all of them, about 3 minutes on four cores
+    python engine/tests.py                      all of them, about 5 minutes on four cores, 10 the first time
     python engine/tests.py sizing whole-body    only these folders, or part of a name such as test_blocks or Gaps
 
 Each test class runs in a process of its own. A class that does not run counts as a failure.
@@ -32,6 +32,12 @@ def classes(words=()):
     return out
 
 
+def draw_once():
+    """Nearly every group of the character needs its standard parts. Without this, each would draw them for itself at the same time. If it fails, the tests say why."""
+    script = "import body, mass; robot = body.build(['character']); body.solids(robot); mass.table(robot)"
+    subprocess.run([sys.executable, "-c", script], cwd=ENGINE/"character", capture_output=True)
+
+
 def one(job):
     folder, module, name, count = job
     began = time.time()
@@ -53,6 +59,8 @@ def main(words):
     key = lambda j: f"{j[0].name}/{j[1]}.{j[2]}"
     jobs.sort(key=lambda j: -known.get(key(j), 1e6))
     began, rows = time.time(), []
+    if any(j[0].name == "character" for j in jobs):
+        draw_once()
     with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as crew:
         for r in crew.map(one, jobs):
             rows.append(r)

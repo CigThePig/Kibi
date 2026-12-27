@@ -70,11 +70,11 @@ class Robot:
         return self.dims.get("tip") or ("right_arm", (0., 0., -self.upper_spec["arm"]["length"]))
 
     def below(self, joint):
-        """Every link carried by a joint, however far down."""
-        out = {self.joint(joint).child}
+        """Every link carried by a joint, however far down, always in the same order. The order of a set changes with every start of Python, and with it the last digit of a sum."""
+        out = [self.joint(joint).child]
         for j in self.joints:
             if j.parent in out:
-                out.add(j.child)
+                out.append(j.child)
         return out
 
     @property

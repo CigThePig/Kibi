@@ -158,6 +158,16 @@ def story(meta, row, tilt, time, exp=None):
     return sorted(out, key=lambda e: e["t"])
 
 
+def mirror_image(a, b):
+    """Whether b is the mirror image of a: as large, in the mirrored place, reaching as far to all sides, and with its volume spread the same way."""
+    def told(shape, s):
+        volume, centre, spread = cad.sd.properties(shape)
+        box = shape.BoundingBox()
+        ends = np.sort(np.array([[box.xmin, box.ymin, box.zmin], [box.xmax, box.ymax, box.zmax]])*s, axis=0)
+        return np.r_[np.cbrt(volume), centre*s, ends.ravel(), (spread*np.outer(s, s)/volume/np.ptp(ends, axis=0).max()).ravel()]
+    return np.abs(told(a, np.array([-1, 1, 1]))-told(b, np.ones(3))).max() < .05
+
+
 def parts_of(robot, meshes):
     """Every solid once. A left part that mirrors a right one reuses its mesh."""
     rows = cad.everything(robot)
@@ -165,11 +175,11 @@ def parts_of(robot, meshes):
     out = []
     for r in rows:
         twin = known.get(r.name.replace("left ", "right ", 1)) if r.name.startswith("left ") and r.link.startswith("left_") else None
-        if twin and abs(twin[1]-r.shape.Volume()) < 1e-3*twin[1]+1e-3:
+        if twin and mirror_image(twin[1], r.shape):
             index, flip = twin[0], -1
         else:
             index, flip = meshes.add(r.shape), 1
-            known[r.name] = (index, r.shape.Volume())
+            known[r.name] = index, r.shape
         blocks = robot.shapes is not None
         shell = any(s in r.name for s in (SHELLS+("torso shell",) if blocks else SHELLS)) and r.group == "upper" and (blocks or r.kind != "provisional")
         b = r.shape.BoundingBox()
@@ -185,7 +195,7 @@ LABELS = {"L2": ["waist servo", "squat servo", "thighs", "right outer knee plate
 def drawing(robot, meshes):
     """What the page needs to draw one robot, whoever designed it."""
     d = robot.dims
-    sole = {s: [[sg*x, y, d["sole_z"]] for x, y in pl.rounded(d["foot"]["x"], d["foot"]["y"], 6.)] for s, sg in rb.SIDES}
+    sole = {s: [[sg*x, y, d["sole_z"]] for x, y in pl.rounded(d["foot"]["x"], d["foot"]["y"], d["foot"].get("corner", 6.))] for s, sg in rb.SIDES}
     sole["centre"] = [sum(d["foot"]["x"])/2, sum(d["foot"]["y"])/2, d["sole_z"]]
     link, tip = robot.tip
     parts = parts_of(robot, meshes)
@@ -262,7 +272,7 @@ def proposed(record, folder, out):
     first = next(iter(designs))
     keys = [r["key"] for r in runs if r["design"] == first]
     start = next((k for k in ("required-offer", "required-hello-20-g") if k in keys), keys[0])
-    info = dict(revision=record["revision"], banner="Bodies made of plain blocks. Passing here does not mean that real parts fit or that it works.", first=dict(design=first, trial=start), first_s=3.1, compare=record["compare"], answer=record["answer"])
+    info = dict(revision=record["revision"], banner="Bodies made of plain blocks. Passing here does not mean that real parts fit or that it works." if not all(record["bodies"][k]["config"].get("body") == "drawn" for k in designs) else "Drawn parts in a simulation. Nothing has been printed or built yet.", first=dict(design=first, trial=start), first_s=3.1, compare=record["compare"], answer=record["answer"])
     return save(designs, runs, meshes, info, out, record, folder)
 
 

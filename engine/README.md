@@ -5,7 +5,8 @@ Tools to propose, model, simulate and compare Kibis of any size. The current des
 ```sh
 pip install -r engine/requirements.txt       # Python 3.12
 python engine/workbench.py linked six        # from an idea to a report, about a minute for each body
-python engine/tests.py                       # every test, about 3 minutes on four cores
+python engine/tests.py                       # every test, about 5 minutes on four cores, 10 the first time
+python engine/character.py build                 # the drawn character: 3D page, print files, STEP, simulator files
 python engine/benchmark.py                   # does the 25 cm study still come out the same?
 ```
 
@@ -21,14 +22,16 @@ python engine/benchmark.py                   # does the 25 cm study still come o
 | Score trials and hard cases, and say when evidence is missing | [score.py](whole-body/score.py), [trials.json](../design/trials.json) | any configuration |
 | Measure the gap between arms, head and body, also between two frames | [clear.py](whole-body/clear.py), [gaps.py](shoulder/gaps.py) | any configuration |
 | Weigh and load a model a second way | [audit.py](whole-body/audit.py) | any configuration |
+| Work out what the supply has to give, and whether a named one can | [power.py](whole-body/power.py), [power.json](../design/power.json) | any configuration |
 | Look at the result, also on a phone and offline | [replay.py](whole-body/replay.py) | any configuration |
 | Export STEP files | `workbench.py NAME --step` | any configuration |
 | Fit a servo's delay, zero and play from a recording, then predict another motion | [calibrate.py](calibration/calibrate.py) | any joint |
 | Compare shoulder drives in detail, with gears, cables and assembly order | [compare.py](shoulder/compare.py) | the 25 cm shoulders, for now |
 | Search head shape against timing while the arm is up | [optimize.py](head-turn/optimize.py) | a straight arm of up to 150 mm, with the head sizes of a 35 cm body |
+| Draw a whole body with real parts, take modules off, swap servos, test each servo, and write print, CAD and simulator files | [character.py](character.py), explained in [character](character/) | the character with ten-servo legs or on a stand, with STS3032 and SC09 servos |
 | Draw real leg parts, check their fit, and write print files and a parts list | [cad.py](whole-body/cad.py), [clearances.py](whole-body/clearances.py), [exports.py](whole-body/exports.py) | the 25 cm legs, for now |
 
-The last three come into play again when a 35 cm body gets real parts instead of blocks.
+A body with `"body": "drawn"` in [configs.json](../design/configs.json) goes through the same sizing, trials and scoring as the bodies made of blocks.
 
 ## Mistakes that must not come back
 
@@ -48,9 +51,29 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | The page shows one design's motion under another's name | `test_robot` Page, [replay_check.cjs](whole-body/replay_check.cjs) |
 | Parts float, overlap or cannot be put together | `test_solids` Fit, `test_fit` Fit and Assembly |
 | Only one end of a guess is tried, or a joint limit is ignored | `test_size` Certainty |
-| Two tools disagree about the same body | `test_blocks` Bodies and Faults |
+| Two tools disagree about the same body | `test_blocks` Bodies and Faults, `test_character` ServoBench, [show_check.cjs](character/show_check.cjs) |
+| A part that was left out still weighs something, or an added one weighs nothing | `test_character` Modules |
+| Drawn parts overlap, or the simulator sees a smaller body than the drawn one | `test_character` Fit and Outlines |
+| A print file has a hole, loose pieces or a wall that is too thin | `test_character` Files |
+| A body is put together from parts drawn for another configuration, so the result depends on what was built before | `test_character` History |
+| One side is left out because it should mirror the other, or two joints meet only when both move, or a thin part slips between two looks | `test_character` Fit, ServoBench and Page |
+| A tolerance hides a real overlap, a pose is skipped, or a mesh is further from the drawing than the gap it should prove | `test_character` Fit |
+| A part with an odd name breaks a file, or a body without a battery cannot be drawn | `test_character` Names, Battery |
+| CAD, print files, simulators and page list other parts or weigh them differently | `test_character` Files and Agreement, [agree.py](character/agree.py) |
+| A supply is too small and nobody says so, or it is sized for parts that were left out or by a trial that broke off | `test_power` |
+| A body fails and the command still ends as if all was well | `test_blocks` Workbench |
+| The same trial ends differently in another process, or a pass that hangs on half a percent of weight looks like a margin | `test_blocks` Repeats and Workbench |
 
 Run one group with `python engine/tests.py Certainty`.
+
+## What GitHub checks
+
+| Workflow | On a pull request | Longer, by hand or with a label |
+| --- | --- | --- |
+| [tests](../.github/workflows/tests.yml) | every test | |
+| [character](../.github/workflows/character.yml) | the character as drawn and once changed: files, page in a browser, fit, required trials, power | `full-character`: every hard case, and the trials on a real supply. Also after a merge |
+| [try](../.github/workflows/try.yml) | three bodies made of blocks | any idea you type in |
+| [benchmark](../.github/workflows/benchmark.yml) | a part of the 25 cm study | `full-search`: all of it |
 
 ## Changing the engine
 
