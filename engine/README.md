@@ -56,10 +56,10 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | Drawn parts overlap, or the simulator sees a smaller body than the drawn one | `test_character` Fit and Outlines |
 | A print file has a hole, loose pieces or a wall that is too thin | `test_character` Files |
 | A body is put together from parts drawn for another configuration, so the result depends on what was built before | `test_character` History |
-| One side is left out because it should mirror the other, or two joints meet only when both move, or a thin part slips between two looks | `test_character` Fit and Page |
-| A tolerance hides a real overlap | `test_character` Fit |
+| One side is left out because it should mirror the other, or two joints meet only when both move, or a thin part slips between two looks | `test_character` Fit, ServoBench and Page |
+| A tolerance hides a real overlap, or a mesh is further from the drawing than the gap it should prove | `test_character` Fit |
 | CAD, print files, simulators and page list other parts or weigh them differently | `test_character` Files and Agreement, [agree.py](character/agree.py) |
-| A supply is too small and nobody says so | `test_power` |
+| A supply is too small and nobody says so, or it is sized for parts that were left out or by a trial that broke off | `test_power` |
 | A body fails and the command still ends as if all was well | `test_blocks` Workbench |
 | The same trial ends differently in another process, or a pass that hangs on half a percent of weight looks like a margin | `test_blocks` Repeats and Workbench |
 

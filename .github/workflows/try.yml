@@ -57,7 +57,8 @@ jobs:
           n=0
           npm install --silent --no-save --prefix runs/browser playwright-core@1.56.1
           while IFS= read -r idea; do
-            read -ra words <<< "$idea"
+            found=$(python3 -c 'import sys; sys.path.insert(0, "engine"); import workbench; print(*(workbench.words_of(sys.argv[1]) if sys.argv[1].strip() else []), sep="\n")' "$idea")
+            mapfile -t words <<< "$found"
             if [ "${words[0]:-}" != character ] || [[ " $idea " == *' body=blocks '* ]]; then continue; fi
             n=$((n+1))
             .venv/bin/python -u engine/character.py build "${words[@]}" --out "runs/result/character-$n"

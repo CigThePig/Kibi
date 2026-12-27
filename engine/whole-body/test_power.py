@@ -4,6 +4,7 @@ import copy
 import io
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -21,7 +22,7 @@ size = power.size
 
 def ran(peak, busy=None, mean=.3, falls=False, label="hello"):
     """One simulated trial, as far as the budget looks at it."""
-    return dict(label=label, states=dict(fall_tilt_deg="fail" if falls else "pass"), amps=dict(peak=peak, busy=busy or peak/2, mean=mean, surge=peak*1.2))
+    return dict(label=label, states=dict(complete="pass", fall_tilt_deg="fail" if falls else "pass"), amps=dict(peak=peak, busy=busy or peak/2, mean=mean, surge=peak*1.2))
 
 
 def body(*changes, **more):
@@ -55,6 +56,40 @@ class Budget(unittest.TestCase):
             power.tell(body("supply=D36V50F6"), nothing)
         self.assertIn("No verdict", said.getvalue())
         self.assertIn("unknown", power.headline(nothing))
+
+    def test_a_trial_that_broke_off_counts_as_missing_even_with_currents(self):
+        """The simulator gives a sum of the currents up to the moment it breaks off. That was taken for the current of the whole trial."""
+        real = trials.run
+
+        def upset(p, i):
+            if i == 3000:
+                p.d.qpos[-3:] = np.nan
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), mock.patch.object(trials, "run", lambda *a, **k: real(*a, **k, sabotage=upset)):     # MuJoCo writes its warnings into a file
+            broken = bench.one(dict(build=dict(config=["bust"]), trial="hello", label="hello, broken"))
+        self.assertEqual((set(broken["amps"]), broken["states"]["complete"]), ({"peak", "busy", "mean", "surge"}, "missing"))
+        c = body("supply=D36V50F6", "battery_cells=3")
+        endless = dict(ran(4., label="endless"), amps=dict(peak=float("nan"), busy=1., mean=1., surge=1.))
+        for row in (broken, dict(ran(1., label="reset"), states=dict(complete="missing")), endless):
+            with self.subTest(row["label"]):
+                found = power.study(c, [ran(3.6), row])
+                self.assertEqual((found["ok"], found["missing"], found["need"]["trials"]), ("missing", [row["label"]], 1))
+                self.assertIsNone(power.study(c, [row])["need"])
+                with self.assertRaisesRegex(ValueError, "broke off"):
+                    power.needs(c, [ran(3.6), row])
+
+    def test_what_is_left_out_of_the_body_takes_no_current(self):
+        names = lambda *changes: {v[0] for v in power.loads(body(*changes))}
+        whole = names()
+        gone = {"without=eyes": {"screens"}, "without=electronics": {"controller", "motion sensor", "servo bus board"}, "without=bow,ears": set(), "eyes=printed": {"screens"}}
+        for change, less in gone.items():
+            with self.subTest(change):
+                self.assertEqual(whole-names(change), less)
+        self.assertEqual({v[0] for v in power.loads(size.load("bust"))}, whole, "a body made of blocks has no modules to leave out")
+        import blocks
+        modules = set(sys.modules[blocks.character().left_out.__module__].MODULES)
+        self.assertLessEqual({v["module"] for v in power.BOOK["loads"].values()}, modules)
+        found = power.study(body("without=battery", "supply=D36V50F6", "battery_cells=3"), [ran(3.6)])
+        self.assertIn("no battery", {r[2] for r in found["supplies"]["D36V50F6"]["rows"]})
 
     def test_every_kind_of_limit_can_be_the_one_that_fails(self):
         c, runs = body("supply=D36V50F6", "battery_cells=3"), [ran(3.6)]

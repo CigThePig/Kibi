@@ -157,7 +157,7 @@ def everything(config, out):
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
         todo = [m for m in MOVES if robot.legs != "stand" or m[0] not in ("shift", "bend")]
         moves = [crew.submit(recorded, (config, *m)) for m in todo]
-        tests = [crew.submit(servos.job, (config, j, {})) for j in servos.distinct(robot)]
+        tests = [crew.submit(servos.job, (config, j, {})) for j in servos.distinct(robot, table)]
         parts, mesh = geometry(robot, rows)
         moves, tests = [m.result() for m in moves], [t.result() for t in tests]
     c = robot.dims["config"]

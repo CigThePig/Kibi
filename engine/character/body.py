@@ -5,14 +5,17 @@
 A part belongs to a module. Leaving a module out in design/configs.json takes its parts away everywhere: in the drawing, in the
 simulation and in the print files. Parts of your own go into the add list of a configuration.
 """
+from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
+from multiprocessing import get_context
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 import cadquery as cq
 import numpy as np
@@ -35,6 +38,7 @@ ROOT = HERE.parents[1]
 CACHE = ROOT/"runs"/"cache"/"character"
 KEEP = 60                                                       # drawn groups that stay on disk, and all that were used in the last hour
 RECENT_S = 3600
+FITTING = "fitting.npz"                                         # in the folder of a drawn group: the finer meshes that fitting.py compares
 
 
 def build(config):
@@ -170,6 +174,37 @@ def solids(robot):
     return rows+more
 
 
+def compared(robot, cache=None):
+    """The parts like solids(), but with meshes to compare them by, no more than kit.OFF from the drawn surface. They are made when first asked for and stay next to the drawing."""
+    rows = solids(robot)
+    fine, missing = {}, {}
+    for folder in dict.fromkeys(f for f, _, _, _ in saved(robot, cache)):
+        try:
+            with np.load(folder/FITTING) as file:
+                fine[folder] = {int(k[1:]): (file[k], file["f"+k[1:]]) for k in file.files if k[0] == "p"}
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+            missing[folder] = range(len(json.loads((folder/"parts.json").read_text(encoding="utf-8"))["parts"]))
+    todo = [str(folder/f"{i}.brep") for folder, numbers in missing.items() for i in numbers]
+    if todo:
+        with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
+            made = dict(zip(todo, crew.map(finely, todo)))
+        for folder, numbers in missing.items():
+            fine[folder] = {i: made[str(folder/f"{i}.brep")] for i in numbers}
+            with tempfile.NamedTemporaryFile(dir=folder, suffix=".part", delete=False) as file:
+                np.savez(file, **{f"{k}{i}": v for i, both in fine[folder].items() for k, v in zip("pf", both)})
+            os.replace(file.name, folder/FITTING)               # in one step, so nobody reads half of it
+    meshes = [fine[folder][i] for folder, i, _, _ in saved(robot, cache)]
+    meshes += [kit.mesh(s.shape, kit.FIT) for s in rows[len(meshes):]]
+    for s, m in zip(rows, meshes):
+        s.mesh = m
+    return rows
+
+
+def finely(path):
+    points, faces = kit.mesh(cq.Shape.importBrep(path), kit.FIT)
+    return points, faces.astype(np.int32)
+
+
 def store(robot, folders, texts, cache):
     """Draw groups side by side, each in a folder of its own that moves to its place in one step, so a half-drawn group is never read."""
     cache.mkdir(parents=True, exist_ok=True)
@@ -294,16 +329,16 @@ def hull(points, normals):
 def shapes(robot):
     """Collision shapes for the simulator, measured on the drawn parts, so what is left out or added counts. Then every pair that must never touch.
 
-    Neighbours along one limb are left to fitting.py, which compares the real parts.
+    Neighbours along one limb are left to fitting.py, which compares the real parts. So is the hardware inside the shoulder joints, but not what somebody added there.
     """
     ground, found = robot.dims["sole_z"]+FLOOR, {}
     for part in outlines(robot):
-        if part["kind"] in ("cosmetic", "provisional") or part["link"].endswith("_carrier"):
+        if part["kind"] in ("cosmetic", "provisional") or part["link"].endswith("_carrier") and part["module"] != "added":
             continue
         side, _, piece = part["link"].rpartition("_")
         own = f"{side} " if side else ""
         if part["module"] == "added":
-            region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("upper", "forearm") else "shoe" if piece == "foot" else "leg")
+            region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("carrier", "upper", "forearm") else "shoe" if piece == "foot" else "leg")
             rows = [(f"{region} {part['name']}", -999, 999)]
         elif part["module"] in APART:
             rows = [(f"{APART[part['module']]} {part['name']}" if part["module"] == "ears" else APART[part["module"]], -999, 999)]
@@ -323,12 +358,12 @@ def shapes(robot):
     for (link, name), rows in found.items():
         out.append((link, name, "hull", hull(np.concatenate(rows), FACES.get(name, FACES[""])), (0., 0., 0.)))
         where[name] = link
-    arm = lambda n: where[n].endswith(("_upper", "_forearm"))
+    arm = lambda n: where[n].endswith(("_carrier", "_upper", "_forearm"))
     leg = lambda n: "_" in where[n] and not arm(n)
     of = lambda n, side: where[n].startswith(side)
     pairs = [("floor", n) for n in where if not where[n].endswith("_foot")]
     pairs += [(a, b) for a in where for b in where if leg(a) and leg(b) and of(a, "right") and of(b, "left")]
-    pairs += [(a, b) for a in where for b in where if arm(a) and not arm(b)]
+    pairs += [(a, b) for a in where for b in where if arm(a) and not arm(b) and not (where[a].endswith("_carrier") and where[b] == "torso")]     # those two are neighbours
     pairs += [(a, b) for a in where for b in where if arm(a) and arm(b) and of(a, "right") and of(b, "left")]
     return out, pairs
 

@@ -6,12 +6,12 @@
   "closed_chest": {"value": 0.8, "why": "Ours. The makers' curves are for a board in open air at room temperature. In a closed chest it gets hotter, so it can hold less for long."},
   "burst_ms": {"value": 5, "why": "Ours. How long a spike above the 50 ms average has to be covered by a capacitor next to the servos, and by how much the voltage may dip meanwhile.", "dip_v": 0.3},
   "loads": {
-    "controller": {"name": "ESP32-S3-Zero", "count": 1, "typical_a": 0.1, "peak_a": 0.5, "guess": ["typical_a"], "measured": {},
+    "controller": {"name": "ESP32-S3-Zero", "module": "electronics", "count": 1, "typical_a": 0.1, "peak_a": 0.5, "guess": ["typical_a"], "measured": {},
       "note": "The data sheet asks for a supply of 500 mA or more. Sending over Wi-Fi alone takes 340 mA, and both cores at 240 MHz take 66 to 93 mA. It has a linear regulator, so it takes the same current from 6 V as at 3.3 V and turns the difference into heat.", "spec": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf"},
-    "screens": {"name": "1.47 inch screen", "count": 2, "typical_a": 0.048, "peak_a": 0.07, "guess": [], "measured": {},
+    "screens": {"name": "1.47 inch screen", "module": "eyes", "count": 2, "typical_a": 0.048, "peak_a": 0.07, "guess": [], "measured": {},
       "note": "Backlight 40 mA, at most 60, and 8 to 10 mA for the panel, from the panel maker's sheet. The board around it may take more.", "spec": "https://files.waveshare.com/wiki/ESP32-C6-LCD-1.47/1.47_LCD_Manual.pdf"},
-    "motion sensor": {"name": "LSM6DSOX board", "count": 1, "typical_a": 0.001, "peak_a": 0.001, "guess": ["typical_a", "peak_a"], "measured": {}, "note": "Too little to matter."},
-    "servo bus board": {"name": "half-duplex buffer", "count": 1, "typical_a": 0.01, "peak_a": 0.02, "guess": ["typical_a", "peak_a"], "measured": {}, "note": "A buffer chip and its pull-ups."}
+    "motion sensor": {"name": "LSM6DSOX board", "module": "electronics", "count": 1, "typical_a": 0.001, "peak_a": 0.001, "guess": ["typical_a", "peak_a"], "measured": {}, "note": "Too little to matter."},
+    "servo bus board": {"name": "half-duplex buffer", "module": "electronics", "count": 1, "typical_a": 0.01, "peak_a": 0.02, "guess": ["typical_a", "peak_a"], "measured": {}, "note": "A buffer chip and its pull-ups."}
   },
   "reserve": {"name": "room for a small computer in the backpack", "typical_w": 1.75, "peak_w": 5.0, "converter": 0.9, "guess": ["peak_w", "converter"], "measured": {},
     "note": "The class of a Raspberry Pi Zero 2 W, for which the maker states 350 mA at 5 V. The peak is ours. Parts in the add list of a configuration can ask for more with power_w.", "spec": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"},

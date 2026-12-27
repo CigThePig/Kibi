@@ -43,11 +43,21 @@ def curve(item, field, at):
     return float(np.interp(at, *zip(*rows))), how
 
 
+def left_out(c):
+    """The modules that a drawn body leaves out, by the rule of the drawing itself."""
+    import blocks
+    return blocks.character().left_out(c) if c["body"] == "drawn" else set()
+
+
+def pack_g(c):
+    return 0. if "battery" in left_out(c) else c["battery_g"]
+
+
 def loads(c):
-    """Everything that is not a servo, as (name, typical current, highest current, where from), in A on the line of the servos."""
-    out = []
+    """Everything on the body that is not a servo, as (name, typical current, highest current, where from), in A on the line of the servos."""
+    out, gone = [], left_out(c)
     for name, item in BOOK["loads"].items():
-        if name == "screens" and c["eyes"] != "screens":
+        if item["module"] in gone or name == "screens" and c["eyes"] != "screens":
             continue
         (typical, a), (peak, b) = known(item, "typical_a"), known(item, "peak_a")
         out.append((name, typical*item["count"], peak*item["count"], a if a == b else f"{a}, {b}"))
@@ -71,9 +81,14 @@ def rail(c):
     return min(size.SERVOS[s]["motor"]["volts"] for s in servos(c))
 
 
+def whole(run):
+    """Did this trial run to its end, with a number for every current? One that broke off has currents too, but only up to there."""
+    return run["states"].get("complete") == "pass" and isinstance(run.get("amps"), dict) and bool(np.isfinite(list(run["amps"].values())).all())
+
+
 def needs(c, runs):
     """What the supply has to give, from the simulated trials of this body."""
-    if not runs or any(not isinstance(r.get("amps"), dict) for r in runs):
+    if not runs or not all(map(whole, runs)):
         raise ValueError(f"{c['name']}: no simulated trial to take the servo currents from, or one that broke off")
     top = lambda k: max(runs, key=lambda r: r["amps"][k])
     drawn = lambda k: float(top(k)["amps"][k])
@@ -127,17 +142,17 @@ def heat(c, need, name):
     s, b = BOOK["supplies"][name], BOOK["battery"]
     out = (need["servos"]["mean"]+sum(v[1] for v in need["loads"]))*known(s, "volts")[0]
     k = known(s, "efficiency")[0]
-    return out*(1/k-1), 60*c["battery_g"]*known(b, "wh_per_g")[0]*known(b, "usable")[0]*k/out
+    return out*(1/k-1), 60*pack_g(c)*known(b, "wh_per_g")[0]*known(b, "usable")[0]*k/out
 
 
 def study(c, runs):
     """All of it for one body, as plain data for reports. ok is None without a named supply, and "missing" if a trial that broke off leaves it open."""
-    whole = [r for r in runs if isinstance(r.get("amps"), dict)]
-    out = dict(need=needs(c, whole) if whole else None, supplies={}, named=c["supply"], enough=[], missing=[r["label"] for r in runs if r not in whole])
-    if not whole:
+    good = [r for r in runs if whole(r)]
+    out = dict(need=needs(c, good) if good else None, supplies={}, named=c["supply"], enough=[], missing=[r["label"] for r in runs if not whole(r)])
+    if not good:
         return dict(out, ok="missing")
     need = out["need"]
-    amp_hours = c["battery_g"]*known(BOOK["battery"], "wh_per_g")[0]/(c["battery_cells"]*known(BOOK["battery"], "middle_v")[0])
+    amp_hours = pack_g(c)*known(BOOK["battery"], "wh_per_g")[0]/(c["battery_cells"]*known(BOOK["battery"], "middle_v")[0])
     for name, s in BOOK["supplies"].items():
         rows = fits(c, need, name)
         watt, minutes = heat(c, need, name)
@@ -189,7 +204,7 @@ def tell(c, found):
     if not found["need"]:
         return print(f"{c['name']}: {says(found)}")
     n, s = found["need"], found["need"]["servos"]
-    print(f"{c['name']}: {sum(servos(c).values())} servos ({', '.join(f'{k} {v}' for v, k in servos(c).items())}) on one {n['volts']:g} V line, {c['battery_cells']} cells in a row, {c['battery_g']:g} g\n")
+    print(f"{c['name']}: {sum(servos(c).values())} servos ({', '.join(f'{k} {v}' for v, k in servos(c).items())}) on one {n['volts']:g} V line, {c['battery_cells']} cells in a row, {pack_g(c):g} g\n")
     print(f"{'':46} {'for seconds':>12} {'at most':>9}   where from")
     print(f"{'servos, in ' + str(n['trials']) + ' trials':46} {s['busy']:10.2f} A {s['peak']:7.2f} A   simulated: {s['busy_in']}; {s['peak_in']}")
     spare = BOOK["servo_spare"]["value"]-1
@@ -236,7 +251,7 @@ def main(argv=None):
                 bad = [k for k, v in r["states"].items() if v != "pass" and k not in ("head_gap_mm", "body_gap_mm")]
                 limited["pass"] += not bad
                 limited["not"] += [f"{r['label']} ({', '.join(bad)})"]*bool(bad)
-            found["tried"] = dict(case=case, passed=limited["pass"], of=len(rows), failing=limited["not"], lowest_v=min(r["metrics"]["lowest_v"] for r in rows))
+            found["tried"] = dict(case=case, passed=limited["pass"], of=len(rows), failing=limited["not"], lowest_v=min((r["metrics"]["lowest_v"] for r in rows if whole(r)), default=0.))
             print(f"\nThe required trials on {c['supply']}, {case['supply_v']} V behind {case['source_ohm']} ohm and at most {case['limit_a']} A for the servos (simulated): {limited['pass']} of {len(rows)} pass, lowest voltage {found['tried']['lowest_v']:.1f} V")
             for text in limited["not"]:
                 print("   fails:", text)

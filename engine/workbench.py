@@ -20,6 +20,7 @@ An idea that sizing rules out is not simulated. Add --anyway to see it fail.
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -32,14 +33,27 @@ QUICK_CASES = ("worn", "worst forward", "worst sideways")       # in a short run
 BLIND = "Not looked at by any step here: whether real parts fit around each other (for a drawn body, python engine/character.py fit does), strength, heat over many minutes, wear, noise, cables and falls"
 
 
+def words_of(text):
+    """A configuration and its changes. A value may hold spaces, such as without=torso shell,arm shells, so a change ends where the next KEY= starts."""
+    name, *rest = text.split(None, 1)
+    return [name, *(w for r in rest for w in re.split(r"\s+(?=[\w.]+=)", r.strip()))]
+
+
 def parse(ideas):
-    """["linked look=slim"] -> {"linked, look=slim": ["linked", "look=slim"]}, checked by the sizing tool."""
+    """["linked look=slim"] -> {"linked, look=slim": ["linked", "look=slim"]}, checked by the sizing tool.
+
+    An idea can also be a JSON list of its words. That is how other programs hand one over, because nothing in it can be mistaken for the start of something else.
+    """
     out = {}
     for text in ideas:
-        for part in text.replace("\n", ";").split(";"):
-            words = part.split()
-            if words:
-                out[size.load(words[0], words[1:])["name"]] = words
+        if text.lstrip().startswith("["):
+            found = [json.loads(text)]
+            if not found[0] or not all(isinstance(w, str) for w in found[0]):
+                raise ValueError(f"A list has to hold a configuration and its changes as text, not {text}")
+        else:
+            found = [words_of(part) for part in text.replace("\n", ";").split(";") if part.strip()]
+        for words in found:
+            out[size.load(words[0], words[1:])["name"]] = words
     if not out:
         raise ValueError("Name at least one configuration")
     return out

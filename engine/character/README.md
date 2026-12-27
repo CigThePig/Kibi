@@ -49,7 +49,7 @@ A part of your own goes into the `add` list. This one weighs 12 g, sits on the b
 
 `link` is the part of the body it moves with, such as `head`, `torso`, `right_upper`, `right_forearm` or `left_foot`. `at` counts from that link's joint in mm, with x to Kibi's right, y forward and z up. The shape is a `box`, a `cylinder` as diameter and height, a `ball`, or a STEP `file` inside `design/`. `build` tells you when something you added or swapped shares space with another part.
 
-An added part gets weighed, collides in the simulation and shows up in the page and the files. It may sit on one side only. If it needs power, add `"power_w": 2`, and `power` counts it.
+An added part gets weighed, collides in the simulation and shows up in the page and the files. It may sit on one side only. Then `servo` tests the joints of both sides that carry it. If it needs power, add `"power_w": 2`, and `power` counts it.
 
 A new kind of servo needs its case, tabs and horn in [character.json](../../design/character.json) and its torque and price in [parts.json](../../design/parts.json).
 
@@ -57,9 +57,11 @@ A new kind of servo needs its case, tabs and horn in [character.json](../../desi
 
 | | How | What it means |
 | --- | --- | --- |
-| **One joint at a time**, left and right each for itself, both hips together and one hip alone | Between two poses, the check works out how far a part can have travelled at most. It halves the step until that is less than the gap | Proved for the drawn shapes, within 0.03 mm: nothing in between was missed. Parts that touch on purpose, such as a horn on its servo, leave no gap to reason with. They are looked at every 0.5 mm of travel |
+| **One joint at a time**, left and right each for itself, both hips together and one hip alone | Between two poses, the check works out how far a part can have travelled at most. It halves the step until that is less than the gap | Proved for the drawn shapes: nothing in between was missed. Parts that touch on purpose, such as a horn on its servo, leave no gap to reason with. They are looked at every 0.5 mm of travel |
 | **Moves asked for, and moves simulated** | The same, along the whole path | Proved for these paths, not for others |
 | **Several joints at once** | 200 poses spread over all joints, half of them at the stops | **Sampled.** A pose in between can still collide |
+
+The parts are compared as fine meshes, at most 0.015 mm from the drawn surface. A gap is always given 0.03 mm smaller than the meshes show it, because two of them can be off. For the same reason only an overlap deeper than 0.03 mm counts as one.
 
 Some links can meet when several joints move at once, such as a forearm and a thigh. These pairs are listed in [trials.json](../../design/trials.json) under `clearance`, and whatever moves Kibi has to keep them apart. Any other pair that meets is an error.
 

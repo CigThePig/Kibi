@@ -54,7 +54,7 @@ def main(argv=None):
     p.add_argument("config", nargs="*", metavar="CHANGE", help="such as without=bow or servos.elbow=SC09")
     p.add_argument("--out", type=Path, help="folder for the results, runs/character by default")
     p.add_argument("--no-step", action="store_true", help="build: leave out the STEP file, which takes longest")
-    p.add_argument("--joint", action="append", help="servo: only this joint")
+    p.add_argument("--joint", action="append", help="servo: only this joint, on both sides if they carry different things")
     p.add_argument("--load", type=float, default=0., help="servo: grams in the right hand")
     p.add_argument("--volts", type=float, help="servo: supply voltage, 6 by default")
     a = p.parse_args(argv)
@@ -95,8 +95,9 @@ def main(argv=None):
         import power
         power.main(config)
     if a.what == "sim":
+        import json
         import subprocess
-        good = subprocess.run([sys.executable, str(ENGINE/"workbench.py"), " ".join(config), "--full", "--must-pass", *(["--out", str(a.out)] if a.out else [])]).returncode == 0
+        good = subprocess.run([sys.executable, str(ENGINE/"workbench.py"), json.dumps(config), "--full", "--must-pass", *(["--out", str(a.out)] if a.out else [])]).returncode == 0
     print(f"{time.time()-began:.0f} s")
     if not good:
         raise SystemExit("Something did not pass. It is named above.")

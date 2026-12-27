@@ -179,18 +179,36 @@ def job(task):
     return test(r, mass.table(r), joint, case)
 
 
-def distinct(robot):
-    """One of each pair: the left side is the mirror image of the right."""
-    return [j.name for j in robot.driven if not j.name.startswith("left_")]
+def alike(robot, table, joint):
+    """Does a left joint carry the mirror image of what the right one carries? Parts can be added to one side only."""
+    flip = np.diag([-1., 1, 1])
+    for link in robot.below(joint):
+        a, b = (table["links"][k] for k in (link, link.replace("left_", "right_", 1)))
+        if abs(a["mass_g"]-b["mass_g"]) > 1e-6 or not np.allclose(a["centre_mm"], flip@b["centre_mm"], atol=1e-6) or not np.allclose(a["inertia_kgm2"], flip@b["inertia_kgm2"]@flip, rtol=1e-6, atol=1e-12):
+            return False
+    return True
+
+
+def distinct(robot, table):
+    """The joints worth a test: one of each pair, and both where left and right carry different things."""
+    return [j.name for j in robot.driven if not j.name.startswith("left_") or not alike(robot, table, j.name)]
+
+
+def named(config, joints):
+    """The joints that somebody means with words such as elbow, knee or left_elbow."""
+    robot = rb.build(config=config)
+    different = distinct(robot, mass.table(robot))
+    names = [j.name for j in robot.driven]
+    return [n for j in joints for n in ([j] if j in names else [n for n in different if n.split("_", 1)[-1] == j] or [j])]
 
 
 def everything(config, joints=None, case=None):
     robot = rb.build(config=config)
     table = mass.table(robot)                                   # drawn and weighed before the processes start
-    todo = joints or distinct(robot)
+    todo = joints or distinct(robot, table)
     wrong = set(todo)-{j.name for j in robot.driven}
     if wrong:
-        raise ValueError(f"No joint called {', '.join(sorted(wrong))}. There is {', '.join(distinct(robot))}")
+        raise ValueError(f"No joint called {', '.join(sorted(wrong))}. There is {', '.join(j.name for j in robot.driven)}")
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
         rows = list(crew.map(job, [(config, j, case or {}) for j in todo]))
     return dict(schema="kibi-servo-bench-1", evidence="simulated from data sheets, nothing was measured", name=robot.dims["config"]["name"], mass_g=round(table["total_g"], 1), case=case or {}, joints=rows)
@@ -198,9 +216,10 @@ def everything(config, joints=None, case=None):
 
 def table_of(found):
     lines = ["| Joint | Servo | Sweep, of rated | Heaviest pose | Held there | Step of 10° | Stop to stop | Could carry | Verdict |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+    both = any(r["joint"].startswith("left_") for r in found["joints"])
     for r in found["joints"]:
         s = r["spare"]
-        lines.append(f"| {r['joint'].removeprefix('right_').replace('_', ' ')} | {r['servo']} | {r['sweep']['share']:.0%} | {r['hold']['at_deg']:.0f}° | {r['hold']['torque_mNm']:.0f} of {r['rated_mNm']:.0f} mN·m | "
+        lines.append(f"| {(r['joint'] if both else r['joint'].removeprefix('right_')).replace('_', ' ')} | {r['servo']} | {r['sweep']['share']:.0%} | {r['hold']['at_deg']:.0f}° | {r['hold']['torque_mNm']:.0f} of {r['rated_mNm']:.0f} mN·m | "
                      f"{'–' if r['step']['rise_ms'] is None else str(r['step']['rise_ms'])+' ms'} | {'–' if r['dash']['seconds'] is None else format(r['dash']['seconds'], '.2f')+' s'} | "
                      f"{'–' if s is None else str(s['grams'])+' g at the '+s['at']} | {r['verdict']} |")
     return "\n".join(lines)
@@ -215,11 +234,9 @@ def main(argv=None):
     p.add_argument("--out", type=Path, help="also write servos.json here")
     a = p.parse_args(argv)
     config = a.config or ["character"]
-    names = [j.name for j in rb.build(config=config).driven]
-    pick = [next((n for n in names if n in (j, f"right_{j}")), j) for j in a.joint] if a.joint else None
     t = time.time()
     try:
-        found = everything(config, pick, {**({"hand_load_g": a.load} if a.load else {}), **({"supply_v": a.volts} if a.volts else {})})
+        found = everything(config, named(config, a.joint) if a.joint else None, {**({"hand_load_g": a.load} if a.load else {}), **({"supply_v": a.volts} if a.volts else {})})
     except ValueError as e:
         p.error(str(e))
     print(table_of(found))

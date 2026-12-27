@@ -231,6 +231,17 @@ class Workbench(unittest.TestCase):
             with self.assertRaises(ValueError):
                 workbench.parse(wrong)
 
+    def test_a_value_may_hold_spaces(self):
+        """without=torso shell,arm shells was cut in two at the space."""
+        text = 'add=[{"name": "my box; a=b", "link": "torso", "box": [5, 5, 5], "at": [0, 30, 0], "mass_g": 3}]'
+        for words in (["character", "without=torso shell,arm shells", "eyes=printed"], ["character", text, "without=bow"]):
+            with self.subTest(words[1]):
+                self.assertEqual(list(workbench.parse([json.dumps(words)]).values()), [words])
+        self.assertEqual(list(workbench.parse(["linked;  character without=torso shell, arm shells  servos.neck=SC09 "]).values()), [["linked"], ["character", "without=torso shell, arm shells", "servos.neck=SC09"]])
+        for wrong in ("character torso shell", '["character", 3]', '["character"', "[]"):
+            with self.subTest(wrong), self.assertRaises(ValueError):
+                workbench.parse([wrong])
+
     def test_from_an_idea_to_a_report_and_a_page(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(workbench, "QUICK_CASES", ("worn",)), mock.patch("builtins.print"):
             out = Path(folder)

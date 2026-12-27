@@ -75,6 +75,21 @@ class Modules(unittest.TestCase):
         self.assertAlmostEqual((pl.Plant(more, b, {}).m.body_mass.sum()-pl.Plant(whole, a, {}).m.body_mass.sum())*1e3, 5, 3)
         with self.assertRaises(ValueError):
             with_added(dict(CREAM, link="tail"))
+        for link in whole.links:                                # parts on a shoulder carrier had weight but no shape to collide with
+            with self.subTest(link):
+                robot = with_added(dict(name="stick", link=link, box=[4, 4, 4], at=[0, 0, 20], mass_g=1))
+                own = [n for at, n, *_ in robot.shapes if at == link and n.endswith(" stick")]
+                self.assertTrue(own)
+                self.assertTrue(any(own[0] in pair for pair in robot.clear_of), "nothing is checked against it")
+        long = with_added(dict(name="stick", link="right_carrier", box=[4, 4, 70], at=[2, 0, 45], mass_g=1))
+        self.assertIn(("right arm stick", "head"), long.clear_of)
+        self.assertNotIn("torso", {n for pair in long.clear_of if "right arm stick" in pair for n in pair})
+        table, touched = mass.table(long), set()
+        p = pl.Plant(long, table, {})
+        for angle in range(-60, 111, 5):
+            p.place({**rb.rest(long), **rb.rest_upper(long), "right_front": float(angle), "yaw": 45.})
+            touched |= {frozenset(pair) for pair in p.feet()[2]}
+        self.assertTrue([t for t in touched if "right arm stick" in t], "the simulator lets it pass through the head")
         with self.assertRaisesRegex(ValueError, "unknown mass"):                    # was drawn as solid plastic without a word
             body.solids(with_added(dict(CREAM, mass=5)))
         inside = with_added(dict(CREAM, name="lost box", link="torso", at=[0, 0, -30]))
@@ -218,7 +233,7 @@ class Outlines(unittest.TestCase):
             self.assertEqual(kind, "hull")
             by.setdefault(link, []).append((np.asarray(n), np.asarray(off)))
         for p in body.outlines(robot):
-            if p["kind"] in ("cosmetic", "provisional") or p["link"].endswith("_carrier"):
+            if p["kind"] in ("cosmetic", "provisional") or p["link"].endswith("_carrier") and p["module"] != "added":
                 continue
             v = p["mesh"][0]
             v = v[v[:, 2] > ground+body.FLOOR] if p["link"].endswith("_foot") else v
@@ -274,7 +289,7 @@ class Fit(unittest.TestCase):
 
     def only(self, robot, *names):
         """Just these parts of a body, which is quicker."""
-        rows = [p for p in fitting.parts(robot) if p.name in names]
+        rows = fitting.parts(robot, lambda p: p.name in names)
         self.assertEqual({p.name for p in rows}, set(names))
         return rows
 
@@ -289,7 +304,7 @@ class Fit(unittest.TestCase):
     def test_an_overlap_is_judged_by_its_depth_and_not_by_its_volume(self):
         """A corner 0.7 mm inside another part shares only 0.3 mm3. The old limit of 0.6 mm3 let that pass, and with it a hip fork that rubbed on the torso shell."""
         block = dict(name="block", link="head", box=[10, 10, 10], at=[0, 0, 200], mass_g=1)
-        for by, seen in ((.7, True), (.12, True), (.05, False), (-.2, False)):
+        for by, seen in ((.7, True), (.12, True), (.05, True), (.02, False), (-.2, False)):
             corner = with_added(block, dict(block, name="corner", at=[10-by, 10-by, 210-by]))
             flat = with_added(block, dict(block, name="flat", at=[0, 0, 210-by]))
             for robot, name in ((corner, "corner"), (flat, "flat")):
@@ -330,13 +345,59 @@ class Fit(unittest.TestCase):
         self.assertFalse(found["hits"] or found["only_looked"])
         self.assertLessEqual(found["floor"], true+1e-6)
         self.assertGreater(found["floor"], moving.MOVE-1e-6)
-        self.assertGreaterEqual(found["nearest"]["moving"][0], true-1e-6)
+        self.assertGreaterEqual(found["nearest"]["moving"][0], true-moving.SURE-1e-6)
+
+    def test_the_compared_meshes_are_as_close_to_the_drawing_as_the_gaps_assume(self):
+        """They were said to be within 0.03 mm and were up to 0.078 mm off, more than the smallest gap that counts."""
+        rough, close = ({s.name: s for s in f(self.robot)} for f in (body.solids, body.compared))
+        self.assertEqual(moving.SURE, 2*kit.OFF)
+        for name in ("right hand", "right heel cup", "right forearm shell", "right shoulder block"):
+            exact = trimesh.Trimesh(*kit.triangles(rough[name].shape, .003, .15), process=False)
+            spots = np.concatenate([exact.vertices, exact.triangles_center])
+            spots = spots[::max(1, len(spots)//1500)]
+            off = lambda s: trimesh.proximity.closest_point(trimesh.Trimesh(*s.mesh, process=False), spots)[1].max()
+            with self.subTest(name):
+                self.assertLess(off(close[name]), kit.OFF)
+                if name == "right hand":
+                    self.assertGreater(off(rough[name]), 2*kit.OFF, "the meshes to look at would do now")
+
+    def drum(self, radius, gap):
+        """A round part that turns with the head, and a block on the torso that far from it, whatever the angle."""
+        z = self.robot.joint("yaw").at[2]
+        robot = with_added(dict(name="drum", link="head", cylinder=[2*radius, 6], at=[0, 0, 40], mass_g=1), dict(name="block", link="torso", box=[4, 40, 4], at=[radius+gap+2, 0, 40+z], mass_g=1))
+        return self.only(robot, "drum", "block"), robot
+
+    def test_a_gap_is_never_given_larger_than_it_is_drawn(self):
+        for radius, gap, fits in ((30, .19, False), (30, .24, True), (21.3, .1, False), (47, .19, False)):
+            with self.subTest(radius=radius, gap=gap):
+                rows, robot = self.drum(radius, gap)
+                found = fitting.sweep(rows, robot, "yaw")
+                self.assertEqual(found["free"], (-45, 45))
+                self.assertLessEqual(found["nearest"]["moving"][0], gap+.005)              # rounded to 0.01
+                self.assertEqual(bool(found["close"]), not fits)
+
+    def test_a_gap_on_the_border_of_two_rings_is_measured(self):
+        """Parts were cut into rings around the joint. One that ended just inside a border was never compared with one that began just outside."""
+        for border in moving.RINGS[2:4]:
+            with self.subTest(border=border):
+                rows, robot = self.drum(border-.05, .1)
+                found = fitting.sweep(rows, robot, "yaw")
+                self.assertTrue(found["close"])
+                self.assertLessEqual(found["close"][0][0], .1)
+
+    def test_an_overlap_of_a_sixteenth_of_a_millimetre_is_found(self):
+        """Two parts were allowed 0.08 mm, for meshes that were not that good."""
+        for deep, seen in ((.06, True), (0., False)):
+            robot = with_added(dict(name="disc", link="torso", cylinder=[40, 6], at=[0, 0, 300], mass_g=1), dict(name="slab", link="torso", box=[4, 60, 4], at=[22-deep, 0, 300], mass_g=1))
+            rows = self.only(robot, "disc", "slab")
+            with self.subTest(deep=deep):
+                self.assertEqual(bool(fitting.at_rest(rows, robot)), seen)
 
     def test_a_part_on_the_left_arm_only_is_found_on_the_left(self):
         """The old check turned the joints of the right side and took the left for its mirror image."""
         bag = dict(name="left bag", link="left_upper", box=[14, 14, 14], at=[0, 27, -24], mass_g=10)
         robot = with_added(bag)
-        rows = [p for p in fitting.parts(robot) if p.link in ("left_upper", "left_forearm", "left_carrier")]
+        rows = fitting.parts(robot, lambda p: p.link in ("left_upper", "left_forearm", "left_carrier"))
         self.assertEqual({n for n, _ in fitting.turning(robot)}, {j.name for j in robot.joints if not j.fixed})
         plain = [p for p in rows if p.name != "left bag"]
         self.assertEqual(fitting.sweep(plain, robot, "left_elbow")["free"][1], 115)
@@ -373,7 +434,7 @@ class Fit(unittest.TestCase):
     def test_what_meets_only_in_combined_poses_is_told_and_new_pairs_are_faults(self):
         robot = with_added(dict(name="left post", link="left_foot", cylinder=[4, 90], at=[0, -14, 45], mass_g=5))
         some = list(fitting.poses(robot, 24))
-        rows = [p for p in fitting.parts(robot) if p.link in ("left_foot", "left_shin", "left_thigh")]
+        rows = fitting.parts(robot, lambda p: p.link in ("left_foot", "left_shin", "left_thigh"))
         found = fitting.combined(rows, robot, some)["meet"]
         self.assertIn(("foot", "thigh", ""), found)
         self.assertNotIn(("foot", "thigh", ""), fitting.MAY_MEET)
@@ -544,6 +605,25 @@ class ServoBench(unittest.TestCase):
             with self.subTest(load=load):
                 self.assertAlmostEqual(r["hold"]["torque_mNm"], self.by_hand("right_side", r["hold"]["at_deg"], load), delta=2.5)
 
+    def test_a_left_joint_is_tested_too_when_it_carries_something_else(self):
+        """Only the right side was tested. A bag in the left hand took the left shoulder to its limit without a word."""
+        self.assertEqual([j for j in servos.distinct(self.robot, self.table) if j.startswith("left_")], [])
+        bag = dict(name="left bag", link="left_forearm", box=[14, 14, 14], at=[0, 0, -52], mass_g=120)
+        for add, more in (([bag], {"left_front", "left_side", "left_elbow"}), ([dict(bag, link="left_thigh")], {"left_hip_roll", "left_hip_pitch"}), ([dict(bag, link="head")], set()),
+                          ([bag, dict(bag, name="right bag", link="right_forearm")], set()), ([dict(bag, at=[4, 0, -52]), dict(bag, name="right bag", link="right_forearm", at=[4, 0, -52])], {"left_front", "left_side", "left_elbow"})):
+            robot = with_added(*add)
+            with self.subTest([a["link"] for a in add], at=add[-1]["at"]):
+                self.assertEqual({j for j in servos.distinct(robot, mass.table(robot)) if j.startswith("left_")}, more)
+        config = ["character", "add="+json.dumps([bag])]
+        found = servos.everything(config, servos.named(config, ["elbow"]))
+        rows = {r["joint"]: r for r in found["joints"]}
+        self.assertEqual(set(rows), {"right_elbow", "left_elbow"})
+        self.assertGreater(rows["left_elbow"]["hold"]["torque_mNm"], 5*rows["right_elbow"]["hold"]["torque_mNm"])
+        self.assertIn("left elbow", servos.table_of(found))
+        self.assertIn("right elbow", servos.table_of(found))
+        self.assertEqual(servos.named(["character"], ["elbow"]), ["right_elbow"])
+        self.assertEqual(servos.named(["character"], ["left_elbow"]), ["left_elbow"])
+
     def test_a_weak_supply_is_slower_and_an_overload_is_called_too_much(self):
         good, weak = (servos.test(self.robot, self.table, "right_front", c) for c in ({}, dict(supply_v=4.)))
         self.assertGreater(weak["dash"]["seconds"], good["dash"]["seconds"]*1.2)
@@ -592,6 +672,20 @@ class Page(unittest.TestCase):
                 if not j.fixed:
                     with self.subTest(pose=name, joint=j.name):
                         self.assertTrue(j.limits[0] <= pose[j.name] <= j.limits[1])
+
+
+class Command(unittest.TestCase):
+    def test_a_change_with_spaces_reaches_the_simulation_whole(self):
+        """The changes were joined with spaces and split at them again."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("character_command", body.HERE.parent/"character.py")
+        command = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(command)
+        import workbench
+        changes = ["without=torso shell,arm shells", 'add=[{"name": "my box; a=b", "link": "torso", "box": [5, 5, 5], "at": [0, 60, 0], "mass_g": 3}]']
+        with mock.patch("subprocess.run", return_value=SimpleNamespace(returncode=0)) as ran, mock.patch("builtins.print"), mock.patch.object(sys, "path", list(sys.path)):
+            command.main(["sim", *changes])
+        self.assertEqual(list(workbench.parse([ran.call_args.args[0][2]]).values()), [["character", *changes]])
 
 
 class Layouts(unittest.TestCase):

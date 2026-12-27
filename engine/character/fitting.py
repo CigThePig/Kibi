@@ -2,7 +2,7 @@
 
     python engine/character/fitting.py [configuration [key=value ...]]
 
-Parts are compared as closed meshes, 0.03 mm from the drawn surface. The result says for each question what it rests on:
+Parts are compared as closed meshes, at most 0.015 mm from the drawn surface. All gaps are given less what two meshes can be off. The result says for each question what it rests on:
 
     proved      gaps at the looks are larger than what the parts travel between them, so nothing meets in between either (see moving.py)
     looked at   only single poses were compared. Something can be missed between them
@@ -58,9 +58,9 @@ class Part:
         return self.solid.transform(np.column_stack([R, p]).astype(np.float32)), self.corners@R.T+p
 
 
-def parts(robot):
-    """Everything with a volume of its own. Paint on the face and the wiring allowance are left out."""
-    return [Part(s) for s in body.solids(robot) if s.kind not in ("cosmetic", "provisional") and s.module != "stand"]
+def parts(robot, only=None):
+    """Everything with a volume of its own, or just the parts for which only(part) holds. Paint on the face and the wiring allowance are left out."""
+    return [Part(s) for s in body.compared(robot) if s.kind not in ("cosmetic", "provisional") and s.module != "stand" and (only is None or only(s))]
 
 
 def touching(rows, frames, which=None):
@@ -223,8 +223,7 @@ task.config = task.rows = None
 def everything(config):
     """Closed meshes, overlaps at rest, free travel of every joint, the paths of the trials, and random poses."""
     robot = body.build(config)
-    body.solids(robot)                                          # drawn before the processes start
-    rows = parts(robot)
+    rows = parts(robot)                                         # drawn before the processes start
     jobs = [(config, "path", (t, s)) for t in TRIALS for s in (True, False)]+[(config, "poses", (k,)) for k in range(8)]+[(config, "sweep", j) for j in turning(robot)]
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
         found = list(crew.map(task, jobs))
@@ -263,16 +262,17 @@ def wrong(found):
 def tell(found):
     """Prints it and says whether everything fits."""
     print(f"{found['parts']} parts. At rest: {len(found['rest'])} overlaps deeper than {moving.SKIN} mm\n")
-    print("Each joint from rest to both ends, everything else at rest. Proved for the whole way, not only at the looks:")
+    keeps = f"{moving.MOVE:g} mm or more everywhere"                # a pair that is proved to keep this gap is not measured any further
+    print(f"Each joint from rest to both ends, everything else at rest. Proved for the whole way, not only at the looks: {keeps}, or {moving.RUN:g} mm where parts run on each other. Named is the smallest gap that had to be measured:")
     for v in found["travel"]:
         near = v["nearest"].get("moving")
-        print(f"  {v['joint']:32} asked {v['asked'][0]:.4g} to {v['asked'][1]:.4g}, free {v['free'][0]} to {v['free'][1]}, "+(f"closest {near[0]} mm, {near[1]} to {near[2]}" if near else f"nothing within {moving.FAR:.0f} mm")+f" ({v['looks']} looks)")
+        print(f"  {v['joint']:32} asked {v['asked'][0]:.4g} to {v['asked'][1]:.4g}, free {v['free'][0]} to {v['free'][1]}, "+(f"{near[0]} mm from {near[1]} to {near[2]}" if near else keeps)+f" ({v['looks']} looks)")
         for k, stops in enumerate(v["stopped_by"]):
             if stops:
                 print(f"      stops at {stops[0][3]} deg: {stops[0][1]} meets {stops[0][2]}")
     print("\nThe moves of the trials, as asked and as the simulated joints really went. Proved along the path:")
     for v in found["paths"]:
-        print(f"  {v['trial']:18}", v.get("why") or (f"{len(v['overlaps'])} overlaps, closest "+(f"{v['nearest'][0]} mm, {v['nearest'][1]} to {v['nearest'][2]}" if v["nearest"] else f"over {moving.FAR:.0f} mm")+f" ({v['looks']} looks)"))
+        print(f"  {v['trial']:18}", v.get("why") or (f"{len(v['overlaps'])} overlaps, "+(f"{v['nearest'][0]} mm from {v['nearest'][1]} to {v['nearest'][2]}" if v["nearest"] else keeps)+f" ({v['looks']} looks)"))
     print(f"\nAll joints anywhere at once, {found['poses']['poses']} poses. Only looked at, so this proves nothing for the poses in between. What meets here, a controller has to keep apart:")
     for (a, b, side), v in sorted(found["poses"]["meet"].items(), key=lambda v: -v[1]["poses"]):
         print(f"  {a} and {b}{side and ' of the '+side}: in {v['poses']}, at worst {v['deep'][1]} {v['deep'][0]} mm inside {v['deep'][2]}")

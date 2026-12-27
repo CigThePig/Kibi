@@ -161,6 +161,7 @@ function fresh(){
   for(const m of D.modules){const e=$("m-"+m.name);e.checked=!off.has(m.name)}
   if(!$("pose").hidden)loads();draw()}
 function loads(){const h=holding();for(const j of D.joints){const s=h[j.name]/j.rated;$("b-"+j.name).innerHTML=bar(s);$("a-"+j.name).textContent=`${Math.round(pose[j.name])}°, ${pct(s)}`;$("s-"+j.name).value=pose[j.name]}}
+const titled=j=>D.tests.some(t=>t.joint.startsWith("left_"))&&j.side?sides(j)+j.label.toLowerCase():j.label;
 function lists(){
   $("mods").innerHTML=D.modules.map(m=>{const own=D.parts.filter(x=>x.module===m.name),g=own.reduce((s,x)=>s+x.grams,0);return`<label class="mod" for="m-${esc(m.name)}"><input type="checkbox" id="m-${esc(m.name)}" checked><div><b>${esc(cap(m.name))}</b><span>${esc(m.says)}</span></div><i>${g.toFixed(0)} g</i></label>`}).join("");
   for(const m of D.modules)$("m-"+m.name).onchange=e=>{for(const x of D.parts)if(x.module===m.name)gone.delete(x.name);if(e.target.checked){off.delete(m.name);if(m.needs)off.delete(m.needs)}else{off.add(m.name);for(const k of D.modules)if(k.needs===m.name)off.add(k.name)}tell(null);fresh()};
@@ -171,7 +172,7 @@ function lists(){
   $("load").oninput=e=>{hand=+e.target.value;$("grams").textContent=hand+" g";loads()};
   $("list").innerHTML=D.moves.map((m,i)=>`<button data-i="${i}">${esc(m.title)}</button>`).join("");$("list").onclick=e=>{if(e.target.dataset.i)choose(+e.target.dataset.i,true)};
   $("mbars").innerHTML=D.joints.map(j=>`<div class="test" style="min-height:32px"><span>${esc(sides(j)+(j.side?j.label.toLowerCase():j.label))}</span><div id="q-${j.name}"></div><b id="v-${j.name}"></b></div>`).join("");
-  $("tbars").innerHTML=D.tests.map((t,i)=>{const j=D.joints.find(j=>j.name===t.joint);return`<button class="test" data-i="${i}" aria-pressed="false"><span>${esc(j.label)}</span>${bar(t.hold.share)}<b>${pct(t.hold.share)}</b></button>`}).join("");
+  $("tbars").innerHTML=D.tests.map((t,i)=>{const j=D.joints.find(j=>j.name===t.joint);return`<button class="test" data-i="${i}" aria-pressed="false"><span>${esc(titled(j))}</span>${bar(t.hold.share)}<b>${pct(t.hold.share)}</b></button>`}).join("");
   $("tbars").onclick=e=>{const b=e.target.closest("button");if(b)bench(+b.dataset.i,"sweep",true)}}
 function choose(i,go){move=D.moves[i];test=null;at=0;[...$("list").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));$("says").textContent=`${move.says} ${move.status==="pass"?"It passes every limit":"It misses a limit"}: at most ${move.lean}° off its lean and ${move.amps} A.`;play(go);clock()}
 function clock(){
@@ -183,7 +184,7 @@ function bench(i,kind,go){
   const t=D.tests[i],j=D.joints.find(j=>j.name===t.joint);move=null;test={t,kind,x:null,i};at=0;[...$("tbars").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
   const rows=[["Holds at "+Math.round(t.hold.at_deg)+"°",`${t.hold.torque_mNm.toFixed(0)} of ${t.rated_mNm.toFixed(0)} mN·m`],["Stall torque",`${t.stall_mNm.toFixed(0)} mN·m`],["Works in the slow sweep at",pct(t.sweep.share)],["Falls behind by at most",`${t.sweep.lag_deg.toFixed(1)}°`],["10° step done in",t.step.settle_ms==null?"never":`${t.step.settle_ms} ms`],["Stop to stop",t.dash.seconds==null?"not reached":`${t.dash.seconds.toFixed(2)} s`]];
   if(t.spare)rows.push([`Extra weight the ${t.spare.at} could hold`,`${t.spare.grams} g`]);
-  $("detail").innerHTML=`<h2>${esc(j.label)}, ${esc(t.servo)}</h2><p>This servo ${esc(t.does)}.</p><div class="row">${Object.entries(KINDS).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===kind}">${v[0]}</button>`).join("")}</div><p class="soft">${KINDS[kind][1]}. Dashed is the angle it was asked for, solid is where it got.</p><svg id="angle" role="img" aria-label="Asked and reached angle over time"></svg><svg id="torque" role="img" aria-label="Torque over time" style="margin:26px 0 30px"></svg><dl>${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`;
+  $("detail").innerHTML=`<h2>${esc(titled(j))}, ${esc(t.servo)}</h2><p>This servo ${esc(t.does)}.</p><div class="row">${Object.entries(KINDS).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===kind}">${v[0]}</button>`).join("")}</div><p class="soft">${KINDS[kind][1]}. Dashed is the angle it was asked for, solid is where it got.</p><svg id="angle" role="img" aria-label="Asked and reached angle over time"></svg><svg id="torque" role="img" aria-label="Torque over time" style="margin:26px 0 30px"></svg><dl>${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`;
   $("detail").querySelector(".row").onclick=e=>{const k=e.target.dataset.k;if(k)bench(i,k,true)};charts();if(go)play(true);clock()}
 function charts(){
   if(!test||!$("angle"))return;const[want,got,tq]=test.t.traces[test.kind],w=$("angle").clientWidth||320,h=150,n=want.length,end=n*.02,x=s=>38+(w-46)*s/end;test.x=x;

@@ -98,7 +98,8 @@ def largest(shape):
     return max(shape.Solids(), key=lambda s: s.Volume())
 
 
-FINE, TURN = .08, .3                                            # mm and rad between a mesh and the drawn surface
+FINE, TURN = .08, .3                                            # mm and rad between a mesh and the drawn surface, good enough to look at and to weigh
+FIT, OFF = .01, .015                                            # mm. Asked of the meshes that parts are compared by, and the most that one of them may really be off. A test measures it
 
 
 def triangles(shape, far=FINE, turn=TURN):
@@ -172,11 +173,11 @@ def split(surface, points, uv, faces, far):
     return points, faces
 
 
-def mesh(shape):
+def mesh(shape, far=FINE):
     """(points, triangles) of a CAD shape with the points of neighbouring faces merged, so every solid is one closed surface."""
     points, faces, n = [], [], 0
     for s in shape.Solids():
-        p, f = triangles(s)
+        p, f = triangles(s, far)
         _, first, same = np.unique(np.round(p, 5), axis=0, return_index=True, return_inverse=True)
         f = same.ravel()[f]
         f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]

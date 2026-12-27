@@ -2,8 +2,8 @@
 
 A look is one pose. Between two looks a part can come closer to another one only by as much as it travels. So if the gaps at both looks
 together are larger than the travel between them, nothing can meet in between. If they are not, there is a look halfway, and so on.
-What this proves holds for the meshes, which keep within 0.03 mm of the drawn surfaces, and for the motion that was asked about. It says
-nothing about other motions, print errors, bending parts or cables.
+The meshes keep within kit.OFF of the drawn surfaces. Every gap here is what the meshes show less twice that, so what this proves holds for the
+drawn surfaces, and for the motion that was asked about. It says nothing about other motions, print errors, bending parts or cables.
 
 Parts that touch at a look by design, such as a horn on its own servo, leave no gap to reason with. They are only looked at, in small
 steps, and the result names them.
@@ -13,10 +13,12 @@ import math
 import manifold3d as m3
 import numpy as np
 
+import kit
 import robot as rb
 import size
 
-SKIN = .08                                                      # mm. Two meshes of touching parts may share this much, because each follows its surface within 0.03 mm
+SURE = 2*kit.OFF                                                # mm that two meshes can be nearer to each other, or further apart, than the drawn surfaces
+SKIN = SURE                                                     # mm. Two meshes of touching parts may share this much
 RUN, MOVE, RADIUS = (size.TRIALS["clearance"][k] for k in ("running_mm", "moving_mm", "running_radius_mm"))
 RINGS = (0., RADIUS, 14., 25., 45., 1e3)                        # mm from the axis of a joint. Two parts can only meet at the same distance from it
 FINE = .03                                                      # mm of travel that is not split any further
@@ -137,7 +139,7 @@ class Scene:
             for j in self.chain[p.link]:
                 axis = np.array(j.axis, float)
                 if far is None:                                 # the joint that carries the link itself: the true distance from its axis
-                    here, far = np.linalg.norm(np.cross(v, axis), axis=1).max(), np.linalg.norm(v, axis=1).max()
+                    here, far = np.linalg.norm(np.cross(v, axis), axis=1).max()+kit.OFF, np.linalg.norm(v, axis=1).max()+kit.OFF
                 else:                                           # further up it depends on the pose, so all pieces of the way are added up
                     here = far = far+np.linalg.norm(below.at)
                 if not j.fixed:
@@ -151,18 +153,21 @@ class Scene:
         return [n for n in ours if n not in theirs], [n for n in theirs if n not in ours]
 
     def ring(self, i, joint, frames, k, key):
-        """What a part has in one ring around the axis of a joint, as (solid, corners of its box, largest radius), or None."""
+        """What a part has in one ring around the axis of a joint, as (solid, corners of its box, largest radius), or None.
+
+        A ring reaches as far into the next one as a gap that matters is wide. So two spots on either side of a border still meet in one of them.
+        """
         if (i, joint, k, key) not in self._cut:
             j, p = self.robot.joint(joint), self.rows[i]
             (R, o), (Rj, oj) = frames[p.link], frames[j.child]
             turn, at = R.T@Rj@onto(j.axis), R.T@(oj-o)
             radii = np.linalg.norm(((np.asarray(p.mesh.vertices)-at)@turn)[:, :2], axis=1)
-            piece = None
+            piece, outer = None, RINGS[k+1]+MOVE+SURE
             if radii.max() > RINGS[k]:
-                whole = radii.max() <= RINGS[k+1] and not k
-                piece = p.solid if whole else p.solid^tube(RINGS[k], RINGS[k+1]).transform(np.column_stack([turn, at]))
+                whole = radii.max() <= outer and not k
+                piece = p.solid if whole else p.solid^tube(RINGS[k], outer).transform(np.column_stack([turn, at]))
                 box = piece.bounding_box()
-                piece = None if piece.is_empty() else (piece, np.array([[box[3*x], box[3*y+1], box[3*z+2]] for x in (0, 1) for y in (0, 1) for z in (0, 1)]), min(float(radii.max()), RINGS[k+1]))
+                piece = None if piece.is_empty() else (piece, np.array([[box[3*x], box[3*y+1], box[3*z+2]] for x in (0, 1) for y in (0, 1) for z in (0, 1)]), min(float(radii.max()), outer)+kit.OFF)
             self._cut[i, joint, k, key] = piece
         return self._cut[i, joint, k, key]
 
@@ -184,24 +189,31 @@ class Pair:
 
     def placed(self, t):
         f = self.path.frames(t)
-        return [(s, *f[link], c) for s, link, c in zip(self.solids, self.links, self.corners)]
+        return [(*f[link], c) for link, c in zip(self.links, self.corners)]
+
+    def together(self, t):
+        """Both solids as they stand to each other. Only the lighter mesh is moved, because a moved mesh has to be sorted again before every look."""
+        (a, b), ((Ra, pa, _), (Rb, pb, _)) = self.solids, self.placed(t)
+        if a.num_tri() < b.num_tri():
+            a, b, Ra, pa, Rb, pb = b, a, Rb, pb, Ra, pa
+        return a, b.transform(np.column_stack([Ra.T@Rb, Ra.T@(pb-pa)]))
 
     def gap(self, t, enough):
-        """The gap at t, or enough if it is at least that. Zero means that the two share space or touch."""
+        """The gap that is certain at t, or enough if it is at least that. Zero means that the two share space, touch or come closer than their meshes can tell."""
         known = self.gaps.get(t)
         if known is None or known[0] >= known[1] and known[1] < enough:
-            (a, Ra, pa, ca), (b, Rb, pb, cb) = self.placed(t)
-            g = float(apart(ca@Ra.T+pa, cb@Rb.T+pb))
+            (Ra, pa, ca), (Rb, pb, cb) = self.placed(t)
+            g = float(apart(ca@Ra.T+pa, cb@Rb.T+pb))-SURE
             if g < enough:
                 self.count += 1
-                g = a.transform(np.column_stack([Ra, pa])).min_gap(b.transform(np.column_stack([Rb, pb])), enough)
-            known = self.gaps[t] = min(g, enough), enough
+                a, b = self.together(t)
+                g = a.min_gap(b, enough+SURE)-SURE
+            known = self.gaps[t] = max(0., min(g, enough)), enough
         return known[0]
 
     def depth(self, t):
-        (a, Ra, pa, _), (b, Rb, pb, _) = self.placed(t)
         self.count += 1
-        return shared(a.transform(np.column_stack([Ra, pa])), b.transform(np.column_stack([Rb, pb])))
+        return shared(*self.together(t))
 
     def follow(self, t0, t1):
         """From t0 to t1: dict(hit=when they first share space, floor=proved least gap, seen=smallest gap at a look, only_looked=no proof)."""
@@ -272,7 +284,7 @@ def follow(scene, path, only=None, stop=True, neighbours=None):
         for a, b, joints, lever in groups:
             far = lever@turned
             room = sum(apart(f[a][:, None], f[b][None]) for f in (before, after))
-            for i, k in np.argwhere(room-far < 2*MOVE):
+            for i, k in np.argwhere(room-far < 2*(MOVE+SURE)):
                 for part in pieces(scene, path, a, b, row_of[a][i], row_of[b][k], joints, lever[i, k], key, pairs):
                     r = part.follow(t0, t1)
                     if r["hit"]:
