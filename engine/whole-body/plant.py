@@ -235,6 +235,7 @@ class Plant:
         self.torso = self.m.body("torso").id
         self.sites = [self.m.site(f"{s}_foot").id for s, _ in rb.SIDES]
         self.foot_bodies = [self.m.body(f"{s}_foot").id for s, _ in rb.SIDES]
+        self.lost = np.array([s["lost"]/s["speed"] for s in self.servos])       # A per rad/s: what a turning servo takes by its data sheet beyond the friction in the model
         self.supply = self.case["supply_v"]*(robot.volts/VOLTS)
         self.volts = self.supply
         self.sole = np.zeros(self.m.ngeom, int)-1
@@ -286,7 +287,7 @@ class Plant:
         return np.round((self.d.qpos[self.rq]+self.zero)/self.grain)*self.grain
 
     def advance(self, command):
-        """One physics step. command is the servo target in rad. Returns duty, output torque, supply current and drive power."""
+        """One physics step. command is the servo target in rad. Returns the wanted and the real duty, output torque, the supply current that makes torque, and the rotor speeds."""
         d, m = self.d, self.m
         w = d.qvel[self.rv].copy()
         seen = self.encoders()
@@ -297,13 +298,15 @@ class Plant:
         mujoco.mj_step(m, d)
         # The motor's current follows its torque, and the bridge draws duty times that from the supply.
         drawn = lambda volts: float(np.maximum(duty*(self.electric*duty*volts/self.rating-self.slope*w)/self.electric*self.amps, 0).sum())+IDLE_A*len(self.names)
-        amps = drawn(self.volts)
-        target = max(self.supply-self.case["source_ohm"]*amps, 2.)
-        if drawn(target) > self.case["limit_a"] > 0:                        # a regulator at its limit lets the voltage go until the current fits
+        amps, limit = drawn(self.volts), self.case["limit_a"]
+        # A real supply also feeds what turning servos lose. The plain supply of the trials has no limit and leaves that out, as it always did.
+        extra = float(self.lost@np.abs(w)) if limit > 0 else 0.
+        target = max(self.supply-self.case["source_ohm"]*(amps+extra), 2.)
+        if drawn(target)+extra > limit > 0:                                 # a regulator at its limit lets the voltage go until the current fits
             low, high = 0., target
             for _ in range(12):
                 middle = (low+high)/2
-                low, high = (low, middle) if drawn(middle) > self.case["limit_a"] else (middle, high)
+                low, high = (low, middle) if drawn(middle)+extra > limit else (middle, high)
             target = low
         self.volts += (target-self.volts)*min(1., self.step_s/1e-3)
         out = self.output_torque()

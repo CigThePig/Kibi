@@ -102,7 +102,10 @@ class Bench:
                 rows.append((t, math.degrees(want[k]), math.degrees(p.d.qpos[p.lq[k]]), torque/EVERY*1e3, amps, math.degrees(p.d.qvel[p.rv[k]])))
             if i % EVERY == EVERY-1:
                 torque = amps = 0.
-        return np.array(rows)
+        rows = np.array(rows)
+        if not np.isfinite(rows).all() or abs(p.d.time-(n+round(.4/p.step_s))*p.step_s) > p.step_s/2:          # MuJoCo starts over when it blows up
+            raise ValueError(f"The test of {joint} broke off, so it says nothing")
+        return rows
 
 
 def judged(value, good, limit):

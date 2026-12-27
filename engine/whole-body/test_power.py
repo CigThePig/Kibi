@@ -152,19 +152,34 @@ class Line(unittest.TestCase):
     def setUpClass(cls):
         cls.robot, cls.table = bench.ready(dict(config=["bust"]))
 
-    def pull(self, **case):
-        """Every servo is asked for a position far away at once."""
+    def pull(self, steps=40, **case):
+        """Every servo is asked for a position far away at once. Returns the whole current, the voltage, and the part of the current that makes torque."""
         p = pl.Plant(self.robot, self.table, case)
         p.place({**rb.rest(self.robot), **rb.rest_upper(self.robot)})
-        rows = [p.advance(p.encoders()+1.)[3:4]+(p.volts,) for _ in range(40)]
-        return np.array(rows)[5:]
+        rows = [p.advance(p.encoders()+1.)[3:]+(p.volts,) for _ in range(steps)]
+        return np.array([(amps+float(p.lost@np.abs(w)), volts, amps) for amps, w, volts in rows])[5:]
 
     def test_a_limit_holds_the_current_and_lets_the_voltage_go(self):
         free, tight = self.pull(), self.pull(limit_a=2.)
         self.assertGreater(free[:, 0].max(), 4)
         self.assertLess(tight[-10:, 0].max(), 2.2)
         self.assertLess(tight[-10:, 1].max(), .7*free[-10:, 1].min())
-        self.assertTrue(np.allclose(self.pull(limit_a=50.), free))
+        # Far from its limit a supply is only pulled down a little further, by what turning servos lose.
+        wide = self.pull(limit_a=50.)
+        lower = free[:, 1]-wide[:, 1]
+        self.assertTrue((lower >= -1e-9).all() and lower.max() <= .1*(wide[:, 0]-wide[:, 2]).max()+1e-9, lower.max())
+        self.assertTrue(np.allclose(wide[:, 0], free[:, 0], rtol=.02))
+
+    def test_the_limit_counts_what_turning_servos_lose(self):
+        """The limit held only the current that makes torque. What a turning servo takes on top came for free, and the supply gave more than it can."""
+        free = self.pull(400)
+        self.assertGreater((free[:, 0]-free[:, 2]).max(), .2, "nothing turns here, so this shows nothing")
+        for limit in (1., 2.):
+            tight = self.pull(400, limit_a=limit)
+            with self.subTest(limit=limit):                     # over 10 ms, since the voltage follows within a few
+                self.assertLess(np.convolve(tight[20:, 0], np.ones(20)/20, "valid").max(), 1.08*limit)
+        # Without a limit there is no supply to look at, and the published trials of the 25 cm study have to come out as they did.
+        self.assertTrue(np.array_equal(self.pull(400, limit_a=0.), free))
 
     def test_a_turning_servo_takes_what_its_data_sheet_says(self):
         p = pl.Plant(self.robot, self.table)

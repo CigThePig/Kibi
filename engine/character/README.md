@@ -57,8 +57,8 @@ A new kind of servo needs its case, tabs and horn in [character.json](../../desi
 
 | | How | What it means |
 | --- | --- | --- |
-| **One joint at a time**, left and right each for itself, both hips together and one hip alone | Between two poses, the check works out how far a part can have travelled at most. It halves the step until that is less than the gap | Proved for the drawn shapes: nothing in between was missed. Parts that touch on purpose, such as a horn on its servo, leave no gap to reason with. They are looked at every 0.5 mm of travel |
-| **Moves asked for, and moves simulated** | The same, along the whole path | Proved for these paths, not for others |
+| **One joint at a time**, left and right each for itself, both hips together and one hip alone | Between two poses, the check works out how far a part can have travelled at most. It halves the step until the gap that has to stay is certain in between too | Proved for the drawn shapes: nothing in between was missed, neither a hit nor a gap that is too small. Parts that touch on purpose, such as a horn on its servo, leave no gap to reason with. They are looked at every 0.5 mm of travel |
+| **Moves asked for, and moves simulated** | The same, along the whole path. A simulation that broke off counts as a failure | Proved for these paths, not for others |
 | **Several joints at once** | 200 poses spread over all joints, half of them at the stops | **Sampled.** A pose in between can still collide |
 
 The parts are compared as fine meshes, at most 0.015 mm from the drawn surface. A gap is always given 0.03 mm smaller than the meshes show it, because two of them can be off. For the same reason only an overlap deeper than 0.03 mm counts as one.

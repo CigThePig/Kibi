@@ -29,6 +29,7 @@ import host
 import mass
 import moving
 import robot as rb
+import score
 import trials
 
 HIPS = ("right_hip_roll", "left_hip_roll")
@@ -150,6 +151,8 @@ def along(robot, trial, rows=None, simulated=False, case=None, neighbours=True):
     if simulated:
         load = dict(hand_load_g=max(robot.exp["trials"]["hello"]["right_hand_g"])) if trial == "hello" else dict(cup_g=robot.exp["trials"]["offer"]["cup_g"]) if trial == "offer" else {}
         rec = trials.run(robot, table, move, {**load, **(case or {})})
+        if not score.complete(rec):
+            return dict(trial=f"{trial}, simulated", reached=False, why="the simulation broke off, so nothing is known about the way", overlaps=[], close=[], unproved=[])
         names = [j.name for j in robot.joints if not j.fixed]
         path = moving.Path.table(robot, names, np.degrees(rec["qpos"][:, [rec["joints"][n] for n in names]]), rec["time"], 5)
     else:

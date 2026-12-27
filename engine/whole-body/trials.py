@@ -147,7 +147,6 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
     strays, square, peak, fast, sat = {}, np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
     electric = mechanical = 0.
     amps_fine, whole = np.zeros(steps, np.float32), np.zeros(steps, np.float32)
-    lost = np.array([s["lost"]/s["speed"] for s in p.servos])               # what a turning servo takes by its data sheet beyond the friction in the model
     commands = [plan.command[0].copy()]
     point = np.array([0, 0, robot.dims.get("push_z", -25.)*1e-3])
     com = p.d.subtree_com
@@ -194,7 +193,7 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
         peak = np.maximum(peak, abs(out))
         fast = np.maximum(fast, abs(w))
         sat += abs(want) >= 1
-        amps_fine[i], whole[i] = amps, amps+float(lost@np.abs(w))
+        amps_fine[i], whole[i] = amps, amps+float(p.lost@np.abs(w))
         electric += amps*p.volts*step
         mechanical += float(np.maximum(out*w, 0).sum())*step
         if (i+1) % every == 0:

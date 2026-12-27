@@ -1,5 +1,6 @@
 """The drawn character: do its modules come off everywhere, do its parts fit, and are planted faults noticed?"""
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,9 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+import cadquery as cq
 import numpy as np
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 import trimesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -351,15 +354,70 @@ class Fit(unittest.TestCase):
         """They were said to be within 0.03 mm and were up to 0.078 mm off, more than the smallest gap that counts."""
         rough, close = ({s.name: s for s in f(self.robot)} for f in (body.solids, body.compared))
         self.assertEqual(moving.SURE, 2*kit.OFF)
+
+        def off(part):
+            """How far the middles of edges and triangles are from the drawn surface. The corners lie on it."""
+            p, f = part.mesh
+            spots = np.concatenate([p[f].mean(1), *(p[f[:, [i, i-1]]].mean(1) for i in range(3))])
+            skin = BRepExtrema_DistShapeShape()
+            skin.LoadS1(cq.Compound.makeCompound(rough[part.name].shape.Faces()).wrapped)
+            far = []
+            for q in spots[::max(1, len(spots)//250)]:
+                skin.LoadS2(cq.Vertex.makeVertex(*map(float, q)).wrapped)
+                skin.Perform()
+                far.append(skin.Value())
+            return max(far)
         for name in ("right hand", "right heel cup", "right forearm shell", "right shoulder block"):
-            exact = trimesh.Trimesh(*kit.triangles(rough[name].shape, .003, .15), process=False)
-            spots = np.concatenate([exact.vertices, exact.triangles_center])
-            spots = spots[::max(1, len(spots)//1500)]
-            off = lambda s: trimesh.proximity.closest_point(trimesh.Trimesh(*s.mesh, process=False), spots)[1].max()
             with self.subTest(name):
                 self.assertLess(off(close[name]), kit.OFF)
-                if name == "right hand":
-                    self.assertGreater(off(rough[name]), 2*kit.OFF, "the meshes to look at would do now")
+        self.assertGreater(off(rough["right hand"]), 2*kit.OFF, "the meshes to look at would do now")
+
+    def test_a_small_gap_between_two_looks_is_not_passed_over(self):
+        """Two looks at 0.25 mm and 0.25 mm of travel between them: the gap may be half that in the middle, and the check went on without a word."""
+        class Dip(moving.Pair):
+            def travel(self, a, b):
+                return .25*(b-a)
+
+            def gap(self, t, enough):
+                return min(enough, self.low+.25*abs(t-.5))
+        for low, close in ((.125, True), (.19, True), (.21, False)):
+            pair = Dip(("a", "b"), ("x", "y"), None, None, None, None, moving.MOVE)
+            pair.low = low
+            with self.subTest(low=low):
+                found = pair.follow(0., 1.)
+                self.assertEqual(moving.too_close(found, moving.MOVE) is not None, close)
+                self.assertLessEqual(found["floor"], low+1e-9)
+                self.assertTrue(close or found["floor"] >= moving.MOVE)
+
+    def test_a_move_that_turns_back_between_two_looks_is_judged_by_its_closest_point(self):
+        """A bead on the forearm heads straight for one on the upper arm and turns back just before it. Each look saw 0.2 mm or more, and the turning point went unmentioned."""
+        at, r, ahead = self.robot.joint("right_elbow").at, 23., np.radians(80)
+        still = dict(name="right bead", link="right_upper", ball=2, at=[40, r*np.sin(ahead)+at[1], at[2]-r*np.cos(ahead)], mass_g=.1)
+        robot = with_added(still, dict(still, name="right clapper", link="right_forearm", at=[40, 0, -r]))
+        rows, rest = self.only(robot, "right bead", "right clapper"), rb.rest(robot)
+        scene = moving.Scene(robot, rows)
+        for gap, close in ((.15, True), (.18, True), (.26, False)):
+            turn = float(np.degrees(ahead-2*np.arcsin((2+gap)/2/r)))
+            for start in np.arange(20, 25, .5):                 # so that the turning point lies somewhere else between two looks each time
+                path = moving.Path(robot, [{**rest, "right_elbow": float(a)} for a in (start, turn, start)])
+                with self.subTest(gap=gap, start=start):
+                    found = moving.follow(scene, path)
+                    self.assertFalse(found["hits"] or found["only_looked"])
+                    self.assertEqual(bool(found["close"]), close)
+
+    def test_a_simulation_that_broke_off_proves_no_path(self):
+        """MuJoCo starts over when it blows up, and what it had written down looked like a whole move."""
+        real = fitting.trials.run
+
+        def upset(p, i):
+            if i == 3000:
+                p.d.qpos[-3:] = np.nan
+        rows = [p for p in self.rows if p.link in ("right_foot", "left_foot")]
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), mock.patch.object(fitting.trials, "run", lambda *a, **k: real(*a, **k, sabotage=upset)):
+            found = fitting.along(self.robot, "offer", rows, True)
+        self.assertFalse(found["reached"])
+        said = fitting.wrong(dict(open=[], rest=[], travel=[], paths=[found], poses=dict(meet={}, poses=0)))
+        self.assertTrue(any("broke off" in w for w in said), said)
 
     def drum(self, radius, gap):
         """A round part that turns with the head, and a block on the torso that far from it, whatever the angle."""
@@ -623,6 +681,17 @@ class ServoBench(unittest.TestCase):
         self.assertIn("right elbow", servos.table_of(found))
         self.assertEqual(servos.named(["character"], ["elbow"]), ["right_elbow"])
         self.assertEqual(servos.named(["character"], ["left_elbow"]), ["left_elbow"])
+
+    def test_a_test_that_broke_off_gives_no_numbers(self):
+        b = servos.Bench(self.robot, self.table)
+        real, count = b.plant.advance, iter(range(10**6))
+
+        def upset(command):
+            if next(count) == 900:
+                b.plant.d.qpos[-3:] = np.nan
+            return real(command)
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), mock.patch.object(b.plant, "advance", upset), self.assertRaisesRegex(ValueError, "broke off"):
+            b.run("right_elbow", 20., lambda t: 30., .5)
 
     def test_a_weak_supply_is_slower_and_an_overload_is_called_too_much(self):
         good, weak = (servos.test(self.robot, self.table, "right_front", c) for c in ({}, dict(supply_v=4.)))

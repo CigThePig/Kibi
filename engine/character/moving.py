@@ -21,7 +21,8 @@ SURE = 2*kit.OFF                                                # mm that two me
 SKIN = SURE                                                     # mm. Two meshes of touching parts may share this much
 RUN, MOVE, RADIUS = (size.TRIALS["clearance"][k] for k in ("running_mm", "moving_mm", "running_radius_mm"))
 RINGS = (0., RADIUS, 14., 25., 45., 1e3)                        # mm from the axis of a joint. Two parts can only meet at the same distance from it
-FINE = .03                                                      # mm of travel that is not split any further
+FINE = .03                                                      # mm of travel that is not split any further where two parts touch or nearly do
+FINEST = .004                                                   # mm of travel at which the search for the smallest gap ends
 GRAZE = .5                                                      # mm of travel between two looks at parts that touch
 FAR = 3.                                                        # mm. A larger gap is not measured, because long searches are slow. It counts as this much
 COARSE = 5.                                                     # deg between the first looks
@@ -216,8 +217,11 @@ class Pair:
         return shared(*self.together(t))
 
     def follow(self, t0, t1):
-        """From t0 to t1: dict(hit=when they first share space, floor=proved least gap, seen=smallest gap at a look, only_looked=no proof)."""
-        out = dict(hit=None, floor=math.inf, seen=(math.inf, t0), only_looked=False)
+        """From t0 to t1: dict(hit=when they first share space, floor=proved least gap, at=where that is, seen=smallest gap at a look, only_looked=no proof).
+
+        It looks closer until the gap that the pair has to keep is proved, or until a look shows that it does not keep it.
+        """
+        out = dict(hit=None, floor=math.inf, at=t0, seen=(math.inf, t0), only_looked=False)
         todo = [(t0, t1)]
         while todo:
             a, b = todo.pop()
@@ -227,8 +231,10 @@ class Pair:
             for g, t in ((ga, a), (gb, b)):
                 if g < enough:
                     out["seen"] = min(out["seen"], (g, t))
-            if min(ga, gb) > 0 and ga+gb-far >= min(2*self.least, ga, gb):
-                out["floor"] = min(out["floor"], (ga+gb-far)/2)
+            sure = (ga+gb-far)/2
+            if sure >= self.least or min(ga, gb) > 0 and sure > 0 and (far <= FINEST or min(ga, gb) < self.least and sure >= min(ga, gb)/2):
+                if sure < out["floor"]:
+                    out["floor"], out["at"] = sure, (a+b)/2
                 continue
             if min(ga, gb) <= 0:                                # they touch or share space at a look
                 for g, t in ((ga, a), (gb, b)):
@@ -240,12 +246,19 @@ class Pair:
                     out["only_looked"], out["floor"] = True, 0.
                     if far <= GRAZE:
                         continue
-            elif far <= FINE:                                   # closer than can be told apart, without sharing space
+            elif far <= FINE and sure <= 0:                     # closer than can be told apart, without sharing space
                 out["only_looked"], out["floor"] = True, 0.
                 continue
             m = (a+b)/2
             todo += [(m, b), (a, m)]
         return out
+
+
+def too_close(found, least):
+    """(gap, when) of a pair that comes closer than it may, or for which that cannot be ruled out. None if it is proved to keep its distance."""
+    if found["seen"][0] < least:
+        return found["seen"]
+    return (found["floor"], found["at"]) if found["floor"] < least else None
 
 
 def follow(scene, path, only=None, stop=True, neighbours=None):
@@ -295,8 +308,9 @@ def follow(scene, path, only=None, stop=True, neighbours=None):
                         found["only_looked"].add(part.names)
                     elif not r["hit"]:
                         found["nearest"][kind] = min(found["nearest"].get(kind, (math.inf,)), (*r["seen"], *part.names))
-                        if r["seen"][0] < part.least:
-                            found["close"][part.names] = min(found["close"].get(part.names, (math.inf,)), r["seen"])
+                        near = too_close(r, part.least)
+                        if near:
+                            found["close"][part.names] = min(found["close"].get(part.names, (math.inf,)), near)
         before = after
         found["hits"] += hits
         if hits and stop:
