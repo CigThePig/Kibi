@@ -91,13 +91,17 @@ def compare(folder, cad_file=True):
     same("the print folder", files, {r["file"] for r in made.values()}, "print.csv")
     volume = {}
     density = {v["material"]: v["density"] for v in SPEC["print"].values() if isinstance(v, dict)}
+    given = {p["name"]: float(p["mass_g"]) for p in c["add"] if p.get("mass_g") is not None}      # printed with little infill, for example
+    for name in sorted(set(given) & set(parts)):
+        if abs(float(parts[name]["grams"])-given[name]) > GRAMS:
+            say(f"{name} was given {given[name]:g} g, and parts.csv says {parts[name]['grams']}")
     for name, r in made.items():
         if r["file"] in files:
             m = trimesh.load(folder/"print"/r["file"])
             volume[name] = m.volume
             if not m.is_watertight or not m.is_winding_consistent or m.volume <= 0:
                 say(f"{r['file']} is not a closed solid")
-            if name in parts and abs(m.volume*density[r["material"]]/1e3/float(parts[name]["grams"])-1) > SHARE+GRAMS/float(parts[name]["grams"]):
+            if name in parts and name not in given and abs(m.volume*density[r["material"]]/1e3/float(parts[name]["grams"])-1) > SHARE+GRAMS/float(parts[name]["grams"]):
                 say(f"{r['file']} holds {m.volume*density[r['material']]/1e3:.2f} g of {r['material']}, and parts.csv says {parts[name]['grams']}")
 
     # What opens in CAD.

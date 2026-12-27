@@ -13,6 +13,7 @@ import upper            # noqa: F401  puts engine/shoulder on the path
 import gaps as g
 
 AT_ONCE = 100
+ARM = "_carrier", "_upper", "_forearm"                         # links
 
 
 def shape(kind, half, at):
@@ -57,7 +58,7 @@ def arms(robot, rec):
     parts = {name: (link, shape(kind, half, at)) for link, name, kind, half, at in robot.shapes}
     out = {}
     for group in ("head", "body"):
-        pairs = [(a, b) for a, b in robot.clear_of if a in parts and any(w in a for w in ("arm", "elbow", "hand")) and (b.split()[0] == "head") == (group == "head")]
+        pairs = [(a, b) for a, b in robot.clear_of if a in parts and parts[a][0].endswith(ARM) and (b.split()[0] == "head") == (group == "head")]
         middle = {n: f[parts[n][0]][1]+f[parts[n][0]][0]@parts[n][1].centre for n in {n for pair in pairs for n in pair}}
         rough = np.stack([np.linalg.norm(middle[a]-middle[b], axis=1)-parts[a][1].reach-parts[b][1].reach for a, b in pairs])     # as if both were balls
         best = (math.inf, 0., "", 0.)

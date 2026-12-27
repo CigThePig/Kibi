@@ -26,7 +26,9 @@ import files
 import mass
 import plant as pl
 import robot as rb
+import score
 import servos
+import trials
 from bay import SPEC
 from layout import MODULES, NEEDS
 sys.path.append(str(body.HERE.parent/"shoulder"))
@@ -99,13 +101,15 @@ def geometry(robot, rows):
 
 
 def recorded(task):
-    """One trial as whole numbers every 40 ms: torso place and turn, all joints, all motor torques."""
+    """One trial as whole numbers every 40 ms: torso place and turn, all joints, all motor torques. Only the reason if this body cannot do it."""
     config, wanted, title, says = task
     build = dict(config=config)
     robot, _ = bench.ready(build)
     job = next(j for j in bench.required(build, exp=robot.exp) if j["label"] == wanted)
     r = bench.one(dict(job, keep=True))
-    rec = r["record"]
+    rec = r.get("record")
+    if rec is None or not score.complete(rec):
+        return dict(title=title, status="fail", why=r["metrics"].get("within_reach") or "the simulation broke off")
     k = slice(None, None, round(STEP_S/float(rec["time"][1]-rec["time"][0])))
     q = rec["qpos"][k]
     names = [j.name for j in robot.joints if not j.fixed]
@@ -124,17 +128,22 @@ def pack16(table):
 
 def poses(robot):
     """Poses to start from, taken from the moves this body really does."""
-    import trials
     rest = rb.rest(robot)
     table = mass.table(robot)
-    pick = lambda trial, t: (lambda m: dict(zip(robot.channels, m.upper[round(t/(m.time[1]-m.time[0]))])))(trials.motion(robot, table, trial, None, robot.exp))
+
+    def pick(trial, t):
+        try:
+            m = trials.motion(robot, table, trial, None, robot.exp)
+        except trials.OutOfReach:                               # joints that turn less than the move needs
+            return None
+        return dict(zip(robot.channels, m.upper[round(t/(m.time[1]-m.time[0]))]))
     lim = {j.name: j.limits for j in robot.joints}
     wide = {f"{s}_side": 90. for s in ("right", "left")} | {f"{s}_elbow": 0. for s in ("right", "left")}
     out = dict(Rest={}, Wave=pick("hello", 3.8), Cup=pick("offer", 3.5), **{"Arms out": wide})
     if robot.legs != "stand":
         deep = {f"{s}_{k}": v for s in ("right", "left") for k, v in (("hip_pitch", 34.), ("knee", -68.), ("ankle_pitch", 34.))}
         out["Squat"] = deep
-    return {k: {n: round(min(max(float(a), lim[n][0]), lim[n][1]), 1) for n, a in {**rest, **v}.items()} for k, v in out.items()}
+    return {k: {n: round(min(max(float(a), lim[n][0]), lim[n][1]), 1) for n, a in {**rest, **v}.items()} for k, v in out.items() if v is not None}
 
 
 def second_opinion(robot, table, poses):
@@ -170,7 +179,7 @@ def everything(config, out):
     f = robot.dims["foot"]
     data = dict(name=c["name"], grams=round(table["total_g"]), tall=c["height_mm"], shoulder=robot.dims["heights"]["shoulder"], servo_count=len(robot.driven), colours=cad.sd.COLOURS,
                 modules=[dict(name=m, says=MODULES.get(m) or FRAME.get(m, ""), leaves=m in MODULES or m == "added", needs=NEEDS.get(m, "")) for m in order], joints=joints, fixed=fixed, tip=[robot.tip[0], list(robot.tip[1])],
-                sole=dict(x=list(map(float, f["x"])), y=list(map(float, f["y"])), z=float(robot.dims["sole_z"])), parts=parts, mesh=mesh, poses=poses(robot), moves=moves, tests=tests)
+                sole=dict(x=list(map(float, f["x"])), y=list(map(float, f["y"])), z=float(robot.dims["sole_z"])), parts=parts, mesh=mesh, poses=poses(robot), moves=[m for m in moves if "data" in m], cannot=[m for m in moves if "data" not in m], tests=tests)
     data["check"] = second_opinion(robot, table, data["poses"])
     text = json.dumps(data, separators=(",", ":"), default=float).replace("<", "\\u003c")
     out = Path(out)
@@ -180,7 +189,7 @@ def everything(config, out):
         raise ValueError("show.html has lost the place for its data")
     path = out/"Character.html"
     path.write_text(page.replace("/*DATA*/null", text), encoding="utf-8")
-    return dict(path=path, bytes=path.stat().st_size, triangles=sum(m[3] for m in mesh["rows"])//3, parts=len(parts), moves={m["title"]: m["status"] for m in moves}, tests={t["joint"]: t["verdict"] for t in tests})
+    return dict(path=path, bytes=path.stat().st_size, triangles=sum(m[3] for m in mesh["rows"])//3, parts=len(parts), moves={m["title"]: m["status"] for m in moves}, cannot={m["title"]: m["why"] for m in moves if "why" in m}, tests={t["joint"]: t["verdict"] for t in tests})
 
 
 def main(argv=None):

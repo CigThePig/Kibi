@@ -81,7 +81,7 @@ def main(argv=None):
         r = show.everything(config, out)
         print(f"Open {r['path']} in a browser, also on a phone. {r['bytes']/1e6:.1f} MB, needs no network")
         good &= "fail" not in r["moves"].values()
-        print("moves:", ", ".join(f"{k} {v}" for k, v in r["moves"].items()))
+        print("moves:", ", ".join(f"{k} {v}"+(f" ({r['cannot'][k]})" if k in r["cannot"] else "") for k, v in r["moves"].items()))
     if a.what == "build":
         import agree
         good &= agree.tell(agree.compare(out, not a.no_step))

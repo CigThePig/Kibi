@@ -5,7 +5,7 @@
     python engine/character/servos.py character --load 40 --joint elbow
 
     sweep    slowly from stop to stop and back. Shows how hard the servo works against the weight of the limb and against its own friction
-    step     10 deg at once. Shows how quick and how well damped the answer is
+    step     10 deg at once, or less if the joint turns less. Shows how quick and how well damped the answer is
     dash     from stop to stop as fast as it goes. Shows the top speed and the current
     hold     the heaviest pose of the sweep, held for 3 s. Must stay below the rated torque
 
@@ -118,12 +118,16 @@ def test(robot, table, joint, case=None):
     j = robot.joint(joint)
     s = b.plant.servos[b.plant.names.index(joint)]
     rated, stall = s["rated"]*1e3, s["stall"]*1e3
-    lo, hi = j.limits[0]+KEEP_OFF, j.limits[1]-KEEP_OFF
+    off = min(KEEP_OFF, (j.limits[1]-j.limits[0])/6)
+    lo, hi = j.limits[0]+off, j.limits[1]-off
+    turn = min(STEP_DEG, hi-lo)                                 # a joint that hardly turns gets a smaller step
+    tells = turn > 2*SETTLED                                    # or none at all, if it has arrived before it has left
     rest = rb.complete(robot, rb.rest(robot))[joint]
-    middle = min(max(rest, lo+STEP_DEG+2), hi-STEP_DEG-2)
-    long = (hi-lo)/SLOW
-    sweep = b.run(joint, lo, lambda t: lo+SLOW*t if t < long else hi if t < long+.5 else max(lo, hi-SLOW*(t-long-.5)), 2*long+.8)
-    step = b.run(joint, middle, lambda t: middle+STEP_DEG if t >= .1 else middle, 1.1)
+    middle = min(max(rest, lo+STEP_DEG+2), hi-turn-min(2., (hi-lo-turn)/2))
+    long = max((hi-lo)/SLOW, .5)
+    slow = (hi-lo)/long
+    sweep = b.run(joint, lo, lambda t: lo+slow*t if t < long else hi if t < long+.5 else max(lo, hi-slow*(t-long-.5)), 2*long+.8)
+    step = b.run(joint, middle, lambda t: middle+turn if t >= .1 else middle, 1.1)
     dash = b.run(joint, lo, lambda t: hi if t >= .1 else lo, .1+long*.6+.6)
     # The heaviest pose is where the servo works hardest without moving: the middle of the way up and down cancels friction.
     n = round(long/(EVERY*b.plant.step_s))
@@ -133,19 +137,22 @@ def test(robot, table, joint, case=None):
     hold = b.run(joint, heavy, lambda t: heavy, 3.)
     out = dict(joint=joint, servo=j.servo, does=next(v for k, v in PLAIN.items() if joint.endswith(k)), rated_mNm=round(rated, 1), stall_mNm=round(stall, 1), limits=list(j.limits), rest=round(rest, 1))
     late = np.abs(sweep[:, 1]-sweep[:, 2])
-    out["sweep"] = dict(rms_mNm=rms(sweep), peak_mNm=peak(sweep), lag_deg=round(float(late.max()), 2), share=round(rms(sweep)/rated, 3), ok=bool(rms(sweep) < rated and late.max() < FOLLOW))
+    out["sweep"] = dict(deg_s=round(slow, 1), rms_mNm=rms(sweep), peak_mNm=peak(sweep), lag_deg=round(float(late.max()), 2), share=round(rms(sweep)/rated, 3), ok=bool(rms(sweep) < rated and late.max() < FOLLOW))
     gone = step[:, 2]-step[0, 2]
-    inside = np.abs(step[:, 2]-(middle+STEP_DEG)) < SETTLED
-    first = next((float(t) for t, g in zip(step[:, 0], gone) if g > .9*STEP_DEG), None)
+    inside = np.abs(step[:, 2]-(middle+turn)) < SETTLED
+    first = next((float(t) for t, g in zip(step[:, 0], gone) if g > .9*turn), None)
     settled = None if not inside[-1] else float(step[np.flatnonzero(~inside)[-1]+1, 0]) if (~inside).any() else 0.
-    out["step"] = dict(rise_ms=None if first is None else round(1e3*(first-.1)), overshoot_deg=round(max(0., float(gone.max())-STEP_DEG), 2), settle_ms=None if settled is None else round(1e3*(settled-.1)),
-                       left_over_deg=round(float(abs(step[-20:, 2].mean()-middle-STEP_DEG)), 2), ok=bool(settled is not None and settled-.1 < .4))
+    out["step"] = dict(deg=round(turn, 1), rise_ms=None if first is None else round(1e3*(first-.1)), overshoot_deg=round(max(0., float(gone.max())-turn), 2), settle_ms=None if settled is None else round(1e3*(settled-.1)),
+                       left_over_deg=round(float(abs(step[-20:, 2].mean()-middle-turn)), 2), ok=bool(settled is not None and settled-.1 < .4))
     there = next((float(t) for t, a in zip(dash[:, 0], dash[:, 2]) if abs(a-hi) < SETTLED), None)
     out["dash"] = dict(from_to=[lo, hi], seconds=None if there is None else round(there-.1, 2), top_deg_s=round(float(np.abs(dash[:, 5]).max())), amps=round(float(dash[:, 4].max()), 2), ok=there is not None)
+    if not tells:
+        out["step"].update(rise_ms=None, settle_ms=None, ok=None)
+        out["dash"].update(seconds=None, ok=None)
     held = float(np.abs(hold[100:, 3]).mean())
     out["hold"] = dict(at_deg=round(heavy, 1), torque_mNm=round(held, 1), share=round(held/rated, 3), sag_deg=round(float(np.abs(hold[100:, 2]-heavy).max()), 2), ok=held < rated)
     out["spare"] = spare(robot, table, joint, heavy, held, rated)
-    out["verdict"] = "too much" if not all(out[k]["ok"] for k in ("sweep", "step", "dash", "hold")) else judged(held/rated, SHARE["good"], SHARE["limit"])
+    out["verdict"] = "too much" if any(out[k]["ok"] is False for k in ("sweep", "step", "dash", "hold")) else judged(held/rated, SHARE["good"], SHARE["limit"])
     out["traces"] = {k: np.round(v[:, 1:5], 2)[::2].T.tolist() for k, v in (("sweep", sweep), ("step", step), ("dash", dash), ("hold", hold))}      # asked, reached, torque, current every 20 ms
     return out
 
@@ -223,8 +230,11 @@ def table_of(found):
     for r in found["joints"]:
         s = r["spare"]
         lines.append(f"| {(r['joint'] if both else r['joint'].removeprefix('right_')).replace('_', ' ')} | {r['servo']} | {r['sweep']['share']:.0%} | {r['hold']['at_deg']:.0f}° | {r['hold']['torque_mNm']:.0f} of {r['rated_mNm']:.0f} mN·m | "
-                     f"{'–' if r['step']['rise_ms'] is None else str(r['step']['rise_ms'])+' ms'} | {'–' if r['dash']['seconds'] is None else format(r['dash']['seconds'], '.2f')+' s'} | "
+                     f"{'–' if r['step']['rise_ms'] is None else str(r['step']['rise_ms'])+' ms'+(f" for {r['step']['deg']:g}°" if r['step']['deg'] < STEP_DEG else '')} | {'–' if r['dash']['seconds'] is None else format(r['dash']['seconds'], '.2f')+' s'} | "
                      f"{'–' if s is None else str(s['grams'])+' g at the '+s['at']} | {r['verdict']} |")
+    few = [r["joint"].replace("_", " ") for r in found["joints"] if r["step"]["ok"] is None]
+    if few:
+        lines += ["", f"Too little travel for a step or a run from stop to stop: {', '.join(few)}. The verdict comes from the slow sweep and the hold."]
     return "\n".join(lines)
 
 

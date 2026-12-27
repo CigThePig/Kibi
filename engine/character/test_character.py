@@ -93,10 +93,45 @@ class Modules(unittest.TestCase):
             p.place({**rb.rest(long), **rb.rest_upper(long), "right_front": float(angle), "yaw": 45.})
             touched |= {frozenset(pair) for pair in p.feet()[2]}
         self.assertTrue([t for t in touched if "right arm stick" in t], "the simulator lets it pass through the head")
+        self.assertTrue({("right arm stick", "right forearm"), ("right arm stick", "right shin")} <= set(long.clear_of), "nothing keeps it from its own forearm")
         with self.assertRaisesRegex(ValueError, "unknown mass"):                    # was drawn as solid plastic without a word
             body.solids(with_added(dict(CREAM, mass=5)))
         inside = with_added(dict(CREAM, name="lost box", link="torso", at=[0, 0, -30]))
         self.assertTrue(any("lost box" in v for v in fitting.at_rest(fitting.parts(inside), inside)), "a part inside another went unseen")
+
+    def test_a_part_on_the_torso_or_a_foot_meets_the_legs_and_the_floor(self):
+        """The simulator let a shin pass through a part on the torso, because no pair of torso and leg was on its list."""
+        robot = with_added(dict(name="keel", link="torso", box=[8, 6, 90], at=[26, 58, -150], mass_g=5), dict(name="spur", link="right_foot", box=[4, 6, 4], at=[0, -24, self.sole(-1.)], mass_g=1),
+                           dict(name="tab", link="left_foot", box=[4, 6, 4], at=[0, -24, self.sole(.8)], mass_g=1), dict(name="pad", link="left_foot", box=[4, 6, 4], at=[8, -24, self.sole(0.)], mass_g=1))
+        p, seen = pl.Plant(robot, mass.table(robot), {}), {}
+        for angle in (0., 60.):
+            p.place({**rb.rest(robot), **rb.rest_upper(robot), "right_hip_pitch": angle, "right_knee": -20.})
+            seen[angle] = {frozenset(pair) for pair in p.feet()[2] if "torso keel" in pair}
+        p.place({**rb.rest(robot), **rb.rest_upper(robot)})     # what sticks out under a sole was cut off and passed through the floor
+        self.assertEqual({frozenset(pair) for pair in p.feet()[2]}, {frozenset(("floor", "right shoe spur"))})
+        self.assertFalse(seen[0.])
+        self.assertTrue([t for t in seen[60.] if t & {"right thigh", "right shin"}], seen)
+        self.assertIn(("floor", "left shoe tab"), robot.clear_of)                # it touches when the foot tips
+        self.assertNotIn(("floor", "left shoe pad"), robot.clear_of)             # level with the sole
+        plain = body.build(["character"]).clear_of
+        self.assertEqual([p for p in robot.clear_of if not {"torso keel", "right shoe spur", "left shoe tab", "left shoe pad"} & set(p)], plain)
+
+    def test_outlines_that_share_space_at_rest_are_left_to_fit(self):
+        """An outline is rounder than its part. If two of them overlap all the time, only the real parts can tell whether something is wrong."""
+        whole = body.build(["character"])
+        hips = next(s[0] for _, n, _, s, _ in whole.shapes if n == "torso hips").mean(0)
+        q, p = rb.frames(whole, rb.rest(whole))["right_thigh"]
+        for spot, listed in ((hips, False), (hips-[0, 0, 60], True)):
+            robot = with_added(dict(name="wedge", link="right_thigh", box=[3, 3, 3], at=list(q.T@(spot-p)), mass_g=1))
+            with self.subTest(listed=listed):
+                self.assertEqual(any({"right leg wedge", "torso hips"} == set(v) for v in robot.clear_of), listed)
+                if not listed:
+                    self.assertTrue(any("wedge" in v for v in fitting.at_rest(fitting.parts(robot), robot)))
+
+    @staticmethod
+    def sole(above):
+        """Middle of a 4 mm high part on a foot whose lower end is this far above the sole."""
+        return body.build(["character"]).dims["sole_z"]+2+above
 
     def test_the_second_opinion_agrees_and_notices_a_lost_part(self):
         robot = body.build(["character"])
@@ -625,6 +660,25 @@ class Files(unittest.TestCase):
             self.assertTrue(r["stands"])
             text = (Path(d)/"sim"/"Kibi.xml").read_text(encoding="utf-8")
             self.assertEqual(text.count("<position "), len(robot.driven))
+            self.same_contacts(robot, table, Path(d)/"sim"/"Kibi.xml")
+
+    def same_contacts(self, robot, table, path):
+        """In the exported model a forearm went straight through the head. It has to stop whatever the model of the trials stops."""
+        ours, m = pl.Plant(robot, table, {}), files.mujoco.MjModel.from_xml_path(str(path))
+        d, met = files.mujoco.MjData(m), set()
+        name = lambda n: "touch_"+files.tidy(n)
+        for pose in fitting.poses(robot, 24):
+            ours.place(rb.complete(robot, pose))
+            d.qpos[:7] = ours.d.qpos[:7]+[0, 0, 1, 0, 0, 0, 0]  # up in the air, so that nothing meets the floor
+            for j in robot.joints:
+                if not j.fixed:
+                    d.qpos[m.joint(j.name).qposadr[0]] = np.radians(pose[j.name])
+            files.mujoco.mj_forward(m, d)
+            theirs = {frozenset(m.geom(g).name for g in c.geom): c.dist for c in d.contact[:d.ncon] if c.dist < 0}
+            mine = {frozenset(map(name, pair)) for pair in ours.feet()[2] if "floor" not in pair}
+            self.assertTrue(all(theirs[k] > -1e-5 for k in set(theirs)-mine) and len(mine-set(theirs)) == 0, (mine ^ set(theirs), pose))
+            met |= mine
+        self.assertTrue([p for p in met if "touch_head" in p and any("forearm" in n or "hand" in n for n in p)], met)
 
     def test_the_shopping_list_counts_every_servo(self):
         rows = body.solids(body.build(["character", "servos.elbow=SC09"]))
@@ -641,7 +695,7 @@ class Agreement(unittest.TestCase):
     def setUpClass(cls):
         cls.folder = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
         cls.config = ["character", "without=bow,ears,hair,arm shells,leg shells",
-                      'add=[{"name":"left pack","link":"left_upper","box":[8,12,16],"at":[-32,0,-20],"mass_g":9}]']
+                      "add="+json.dumps([dict(name="left pack", link="left_upper", box=[8, 12, 16], at=[-32, 0, -20], mass_g=9), *cls.from_the_guide()])]
         robot = body.build(cls.config)
         rows, table = body.solids(robot), mass.table(robot)
         with mock.patch.object(files, "thickness", lambda m: (np.full(9, 2.), None)):           # slow, and not what this is about
@@ -652,6 +706,12 @@ class Agreement(unittest.TestCase):
         joints = [dict(name=j.name, limits=list(map(float, j.limits))) for j in robot.joints if not j.fixed]
         cls.page = dict(name="character", parts=parts, joints=joints)
         (cls.folder/"Character.html").write_text("const D="+json.dumps(cls.page, separators=(",", ":"), default=float)+";", encoding="utf-8")
+
+    @staticmethod
+    def from_the_guide():
+        """The part that README.md shows. It is printed and lighter than solid plastic, and every build with it was called wrong."""
+        text = (body.HERE/"README.md").read_text(encoding="utf-8")
+        return json.loads("{"+next(v for v in text.splitlines() if v.startswith('"add": '))+"}")["add"]
 
     def faults(self):
         return agree.compare(self.folder, cad_file=False)
@@ -671,11 +731,13 @@ class Agreement(unittest.TestCase):
             change(d)
             return self.folder/"Character.html", "const D="+json.dumps(d, separators=(",", ":"))+";"
         line = lambda name, start: next(v+"\n" for v in (self.folder/name).read_text(encoding="utf-8").splitlines() if v.startswith(start))
-        elbow = line("parts.csv", "left elbow servo,")
+        elbow, backpack = line("parts.csv", "left elbow servo,"), line("parts.csv", "backpack,")
+        self.assertIn(",12,", backpack)
         shin = f'{mass.table(body.build(self.config))["links"]["left_shin"]["mass_g"]*1e-3:.6g}'
         for (path, text), said in ((swap("parts.csv", line("parts.csv", "left shin,"), ""), "left shin is in"),
                                    (swap("shopping.csv", "17,STS3032 servo", "16,STS3032 servo"), "shopping.csv buys other servos"),
                                    (swap("parts.csv", elbow, elbow.replace("STS3032", "SC09")), "the configuration asks for"),
+                                   (swap("parts.csv", backpack, backpack.replace(",12,", ",32,")), "backpack was given 12 g"),
                                    (swap("sim/Kibi.xml", f'mass="{shin}"', 'mass="0.0111"'), "shin weighs 11.10 g in Kibi.xml"),
                                    (swap("sim/Kibi.urdf", f'<mass value="{shin}"', '<mass value="0.0111"'), "in Kibi.urdf"),
                                    (page(lambda d: d["parts"].pop()), "is in parts.csv but not in the page"),
@@ -728,6 +790,19 @@ class ServoBench(unittest.TestCase):
             r = servos.test(self.robot, self.table, "right_side", dict(hand_load_g=load))
             with self.subTest(load=load):
                 self.assertAlmostEqual(r["hold"]["torque_mNm"], self.by_hand("right_side", r["hold"]["at_deg"], load), delta=2.5)
+
+    def test_a_joint_that_hardly_turns_can_be_tested(self):
+        """With 6 deg of travel nothing was left of the sweep. With 10 the step began beyond the stop."""
+        for limits, steps in (([-1, 1], None), ([-3, 3], 4.), ([-5, 5], 8.), ([-14, 14], 10.)):
+            robot = body.build(["character", f"limits.neck={json.dumps(limits)}"])
+            r = servos.test(robot, self.table, "yaw")
+            with self.subTest(limits=limits):
+                asked = np.concatenate([t[0] for t in r["traces"].values()])
+                self.assertTrue(limits[0] <= asked.min() and asked.max() <= limits[1], (asked.min(), asked.max()))
+                self.assertEqual((r["step"]["ok"], r["dash"]["ok"]), (None, None) if steps is None else (True, True))
+                self.assertAlmostEqual(r["step"]["deg"], steps or 4/3, delta=.05)
+                self.assertEqual(r["verdict"], "good")
+                self.assertEqual("Too little travel" in servos.table_of(dict(joints=[r])), steps is None)
 
     def test_a_left_joint_is_tested_too_when_it_carries_something_else(self):
         """Only the right side was tested. A bag in the left hand took the left shoulder to its limit without a word."""
@@ -799,6 +874,14 @@ class Page(unittest.TestCase):
         self.assertEqual(([p["flip"] for p in parts], len({p["mesh"] for p in parts})), ([1, 1], 2))
         rows = {r.name: r for r in body.solids(body.build(["character"]))}
         self.assertEqual([n for n in rows if n.startswith("left ") and not show.mirrored(rows[n.replace("left", "right", 1)], rows[n])], [])
+
+    def test_a_move_that_a_body_cannot_do_is_named_and_not_a_crash(self):
+        """A head that hardly turns cannot look at the person it hands a cup to. The page had no recording then, and was not made at all."""
+        config = ["character", "limits.neck=[-3,3]"]
+        found = show.recorded((config, *show.MOVES[1]))
+        self.assertEqual((found["status"], "data" in found), ("fail", False))
+        self.assertIn("yaw", found["why"])
+        self.assertEqual(set(show.poses(body.build(["character"])))-set(show.poses(body.build(config))), {"Cup"})
 
     def test_poses_stay_inside_the_limits(self):
         robot = body.build(["character"])

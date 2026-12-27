@@ -32,6 +32,8 @@ import extras                   # noqa: E402
 import kit                      # noqa: E402
 from layout import FIELDS, GROUPS, Layout, inputs, left_out     # noqa: E402
 import recipe                   # noqa: E402
+import gaps                     # noqa: E402  from engine/shoulder, which kit puts on the path
+import robot as rb              # noqa: E402
 from robot import Joint, Robot, SIDES                           # noqa: E402
 
 ROOT = HERE.parents[1]
@@ -289,6 +291,7 @@ SLICES = {"head": [("head", 12, 999), ("head chin", 1.6, 12), ("head neck", -99,
           "foot": [("shoe", -99, -3), ("toe shoe", -3, 99)]}
 APART = {"ears": "head", "bow": "head bow"}                      # modules of the head that stick out get outlines of their own
 UNDER = {"face": "head jaw", "hair front": "head lock", "hair back": "head hem"}     # so do the lowest bits of these parts, because raised shoulders pass between them
+FLUSH = .3                                                      # an added part on a foot that ends this close above the sole counts as level with it: no contact of its own
 FLOOR = 1.5                                                     # a shoe's outline starts this far above the floor, which its sole points touch
 
 
@@ -330,8 +333,10 @@ def shapes(robot):
     """Collision shapes for the simulator, measured on the drawn parts, so what is left out or added counts. Then every pair that must never touch.
 
     Neighbours along one limb are left to fitting.py, which compares the real parts. So is the hardware inside the shoulder joints, but not what somebody added there.
+    An added part is kept from everything that at least two joints separate from it. The outlines are rounder than the parts, so where two of them
+    share space at rest already, that pair is left to fitting.py as well.
     """
-    ground, found = robot.dims["sole_z"]+FLOOR, {}
+    ground, found, mine = robot.dims["sole_z"]+FLOOR, {}, {}
     ours = {*APART.values(), *UNDER.values(), "head left lock", "head right lock", *(own+n for k, rows in SLICES.items() for own in ("", "right ", "left ") for n, _, _ in rows)}
     for part in outlines(robot):
         if part["kind"] in ("cosmetic", "provisional") or part["link"].endswith("_carrier") and part["module"] != "added":
@@ -341,13 +346,14 @@ def shapes(robot):
         if part["module"] == "added":
             region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("carrier", "upper", "forearm") else "shoe" if piece == "foot" else "leg")
             name = f"{region} {part['name']}"
-            rows = [(name+" (added)"*(name in ours), -999, 999)]
+            name += " (added)"*(name in ours)
+            rows, mine[name] = [(name, -999, 999)], part["mesh"][0][:, 2].min()
         elif part["module"] in APART:
             rows = [(f"{APART[part['module']]} {part['name']}" if part["module"] == "ears" else APART[part["module"]], -999, 999)]
         else:
             rows = [(own+n, lo, hi) for n, lo, hi in SLICES[piece]]
         for name, lo, hi in rows:
-            lo = max(lo, ground) if piece == "foot" else lo
+            lo = max(lo, ground) if piece == "foot" and name not in mine else lo
             q = sliced(*part["mesh"], lo, hi) if lo < hi else ()
             if name == "head neck" and part["name"] in UNDER and len(q):
                 name = UNDER[part["name"]]
@@ -367,7 +373,28 @@ def shapes(robot):
     pairs += [(a, b) for a in where for b in where if leg(a) and leg(b) and of(a, "right") and of(b, "left")]
     pairs += [(a, b) for a in where for b in where if arm(a) and not arm(b) and not (where[a].endswith("_carrier") and where[b] == "torso")]     # those two are neighbours
     pairs += [(a, b) for a in where for b in where if arm(a) and arm(b) and of(a, "right") and of(b, "left")]
+    pairs += [("floor", n) for n, low in mine.items() if where[n].endswith("_foot") and not -.05 <= low-robot.dims["sole_z"] <= FLUSH]
+    known = {frozenset(p) for p in pairs}
+    more = {frozenset((a, b)): (a, b) for a in mine for b in where if joints_between(robot, where[a], where[b]) > 1}
+    more = [p for k, p in more.items() if k not in known]
+    if more:
+        shape, at_rest = {n: gaps.Shape(*s) for _, n, _, s, _ in out}, rb.frames(robot, rb.rest(robot))
+        spot = lambda n: tuple(x[None] for x in at_rest[where[n]])
+        pairs += [(a, b) for a, b in more if gaps.measure(shape[a], shape[b], *spot(a), *spot(b))[0] > 0]
     return out, pairs
+
+
+def joints_between(robot, a, b):
+    """How many joints turn between two links."""
+    up = {j.child: j for j in robot.joints}
+
+    def chain(link):
+        out = set()
+        while link in up:
+            out |= {up[link].name}-{up[link].name if up[link].fixed else ""}
+            link = up[link].parent
+        return out
+    return len(chain(a) ^ chain(b))
 
 
 def outlines(robot):

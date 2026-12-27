@@ -21,7 +21,7 @@ python engine/character.py sim                       # the full trials and hard 
 | `Character.html` | The 3D page: take modules off, pull it apart, pose it, watch the moves, read the servo tests. One file, works on a phone and offline |
 | `print/` | One STL for each printed part, in a folder for each module, turned the way we suggest to print it. `print.csv` has material, weight, the area that needs support and how much of it is on the outside |
 | `Kibi.step` | The whole robot with named parts, for any CAD program |
-| `sim/Kibi.xml` | MuJoCo model with a position servo at each joint. `python -m mujoco.viewer --mjcf=runs/character/sim/Kibi.xml` opens it |
+| `sim/Kibi.xml` | MuJoCo model with a position servo at each joint. Limbs stop each other as in the trials. `python -m mujoco.viewer --mjcf=runs/character/sim/Kibi.xml` opens it |
 | `sim/Kibi.urdf` | The same body for ROS, PyBullet or Isaac |
 | `shopping.csv`, `parts.csv` | What to buy, and every part with its weight |
 
@@ -45,12 +45,12 @@ Type a change behind the command to try it once. To keep it, write it into `char
 A part of your own goes into the `add` list. This one weighs 12 g, sits on the back and is printed:
 
 ```json
-"add": [{"name": "backpack", "link": "torso", "box": [40, 14, 45], "at": [0, -40, -30], "mass_g": 12, "print": true}]
+"add": [{"name": "backpack", "link": "torso", "box": [40, 14, 45], "at": [0, -40.2, -30], "mass_g": 12, "print": true}]
 ```
 
-`link` is the part of the body it moves with, such as `head`, `torso`, `right_upper`, `right_forearm` or `left_foot`. `at` counts from that link's joint in mm, with x to Kibi's right, y forward and z up. The shape is a `box`, a `cylinder` as diameter and height, a `ball`, or a STEP `file` inside `design/`. The name takes plain letters, digits and signs. `build` tells you when something you added or swapped shares space with another part.
+`link` is the part of the body it moves with, such as `head`, `torso`, `right_upper`, `right_forearm` or `left_foot`. `at` counts from that link's joint in mm, with x to Kibi's right, y forward and z up. The shape is a `box`, a `cylinder` as diameter and height, a `ball`, or a STEP `file` inside `design/`. The name takes plain letters, digits and signs. `mass_g` is what the finished part weighs. Leave it out, and a printed part is weighed as solid plastic. `build` tells you when something you added or swapped shares space with another part.
 
-An added part gets weighed, collides in the simulation and shows up in the page and the files. It may sit on one side only. Then `servo` tests the joints of both sides that carry it. If it needs power, add `"power_w": 2`, and `power` counts it.
+An added part gets weighed, collides in the simulation and shows up in the page and the files. Only one that ends level with the sole of a foot gets no floor contact in the trials, so it adds no support there. It may sit on one side only. Then `servo` tests the joints of both sides that carry it. If it needs power, add `"power_w": 2`, and `power` counts it.
 
 A new kind of servo needs its case, tabs and horn in [character.json](../../design/character.json) and its torque and price in [parts.json](../../design/parts.json).
 
