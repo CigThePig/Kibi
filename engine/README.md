@@ -54,7 +54,7 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | Only one end of a guess is tried, or a joint limit is ignored | `test_size` Certainty |
 | Two tools disagree about the same body | `test_blocks` Bodies and Faults, `test_character` ServoBench, [show_check.cjs](character/show_check.cjs) |
 | A part that was left out still weighs something, or an added one weighs nothing | `test_character` Modules |
-| Drawn parts overlap, or the simulator sees a smaller body than the drawn one | `test_character` Fit and Outlines |
+| Drawn parts overlap, or the simulator sees a smaller body than the drawn one, or lets fingers pass through things | `test_character` Fit and Outlines, `test_hands` Exports |
 | A print file has a hole, loose pieces or a wall that is too thin | `test_character` Files |
 | A body is put together from parts drawn for another configuration, so the result depends on what was built before | `test_character` History |
 | One side is left out because it should mirror the other, or two joints meet only when both move, or a thin part slips between two looks | `test_character` Fit, ServoBench and Page, `test_hands` Fit |
@@ -64,6 +64,7 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | A thumb sits on the wrong side, a hand hangs in the wrong place, or its servo turns the wrong way | `test_hands` Sides and Interface |
 | A hand that was taken off still weighs something or draws current, or a swapped one comes from the cache | `test_hands` History and Choice |
 | A hand seems to hold something that is glued, still supported, or only touched by the palm, or a run that broke off counts | `test_hands` Bench |
+| A hand that never moves or never touches passes, because it is compared with where it is and not with where it was asked to be | `test_hands` Bench |
 | Strings, springs or stops are missing, and the hand still looks fine | `test_hands` Sums, Bench and Exports |
 | A supply is too small and nobody says so, or it is sized for parts that were left out or by a trial that broke off | `test_power` |
 | A body fails and the command still ends as if all was well | `test_blocks` Workbench |

@@ -398,7 +398,7 @@ def grasp(links, prop, friction=None, offset=(0, 0, 0), turned=0., carry=True, f
 
 
 def gestures(links, **k):
-    """No prop: each gesture from closed and back, against the sums in mechanism.py. Also how long the fastest closing takes."""
+    """No prop: each gesture from closed and back. The servo has to get to where it was asked to be, and the fingers to where mechanism.py puts them for that. Also how long the fastest closing takes."""
     b = Bench(links, **k)
     out, h = dict(test="gestures", reached={}), b.rig.h
     for name in ("open", "point", "relax", "present"):
@@ -408,7 +408,7 @@ def gestures(links, **k):
         b.run(hand.plan[-1][1]+.5, lambda t: hand.at(b.d.time-t0))
         got = {n: b.rows[-1]["hand"][i] for i, n in enumerate(b.q)}
         want = {kk: float(v) for kk, v in h.angles(np.array(got["spool"])).items()}
-        out["reached"][name] = dict(spool=round(got["spool"], 1), off_deg=round(max(abs(got[n]-want[n]) for n in got if n != "drum"), 1), torque_mNm=round(b.rows[-1]["torque"], 2), says_mNm=round(float(h.servo_torque(math.radians(got["spool"]), 0)), 2))
+        out["reached"][name] = dict(spool=round(got["spool"], 1), short_deg=round(abs(hand.plan[-1][3]-got["spool"]), 1), off_deg=round(max(abs(got[n]-want[n]) for n in got if n != "drum"), 1), torque_mNm=round(b.rows[-1]["torque"], 2), says_mNm=round(float(h.servo_torque(math.radians(got["spool"]), 0)), 2))
         t0 = b.d.time
         hand.plan = [(0., .5, got["spool"], 0.)]
         b.run(.9, lambda t: hand.at(b.d.time-t0))
@@ -417,8 +417,9 @@ def gestures(links, **k):
     first = len(b.rows)
     b.run(1., lambda t: 0.)
     q = [r["hand"][list(b.q).index("index_knuckle")] for r in b.rows[first:]]
-    out["close_s"] = round(next((i*EVERY*STEP for i, v in enumerate(q) if v > F["close_deg"]-4), math.inf), 2)
-    out["ok"] = bool(all(v["off_deg"] < 6 for v in out["reached"].values()) and out["close_s"] <= RULES["gates"]["close_time_s"]["max"])
+    opened = abs(q[0]-float(h.angles(np.array(digits.OPEN))["index_knuckle"])) < 6                  # a hand that never opened is closed at once
+    out["close_s"] = round(next((i*EVERY*STEP for i, v in enumerate(q) if v > F["close_deg"]-4), math.inf), 2) if opened else math.inf
+    out["ok"] = bool(all(v["off_deg"] < 6 and v["short_deg"] < 3 for v in out["reached"].values()) and out["close_s"] <= RULES["gates"]["close_time_s"]["max"])
     return b, out
 
 
@@ -448,7 +449,8 @@ def curls(links, **k):
     b.let_go()
     b.run(1.5)
     push = {n: round(float(np.mean([r["push"].get(n, 0.) for r in b.rows[-20:]])), 3) for n in sorted({n for r in b.rows for n in r["push"]})}
-    out = dict(test="wall", push_n=push, most_n=max(push.values(), default=0.), ok=bool(max(push.values(), default=0.) <= RULES["gates"]["touch_force_n"]["max"]))
+    both = all(any(n.startswith(digit) and v > 0 for n, v in push.items()) for digit in ("index", "fingers"))           # what never gets to the wall does not push gently
+    out = dict(test="wall", push_n=push, most_n=max(push.values(), default=0.), ok=bool(both and max(push.values()) <= RULES["gates"]["touch_force_n"]["max"]))
     return b, out
 
 
@@ -489,7 +491,7 @@ def failures(links):
     hand.ask("grasp", now=b.d.time)
     b.run(1.5, lambda t: hand.at(b.d.time))
     push = max(sum(r["push"].values()) for r in b.rows[-40:])
-    out["index held back while closing"] = dict(after=reach(b), push_n=round(push, 3), harmless=bool(push <= limit and of(b, "fingers_knuckle") > 70))
+    out["index held back while closing"] = dict(after=reach(b), push_n=round(push, 3), harmless=bool(0 < push <= limit and of(b, "fingers_knuckle") > 70))
     b = Bench(links, obstacle=((-60, -30, -33), (-19.2, 30, -20)))
     hand = hand_command.Hand("one")
     hand.ask("open", now=0.)

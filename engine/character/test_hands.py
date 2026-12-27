@@ -301,6 +301,10 @@ class Bench(unittest.TestCase):
             with self.subTest(lost):
                 _, r = bench.gestures(self.links, rig=tendons.Rig(broken=(lost,)))
                 self.assertFalse(r["ok"], r)
+        for weak in (0., .1):                                   # a servo that stalls has fingers just where its hub is, but the hub is not where it was asked to be
+            with self.subTest(weak):
+                _, r = bench.gestures(self.links, rig=tendons.Rig(servo_torque=weak))
+                self.assertFalse(r["ok"], r)
         real = tendons.Rig.joint                                # without its stop the drum does not follow the hub, so the three fingers stay shut
         with mock.patch.object(tendons.Rig, "joint", lambda rig, name, *a: re.sub(' range="[^"]*"', "", real(rig, name, *a)) if name == "drum" else real(rig, name, *a)):
             self.assertFalse(bench.gestures(self.links)[1]["ok"])
@@ -350,6 +354,13 @@ class Bench(unittest.TestCase):
         kept = [dict(name="rod", ok=True), dict(name="ball", ok=False)]
         self.assertEqual(bench.surprises(kept, kept), [])
         self.assertEqual(bench.surprises([dict(name="rod", ok=False), dict(name="cup", ok=True)], kept), ["   rod: fails, used to pass", "   cup: passes, was not there"])
+
+    def test_a_push_counts_as_small_only_when_there_is_one(self):
+        self.assertTrue(bench.curls(self.links)[1]["ok"])
+        for lost in ("index spring", "group spring"):           # that finger never gets to the wall
+            with self.subTest(lost):
+                _, r = bench.curls(self.links, rig=tendons.Rig(broken=(lost,)))
+                self.assertFalse(r["ok"], r)
 
     def test_nothing_that_breaks_or_jams_makes_it_dangerous(self):
         r = bench.failures(self.links)
@@ -518,6 +529,26 @@ class Exports(unittest.TestCase):
         d = files.mujoco.MjData(m)
         files.mujoco.mj_resetDataKeyframe(m, d, 0)
         self.assertFalse(files.opened(m, d, body.free_hands(self.robot))["right"]["ok"])         # a hand without its string does not open, and that is seen
+
+    def test_fingers_that_turn_still_meet_the_floor_the_head_and_the_other_arm(self):
+        """The outline of a whole digit gives way to one for each piece of it. The pairs of the old outline went with it, so in the simulator file the fingers passed through everything."""
+        free, piece = body.free_hands(self.robot), {f"right {word}": {f"right {k}" for k in links} for word, links in digits.DIGITS.items()}
+        shaped = {name for _, name, *_ in free.shapes}
+        for word, links in piece.items():
+            before = [p for p in self.robot.clear_of if word in p]
+            self.assertTrue({"floor", "head", "torso"} <= {n for p in before for n in p}, word)
+            self.assertEqual({tuple(link if n == word else n for n in p) for p in before for link in links & shaped}-set(free.clear_of), set())
+        self.assertEqual({n for p in free.clear_of for n in p}-{"floor"}-shaped, set())
+        m = files.mujoco.MjModel.from_xml_path(str(self.folder/"sim"/"Kibi.xml"))
+        d = files.mujoco.MjData(m)
+        files.mujoco.mj_resetDataKeyframe(m, d, 0)
+        files.mujoco.mj_forward(m, d)
+        on = lambda: {m.body(int(m.geom_bodyid[g])).name for c in d.contact if m.geom("floor").id in c.geom for g in c.geom}
+        fingers = {f"right_{k}" for k in ("index1", "index2", "fingers1", "fingers2")}
+        self.assertEqual(on()&fingers, set())
+        d.qpos[2] -= max(d.body(k).xpos[2] for k in fingers)    # sunk into the floor up to its knuckles
+        files.mujoco.mj_forward(m, d)
+        self.assertEqual(fingers-on(), set())
 
     def test_files_and_page_agree_and_every_planted_fault_is_named(self):
         faults = lambda: agree.compare(self.folder, cad_file=False)

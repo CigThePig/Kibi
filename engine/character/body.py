@@ -421,19 +421,20 @@ def hands_at(robot, turn):
 
 
 def free_hands(robot):
-    """The same body with fingers that turn, for whatever follows them through a gesture. Every finger has an outline of its own here instead of one around all it can do."""
+    """The same body with fingers that turn, for whatever follows them through a gesture. Every piece of a finger has an outline of its own here instead of one around all the digit can do, and is kept from the same things."""
     mine = {j.child for j in robot.joints if j.child.rpartition("_")[2] in digits.LINKS}
     if not mine:
         return robot
     out = copy.copy(robot)
     out.joints = [replace(j, fixed=False) if j.child in mine else j for j in robot.joints]
-    held = {f"{side} {digit}" for side, _ in SIDES for digit in digits.DIGITS}
-    rows = {}
+    held, rows = {f"{side} {digit}": [f"{side} {link}" for link in links] for side, _ in SIDES for digit, links in digits.DIGITS.items() if f"{side}_{links[0]}" in mine}, {}
     for part in outlines(robot):
         if part["link"] in mine and part["kind"] == "designed" and not part["link"].endswith(digits.INSIDE):
             rows.setdefault(part["link"], []).append(part["mesh"][0])
     out.shapes = [s for s in robot.shapes if s[1] not in held]+[(link, link.replace("_", " "), "hull", hull(np.concatenate(q), FACES[""]), (0., 0., 0.)) for link, q in rows.items()]
-    out.clear_of = [p for p in robot.clear_of if not held & set(p)]
+    shaped = {name for _, name, *_ in out.shapes}
+    now = lambda name: [n for n in held[name] if n in shaped] if name in held else [name]          # what a digit must not touch, none of its pieces may
+    out.clear_of = [(a, b) for p in robot.clear_of for a in now(p[0]) for b in now(p[1])]
     return out
 
 
