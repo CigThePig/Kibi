@@ -264,6 +264,12 @@ def fmt(v, k=1.):
     return " ".join(f"{float(x)*k:.6g}" for x in np.atleast_1d(v))
 
 
+def soles(robot, link):
+    """The eight points of a foot that carry the robot, as in the trials. Its outline ends a little higher."""
+    s, f = 1 if link.startswith("right") else -1, robot.dims["foot"]
+    return [(s*x, y, robot.dims["sole_z"]+.5) for x, y in pl.rounded(f["x"], f["y"], f.get("corner", 6.))]
+
+
 def mjcf(robot, table, meshes):
     """A simple model to play with: position servos as strong and as quick as the real ones are said to be. The trials of this repository use a finer motor model."""
     look, touch = meshes
@@ -273,7 +279,7 @@ def mjcf(robot, table, meshes):
            '<default class="touch"><geom type="mesh" contype="1" conaffinity="0" group="3" rgba=".3 .6 1 .3" density="0"/></default></default>', '<asset>',
            '<texture name="grid" type="2d" builtin="checker" rgb1=".93 .91 .87" rgb2=".88 .86 .82" width="256" height="256"/><material name="grid" texture="grid" texrepeat="40 40"/>']
     out += [f'<mesh name="{n}" file="{n}.stl"/>' for rows in look.values() for n, _ in rows]+[f'<mesh name="{n}" file="{n}.stl"/>' for rows in touch.values() for n, _ in rows]
-    out += ['</asset>', '<worldbody>', '<light pos="0 1 2" dir="0 -.5 -1" directional="true"/>', '<geom name="floor" type="plane" size="2 2 .1" material="grid" contype="0" conaffinity="1" friction="0.8"/>']
+    out += ['</asset>', '<worldbody>', '<light pos="0 1 2" dir="0 -.5 -1" directional="true"/>', '<geom name="floor" type="plane" size="2 2 .1" material="grid" contype="1" conaffinity="0" friction="0.8"/>']
     children = {}
     for j in robot.joints:
         children.setdefault(j.parent, []).append(j)
@@ -287,8 +293,7 @@ def mjcf(robot, table, meshes):
         out.extend(f'<geom class="look" mesh="{n}" rgba="{rgba(c)}"/>' for n, c in look.get(name, []))
         out.extend(f'<geom class="touch" name="{n}" mesh="{n}"/>' for n, _ in touch.get(name, []))
         if name.endswith("_foot"):
-            s, f = 1 if name.startswith("right") else -1, robot.dims["foot"]
-            out.extend(f'<geom name="{name} {k}" type="sphere" size=".0005" pos="{fmt((s*x, y, robot.dims["sole_z"]+.5), 1e-3)}" density="0" group="3"/>' for k, (x, y) in enumerate(pl.rounded(f["x"], f["y"], f.get("corner", 6.))))
+            out.extend(f'<geom name="{name} {k}" type="sphere" size=".0005" pos="{fmt(p, 1e-3)}" density="0" contype="1" conaffinity="0" group="3"/>' for k, p in enumerate(soles(robot, name)))
         if name == "torso":
             out.append(f'<site name="imu" pos="0 0 {robot.dims["imu_z"]*1e-3:.6g}" size=".002"/>')
         for j in children.get(name, []):
@@ -306,9 +311,10 @@ def mjcf(robot, table, meshes):
     height = -min((q@np.array([0, 0, robot.dims["sole_z"]])+p)[2] for k, (q, p) in f.items() if k.endswith("_foot"))
     out.append(f'<body name="torso" pos="0 0 {height*1e-3:.6g}"><freejoint name="root"/>')
     link("torso")
-    # Everything touches the floor by its class. What else must not pass through each other is listed, as in the trials.
-    file = {name: n for rows in touch.values() for n, name in rows}
-    out += ['</body>', '</worldbody>', '<contact>', *(f'<pair geom1="{file[a]}" geom2="{file[b]}" condim="3" friction="0.4 0.4 0.005 0.0001 0.0001"/>' for a, b in robot.clear_of if a != "floor"), '</contact>', '<actuator>', *motors, '</actuator>', '<sensor><gyro name="gyro" site="imu"/><accelerometer name="accel" site="imu"/></sensor>',
+    # Nothing of the robot or the floor meets by its class, only what is listed here, as in the trials. Something you put next to them, such as a cup, meets all of it.
+    file, mu = {"floor": "floor", **{name: n for rows in touch.values() for n, name in rows}}, case["floor_friction"]
+    stand = [f'<pair geom1="floor" geom2="{side}_foot {k}" condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001"/>' for side, _ in rb.SIDES for k in range(8)]
+    out += ['</body>', '</worldbody>', '<contact>', *stand, *(f'<pair geom1="{file[a]}" geom2="{file[b]}" condim="3" friction="0.4 0.4 0.005 0.0001 0.0001"/>' for a, b in robot.clear_of), '</contact>', '<actuator>', *motors, '</actuator>', '<sensor><gyro name="gyro" site="imu"/><accelerometer name="accel" site="imu"/></sensor>',
             f'<keyframe><key name="rest" qpos="0 0 {height*1e-3:.6g} 1 0 0 0 {fmt(order)}" ctrl="{fmt(order)}"/></keyframe>', '</mujoco>']
     return "\n".join(out)+"\n"
 
@@ -322,6 +328,8 @@ def urdf(robot, table, meshes):
         out.append(f'<link name="{name}"><inertial><origin xyz="{fmt(p)}"/><mass value="{m:.6g}"/><inertia ixx="{i[0, 0]:.6g}" iyy="{i[1, 1]:.6g}" izz="{i[2, 2]:.6g}" ixy="{i[0, 1]:.6g}" ixz="{i[0, 2]:.6g}" iyz="{i[1, 2]:.6g}"/></inertial>')
         out += [f'<visual><geometry><mesh filename="meshes/{n}.stl"/></geometry><material name="{c}"/></visual>' for n, c in look.get(name, [])]
         out += [f'<collision><geometry><mesh filename="meshes/{n}.stl"/></geometry></collision>' for n, _ in touch.get(name, [])]
+        if name.endswith("_foot"):
+            out += [f'<collision><origin xyz="{fmt(p, 1e-3)}"/><geometry><sphere radius="0.0005"/></geometry></collision>' for p in soles(robot, name)]
         out.append('</link>')
     for j in robot.joints:
         out.append(f'<joint name="{j.name}" type="{"fixed" if j.fixed else "revolute"}"><parent link="{j.parent}"/><child link="{j.child}"/><origin xyz="{fmt(j.at, 1e-3)}"/>')

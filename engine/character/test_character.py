@@ -4,6 +4,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -35,6 +36,7 @@ import mass
 import moving
 import plant as pl
 import recipe
+import replay
 import robot as rb
 
 size = blocks.size
@@ -69,6 +71,21 @@ class Modules(unittest.TestCase):
 
     def test_every_module_in_the_list_has_parts(self):
         self.assertEqual(set(MODULES)-{r.module for r in body.solids(body.build(["character"]))}, set())
+
+    def test_the_drawn_hand_is_where_the_moves_think_the_palm_is(self):
+        """The forearm was always drawn for an arm of 110 mm. With 160 the moves held the cup 10 mm beyond the fingertips."""
+        ends = {}
+        for arm in (98, 110, 160):
+            c = size.load("character", ["legs=stand", f"arm_mm={arm}"])
+            with mock.patch.object(body, "shapes", lambda robot: ([], [])):        # nothing has to be drawn for that
+                robot = body.drawn(c)
+            hand = next(p for p in layout.draw(draw.Inputs(body.wanted(c, "arm")), "arm") if p.name == "right hand").shape.BoundingBox()
+            ends[arm] = round(robot.tip[1][2]-hand.zmin, 3), round(hand.zmax-robot.tip[1][2], 3)
+            with self.subTest(arm):
+                self.assertEqual(robot.dims["arm"], (arm/2, max(arm/2, 55.)))      # half of a short arm has no room for the servo and the hand
+                self.assertEqual(robot.tip[1][2], -robot.dims["arm"][1])
+        self.assertEqual(len(set(ends.values())), 1, ends)
+        self.assertGreater(min(ends[110]), 10)
 
     def test_a_stand_is_as_long_and_as_wide_as_asked(self):
         """The drawn stand was turned by a quarter: sizing said how far it can tip, and the trials stood it on the other side."""
@@ -383,6 +400,14 @@ class Fit(unittest.TestCase):
         self.assertLess(far["free"][1], 165)
         self.assertTrue(far["stopped_by"][1])
 
+    def test_a_body_on_a_stand_is_not_asked_to_use_its_legs(self):
+        """fit stopped with an error for every body on a stand, because it can neither shift its weight nor dip."""
+        stand = body.build(["character", "legs=stand"])
+        self.assertEqual((fitting.asked_of(stand), fitting.asked_of(self.robot)), (["hello", "offer"], ["shift", "bend", "hello", "offer"]))
+        for trial in fitting.asked_of(stand):
+            with self.subTest(trial):
+                self.assertTrue(fitting.along(stand, trial, self.only(stand, "right hand", "left hand"), neighbours=False)["reached"])
+
     def test_two_thin_parts_that_pass_between_two_looks_are_found(self):
         """0.4 mm wide, 20 mm from the elbow: they share space for 2 deg only, between the 5 deg steps of the old sweep."""
         a, at = np.radians(37.5), self.robot.joint("right_elbow").at
@@ -683,25 +708,51 @@ class Files(unittest.TestCase):
             self.assertTrue(r["stands"])
             text = (Path(d)/"sim"/"Kibi.xml").read_text(encoding="utf-8")
             self.assertEqual(text.count("<position "), len(robot.driven))
-            self.same_contacts(robot, table, Path(d)/"sim"/"Kibi.xml")
+            met = self.same_contacts(robot, table, Path(d)/"sim"/"Kibi.xml")
+            self.assertTrue([p for p in met if "touch_head" in p and any("forearm" in n or "hand" in n for n in p)], met)
+            u = files.mujoco.MjModel.from_xml_path(str(Path(d)/"sim"/"Kibi.urdf"))
+            low = [robot.dims["sole_z"]*1e-3, u.geom_pos[u.geom_type == files.mujoco.mjtGeom.mjGEOM_SPHERE][:, 2]-.0005]
+            self.assertEqual(len(low[1]), 16)                   # it stood 1.5 mm too low, on the outlines of its shoes
+            self.assertLess(np.abs(low[1]-low[0]).max(), 1e-6)
+
+    def test_what_adds_no_support_in_the_trials_adds_none_in_the_exported_model(self):
+        """A pad level with a sole carried the exported robot and not the one in the trials, so one of them tipped later."""
+        sole = body.build(["character"]).dims["sole_z"]
+        robot = with_added(dict(name="pad", link="left_foot", box=[30, 60, 4], at=[0, -40, sole+2], mass_g=1), dict(name="spur", link="right_foot", box=[4, 6, 4], at=[0, -24, sole+1], mass_g=1))
+        table = mass.table(robot)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/"sim"/"Kibi.xml"
+            files.simulators(robot, table, body.solids(robot), path.parent)
+            met = self.same_contacts(robot, table, path)
+            self.assertIn(frozenset(("floor", "touch_right-shoe-spur")), met)
+            self.assertNotIn(frozenset(("floor", "touch_left-shoe-pad")), met)
+            # Something that is put next to the robot meets the floor and the robot.
+            path.write_text(path.read_text(encoding="utf-8").replace("</worldbody>", '<body name="ball"><freejoint/><geom name="ball" type="sphere" size=".2"/></body></worldbody>'), encoding="utf-8")
+            m = files.mujoco.MjModel.from_xml_string(re.sub("<keyframe>.*</keyframe>", "", path.read_text(encoding="utf-8")).replace('meshdir="meshes"', f'meshdir="{path.parent/"meshes"}"'))
+            hit = files.mujoco.MjData(m)
+            files.mujoco.mj_forward(m, hit)
+            other = {m.geom(g).name for c in hit.contact[:hit.ncon] for g in c.geom if "ball" in [m.geom(k).name for k in c.geom]}
+            self.assertLessEqual({"floor", "touch_torso", "touch_left-shoe-pad"}, other)
 
     def same_contacts(self, robot, table, path):
-        """In the exported model a forearm went straight through the head. It has to stop whatever the model of the trials stops."""
+        """In the exported model a forearm went straight through the head. It has to stop whatever the model of the trials stops, and nothing else."""
         ours, m = pl.Plant(robot, table, {}), files.mujoco.MjModel.from_xml_path(str(path))
         d, met = files.mujoco.MjData(m), set()
-        name = lambda n: "touch_"+files.tidy(n)
-        for pose in fitting.poses(robot, 24):
+        name = lambda n: n if n == "floor" else n.replace(" sole", "") if " sole " in n else "touch_"+files.tidy(n)
+        touching = lambda model, data, call: {frozenset(call(model.geom(g).name) for g in c.geom): c.dist for c in data.contact[:data.ncon] if c.dist < 0}
+        rest = rb.complete(robot, rb.rest(robot))
+        for pose in (rest, *({**rest, "right_ankle_pitch": a, "left_ankle_pitch": a} for a in (-15., 15.)), *fitting.poses(robot, 24)):
             ours.place(rb.complete(robot, pose))
-            d.qpos[:7] = ours.d.qpos[:7]+[0, 0, 1, 0, 0, 0, 0]  # up in the air, so that nothing meets the floor
+            d.qpos[:7] = ours.d.qpos[:7]
             for j in robot.joints:
                 if not j.fixed:
                     d.qpos[m.joint(j.name).qposadr[0]] = np.radians(pose[j.name])
             files.mujoco.mj_forward(m, d)
-            theirs = {frozenset(m.geom(g).name for g in c.geom): c.dist for c in d.contact[:d.ncon] if c.dist < 0}
-            mine = {frozenset(map(name, pair)) for pair in ours.feet()[2] if "floor" not in pair}
-            self.assertTrue(all(theirs[k] > -1e-5 for k in set(theirs)-mine) and len(mine-set(theirs)) == 0, (mine ^ set(theirs), pose))
-            met |= mine
-        self.assertTrue([p for p in met if "touch_head" in p and any("forearm" in n or "hand" in n for n in p)], met)
+            theirs, mine = touching(m, d, str), touching(ours.m, ours.d, name)
+            only = {k: v for a, b in ((mine, theirs), (theirs, mine)) for k, v in a.items() if k not in b}
+            self.assertFalse({k: v for k, v in only.items() if v < -1e-5}, pose)        # files round to less than that
+            met |= {k for k, v in mine.items() if v < -1e-5}
+        return met
 
     def test_the_shopping_list_counts_every_servo(self):
         rows = body.solids(body.build(["character", "servos.elbow=SC09"]))
@@ -893,6 +944,9 @@ class Page(unittest.TestCase):
             rows = {r.name: r for r in body.solids(robot)}
             with self.subTest(robot.dims["config"]["add"][1]):
                 self.assertEqual(bool(show.mirrored(rows["right pack"], rows["left pack"])), alike)
+                shown = {p["name"]: p["flip"] for p in replay.parts_of(robot, SimpleNamespace(add=lambda shape: 0))}
+                self.assertEqual(shown["left pack"], -1 if alike else 1)        # the page of the trials went by volume alone
+                self.assertEqual({v for k, v in shown.items() if k.startswith("left ") and "pack" not in k and rows[k].link.startswith("left_")}, {-1})
         parts, mesh = show.geometry(turned, [r for r in body.solids(turned) if r.name.endswith("pack")])
         self.assertEqual(([p["flip"] for p in parts], len({p["mesh"] for p in parts})), ([1, 1], 2))
         rows = {r.name: r for r in body.solids(body.build(["character"]))}

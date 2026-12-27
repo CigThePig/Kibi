@@ -232,11 +232,16 @@ def task(job):
 task.config = task.rows = None
 
 
+def asked_of(robot):
+    """The moves that this body has to do. On a stand it has no legs to shift its weight or to dip with."""
+    return [t for t in TRIALS if robot.legs != "stand" or t not in ("shift", "bend")]
+
+
 def everything(config):
     """Closed meshes, overlaps at rest, free travel of every joint, the paths of the trials, and random poses."""
     robot = body.build(config)
     rows = parts(robot)                                         # drawn before the processes start
-    jobs = [(config, "path", (t, s)) for t in TRIALS for s in (True, False)]+[(config, "poses", (k,)) for k in range(8)]+[(config, "sweep", j) for j in turning(robot)]
+    jobs = [(config, "path", (t, s)) for t in asked_of(robot) for s in (True, False)]+[(config, "poses", (k,)) for k in range(8)]+[(config, "sweep", j) for j in turning(robot)]
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
         found = list(crew.map(task, jobs))
     of = lambda what: [f for f, (_, w, _) in zip(found, jobs) if w == what]

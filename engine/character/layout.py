@@ -48,6 +48,9 @@ def inputs(c, servo_of, mass_of, group=None):
         out["eyes"] = c["eyes"]
     return out
 
+SOCKET = 17.                                                    # mm from the floor of the elbow servo's cradle to the lower end of the socket for the hand
+PALM = 18.96                                                    # and from there to the middle of the palm, where a cup is held
+
 
 class Layout:
     """Every length that more than one part has to agree on, from the result of inputs()."""
@@ -59,6 +62,10 @@ class Layout:
             self.bay["hip_roll"] = Bay("STS3032")               # the pelvis is the same print, with empty places for the legs
         self.shoulder, self.chin, self.neck_horn, self.shoulder_gap = p["shoulder"], p["chin"], p["neck_horn"], p["shoulder_gap"]
         self.arm, self.elbow_out = c["arm_mm"]/2, p["elbow_out"]
+        E = self.bay["elbow"]
+        short = round(E.far+E.j["pocket"]+E.j["wall"]+SOCKET+PALM, 6)       # with the hand right below the elbow servo
+        self.fore = max(self.arm, short)                         # elbow to palm. Half of a short arm has no room for the servo and the hand
+        self.socket = SOCKET+round(self.fore-short, 6)           # a longer arm gets a longer neck between servo and hand
         self.hub = 2.6
         P, R = self.bay["shoulder_pitch"], self.bay["shoulder_roll"]
         self.shoulder_x = self.shoulder_gap/2+P.face+self.hub+R.j["pocket"]+R.half

@@ -71,8 +71,8 @@ def drawn(c):
         rest += [0., float(c["hang_deg"]), 10.]
     _, sizes = size.body(c)
     heights = dict(crown=c["height_mm"], chin=L.chin, shoulder=L.shoulder, hip=L.hip_pitch, knee=(L.hip_pitch+L.ankle_pitch)/2, ankle=L.ankle_pitch, thigh=L.half)
-    dims = dict(id=c["name"], config=c, heights=heights, sizes=sizes, span=2*L.shoulder_x, arm=(L.arm, L.arm), rest_upper=dict(zip(channels, rest)), front_gear_deg=0., imu_z=z(L.deck)+4, push_z=.3*z(L.hip_pitch),
-                tip=("right_forearm", (0., 0., -L.arm)), half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
+    dims = dict(id=c["name"], config=c, heights=heights, sizes=sizes, span=2*L.shoulder_x, arm=(L.arm, L.fore), rest_upper=dict(zip(channels, rest)), front_gear_deg=0., imu_z=z(L.deck)+4, push_z=.3*z(L.hip_pitch),
+                tip=("right_forearm", (0., 0., -L.fore)), half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
     if c["legs"] == "stand":
         l, w = c["stand_mm"]                                    # length and width, as for a foot and as sizing and blocks.py read it
         rows += [Joint(f"{side}_stand", "torso", f"{side}_foot", (0, 0, -L.shoulder), (0, 1, 0), (0, 0), fixed=True) for side, _ in SIDES]

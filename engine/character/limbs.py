@@ -114,7 +114,7 @@ def arm(add, L):
     # Forearm: the elbow servo on top and a square socket for the hand below.
     here = lambda s: at(s, out)
     floor = -E.far-j["pocket"]-j["wall"]
-    s0, s1 = floor-17, floor+.5
+    s0, s1 = floor-L.socket, floor+.5
     fore = join(here(E.cradle()), box((-6.6, -6.6, s0), (6.6, 6.6, s1)))
     fore = fore.cut(*[here(c) for c in E.pocket()], box((-4.1, -4.1, s0-1), (4.1, 4.1, s0+12)), cyl("x", 1.1, -9, 0, (0, s0+5)), cyl("y", .85, -9, -4.9, (-3.4, s0+9)))
     add("forearm", "forearm", kit.solid(fore), colour="shell", module="arm frame", note="Holds the elbow servo. Print it in white. The hand plugs into the square socket.")

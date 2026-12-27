@@ -158,6 +158,16 @@ def story(meta, row, tilt, time, exp=None):
     return sorted(out, key=lambda e: e["t"])
 
 
+def mirror_image(a, b):
+    """Whether b is the mirror image of a: as large, in the mirrored place, reaching as far to all sides, and with its volume spread the same way."""
+    def told(shape, s):
+        volume, centre, spread = cad.sd.properties(shape)
+        box = shape.BoundingBox()
+        ends = np.sort(np.array([[box.xmin, box.ymin, box.zmin], [box.xmax, box.ymax, box.zmax]])*s, axis=0)
+        return np.r_[np.cbrt(volume), centre*s, ends.ravel(), (spread*np.outer(s, s)/volume/np.ptp(ends, axis=0).max()).ravel()]
+    return np.abs(told(a, np.array([-1, 1, 1]))-told(b, np.ones(3))).max() < .05
+
+
 def parts_of(robot, meshes):
     """Every solid once. A left part that mirrors a right one reuses its mesh."""
     rows = cad.everything(robot)
@@ -165,11 +175,11 @@ def parts_of(robot, meshes):
     out = []
     for r in rows:
         twin = known.get(r.name.replace("left ", "right ", 1)) if r.name.startswith("left ") and r.link.startswith("left_") else None
-        if twin and abs(twin[1]-r.shape.Volume()) < 1e-3*twin[1]+1e-3:
+        if twin and mirror_image(twin[1], r.shape):
             index, flip = twin[0], -1
         else:
             index, flip = meshes.add(r.shape), 1
-            known[r.name] = (index, r.shape.Volume())
+            known[r.name] = index, r.shape
         blocks = robot.shapes is not None
         shell = any(s in r.name for s in (SHELLS+("torso shell",) if blocks else SHELLS)) and r.group == "upper" and (blocks or r.kind != "provisional")
         b = r.shape.BoundingBox()
