@@ -236,6 +236,9 @@ class Bench:
         if self.prop is not None:
             p, R = self.place()
             row.update(prop=[*map(float, p)], turn=[*map(float, R.ravel())])
+        if self.m.nmocap:
+            row["supports"] = [[float(v)*1e3 for v in p] for p in d.mocap_pos]
+        row["down"] = [round(float(v)/G, 5) for v in self.m.opt.gravity]
         row["push"] = self.touching()
         self.rows.append(row)
 

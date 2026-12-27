@@ -95,6 +95,15 @@ def shoot(rows, view, size, scale=None, middle=None, paper=PAPER, lines=True, fi
         q = np.asarray(q, float)
         return (float((q@r-centre[0])*scale+size[0]/2), float(size[1]/2-(q@u-centre[1])*scale))
     place.scale = scale
+
+    def spot(i):
+        """A pixel where row i is really seen, close to the middle of what is seen of it. None if it is hidden."""
+        y, x = np.nonzero(ident == i)
+        if not len(x):
+            return None
+        k = np.argmin((x-x.mean())**2+(y-y.mean())**2)
+        return float(x[k]/finer), float(y[k]/finer)
+    place.spot = spot
     return picture, place
 
 
