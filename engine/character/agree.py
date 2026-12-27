@@ -136,7 +136,7 @@ def compare(folder, cad_file=True):
     robot = body.drawn(c)
     trial = pl.Plant(robot, mass.table(robot)).m
     joints = {j["name"]: tuple(j["limits"]) for j in data["joints"]}
-    fingers = {j["name"]: tuple(j["limits"]) for h in data["hands"].values() for j in h["joints"]}
+    fingers = {j["name"]: tuple(j["limits"]) for h in data.get("hands", {}).values() for j in h["joints"]}
     everything = {**joints, **fingers}
     for name, (links, turns) in {"Kibi.xml": links_of_mujoco(mujoco.MjModel.from_xml_path(str(folder/"sim"/"Kibi.xml"))), "Kibi.urdf": links_of_urdf(folder/"sim"/"Kibi.urdf"), "the body of the trials": links_of_mujoco(trial)}.items():
         same(name, links, link, "the links of parts.csv")
