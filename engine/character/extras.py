@@ -73,4 +73,16 @@ def own_shape(part):
     path = (size.DESIGN/v).resolve()
     if size.DESIGN.resolve() not in path.parents:
         raise ValueError(f"{part['name']}: put the file inside the design folder")
-    return cq.importers.importStep(str(path)).val()
+    return from_file(part["name"], path)
+
+
+def from_file(name, path):
+    """All solids of a STEP file as one part. Some programs write them as several shapes side by side, others as one group."""
+    if not path.is_file():
+        raise ValueError(f"{name}: there is no {path.name} in the design folder")
+    found = cq.importers.importStep(str(path)).vals()
+    solids = [s for v in found for s in v.Solids()]
+    faces = lambda shapes: {f.hashCode() for v in shapes for f in v.Faces()}
+    if not solids or faces(found)-faces(solids):
+        raise ValueError(f"{name}: {path.name} has surfaces that do not close to a solid, so they have no weight. Export it with solids only")
+    return solids[0] if len(solids) == 1 else cq.Compound.makeCompound(solids)

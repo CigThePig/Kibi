@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,7 @@ from unittest import mock
 import cadquery as cq
 import numpy as np
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 import trimesh
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -86,6 +88,34 @@ class Modules(unittest.TestCase):
                 self.assertEqual(robot.tip[1][2], -robot.dims["arm"][1])
         self.assertEqual(len(set(ends.values())), 1, ends)
         self.assertGreater(min(ends[110]), 10)
+
+    def test_a_step_file_is_added_with_all_its_solids(self):
+        """Of several shapes side by side only the first was taken. It was weighed, simulated and exported, so every check agreed."""
+        design = size.DESIGN
+        cube, far, sheet = kit.box((-5, -5, -5), (5, 5, 5)), kit.box((25, -5, -5), (35, 5, 5)), cq.Face.makePlane(5, 5, (0, 0, 40))
+
+        def written(name, *shapes):
+            w = STEPControl_Writer()
+            for s in shapes:
+                w.Transfer(s.wrapped, STEPControl_AsIs)
+            w.Write(str(Path(d)/name))
+            return dict(name="lamp", link="torso", file=name, at=[0, 80, -30], turn_deg=90)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(size, "DESIGN", Path(d)):
+            for f in Path(design).glob("*.json"):
+                shutil.copy(f, d)
+            for name, shapes, solids in (("one.step", [cube], 1), ("side by side.step", [cube, far], 2), ("group.step", [cq.Compound.makeCompound([cube, far])], 2)):
+                with self.subTest(name):
+                    robot = with_added(written(name, *shapes))
+                    part = next(r for r in body.solids(robot) if r.name == "lamp")
+                    self.assertEqual(len(part.shape.Solids()), solids)
+                    self.assertAlmostEqual(part.shape.Volume(), 1000*solids, 3)
+                    self.assertAlmostEqual(next(s[0] for _, n, _, s, _ in robot.shapes if n == "torso lamp")[:, 1].max(), 80+(35 if solids > 1 else 5), 3)
+                    self.assertAlmostEqual(mass.table(robot)["total_g"]-mass.table(body.build(["character"]))["total_g"], part.mass, 6)
+            for name, shapes in (("loose.step", [cube, sheet]), ("only a sheet.step", [sheet])):
+                with self.subTest(name), self.assertRaisesRegex(ValueError, "do not close to a solid"):
+                    with_added(written(name, *shapes))
+            with self.assertRaisesRegex(ValueError, "there is no lost.step"):
+                with_added(dict(name="lamp", link="torso", file="lost.step"))
 
     def test_no_part_of_an_arm_or_a_leg_sticks_out_of_its_outlines(self):
         """The outlines ended 99 mm below a joint. With arm_mm=240 the hands had none and passed through everything."""

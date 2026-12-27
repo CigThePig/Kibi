@@ -49,7 +49,7 @@ A part of your own goes into the `add` list. This one weighs 12 g, sits on the b
 "add": [{"name": "backpack", "link": "torso", "box": [40, 14, 45], "at": [0, -40.2, -30], "mass_g": 12, "print": true}]
 ```
 
-`link` is the part of the body it moves with, such as `head`, `torso`, `right_upper`, `right_forearm` or `left_foot`. `at` counts from that link's joint in mm, with x to Kibi's right, y forward and z up. The shape is a `box`, a `cylinder` as diameter and height, a `ball`, or a STEP `file` inside `design/`. The name takes plain letters, digits and signs. `mass_g` is what the finished part weighs. Leave it out, and a printed part is weighed as solid plastic. `build` tells you when something you added or swapped shares space with another part.
+`link` is the part of the body it moves with, such as `head`, `torso`, `right_upper`, `right_forearm` or `left_foot`. `at` counts from that link's joint in mm, with x to Kibi's right, y forward and z up. The shape is a `box`, a `cylinder` as diameter and height, a `ball`, or a STEP `file` inside `design/`, of which every solid is used. The name takes plain letters, digits and signs. `mass_g` is what the finished part weighs. Leave it out, and a printed part is weighed as solid plastic. `build` tells you when something you added or swapped shares space with another part.
 
 An added part gets weighed, collides in the simulation and shows up in the page and the files. Only one that ends level with the sole of a foot gets no floor contact in the trials, so it adds no support there. It may sit on one side only. Then `servo` tests the joints of both sides that carry it. If it needs power, add `"power_w": 2`, and `power` counts it.
 
