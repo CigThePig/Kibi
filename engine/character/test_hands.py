@@ -31,6 +31,7 @@ import recipe
 import show
 import tendons
 import audit
+import bench as whole
 import blocks
 import mass
 import power
@@ -410,6 +411,20 @@ class Commands(unittest.TestCase):
         h.ask("open")
         self.assertAlmostEqual(h.at(9).pulse_us, 1520+50*10)
         self.assertEqual(h.at(9).opening, 1)
+
+
+class Greeting(unittest.TestCase):
+    """The trials of the whole body hold the fingers closed. Open hands reach further, so the greeting with a load and the offer have to pass with those too."""
+
+    def test_kibi_greets_and_offers_a_cup_with_open_hands(self):
+        build = dict(config=["expressive"])
+        now = body.hands_at(whole.ready(build)[0], digits.OPEN)
+        with mock.patch.dict(whole._seen, {json.dumps(build, sort_keys=True): (now, mass.table(now))}):
+            for trial, case in (("hello", dict(hand_load_g=0)), ("hello", dict(hand_load_g=20)), ("offer", dict(cup_g=20))):
+                with self.subTest(trial, case=case):
+                    row = whole.one(dict(build=build, trial=trial, label=trial, case=case))
+                    self.assertEqual(row["status"], "pass", row["metrics"])
+                    self.assertGreaterEqual(row["metrics"]["head_gap_mm"], 1)
 
 
 class Fit(unittest.TestCase):

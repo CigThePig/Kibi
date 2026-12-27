@@ -109,7 +109,7 @@ So this hand holds round things of 9 to 14 mm. It does not hold a block well, an
 
 ## On the whole robot
 
-Every hand went through the same 18 standing, greeting, cup and push trials as the mitten body. The fingers stay closed in them, so they say how Kibi copes with the weight and the size of a hand, and not how it grasps.
+Every hand went through the same 18 standing, greeting, cup and push trials as the mitten body. They say how Kibi copes with the weight and the size of a hand, not how it grasps. The fingers stay closed in them. The greeting with 0 and 20 g and the offer also pass with the hands of `expressive` held open or pointing.
 
 | Hands | Mass | Required trials | Room at the head, at least |
 | --- | ---: | --- | ---: |

@@ -93,8 +93,9 @@ def load(name, changes=()):
     if name not in BOOK["configs"]:
         raise ValueError(f"No configuration called {name}. There are {', '.join(BOOK['configs'])}")
     own = dict(BOOK["configs"][name])
-    c = merge(BOOK["configs"].get(own.pop("like", None), {}), own)               # one that is like another one only says what is different
-    c = merge(BOOK["base"], c)
+    if own.get("like", name) not in BOOK["configs"]:
+        raise ValueError(f"{name} is like {own['like']}, and there is no configuration called that")
+    c = merge(BOOK["base"], merge(BOOK["configs"][own.pop("like")], own) if "like" in own else own)               # one that is like another one only says what is different
     for text in changes:
         key, sep, value = text.partition("=")
         if not sep:

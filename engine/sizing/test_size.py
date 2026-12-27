@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import xml.etree.ElementTree as ET
 
 import size
@@ -129,6 +130,8 @@ class Configurations(unittest.TestCase):
                 size.load("linked", [bad])
         with self.assertRaises(ValueError):
             size.load("missing")
+        with mock.patch.dict(size.BOOK["configs"], {"odd": {"like": "charakter"}}), self.assertRaisesRegex(ValueError, "charakter"):
+            size.load("odd")
 
     def test_a_change_leaves_the_original_alone(self):
         before = size.study(size.load("ten"))
