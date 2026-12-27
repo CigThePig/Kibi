@@ -70,6 +70,17 @@ class Modules(unittest.TestCase):
     def test_every_module_in_the_list_has_parts(self):
         self.assertEqual(set(MODULES)-{r.module for r in body.solids(body.build(["character"]))}, set())
 
+    def test_a_stand_is_as_long_and_as_wide_as_asked(self):
+        """The drawn stand was turned by a quarter: sizing said how far it can tip, and the trials stood it on the other side."""
+        asked = ["character", "legs=stand", "stand_mm=[180,80]"]
+        drawn, blocks = body.build(asked), rb.build(config=[*asked, "body=blocks"])
+        for robot in (drawn, blocks):
+            with self.subTest(robot.dims["config"]["body"]):
+                f = robot.dims["foot"]
+                self.assertEqual((float(np.ptp(f["y"])), 2*float(np.ptp(f["x"]))), (180., 80.))
+        plate = [r.shape.BoundingBox() for r in body.solids(drawn) if r.module == "stand"]
+        self.assertEqual([round(max(getattr(b, k+"max") for b in plate)-min(getattr(b, k+"min") for b in plate), 3) for k in "yx"], [180, 80])
+
     def test_an_added_part_is_weighed_simulated_and_kept_from_touching(self):
         whole, more = body.build(["character"]), with_added(CREAM)
         a, b = mass.table(whole), mass.table(more)
@@ -383,6 +394,18 @@ class Fit(unittest.TestCase):
         self.assertAlmostEqual(found["free"][1], 36.3, delta=.4)
         self.assertEqual(set(found["stopped_by"][1][0][1:3]), {"right pin", "right needle"})
         self.assertTrue(fitting.wrong(dict(open=[], rest=[], travel=[found], paths=[], poses=dict(meet={}, poses=0))))
+
+    def test_parts_far_from_a_joint_are_compared_too(self):
+        """What was more than 250 mm along the axis of the elbow, or 1 m away from it, was cut off before the comparison, and nothing said so."""
+        a, at = np.radians(37.5), self.robot.joint("right_elbow").at
+        for x, r in ((300, 20), (-1200, 20), (40, 1500)):
+            fixed = dict(name="right pin", link="right_upper", box=[.4, .4, .4], at=[x, r*np.sin(a)+at[1], at[2]-r*np.cos(a)], mass_g=.1)
+            robot = with_added(fixed, dict(fixed, name="right needle", link="right_forearm", at=[x, 0, -r]))
+            with self.subTest(along=x, away=r):
+                found = fitting.sweep(self.only(robot, "right pin", "right needle"), robot, "right_elbow")
+                self.assertAlmostEqual(found["free"][1], 37.5, delta=1.6)
+                self.assertEqual(set(found["stopped_by"][1][0][1:3]), {"right pin", "right needle"})
+                self.assertTrue({"right arm right pin", "right arm right needle"} <= {name for _, name, *_ in robot.shapes})
 
     def test_a_proved_gap_is_never_larger_than_the_real_one(self):
         """Two parts that pass 1 mm from each other: what is said about the whole way is compared with looks every 0.02 deg."""

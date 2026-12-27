@@ -20,7 +20,7 @@ import size
 SURE = 2*kit.OFF                                                # mm that two meshes can be nearer to each other, or further apart, than the drawn surfaces
 SKIN = SURE                                                     # mm. Two meshes of touching parts may share this much
 RUN, MOVE, RADIUS = (size.TRIALS["clearance"][k] for k in ("running_mm", "moving_mm", "running_radius_mm"))
-RINGS = (0., RADIUS, 14., 25., 45., 1e3)                        # mm from the axis of a joint. Two parts can only meet at the same distance from it
+RINGS = (0., RADIUS, 14., 25., 45., math.inf)                   # mm from the axis of a joint. Two parts can only meet at the same distance from it
 FINE = .03                                                      # mm of travel that is not split any further where two parts touch or nearly do
 FINEST = .004                                                   # mm of travel at which the search for the smallest gap ends
 GRAZE = .5                                                      # mm of travel between two looks at parts that touch
@@ -48,9 +48,9 @@ def shared(a, b):
     return (deep, v) if deep > SKIN else (0., 0.)
 
 
-def tube(inner, outer):
-    """A tube around z that holds everything from inner to outer, whatever the corners of its polygon."""
-    n, long = 128, 500.
+def tube(inner, outer, long):
+    """A tube around z that holds everything from inner to outer, whatever the corners of its polygon, and as far up and down as long."""
+    n, long = 128, 2*long
     out = m3.Manifold.cylinder(long, outer/math.cos(math.pi/n), -1, n, True)
     return out-m3.Manifold.cylinder(long, inner, -1, n, True) if inner else out
 
@@ -156,11 +156,12 @@ class Scene:
             j, p = self.robot.joint(joint), self.rows[i]
             (R, o), (Rj, oj) = frames[p.link], frames[j.child]
             turn, at = R.T@Rj@onto(j.axis), R.T@(oj-o)
-            radii = np.linalg.norm(((np.asarray(p.mesh.vertices)-at)@turn)[:, :2], axis=1)
-            piece, outer = None, RINGS[k+1]+MOVE+SURE
+            around = (np.asarray(p.mesh.vertices)-at)@turn
+            radii = np.linalg.norm(around[:, :2], axis=1)
+            piece, outer = None, min(RINGS[k+1]+MOVE+SURE, radii.max()+1)       # the last ring has no end, and a tube has to hold all of the part
             if radii.max() > RINGS[k]:
                 whole = radii.max() <= outer and not k
-                piece = p.solid if whole else p.solid^tube(RINGS[k], outer).transform(np.column_stack([turn, at]))
+                piece = p.solid if whole else p.solid^tube(RINGS[k], outer, np.abs(around[:, 2]).max()+1).transform(np.column_stack([turn, at]))
                 box = piece.bounding_box()
                 piece = None if piece.is_empty() else (piece, np.array([[box[3*x], box[3*y+1], box[3*z+2]] for x in (0, 1) for y in (0, 1) for z in (0, 1)]), min(float(radii.max()), outer)+kit.OFF)
             self._cut[i, joint, k, key] = piece

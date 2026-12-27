@@ -36,7 +36,7 @@ Type a change behind the command to try it once. To keep it, write it into `char
 | Leave modules out | `without=bow,ears` |
 | Swap a servo | `servos.elbow=SC09`. STS3032 and SC09 are drawn so far. The cheaper SC09 fits at `neck`, `shoulder_roll`, `elbow`, `knee` and `ankle_pitch`. At the other joints it still bumps into a neighbour |
 | Print the eyes instead of using screens | `eyes=printed` |
-| Put it on a stand without legs | `legs=stand` |
+| Put it on a stand without legs | `legs=stand`, and `stand_mm=[160,120]` for its length and width |
 | Change how far a joint may turn | `limits.elbow=[0,100]` |
 | Name a supply and a battery | `supply=D36V50F6 battery_cells=3`. The ones we know are in [power.json](../../design/power.json) |
 | Leave out the battery, for a Kibi on a cable | `battery_g=0` |

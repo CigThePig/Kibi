@@ -74,7 +74,7 @@ def drawn(c):
     dims = dict(id=c["name"], config=c, heights=heights, sizes=sizes, span=2*L.shoulder_x, arm=(L.arm, L.arm), rest_upper=dict(zip(channels, rest)), front_gear_deg=0., imu_z=z(L.deck)+4, push_z=.3*z(L.hip_pitch),
                 tip=("right_forearm", (0., 0., -L.arm)), half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
     if c["legs"] == "stand":
-        w, l = c["stand_mm"]
+        l, w = c["stand_mm"]                                    # length and width, as for a foot and as sizing and blocks.py read it
         rows += [Joint(f"{side}_stand", "torso", f"{side}_foot", (0, 0, -L.shoulder), (0, 1, 0), (0, 0), fixed=True) for side, _ in SIDES]
         dims.update(foot=dict(x=(0., w/2), y=(-l/2, l/2)), sole_z=0., foot_centre_x=w/4, d={})
     else:
@@ -347,7 +347,7 @@ def shapes(robot):
             region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("carrier", "upper", "forearm") else "shoe" if piece == "foot" else "leg")
             name = f"{region} {part['name']}"
             name += " (added)"*(name in ours)
-            rows, mine[name] = [(name, -999, 999)], part["mesh"][0][:, 2].min()
+            rows, mine[name] = [(name, -np.inf, np.inf)], part["mesh"][0][:, 2].min()
         elif part["module"] in APART:
             rows = [(f"{APART[part['module']]} {part['name']}" if part["module"] == "ears" else APART[part["module"]], -999, 999)]
         else:
