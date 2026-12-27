@@ -1,7 +1,7 @@
 """What to print before a whole hand: small parts that answer one question each.
 
-    python engine/character/hand_first.py --out runs/first           print files, checked like every other part of Kibi, and a picture
-    python engine/character/hand_first.py --card                     the numbers for the finger rig: which weight should open the finger how far
+    python engine/character/hand_first.py --out runs/first           print files, checked like every other part of Kibi, and what the finger rig should show
+    python engine/character/hand_first.py --card                     only the numbers for the finger rig: which weight should open the finger how far
 
     socket and peg      does the square peg fit into the forearm, and does the screw hold it? The socket has a flange, so it also holds a hand on a table
     hinge ladder        which hole does a 1.5 mm steel rod press into on this printer, and in which does it turn?
@@ -116,6 +116,12 @@ def card():
     return out
 
 
+def tell():
+    print("Weight on the pull string of the finger rig, against the angle of the knuckle:")
+    for words, rows in card():
+        print(f"  {words}  ", "  ".join(f"{q} deg {g} g" for q, g in rows[::3]))
+
+
 def one(job):
     name, material, note, mesh, folder = job
     return files.print_one((name, "first", material, "shell", note, *mesh, folder))
@@ -124,12 +130,10 @@ def one(job):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", type=Path, default=body.ROOT/"runs"/"first")
-    p.add_argument("--card", action="store_true")
+    p.add_argument("--card", action="store_true", help="only what the finger rig should show, without files")
     a = p.parse_args(argv)
     if a.card:
-        for words, rows in card():
-            print(words, "  ".join(f"{q} deg {g} g" for q, g in rows[::3]))
-        return
+        return tell()
     rows = everything()
     (a.out/"first").mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
@@ -141,6 +145,7 @@ def main(argv=None):
         w.writerow(["file", "part", "material", "grams", "size_mm", "checked", "note"])
         for r in found:
             w.writerow([r["file"], r["part"], r["material"], r["grams"], " x ".join(map(str, r["size_mm"])), "yes" if r["ok"] else "PROBLEM", r["note"]])
+    tell()
     if not all(r["ok"] for r in found):
         raise SystemExit("Something does not print. It is named above.")
 

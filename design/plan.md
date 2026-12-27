@@ -136,6 +136,26 @@ One trial more or less means nothing here, because it can hang on half a percent
 
 All of this is simulated from data sheets. Stiffness, real play and wear are not in them.
 
+### Hands
+
+The character wears mittens. Since 27 December 2026 five more hands plug into the same socket. **`one` is the one to build first:** a 4.4 g servo opens its fingers or points, and springs close them, so it can never squeeze hard. `open` is a single print that needs no servo. [The comparison](hands/) says why, and what each can and cannot hold. `expressive` in [configs.json](configs.json) is Kibi with two of the moving hands.
+
+| | with mittens | with moving hands |
+| --- | ---: | ---: |
+| Mass in simulation | 1,101 g | 1,131 g |
+| Size, legs, arms, head | | the same. The palms sit in the same place, 150 mm apart for the cup |
+| Servos | 17 STS3032, CA$978 | also 2 FS0307, CA$29 |
+| Everything that is new in the hands | | about CA$83 for the pair, mostly guessed |
+| Real parts that touch, also with open and pointing hands | none | none |
+| Required trials | **18 of 18** | **18 of 18** |
+| The same at nearby weights | 70 of 72 | 71 of 72 |
+| Hard cases, of which it falls in | 28 of 36, 3 | 27 of 36, 4 |
+| Quiet again after a small lean, at most | 0.7 s | 0.6 s, with firmer ankles |
+| Room at the head during the wave, at least | 1.5 mm | 1.3 mm |
+| Supply at 6 V, for long and at most | 3.5 A, 6.1 A | 3.4 A, 7.5 A |
+
+**What the hands cost in balance.** The arms get heavier at their far end. With the ankles of the mitten body Kibi took 1.1 s to stand still after a 1° error at the joints, and 1.0 s is allowed. Firmer ankles bring that down to 0.6 s. With them the wave touches the head if the servos are much stiffer than we think, which does not happen with mittens. Measured servos will tell.
+
 ## What is fixed for now
 
 - **Height.** About 35 cm from soles to the top of the head, without the bow. Anything from 32 to 38 cm is fair to test.
@@ -153,6 +173,7 @@ All of this is simulated from data sheets. Stiffness, real play and wear are not
 | Shoulder | drive at the joint, or in the torso | at the joint | Loaded wave on the bust, step 3 |
 | Elbow | SC09, or a stronger STS3032 | STS3032, if its price is fine with you | Play and stiffness on the bench, step 2 |
 | Neck | turn, or turn and nod | turn, with room left for a nod | Whether people read the offer, step 3 |
+| Hands | [six that plug into the same socket](hands/) | the mitten on Kibi, and the moving hand `one` on a test stand | [Five steps on the bench](hands/first-build.md), then people who see it wave, step 3 |
 | Holding the cup | in a cradle, or straight between the palms | cradle | How far the new shoulder turns inward, step 3 |
 | Legs | linked, six, ten, twelve, or something else | ten, the ones drawn for the character | Simulation, then a build, steps 4 and 5 |
 | Walking | yes or no | not a goal yet | Decide once Kibi stands and greets |
@@ -213,6 +234,7 @@ Start from the drawn character on a stand: `python engine/character.py build leg
 
 - **Shoulder.** Measure how far it turns inward. With less than 16°, Kibi needs the cradle.
 - **Wave.** The arm has to come to rest within 1.5° in 0.4 s after a wave with 20 g in the hand.
+- **Hands.** Put a hand on the arm only after it passed its [own bench test](hands/first-build.md). Then ask whether an open hand reads better than a mitten.
 - **Cup test.** Run the [six-second offer](../reference/inspiration.md#the-six-second-offer) without sound for five people. Ask each what Kibi wants. Handing over the cup is a separate test.
 - **Done when** four of the five describe an offer without a hint.
 

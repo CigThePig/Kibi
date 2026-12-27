@@ -68,9 +68,9 @@
       "servos": {"neck": "STS3032", "shoulder": "STS3032", "elbow": "STS3032", "legs": "STS3032"}
     },
     "expressive": {
-      "why": "The character with a small servo in each hand, which opens the fingers or points. Its thumb stands out while it waves, so the forearm leans 10 deg further away from the head, and the ankles hold a little firmer against the heavier hands.",
+      "why": "The character with a small servo in each hand, which opens the fingers or points. Its thumb stands out while it waves, so the forearm leans 10 deg further away from the head, and the ankles hold firmer against the heavier hands and correct a lean sooner.",
       "like": "character", "hands": {"right": "one", "left": "one"},
-      "moves": {"wave_out_deg": 25}, "control": {"ankle_p": 0.7, "ankle_d": 0.07}
+      "moves": {"wave_out_deg": 25}, "control": {"ankle_p": 0.8, "ankle_d": 0.07, "ankle_i": 2.0}
     }
   }
 }
