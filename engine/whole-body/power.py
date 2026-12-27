@@ -61,6 +61,9 @@ def loads(c):
             continue
         (typical, a), (peak, b) = known(item, "typical_a"), known(item, "peak_a")
         out.append((name, typical*item["count"], peak*item["count"], a if a == b else f"{a}, {b}"))
+    n, a = hands(c)
+    if n:
+        out.append((f"{n} servo{'s'*(n > 1)} in the hands: open, and blocked", n*a["holding"], n*a["jammed"], "calculated, maker"))
     volts = rail(c)
     for part in c["add"]:
         watt = part.get("power_w", 0)
@@ -70,6 +73,16 @@ def loads(c):
     k = known(r, "converter")[0]*volts
     out.append((r["name"], known(r, "typical_w")[0]/k, known(r, "peak_w")[0]/k, "guess"))
     return out
+
+
+def hands(c):
+    """How many hands have a servo of their own, and what one of those takes in A."""
+    if c["body"] != "drawn" or "hands" in left_out(c):
+        return 0, {}
+    import blocks
+    blocks.character()                                          # makes the drawing's own modules known
+    import digits
+    return sum(map(digits.moves, c["hands"].values())), digits.currents()
 
 
 def servos(c):
@@ -99,7 +112,7 @@ def needs(c, runs):
     burst = BOOK["burst_ms"]
     return dict(trials=len(runs), servos=dict(mean=float(np.mean([r["amps"]["mean"] for r in runs])), busy=drawn("busy"), peak=drawn("peak"), surge=drawn("surge"), busy_in=label(top("busy")), peak_in=label(top("peak")), upright=float(max(upright, default=0.))),
                 loads=other, long_a=drawn("busy")*spare+typical, peak_a=drawn("peak")*spare+peak,
-                stalled_a=sum(n*size.SERVOS[s]["motor"]["stall_a"] for s, n in servos(c).items()),
+                stalled_a=sum(n*size.SERVOS[s]["motor"]["stall_a"] for s, n in servos(c).items())+hands(c)[0]*hands(c)[1].get("jammed", 0),
                 buffer_uF=1e6*max(0., drawn("surge")-drawn("peak"))*burst["value"]*1e-3/burst["dip_v"], volts=rail(c))
 
 

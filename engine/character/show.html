@@ -24,7 +24,8 @@ header p{margin:4px 0 0;font-size:15px;font-weight:700}
 #bar label{white-space:nowrap;display:flex;align-items:center;gap:10px;flex:1 1 170px;font-weight:700;font-size:15px;min-height:44px}
 #tip{position:absolute;right:14px;top:14px;width:min(250px,60%);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 6px 0 rgba(0,0,0,.18)}
 #tip b{display:block;font-size:16px}#tip p{margin:4px 0}
-#panel{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg)}
+#panel{display:grid;grid-template-rows:auto auto minmax(0,1fr);background:var(--bg)}#panel section{grid-row:3}
+#grip{padding:10px 18px 0;border-bottom:1px solid var(--line)}#grip label{display:grid;grid-template-columns:auto minmax(0,1fr) 5em;gap:12px;align-items:center;font-weight:700}#grip output{text-align:end}#grip .row{margin-bottom:4px}#grip p{margin:0 0 8px}
 nav{display:flex;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto}
 nav button{flex:1 0 auto;background:none;border:0;border-bottom:4px solid transparent;border-radius:0;padding:0 10px;color:var(--soft);font-weight:800}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
@@ -64,6 +65,7 @@ svg{display:block;width:100%;height:150px;overflow:visible}svg text{font:700 13p
 <div id="tip" hidden></div></div>
 <div id="bar"><label for="apart">Pull apart<input id="apart" type="range" min="0" max="100" value="0"></label><button id="shells">Shells on</button><button id="turn">Front</button></div></div>
 <div id="panel"><nav role="tablist"></nav>
+<div id="grip" hidden><div class="row" id="gestures"></div><label for="spool">Fingers <input id="spool" type="range" step="1" aria-label="Fingers, from pointing over closed to open"><output id="spools"></output></label><p class="soft" id="gsays"></p></div>
 <section id="parts"><h2>Take modules off or put them back</h2><div class="row"><button id="bare">Only the frame</button><button id="full">Everything</button></div><div id="mods"></div><p class="soft" style="margin-top:14px">To leave a module out for good, or to add a part of your own, change design/configs.json. The simulation and the print files then follow.</p></section>
 <section id="pose" hidden><h2>Start from a pose</h2><div class="row" id="starts"></div><label for="load" class="joint" style="display:block"><div>In each hand <output id="grams">0 g</output></div><input id="load" type="range" min="0" max="150" step="5" value="0"></label><label class="mod" for="both"><input id="both" type="checkbox" checked><b>Move both sides together</b><i></i></label><p class="soft" style="margin:10px 0">Each bar shows how hard that servo works to hold the pose against gravity, as a share of its rated torque, with the torso held. Parts you take off no longer weigh anything.</p><div id="joints"></div></section>
 <section id="moves" hidden><h2>Simulated moves</h2><div class="row" id="list"></div><p id="cannot"></p><p id="says"></p><div id="clock"><button id="play">Play</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Time in the move"><output id="time">0.0 s</output></div><p id="now"></p><div id="mbars"></div><p class="soft" style="margin-top:12px">Played back from a physics simulation with motor limits, gear play and delay. The bars show the load at this moment, as a share of the rated torque.</p></section>
@@ -84,13 +86,18 @@ const spin=(m,v)=>[0,1,2].map(i=>m[3*i]*v[0]+m[3*i+1]*v[1]+m[3*i+2]*v[2]),plus=(
 function turned(a,d){const t=d*RAD,c=Math.cos(t),s=Math.sin(t),q=1-c,[x,y,z]=a;return[c+x*x*q,x*y*q-z*s,x*z*q+y*s,y*x*q+z*s,c+y*y*q,y*z*q-x*s,z*x*q-y*s,z*y*q+x*s,c+z*z*q]}
 function quat(q){const l=Math.hypot(...q),[a,b,c,d]=q.map(v=>v/l);return[1-2*(c*c+d*d),2*(b*c-a*d),2*(b*d+a*c),2*(b*c+a*d),1-2*(b*b+d*d),2*(c*d-a*b),2*(b*d-a*c),2*(c*d+a*b),1-2*(b*b+c*c)]}
 // Every joint's angle at this moment, from the sliders, a recorded move or a servo test.
-const chain=[...D.joints,...D.fixed];
+const chain=[...D.joints,...Object.entries(D.hands).flatMap(([side,h])=>h.joints.map(j=>({...j,finger:side}))),...D.fixed];
+// A moving hand has one servo. Every finger joint follows it by a table. By hand it goes where a button or the slider sends it, in a recorded move it follows that move until somebody touches a button.
+const spool=Object.fromEntries(Object.keys(D.hands).map(s=>[s,0]));let mine=false,ease=null;
+const follow=(j,t)=>{const h=D.hands[j.finger],u=Math.max(0,Math.min(j.over.length-1,t-h.first)),i=Math.min(j.over.length-2,Math.floor(u));return j.over[i]+(j.over[i+1]-j.over[i])*(u-i)};
+const servo=side=>{const f=move&&!mine&&move.fingers[side];if(!f)return spool[side];const u=Math.max(0,Math.min(f.length-1,at/move.step)),i=Math.min(f.length-2,Math.floor(u));return f[i]+(f[i+1]-f[i])*(u-i)};
 function sample(m,t){const f=Math.max(0,Math.min(m.samples-1,t/m.step)),i=Math.floor(f),j=Math.min(m.samples-1,i+1),u=f-i;return c=>m.x[c*m.samples+i]*(1-u)+m.x[c*m.samples+j]*u}
 function frames(){
   let angle=j=>pose[j.name],root=null;
   if(move){const g=sample(move,at);angle=j=>g(7+D.joints.indexOf(j))/100;root=[quat([3,4,5,6].map(g)),[0,1,2].map(c=>g(c)/20)]}
   else if(test){const[,r]=test.t.traces[test.kind],i=Math.min(r.length-1,Math.floor(at/.02)),same=test.t.joint.endsWith("hip_roll")?/hip_roll$/:RegExp(`^${test.t.joint}$`),side=test.t.joint.split("_")[0];
     angle=j=>same.test(j.name)?r[i]:/_(front|side)$/.test(test.t.joint)&&j.name===side+"_elbow"?0:D.poses.Rest[j.name]}
+  const own=angle;angle=j=>j.finger?follow(j,servo(j.finger)):own(j);
   const F={torso:root||[[1,0,0,0,1,0,0,0,1],[0,0,0]]};
   for(const j of chain)F[j.child]=[j.name?mul(F[j.parent][0],turned(j.axis,angle(j))):F[j.parent][0],apply(F[j.parent],j.at)];
   if(!root){let low=1e9;for(const s of["right_foot","left_foot"])if(F[s])for(const x of D.sole.x)for(const y of D.sole.y)low=Math.min(low,apply(F[s],[s[0]==="l"?-x:x,y,D.sole.z])[2]);
@@ -160,6 +167,10 @@ function fresh(){
   $("sum").textContent=`${D.tall/10}\u00a0cm, ${Math.round(grams)}\u00a0g, ${n}\u00a0servos`;
   for(const m of D.modules){const e=$("m-"+m.name);e.checked=!off.has(m.name)}
   if(!$("pose").hidden)loads();draw()}
+function grip(){for(const s in spool){const v=servo(s);$("spool").value=v;$("spools").textContent=Math.abs(v)<.5?"closed":v>0?`${Math.round(v/$("spool").max*100)}% open`:`${Math.round(v/$("spool").min*100)}% point`;break}}
+function gesture(g){
+  mine=true;$("gsays").textContent=g.says+".";const from={...spool},t0=performance.now(),first=Object.values(from)[0]??0,cross=first*g.spool<0,T=(cross?2:1)*g.seconds*1000,soft=u=>u*u*u*(10-15*u+6*u*u);cancelAnimationFrame(ease);
+  const go=now=>{const u=calm?1:Math.min(1,Math.max(0,(now-t0)/T));for(const s in spool)spool[s]=cross?u<.5?from[s]*(1-soft(2*u)):g.spool*soft(2*u-1):from[s]+(g.spool-from[s])*soft(u);grip();draw();if(u<1)ease=requestAnimationFrame(go)};ease=requestAnimationFrame(go)}
 function loads(){const h=holding();for(const j of D.joints){const s=h[j.name]/j.rated;$("b-"+j.name).innerHTML=bar(s);$("a-"+j.name).textContent=`${Math.round(pose[j.name])}°, ${pct(s)}`;$("s-"+j.name).value=pose[j.name]}}
 const titled=j=>D.tests.some(t=>t.joint.startsWith("left_"))&&j.side?sides(j)+j.label.toLowerCase():j.label;
 function lists(){
@@ -170,15 +181,17 @@ function lists(){
   $("joints").innerHTML=D.joints.map(j=>`<div class="joint"><div><label for="s-${j.name}">${esc(sides(j)+(j.side?j.label.toLowerCase():j.label))}</label><span id="a-${j.name}"></span></div><input type="range" id="s-${j.name}" min="${j.limits[0]}" max="${j.limits[1]}" step="1"><div id="b-${j.name}" style="display:block"></div></div>`).join("");
   for(const j of D.joints)$("s-"+j.name).oninput=e=>{pose[j.name]=+e.target.value;if($("both").checked&&j.side){const o=D.joints.find(k=>k.name===j.name.replace(j.side,j.side==="right"?"left":"right"));if(o)pose[o.name]=+e.target.value}loads();draw()};
   $("load").oninput=e=>{hand=+e.target.value;$("grams").textContent=hand+" g";loads()};
+  const own=Object.values(D.hands)[0];if(own){$("spool").min=own.first;$("spool").max=own.first+own.joints[0].over.length-1;$("gestures").innerHTML=own.gestures.map((g,i)=>`<button data-i="${i}">${esc(cap(g.name))}</button>`).join("");$("gsays").textContent=Object.keys(D.hands).length>1?"Both hands do the same here.":`Only the ${Object.keys(D.hands)[0]} hand has a motor.`;
+    $("gestures").onclick=e=>{const g=own.gestures[e.target.dataset.i];if(g){for(const s in spool)spool[s]=servo(s);gesture(g)}};$("spool").oninput=e=>{cancelAnimationFrame(ease);mine=true;for(const s in spool)spool[s]=+e.target.value;grip();draw()};grip()}
   $("list").innerHTML=D.moves.map((m,i)=>`<button data-i="${i}">${esc(m.title)}</button>`).join("");$("list").onclick=e=>{if(e.target.dataset.i)choose(+e.target.dataset.i,true)};
   $("cannot").textContent=D.cannot.map(m=>`${m.title}: this body cannot do it. ${m.why}`).join(" ");$("cannot").hidden=!D.cannot.length;
   $("mbars").innerHTML=D.joints.map(j=>`<div class="test" style="min-height:32px"><span>${esc(sides(j)+(j.side?j.label.toLowerCase():j.label))}</span><div id="q-${j.name}"></div><b id="v-${j.name}"></b></div>`).join("");
   $("tbars").innerHTML=D.tests.map((t,i)=>{const j=D.joints.find(j=>j.name===t.joint);return`<button class="test" data-i="${i}" aria-pressed="false"><span>${esc(titled(j))}</span>${bar(t.hold.share)}<b>${pct(t.hold.share)}</b></button>`}).join("");
   $("tbars").onclick=e=>{const b=e.target.closest("button");if(b)bench(+b.dataset.i,"sweep",true)}}
-function choose(i,go){move=D.moves[i];test=null;at=0;[...$("list").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));$("says").textContent=`${move.says} ${move.status==="pass"?"It passes every limit":"It misses a limit"}: at most ${move.lean}° off its lean and ${move.amps} A.`;play(go);clock()}
+function choose(i,go){mine=false;cancelAnimationFrame(ease);move=D.moves[i];test=null;at=0;[...$("list").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));$("says").textContent=`${move.says} ${move.status==="pass"?"It passes every limit":"It misses a limit"}: at most ${move.lean}° off its lean and ${move.amps} A.`;play(go);clock()}
 function clock(){
   if(move){$("seek").value=1000*at/((move.samples-1)*move.step);$("time").textContent=at.toFixed(1)+" s";const g=sample(move,at);D.joints.forEach((j,i)=>{const s=Math.abs(g(7+D.joints.length+i))/10/j.rated;$("q-"+j.name).innerHTML=bar(s);$("v-"+j.name).textContent=pct(s)});$("now").textContent=[...move.events].reverse().find(e=>e[0]<=at)?.[1]||""}
-  const c=$("cursor");if(test&&c){const n=test.t.traces[test.kind][0].length*.02,x=test.x(Math.min(at,n));c.setAttribute("x1",x);c.setAttribute("x2",x)}
+  if(move)grip();const c=$("cursor");if(test&&c){const n=test.t.traces[test.kind][0].length*.02,x=test.x(Math.min(at,n));c.setAttribute("x1",x);c.setAttribute("x2",x)}
   draw()}
 const KINDS={sweep:["Slow sweep",t=>`From stop to stop at ${t.sweep.deg_s}° per second and back`],step:["Quick step",t=>`${t.step.deg}° at once`],dash:["Full speed",()=>"From stop to stop as fast as it goes"],hold:["Hold",()=>"The heaviest pose, for 3 s"]};
 function bench(i,kind,go){
@@ -198,7 +211,7 @@ const length_=()=>move?(move.samples-1)*move.step:test?test.t.traces[test.kind][
 function tick(now){if(!playing)return;at+=Math.min(.1,(now-last)/1000);last=now;if(at>=length_()){at=length_();clock();return play(false)}clock();requestAnimationFrame(tick)}
 const TABS=[["parts","Parts"],["pose","Pose"],["moves","Moves"],["tests","Servo tests"]];
 function show(id){
-  for(const[k]of TABS)$(k).hidden=k!==id;[...document.querySelectorAll("nav button")].forEach(b=>b.setAttribute("aria-selected",b.dataset.k===id));play(false);
+  for(const[k]of TABS)$(k).hidden=k!==id;$("grip").hidden=!Object.keys(D.hands).length||id!=="pose"&&id!=="moves";[...document.querySelectorAll("nav button")].forEach(b=>b.setAttribute("aria-selected",b.dataset.k===id));play(false);
   if(id==="moves"){if(!move)choose(0,!calm)}else if(id==="tests"){if(!test)bench(Math.max(0,D.tests.findIndex(t=>t.hold.share===Math.max(...D.tests.map(t=>t.hold.share)))),"sweep",!calm)}else{move=test=null}
   if(id==="pose")loads();try{history.replaceState(null,"","#"+id)}catch{}draw()}
 function size(){const b=$("view").getBoundingClientRect();pixel=Math.min(2.5,devicePixelRatio||1);W=b.width;H=b.height;canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);charts();if(test)clock();paint()}
