@@ -34,6 +34,7 @@
   },
   "electronics": {
     "pulses": {"name": "one timer pin of the controller for each hand, 50 pulses a second", "usd": 0},
+    "sense": {"name": "resistor of 0.47 ohm in the ground lead of each hand, and an analogue pin of the controller that reads it, to notice a blocked servo", "usd": 0.5},
     "power": {"name": "6 V from the line of the big servos, over a fuse of 0.75 A for each hand and 470 uF next to the board", "usd": 2}
   }
 }

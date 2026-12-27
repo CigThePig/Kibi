@@ -61,7 +61,8 @@ def masses(robot, table, rows, plant):
 
 def pieces(robot, rows):
     """Every servo and every electronics record exactly once."""
-    servos = [r for r in rows if r.colour == "servo"]
+    servos = [r for r in rows if r.colour == "servo" and getattr(r, "module", "") != "hands"]
+    small = sum(r.colour == "servo" for r in rows)-len(servos)  # in the hands, off the bus and without a joint of the trials
     want = sum(rb.actuator(robot.upper_spec, j.servo)["mass"] for j in robot.driven)
     have = sum(r.mass for r in servos)
     boxes = sorted(r.name for r in rows if r.group == "electronics")
@@ -69,7 +70,7 @@ def pieces(robot, rows):
         want_boxes = ["battery"] if robot.dims["config"]["battery_g"] else []
         if robot.dims.get("drawn"):
             want_boxes = __import__("blocks").character().boards(robot)
-        return row(len(servos) == len(robot.driven) and abs(want-have) < .01 and boxes == want_boxes, servos=len(servos), driven_joints=len(robot.driven), servo_g=round(have, 2), expected_servo_g=round(want, 2), electronics=boxes)
+        return row(small == __import__("power").hands(robot.dims["config"])[0] and len(servos) == len(robot.driven) and abs(want-have) < .01 and boxes == want_boxes, servos=len(servos), driven_joints=len(robot.driven), servo_g=round(have, 2), expected_servo_g=round(want, 2), electronics=boxes)
     return row(len(servos) == len(robot.driven) and abs(want-have) < .01 and boxes == sorted(robot.design["torso_contents"]), servos=len(servos), driven_joints=len(robot.driven), servo_g=round(have, 2), expected_servo_g=round(want, 2), electronics=boxes)
 
 

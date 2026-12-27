@@ -145,7 +145,7 @@ class Rig:
 
     def servo_xml(self, band_deg=4.):
         """A position servo that gives its stall torque once it is band_deg behind. Its speed falls with the load through the damping of the joint."""
-        stall = self.servo["stall"]*1e-3+self.servo["motor"]["coulomb"]*1e-3
+        stall = self.servo["stall"]*1e-3*self.h.a["servo_torque"]+self.servo["motor"]["coulomb"]*1e-3
         lo, hi = math.radians(digits.POINT), math.radians(digits.OPEN)
         return f'<position name="{self.name("spool")}" joint="{self.name("spool")}" kp="{stall/math.radians(band_deg):.6g}" ctrlrange="{lo:.6g} {hi:.6g}" forcerange="{-stall:.6g} {stall:.6g}"/>'
 

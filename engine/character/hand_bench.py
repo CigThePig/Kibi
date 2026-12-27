@@ -12,6 +12,7 @@ What this cannot show: how soft TPU really grips, whether a printed pin binds, o
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+import functools
 import json
 import math
 from multiprocessing import get_context
@@ -41,6 +42,7 @@ POSTS = 4.                      # mm, half the width of a support
 FINGERS = ("index1", "index2", "fingers1", "fingers2")
 
 
+@functools.lru_cache(maxsize=1)
 def table():
     """Weight and inertia of every moving link, from the drawn parts."""
     robot = body.build(["character", "hands=one"])
@@ -144,7 +146,7 @@ class Bench:
     """A bench with a hand in its closed pose. Everything else is asked for step by step, and written down."""
 
     def __init__(self, links, servo_on=True, **k):
-        rig = k.pop("rig", None) or tendons.Rig()
+        rig = k.pop("rig", None) or tendons.Rig(**k.pop("assumed", {}))
         text = model(links, rig=rig, length=1., **k)
         m = mujoco.MjModel.from_xml_string(text)
         d = mujoco.MjData(m)
@@ -248,7 +250,9 @@ def held(rows, first):
     tilt = float(np.degrees(np.arccos(np.clip([abs((r@R0.T@axis)@axis) for r in R], -1, 1))).max())
     count = [len({contact_of(n) for n in r["push"] if not n.startswith("support")}) for r in rows]
     alone = not any(n.startswith("support") for r in rows for n in r["push"])
-    return dict(slip_mm=round(slip, 2), tilt_deg=round(tilt, 1), contacts=int(min(count)), only_the_hand=alone, least_push_n=round(min((sum(r["push"].values()) for r in rows), default=0.), 3), ok=bool(slip <= B["slip_mm"] and tilt <= B["tilt_deg"] and min(count) >= B["contacts"] and alone))
+    seconds = rows[-1]["t"]-rows[0]["t"]                        # a trace that ends early proves nothing
+    return dict(slip_mm=round(slip, 2), tilt_deg=round(tilt, 1), contacts=int(min(count)), only_the_hand=alone, seconds=round(seconds, 2), least_push_n=round(min((sum(r["push"].values()) for r in rows), default=0.), 3),
+                ok=bool(slip <= B["slip_mm"] and tilt <= B["tilt_deg"] and min(count) >= B["contacts"] and alone and seconds >= B["hold_s"]-2.5*EVERY*STEP))
 
 
 def contact_of(name):
@@ -292,56 +296,71 @@ def retain(links, prop, down="hanging", friction=None, offset=(0, 0, 0), turned=
     return b, dict(test="retain", down=down, **held(b.rows[settled:], b.rows[settled]))
 
 
-def posts(prop, spot):
-    """Two posts under the ends of a prop, outside of the hand."""
+def posts(prop, spot, flat=False):
+    """Two posts under the ends of a prop, outside of the hand. A notch keeps a round prop from rolling off, unless the posts are flat."""
     r = prop["size"][0]/2
     half = prop["size"][-1]/2 if prop["shape"] != "sphere" else 0
-    reach = max(EDGE+1.5, half-2.5)
-    top = spot[2]-r
-    return [((spot[0]-9, s*reach-(3 if s < 0 else 0), top-14), (spot[0]+9, s*reach+(3 if s > 0 else 0), top)) for s in (1, -1)] if half > EDGE+1.5 else None
+    top, out = spot[2]-r, []
+    for s in (1, -1):
+        end = half+s*spot[1]                                    # how far it sticks out on this side
+        if end < EDGE+2.5:
+            return None
+        near = max(EDGE+1.5, end-2.5)
+        y = sorted((s*near, s*(near+3)))
+        out.append(((spot[0]-9, y[0], top-14), (spot[0]+9, y[1], top)))
+        if not flat:
+            out += [((spot[0]+a, y[0], top), (spot[0]+b, y[1], top+.4*r)) for a, b in ((-r-2.5, -r-.6), (r+.6, r+2.5))]
+    return out
 
 
-def grasp(links, prop, friction=None, offset=(0, 0, 0), turned=0., carry=True, **k):
-    """Tests 2 to 4 in one go: close around a prop on two posts, lift it, carry it aside, put it back and let go. Everything goes through the command layer."""
+def tabletop(prop, spot):
+    """A table on which a prop lies while the hand comes from above with its palm down. For things too short to stick out of the hand."""
+    x = spot[0]-prop["size"][0]/2
+    return [((x-6, -60, spot[2]-60), (x, 60, spot[2]+60))]
+
+
+def grasp(links, prop, friction=None, offset=(0, 0, 0), turned=0., carry=True, flat=False, **k):
+    """Tests 2 to 4 in one go: close around a prop on two posts or on a table, lift it, carry it aside, put it back and let go. Everything goes through the command layer."""
     q, spot = spot_for(prop, offset)
-    on = posts(prop, spot)
-    if on is None:
-        return None, dict(test="grasp", ok=False, why="too short to lie on posts beside the hand")
+    on, up_, aside_ = posts(prop, spot, flat), np.array([0, 0, 1.]), np.array([1., 0, 0])
+    table_ = on is None
+    if table_:                                                  # the palm looks down, so up is where its back is
+        on, up_, aside_ = tabletop(prop, spot+np.array([-.6, 0, 0])), np.array([1., 0, 0]), np.array([0, 0, 1.])
+        k["down"] = "palm down"
     b = Bench(links, prop=prop, spot=spot+np.array([-.6, 0, 0]), turned=turned, friction=friction, support=on, **k)
     b.pose(digits.OPEN)
     hand = hand_command.Hand("one")
     hand.plan, hand.name = [(-1., -.5, 0., digits.OPEN)], "open"
     clock = b.d.time
-    say = lambda t: hand.at(t+b.d.time-clock-t+0.)
     now = lambda: b.d.time-clock
     follow = lambda t: hand.at(now())
     b.run(.3, follow)
     hand.ask("grasp", seconds=.7, now=now())
     b.run(1.4, follow)
-    out = dict(test="grasp")
+    out = dict(test="grasp", support="table" if table_ else "flat posts" if flat else "notched posts")
     before = len(b.rows)-1
-    # Test 2: the posts sink away. A real table would not, so this is the harder half of a lift.
-    top = [b.d.mocap_pos[i].copy() for i in range(2)]
+    # Test 2: the support sinks away.
+    top = [b.d.mocap_pos[i].copy() for i in range(len(on))]
 
     def sink(t):
-        for i in range(2):
-            b.d.mocap_pos[i] = top[i]+np.array([0, 0, -60*MM])*soft(t, 0, .5)
+        for i, p in enumerate(top):
+            b.d.mocap_pos[i] = p-60*MM*up_*soft(t, 0, .5)
     if not carry:
         b.run(.6, follow, each=sink)
         first = len(b.rows)-1
         b.run(B["hold_s"], follow)
         out["close"] = held(b.rows[first:], b.rows[before])
         return b, dict(out, ok=out["close"]["ok"])
-    # Tests 3 and 4: the posts stay, and the hand goes up, aside and back.
+    # Tests 3 and 4: the support stays, and the hand goes up, aside and back.
     up, aside = B["lift_mm"], 30.
-    lift = lambda t: (0, 0, up*soft(t, 0, B["lift_s"]))
+    lift = lambda t: up_*up*soft(t, 0, B["lift_s"])
     b.run(B["lift_s"], follow, lift)
     first = len(b.rows)-1
-    b.run(.8, follow, lambda t: (aside*soft(t, 0, .8), 0, up))
+    b.run(.8, follow, lambda t: up_*up+aside_*aside*soft(t, 0, .8))
     b.run(B["hold_s"], follow)
     out["lift"] = held(b.rows[first:], b.rows[before])
-    b.run(.8, follow, lambda t: (aside*(1-soft(t, 0, .8)), 0, up))
-    b.run(1.2, follow, lambda t: (0, 0, up*(1-soft(t, 0, 1.2))))
+    b.run(.8, follow, lambda t: up_*up+aside_*aside*(1-soft(t, 0, .8)))
+    b.run(1.2, follow, lambda t: up_*up*(1-soft(t, 0, 1.2)))
     hand.ask("release", now=now())
     b.run(1.1, follow)
     first = len(b.rows)
@@ -453,14 +472,25 @@ def failures(links):
     hand.ask("open", now=0.)
     b.run(1.2, lambda t: hand.at(b.d.time))
     late = b.rows[-40:]
-    push, torque = max(sum(r["push"].values()) for r in late), max(abs(r["torque"]) for r in late)
-    out["fingers held back while opening"] = dict(after=reach(b), push_n=round(push, 2), servo_mNm=round(torque, 1), of_rated=round(torque/b.rig.servo["rated"], 2), harmless=bool(push <= limit), says="the servo pushes on, so the controller has to give up after a second")
+    by = {}
+    for r in late:
+        for n, v in r["push"].items():
+            digit = n.split("2")[0].split("1")[0]               # the three fused fingers are one digit
+            by.setdefault(digit, {}).setdefault(r["t"], []).append(v)
+    push, torque = {n: round(max(map(sum, v.values())), 2) for n, v in by.items()}, max(abs(r["torque"]) for r in late)
+    amps = digits.currents()["jammed"]
+    out["fingers held back while opening"] = dict(after=reach(b), push_n=push, servo_mNm=round(torque, 1), of_rated=round(torque/b.rig.servo["rated"], 2), harmless=bool(max(push.values()) <= limit), says=f"the servo is blocked and draws {amps:g} A. It lets go {hand_command.BLOCKED_S:g} s later, once the controller has seen that current")
+    b.let_go()                                                  # what the command layer does then
+    b.run(1.)
+    out["fingers held back while opening"]["after letting go"] = dict(**reach(b), push_n=round(sum(b.rows[-1]["push"].values()), 2))
     b = Bench(links)                                            # gears that jam while the hand is open
     b.pose(digits.OPEN)
-    b.m.dof_frictionloss[b.v["spool"]] = 1.
+    jam(b)
     b.run(.5, lambda t: 0.)
-    b.d.xfrc_applied[b.m.body("right_index2").id][:3] = 0
-    out["servo jammed while open"] = dict(after=reach(b), harmless=True, says="nothing holds the fingers from closing by hand except the strings, which are slack that way")
+    out["servo jammed while open"] = dict(after=reach(b), harmless=True, says="stays open, and the fingers can still be pushed shut")
+    for digit in ("index1", "fingers1"):
+        r = pulled_open(links, digit, jammed=True)
+        out[f"servo jammed while closed, {digit[:-1]} pulled open by hand"] = dict(most_n=r["most_n"], left_deg=r["left_deg"], harmless=r["ok"], says="the strings go slack, so nobody gets caught")
     for v in out.values():
         for n in ("after", "asked_open", "asked_closed"):
             if n in v and not all(math.isfinite(x) for x in v[n].values()):
@@ -468,10 +498,17 @@ def failures(links):
     return dict(test="failures", cases=out, ok=bool(all(v["harmless"] for v in out.values())))
 
 
-def pulled_open(links, digit="index1"):
+def jam(b):
+    """Gears that do not turn any more."""
+    b.m.dof_damping[b.v["spool"]] = 100.
+
+
+def pulled_open(links, digit="index1", jammed=False):
     """How hard one has to pull at a finger to straighten it with no power, in N at the end of the finger. Slowly, so that only springs and friction count."""
     b = Bench(links, servo_on=False)
     b.let_go()
+    if jammed:
+        jam(b)
     tip = b.m.body(b.rig.name("index2" if digit.startswith("index") else "fingers2")).id
     peak = []
 
@@ -490,11 +527,36 @@ def pulled_open(links, digit="index1"):
     return dict(test="pull open", digit=digit, most_n=round(max(peak), 2), left_deg=round(open_, 1), ok=bool(max(peak) <= RULES["gates"]["manual_open_n"]["max"] and open_ < 15))
 
 
+def fast_wave(links, open_close_hz, elbow_swing_deg, elbow_hz, seconds=3.):
+    """Opening and closing as fast as asked while the forearm swings. Every finger joint has to stay inside its stops and near where it was asked to be."""
+    b = Bench(links, swing=True)
+    travel = {n: limits[1]-limits[0] for n, _, _, _, _, limits, _ in digits.joints("one") if n != "drum"}
+    asked = lambda t: digits.OPEN*(1-math.cos(2*math.pi*open_close_hz*t))/2
+    b.run(seconds, asked, elbow=lambda t: elbow_swing_deg/2*math.sin(2*math.pi*elbow_hz*t))
+    names, worst, out_of = list(b.q), {}, 0.
+    limits = {n: v for n, _, _, _, _, v, _ in digits.joints("one")}
+    for r in b.rows[1:]:
+        want = digits.angles(r["asked"])
+        for n in travel:
+            a = r["hand"][names.index(n)]
+            worst[n] = max(worst.get(n, 0.), abs(a-want[n])/travel[n])
+            if not n.endswith("_wire"):
+                out_of = max(out_of, limits[n][0]-a, a-limits[n][1])
+    return b, dict(test="fast wave", off_share={n: round(v, 3) for n, v in worst.items()}, past_a_stop_deg=round(out_of, 2), ok=bool(max(worst.values()) <= .25 and out_of <= 1.))
+
+
 # --- all of it -----------------------------------------------------------------
+
+WEAK = dict(spring_rate=.8, spring_preload_mm=-.5, tendon_friction=.25, hinge_friction=.4, print_mm=-.15)               # the softest grip of all mixes
+STIFF = dict(spring_rate=1.2, spring_preload_mm=.5, tendon_friction=.25, hinge_friction=.4, print_mm=-.15, servo_torque=.8)         # the hardest hand to open
+
 
 def jobs():
     """Every test with its name, as (name, kind, arguments)."""
     out = [("second look", "second_look", {}), ("gestures", "gestures", {}), ("wall", "curls", {}), ("failures", "failures", {}), ("pull the index open", "pulled_open", dict(digit="index1")), ("pull the three open", "pulled_open", dict(digit="fingers1"))]
+    out += [("gestures, weak springs and much friction", "gestures", dict(assumed=WEAK)), ("gestures, strong springs, much friction and a weak battery", "gestures", dict(assumed=STIFF))]
+    out += [(f"lift {n}, weak springs, friction {mu:g}", "grasp", dict(prop=PROPS[n], friction=mu, assumed=WEAK)) for n in ("rod", "handle") for mu in RANGES["prop_friction"][:2]]
+    out += [(f"retain {n}, {down}, weak springs, friction 0.3", "retain", dict(prop=PROPS[n], down=down, friction=.3, assumed=WEAK)) for n in ("rod", "handle") for down in DOWN]
     for n, p in PROPS.items():
         for down in DOWN:
             for mu in RANGES["prop_friction"]:
@@ -503,9 +565,19 @@ def jobs():
             for mu in RANGES["prop_friction"]:
                 out.append((f"close around {n}, friction {mu:g}", "grasp", dict(prop=p, friction=mu, carry=False)))
                 out.append((f"lift {n}, friction {mu:g}", "grasp", dict(prop=p, friction=mu)))
-            for off in ((0, 4, 0), (-1.5, 0, 1), (1, 0, -2)):
+            for off in ((0, 4, 0), (-1.5, 0, 1), (-1, 0, -2), (-3, 0, 0)):        # the hand comes down a little beside where it should
                 out.append((f"lift {n} from {off[0]:g}, {off[1]:g}, {off[2]:g} mm beside", "grasp", dict(prop=p, offset=off)))
+            out.append((f"lift {n} from posts without a notch", "grasp", dict(prop=p, offset=(-1.5, 0, 1), flat=True)))
     return out
+
+
+def held_out():
+    """The cases that were written down before the first hand was tuned."""
+    h = RULES["held_out"]
+    block, rod, wave = h["block"], h["thin_rod"], h["fast_wave"]
+    return [("held out: block, posts or table sink away", "grasp", dict(prop=block, friction=block["prop_friction"], offset=block["offset_mm"], carry=False)), ("held out: block, lift and release", "grasp", dict(prop=block, friction=block["prop_friction"], offset=block["offset_mm"])),
+            ("held out: thin rod, posts sink away", "grasp", dict(prop=rod, friction=rod["prop_friction"], turned=rod["turned_deg"], carry=False)), ("held out: thin rod, lift", "grasp", dict(prop=rod, friction=rod["prop_friction"], turned=rod["turned_deg"])),
+            ("held out: fast wave", "fast_wave", {k: wave[k] for k in ("open_close_hz", "elbow_swing_deg", "elbow_hz")})]
 
 
 def one(job):
@@ -535,17 +607,18 @@ def plain(v):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--held-out", action="store_true", help="the frozen cases instead of the usual ones")
     p.add_argument("--only", help="tests whose name holds this")
     p.add_argument("--out", type=Path, default=body.ROOT/"runs"/"hands")
     a = p.parse_args(argv)
     t = time.time()
-    found = everything(a.only)
+    found = everything(a.only, todo=held_out() if a.held_out else None)
     (a.out/"traces").mkdir(parents=True, exist_ok=True)
     for r, rows in found:
         print("ok  " if r["ok"] else "FAIL", r["name"], {k: v for k, v in r.items() if k not in ("name", "ok", "test")})
         if rows:
             (a.out/"traces"/f"{r['name'].replace(' ', '-').replace(',', '')}.json").write_text(json.dumps(plain(rows)), encoding="utf-8")
-    (a.out/"bench.json").write_text(json.dumps(plain([r for r, _ in found]), indent=1)+"\n", encoding="utf-8")
+    (a.out/("held-out.json" if a.held_out else "bench.json")).write_text(json.dumps(plain([r for r, _ in found]), indent=1)+"\n", encoding="utf-8")
     print(f"{sum(r['ok'] for r, _ in found)} of {len(found)} pass, {time.time()-t:.0f} s")
 
 

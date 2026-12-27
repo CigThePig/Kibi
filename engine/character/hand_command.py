@@ -8,7 +8,8 @@
 A hand says what it can do before anybody relies on it: Hands.can("left") lists it. Asking for more raises Unsupported and names what would work.
 A hand without a motor keeps its one shape. It can be asked for that shape and nothing else.
 
-There is no feedback. "grasp" means that the servo lets go and the springs close the fingers. Whether they hold something, nobody knows.
+The servo reports nothing. "grasp" means that it lets go and the springs close the fingers. Whether they hold something, nobody knows. All
+that can be felt is the current of a hand, over a small resistor: Hands.feel("right", amps, t) stops a servo that something blocks.
 """
 from dataclasses import dataclass
 import json
@@ -23,6 +24,8 @@ FIXED = {"open": ("open", "present"), "relaxed": ("relax",), "point": ("point",)
 ASK = {"open": "open", "relax": "relax", "present": "present", "point": "point", "closed": "closed", "grasp": "closed", "release": "open"}
 FASTEST = 400.                                                  # deg/s of the spool, 60 percent of what the servo does without a load
 LET_GO_S = .4                                                   # after this long at rest and closed, the pulses stop: the springs hold, and the servo draws and heats nothing
+BLOCKED_A = .35                                                 # a moving servo stays below 0.2 A and a blocked one takes 0.5, or 0.4 from a low battery
+BLOCKED_S = .5                                                  # starting up takes less
 SOFT_RELEASE_S = .9                                             # a release starts slowly, so that nothing is flicked away
 TRIM_US = (SERVO["travel_deg"]/2-max(SPOOL["open_deg"], -SPOOL["point_deg"]))*(SERVO["pulse_us"][1]-SERVO["pulse_us"][0])/SERVO["travel_deg"]       # the most that calibration may move the zero before an end of the travel gets out of reach
 
@@ -33,13 +36,21 @@ class Unsupported(ValueError):
 
 @dataclass
 class Calibration:
-    """How one real hand differs from the drawing. zero_us is the pulse at which the fingers have just closed and the drum is about to touch its stop."""
+    """How one real hand differs from the drawing. zero_us is the pulse at which the fingers have just closed and the drum is about to touch its stop.
+
+    open_deg and point_deg are where the fingers are just straight. If a knuckle prints 0.15 mm thinner, that is a few deg earlier, and a
+    servo sent to 55 deg would pull against the stop of the finger with nearly all it may give for long. So find them on the first run.
+    """
     zero_us: float = 1500.
+    open_deg: float = float(SPOOL["open_deg"])
+    point_deg: float = float(SPOOL["point_deg"])
     turned: bool = False                                        # set this if a servo turns the other way round
 
     def __post_init__(self):
         if not abs(self.zero_us-1500) <= TRIM_US:
-            raise ValueError(f"zero_us is {self.zero_us:g}, and only {TRIM_US:g} us around 1500 leave room for both ends. Put the horn on the next tooth, or use the hub that is turned by 6 deg")
+            raise ValueError(f"zero_us is {self.zero_us:g}, and only {TRIM_US:g} us around 1500 leave room for both ends. Put the horn on the next tooth, or print a hub whose bed for the horn is turned: hand_first.py makes them")
+        if not .8*SPOOL["open_deg"] <= self.open_deg <= SPOOL["open_deg"] or not SPOOL["point_deg"] <= self.point_deg <= .8*SPOOL["point_deg"]:
+            raise ValueError(f"The fingers are straight at {self.open_deg:g} and {self.point_deg:g} deg. It should be {.8*SPOOL['open_deg']:g} to {SPOOL['open_deg']:g}, and the same to the other side. Check the length of the strings")
 
 
 @dataclass
@@ -71,7 +82,7 @@ class Hand:
             raise ValueError(f"A hand is right or left, not {side}")
         self.kind, self.side, self.calibration = kind, side, calibration or Calibration()
         self.plan = []                                          # (start, end, from, to) in s and deg of the spool, one after the other
-        self.name = "closed"
+        self.name, self.since, self.gave_up = "closed", None, False
 
     @property
     def can(self):
@@ -96,7 +107,7 @@ class Hand:
         if what == "release":
             usual = SOFT_RELEASE_S
         way = [goal] if start*goal >= 0 else [0., goal]         # from pointing to open and back the hand closes first, or two strings would pull at once
-        self.plan, self.name = [], what
+        self.plan, self.name, self.since, self.gave_up = [], what, None, False
         for stop in way:
             far = abs(stop-start)
             # A soft move is 1.875 times as fast in its middle as on average.
@@ -106,20 +117,34 @@ class Hand:
             now, start = now+took, stop
         return now
 
+    def feel(self, amps, now):
+        """Tell the hand what its servo draws. True once it is blocked: it then lets go, the springs close the fingers, and it waits for the next request."""
+        if not self.moves or amps < BLOCKED_A:
+            self.since = None
+        elif self.since is None:
+            self.since = now
+        elif now-self.since >= BLOCKED_S:
+            self.plan, self.gave_up = [], True
+        return self.gave_up
+
     def at(self, t):
         """What the servo is told at the time t."""
         if not self.moves:
             return State(0., float(self.kind == "open"), None)
+        if self.gave_up:
+            return State(0., 0., None)
         deg, end = 0., -math.inf
         for a, b, start, stop in self.plan:
             if t >= a:
                 deg, end = start+(stop-start)*soft((t-a)/(b-a) if b > a else 1.), b
+                deg = min(max(deg, min(start, stop)), max(start, stop))         # rounding must not go past an end
         limp = deg == 0 and t >= end+LET_GO_S
         return State(deg, max(deg, 0.)/SPOOL["open_deg"], None if limp else self.pulse(deg))
 
     def pulse(self, deg):
         """The pulse for an angle of the spool. A left hand is the mirror image of a right one, so its servo turns the other way."""
         lo, hi = SERVO["pulse_us"]
+        deg = deg*(self.calibration.open_deg/SPOOL["open_deg"] if deg > 0 else self.calibration.point_deg/SPOOL["point_deg"])
         way = (1 if self.side == "right" else -1)*(-1 if self.calibration.turned else 1)
         us = self.calibration.zero_us+way*deg*(hi-lo)/SERVO["travel_deg"]
         if not lo <= us <= hi:
@@ -153,6 +178,9 @@ class Hands:
             if what not in h.can:
                 h.ask(what)
         return max(h.ask(what, opening, seconds, now) for h in self.hands.values())
+
+    def feel(self, side, amps, now):
+        return self[side].feel(amps, now)
 
     def at(self, side, t):
         return self[side].at(t)

@@ -252,8 +252,10 @@ def servo():
     return join(case, ears, cyl("y", b[0], face, face+b[1], (sx, sz)), cyl("y", s[0], face, face+b[1]+s[1], (sx, sz)), lead).cut(cyl("y", .7, face-1, 99, (sx, sz)))
 
 
-def spool(add, front):
-    """A hub that is screwed to the servo's horn, and a drum that turns loosely on it. The hub carries the crank for the index and a dog that takes the drum along."""
+def spool(add, front, horn_deg=0.):
+    """A hub that is screwed to the servo's horn, and a drum that turns loosely on it. The hub carries the crank for the index and a dog that takes the drum along.
+
+    A horn only fits on its shaft tooth by tooth. horn_deg turns its bed in the hub, so that one of a few hubs puts the crank where it belongs."""
     sx, sz = E["axis"]
     c = (sx, sz)
     y0 = SPOOL_Y
@@ -267,7 +269,8 @@ def spool(add, front):
     flange, top = rim+.15, rim+1.45
     sleeve, hole = E["drum"]-.95, D["horn_hub"][0]+.15
     hub = join(ring("y", sleeve, hole, y0, flange+.1, c), cyl("y", RIM, flange, top, c))
-    hub = hub.cut(cyl("y", D["horn_trim"]+.12, y0-1, horn_top+.25, c).intersect(box((-99, arms-.05, sz-D["horn_arm"][0]/2-.12), (99, horn_top+.25, sz+D["horn_arm"][0]/2+.12))), cyl("y", hole, y0-1, horn_top+.25, c), cyl("y", 1.1, 0, 99, c),
+    bed = cyl("y", D["horn_trim"]+.12, y0-1, horn_top+.25, c).intersect(box((-99, arms-.05, sz-D["horn_arm"][0]/2-.12), (99, horn_top+.25, sz+D["horn_arm"][0]/2+.12)))
+    hub = hub.cut(bed.rotate(kit.V(sx, 0, sz), kit.V(sx, 1, sz), horn_deg) if horn_deg else bed, cyl("y", hole, y0-1, horn_top+.25, c), cyl("y", 1.1, 0, 99, c),
                   cyl("y", .4, 0, 99, (sx, sz-E["crank"])), cyl("y", .8, flange-1, flange+.5, (sx, sz-E["crank"])))
     hub = join(hub, sector(c, sleeve-.05, DRUM_R, DOG[0], DOG[1], groove[1]+.1, flange+.1))
     add("spool hub", "spool", local(kit.solid(hub), "spool"), colour="dark", module="hands", material="frame", note="Screwed to the horn. The string of the index ends in the hole near its rim")
