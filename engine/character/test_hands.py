@@ -1,4 +1,5 @@
 """Kibi's hands: does the drawing, the sums, the bench, the command layer and every file mean the same hand, and are planted faults noticed?"""
+import contextlib
 from concurrent.futures import ThreadPoolExecutor
 import json
 import math
@@ -341,7 +342,7 @@ class Bench(unittest.TestCase):
 
     def test_a_run_that_breaks_off_is_no_result(self):
         b = bench.Bench(self.links)
-        with self.assertRaisesRegex(ValueError, "broke off"):
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), self.assertRaisesRegex(ValueError, "broke off"):       # MuJoCo writes its complaint into the folder it runs in
             b.run(.1, each=lambda t: b.d.qvel.__setitem__(slice(None), np.nan))
 
     def test_nothing_that_breaks_or_jams_makes_it_dangerous(self):
