@@ -90,7 +90,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     put(f'<option timestep="{step}" gravity="{g[0]:.9g} {g[1]:.9g} {g[2]:.9g}" integrator="implicitfast" cone="elliptic" impratio="10" iterations="60" tolerance="1e-10"/>')
     hulls = [(name, size) for _, name, kind, size, _ in boxes(robot) if kind == "hull"]
     if hulls:
-        put('<asset>'+"".join(f'<mesh name="{name}" vertex="{" ".join(f"{x*MM:.9g}" for v in size[0] for x in v)}"/>' for name, size in hulls)+'</asset>')
+        put('<asset>'+"".join(f'<mesh name={quoteattr(name)} vertex="{" ".join(f"{x*MM:.9g}" for v in size[0] for x in v)}"/>' for name, size in hulls)+'</asset>')
     put('<default><geom contype="0" conaffinity="0"/></default><worldbody>')
     put('<geom name="floor" type="plane" size="1 1 .1"/>')
     children = {}
@@ -112,12 +112,13 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
         i = inertia
         put(f'<inertial pos="{fmt(p)}" mass="{m:.9g}" fullinertia="{i[0, 0]:.9g} {i[1, 1]:.9g} {i[2, 2]:.9g} {i[0, 1]:.9g} {i[0, 2]:.9g} {i[1, 2]:.9g}"/>')
         for name, kind, size, at in shapes.get(link, []):
+            name = quoteattr(name)                              # a part can have any name, with quotes too
             if kind == "hull":
-                put(f'<geom name="{name}" type="mesh" mesh="{name}" pos="{fmt(at, MM)}"/>')
+                put(f'<geom name={name} type="mesh" mesh={name} pos="{fmt(at, MM)}"/>')
             elif kind == "box":
-                put(f'<geom name="{name}" type="box" size="{fmt(size, MM)}" pos="{fmt(at, MM)}"/>')
+                put(f'<geom name={name} type="box" size="{fmt(size, MM)}" pos="{fmt(at, MM)}"/>')
             else:
-                put(f'<geom name="{name}" type="capsule" size="{size[0]*MM:.9g}" fromto="0 0 {size[1]*MM:.9g} 0 0 {size[2]*MM:.9g}"/>')
+                put(f'<geom name={name} type="capsule" size="{size[0]*MM:.9g}" fromto="0 0 {size[1]*MM:.9g} 0 0 {size[2]*MM:.9g}"/>')
         if link.endswith("_foot"):
             s = 1 if link.startswith("right") else -1
             f = robot.dims["foot"]
@@ -168,7 +169,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
             for k in range(8):
                 put(f'<pair geom1="floor" geom2="{side}_foot sole {k}" condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001" solref="{ref:.9g} 1"/>')
         for a, b in stray_pairs(robot):
-            put(f'<pair geom1="{a}" geom2="{b}" condim="3" friction="0.4 0.4 0.005 0.0001 0.0001" solref="0.004 1"/>')
+            put(f'<pair geom1={quoteattr(a)} geom2={quoteattr(b)} condim="3" friction="0.4 0.4 0.005 0.0001 0.0001" solref="0.004 1"/>')
         put('</contact><tendon>')
         for j in robot.driven:
             half = servo_model(robot, j, c)["play"]/2

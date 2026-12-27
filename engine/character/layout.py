@@ -77,6 +77,7 @@ class Layout:
         side = (max(self.battery_g, 1)/2.2*1000/2)**(1/3)        # 2.2 g per cm3
         self.battery = (min(1.05*side, 30.), 45., 0)
         self.battery = (*self.battery[:2], max(self.battery_g, 1)/2.2*1000/self.battery[0]/self.battery[1])
+        self.bay_height = max(self.battery[2], 8.4)              # the pelvis is drawn around a bay of this height, also for a small pack or none
         self.back_lug = self.battery[1]/2-self.leg_y+.2          # the back shell screws onto a lug above the battery
 
     @property

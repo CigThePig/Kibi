@@ -39,6 +39,7 @@ Type a change behind the command to try it once. To keep it, write it into `char
 | Put it on a stand without legs | `legs=stand` |
 | Change how far a joint may turn | `limits.elbow=[0,100]` |
 | Name a supply and a battery | `supply=D36V50F6 battery_cells=3`. The ones we know are in [power.json](../../design/power.json) |
+| Leave out the battery, for a Kibi on a cable | `battery_g=0` |
 | Go back to plain blocks | `body=blocks`, with `workbench.py` |
 
 A part of your own goes into the `add` list. This one weighs 12 g, sits on the back and is printed:
@@ -47,7 +48,7 @@ A part of your own goes into the `add` list. This one weighs 12 g, sits on the b
 "add": [{"name": "backpack", "link": "torso", "box": [40, 14, 45], "at": [0, -40, -30], "mass_g": 12, "print": true}]
 ```
 
-`link` is the part of the body it moves with, such as `head`, `torso`, `right_upper`, `right_forearm` or `left_foot`. `at` counts from that link's joint in mm, with x to Kibi's right, y forward and z up. The shape is a `box`, a `cylinder` as diameter and height, a `ball`, or a STEP `file` inside `design/`. `build` tells you when something you added or swapped shares space with another part.
+`link` is the part of the body it moves with, such as `head`, `torso`, `right_upper`, `right_forearm` or `left_foot`. `at` counts from that link's joint in mm, with x to Kibi's right, y forward and z up. The shape is a `box`, a `cylinder` as diameter and height, a `ball`, or a STEP `file` inside `design/`. The name takes plain letters, digits and signs. `build` tells you when something you added or swapped shares space with another part.
 
 An added part gets weighed, collides in the simulation and shows up in the page and the files. It may sit on one side only. Then `servo` tests the joints of both sides that carry it. If it needs power, add `"power_w": 2`, and `power` counts it.
 
@@ -58,7 +59,7 @@ A new kind of servo needs its case, tabs and horn in [character.json](../../desi
 | | How | What it means |
 | --- | --- | --- |
 | **One joint at a time**, left and right each for itself, both hips together and one hip alone | Between two poses, the check works out how far a part can have travelled at most. It halves the step until the gap that has to stay is certain in between too | Proved for the drawn shapes: nothing in between was missed, neither a hit nor a gap that is too small. Parts that touch on purpose, such as a horn on its servo, leave no gap to reason with. They are looked at every 0.5 mm of travel |
-| **Moves asked for, and moves simulated** | The same, along the whole path. A simulation that broke off counts as a failure | Proved for these paths, not for others |
+| **Moves asked for, and moves simulated** | The same, along the whole path, with every pose that was planned or recorded (one per 1 or 2 ms). A simulation that broke off counts as a failure | Proved for these paths, not for others |
 | **Several joints at once** | 200 poses spread over all joints, half of them at the stops | **Sampled.** A pose in between can still collide |
 
 The parts are compared as fine meshes, at most 0.015 mm from the drawn surface. A gap is always given 0.03 mm smaller than the meshes show it, because two of them can be off. For the same reason only an overlap deeper than 0.03 mm counts as one.

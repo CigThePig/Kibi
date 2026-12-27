@@ -332,6 +332,7 @@ def shapes(robot):
     Neighbours along one limb are left to fitting.py, which compares the real parts. So is the hardware inside the shoulder joints, but not what somebody added there.
     """
     ground, found = robot.dims["sole_z"]+FLOOR, {}
+    ours = {*APART.values(), *UNDER.values(), "head left lock", "head right lock", *(own+n for k, rows in SLICES.items() for own in ("", "right ", "left ") for n, _, _ in rows)}
     for part in outlines(robot):
         if part["kind"] in ("cosmetic", "provisional") or part["link"].endswith("_carrier") and part["module"] != "added":
             continue
@@ -339,7 +340,8 @@ def shapes(robot):
         own = f"{side} " if side else ""
         if part["module"] == "added":
             region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("carrier", "upper", "forearm") else "shoe" if piece == "foot" else "leg")
-            rows = [(f"{region} {part['name']}", -999, 999)]
+            name = f"{region} {part['name']}"
+            rows = [(name+" (added)"*(name in ours), -999, 999)]
         elif part["module"] in APART:
             rows = [(f"{APART[part['module']]} {part['name']}" if part["module"] == "ears" else APART[part["module"]], -999, 999)]
         else:

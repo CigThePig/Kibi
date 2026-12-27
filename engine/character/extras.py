@@ -1,4 +1,6 @@
 """What is drawn afresh for every body: the plate a bust stands on, and the parts from the add list of a configuration."""
+import re
+
 import cadquery as cq
 
 import kit
@@ -22,7 +24,7 @@ def draw(robot):
 def stand(put, robot, L):
     """What a bust stands on: a plate with a post that fills the battery side of the pelvis from below."""
     c, f = robot.dims["config"], robot.dims["foot"]
-    top = L.deck-2.5-L.battery[2]-.6-1.6-.1
+    top = L.deck-2.5-L.bay_height-.6-1.6-.1
     for side, s in SIDES:
         lo, hi = sorted((0, s*f["x"][1]))
         x0, x1 = sorted((0, s*12))
@@ -33,12 +35,22 @@ def stand(put, robot, L):
 KEYS = {"name", "link", "box", "cylinder", "ball", "file", "at", "turn_deg", "print", "colour", "mass_g", "power_w", "note"}
 
 
+def tidy(name):
+    """The name of a part as the name of its file."""
+    return re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-").lower()
+
+
 def added(put, robot):
     """Parts from the add list of a configuration: a box, a cylinder, a ball or a STEP file on any link."""
+    taken = {}
     for k, part in enumerate(robot.dims["config"]["add"]):
         name, link = part.get("name"), part.get("link")
         if not name or link not in robot.links:
             raise ValueError(f"add[{k}] needs a name and a link out of {', '.join(robot.links)}")
+        if not isinstance(name, str) or not (name.isascii() and name.isprintable()) or not tidy(name):
+            raise ValueError(f"add[{k}]: {name!r} cannot be a name. Use plain letters, digits and signs: CAD files garble all others, and the part's own file is named after it")
+        if taken.setdefault(tidy(name), name) != name:
+            raise ValueError(f"add[{k}]: {name!r} and {taken[tidy(name)]!r} would share the file {tidy(name)}.stl. Give one of them another name")
         odd = set(part)-KEYS
         if odd:                                                 # a typing mistake such as mass= would otherwise go unnoticed
             raise ValueError(f"add[{k}], {name}: unknown {', '.join(sorted(odd))}. Known are {', '.join(sorted(KEYS))}")

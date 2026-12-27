@@ -71,27 +71,21 @@ def summed(q):
 class Path:
     """Joint angles in deg along a motion, straight between the given poses. A joint that is not mentioned keeps its first angle."""
 
-    def __init__(self, robot, poses, turned=None, time=None):
+    def __init__(self, robot, poses, time=None):
         full = [rb.complete(robot, p) for p in poses]
         self.robot = robot
         self.names = [j.name for j in robot.joints if not j.fixed]
         self.q = np.array([[p[n] for n in self.names] for p in full], float)
-        self.turned = summed(self.q) if turned is None else turned
+        self.turned = summed(self.q)
         self.end = len(self.q)-1
         self.time = np.arange(len(self.q)) if time is None else time
         self.moving = np.flatnonzero(self.turned[-1] > 1e-9)
         self._frames = {}
 
     @classmethod
-    def table(cls, robot, names, q, time, every=1):
-        """A path from one row of angles per instant. Only every so many rows are kept as poses, but what the joints turn between them counts in full."""
-        keep = np.unique(np.r_[np.arange(0, len(q), every), len(q)-1])
-        path = cls(robot, [dict(zip(names, map(float, q[k]))) for k in keep], None, np.asarray(time)[keep])
-        full = summed(np.asarray(q, float))[keep]
-        for i, n in enumerate(names):
-            path.turned[:, path.names.index(n)] = full[:, i]
-        path.moving = np.flatnonzero(path.turned[-1] > 1e-9)
-        return path
+    def table(cls, robot, names, q, time):
+        """A path from one row of angles per instant. Every row is a pose of it: a joint can turn back within a few of them."""
+        return cls(robot, [dict(zip(names, map(float, row))) for row in q], np.asarray(time))
 
     def at(self, table, t):
         i = min(int(t), self.end-1) if self.end else 0

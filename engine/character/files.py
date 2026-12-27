@@ -35,15 +35,12 @@ import mass
 import plant as pl
 import robot as rb
 from bay import SPEC
+from extras import tidy
 
 STEEP = math.cos(math.radians(135))+1e-3         # a face that looks further down than 45 deg needs support
 TOUCHES = .05                   # mm from the bed that count as lying on it
 SPOTS = 500                     # places where the thickness of a part is measured
 THIN_SHARE = .02                # share of the surface that may be thinner than the limit
-
-
-def tidy(name):
-    return re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-").lower()
 
 
 # --- printing ----------------------------------------------------------------
@@ -243,8 +240,11 @@ def link_meshes(robot, rows, folder):
     for link, name, kind, size, at in robot.shapes:
         m = trimesh.convex.convex_hull(np.asarray(size[0]))
         m.apply_scale(.001)
-        m.export(folder/f"touch_{tidy(name)}.stl")
-        touch.setdefault(link, []).append(f"touch_{tidy(name)}")
+        file = f"touch_{tidy(name)}"
+        while (folder/f"{file}.stl").exists():                  # two names can differ in a sign that no file name keeps
+            file += "-2"
+        m.export(folder/f"{file}.stl")
+        touch.setdefault(link, []).append(file)
     return out, touch
 
 

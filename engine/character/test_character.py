@@ -105,6 +105,20 @@ class Modules(unittest.TestCase):
         self.assertAlmostEqual(table["total_g"], sum(r.mass for r in body.solids(robot)), 6)
 
 
+class Battery(unittest.TestCase):
+    """Kibi can also run from a cable, or on a small pack."""
+
+    def test_a_body_without_a_battery_or_with_a_small_one_can_be_drawn(self):
+        """Below 11 g the opening in front of the battery had a negative height and nothing was drawn. A battery of 0 g was still on the list of parts."""
+        for grams in (0, 5):
+            robot = body.build(["character", f"battery_g={grams}"])
+            rows = body.solids(robot)
+            with self.subTest(grams=grams):
+                self.assertEqual([r.mass for r in rows if r.name == "battery"], [grams]*bool(grams))
+                self.assertTrue(audit.pieces(robot, rows)["ok"])
+                self.assertFalse([r.name for r in rows if r.link == "torso" and r.kind != "cosmetic" and not files.solid_mesh(r).is_watertight])
+
+
 class History(unittest.TestCase):
     """A body must come out the same whatever was drawn, weighed or changed before it."""
 
@@ -404,6 +418,58 @@ class Fit(unittest.TestCase):
                     found = moving.follow(scene, path)
                     self.assertFalse(found["hits"] or found["only_looked"])
                     self.assertEqual(bool(found["close"]), close)
+
+    def test_a_part_that_is_hit_between_two_steps_of_a_recorded_move_is_found(self):
+        """Only every fifth row of a recording was kept as a pose. What a joint did in between counted as travel, but its poses were gone."""
+        at, r, ahead = self.robot.joint("right_elbow").at, 23., np.radians(40)
+        still = dict(name="right bead", link="right_upper", ball=2, at=[40, r*np.sin(ahead)+at[1], at[2]-r*np.cos(ahead)], mass_g=.1)
+        robot = with_added(still, dict(still, name="right clapper", link="right_forearm", at=[40, 0, -r]))
+        rows = self.only(robot, "right bead", "right clapper")
+
+        table = mass.table(robot)
+        rec = fitting.trials.run(robot, table, fitting.trials.motion(robot, table, "shift", None, robot.exp))
+
+        def twitch(row, angle):
+            q = rec["qpos"].copy()
+            q[row, rec["joints"]["right_elbow"]] = np.radians(angle)
+            return lambda *a, **k: dict(rec, qpos=q)
+        for row in (502, 505):
+            for angle, hit in ((40, True), (20, False)):
+                with self.subTest(row=row, angle=angle), mock.patch.object(fitting.trials, "run", twitch(row, angle)):
+                    found = fitting.along(robot, "shift", rows, True)
+                    self.assertTrue(found["reached"])
+                    self.assertEqual({v[1:3] for v in found["overlaps"]}, {("right clapper", "right bead")} if hit else set())
+
+    def test_parts_that_touch_on_the_path_of_a_move_are_reported(self):
+        """Too close to prove anything, and too shallow for an overlap: that was written down for a move, but it was no fault."""
+        frames, elbow = rb.frames(self.robot, rb.rest(self.robot)), 10.
+        q, p = frames["right_forearm"]
+        spot = q@np.array([40, 0, -23.])+p
+        turn, origin = frames["head"]
+        for gap, fits in ((.01, False), (.4, True)):
+            robot = with_added(dict(name="lamp", link="head", ball=2, at=list(turn.T@(spot+[2+gap, 0, 0]-origin)), mass_g=.1), dict(name="right button", link="right_forearm", ball=2, at=[40, 0, -23], mass_g=.1))
+            rows, rest = self.only(robot, "lamp", "right button"), rb.rest(robot)
+            self.assertEqual(rest["right_elbow"], elbow)
+            found = fitting.through(robot, rows, moving.Path(robot, [rest, {**rest, "right_elbow": 40.}]))
+            with self.subTest(gap=gap):
+                self.assertFalse(found["overlaps"])
+                said = fitting.wrong(dict(open=[], rest=[], travel=[], paths=[dict(found, trial="a move", reached=True)], poses=dict(meet={}, poses=0)))
+                self.assertEqual([w.split(":")[0] for w in said], [] if fits else ["a move"])
+
+    def test_a_small_gap_within_what_is_asked_is_not_hidden_by_a_smaller_one_beyond(self):
+        """One hip alone turns on until it hits something. Only its very smallest gap was kept, and that one lies where nobody asks it to go."""
+        joint, r = self.robot.joint("right_hip_roll"), 40.
+        limit = fitting.ALONE[1]
+        for gap, fits in ((.15, False), (.35, True)):
+            ahead = np.radians(limit)+2*np.arcsin((2+gap)/2/r)
+            way = rb.rotation(joint.axis, np.degrees(ahead))
+            robot = with_added(dict(name="post", link="torso", ball=2, at=list(np.array(joint.at)+way@[0, 60, -r]), mass_g=.1), dict(name="right knob", link=joint.child, ball=2, at=[0, 60, -r], mass_g=.1))
+            found = fitting.sweep(self.only(robot, "post", "right knob"), robot, "right_hip_roll")
+            with self.subTest(gap=gap):
+                self.assertTrue(limit < found["free"][1] < joint.limits[1])
+                self.assertEqual({v[1:3] for v in found["stopped_by"][1]}, {("right knob", "post")})
+                said = fitting.wrong(dict(open=[], rest=[], travel=[found], paths=[], poses=dict(meet={}, poses=0)))
+                self.assertEqual(not said, fits, said)
 
     def test_a_simulation_that_broke_off_proves_no_path(self):
         """MuJoCo starts over when it blows up, and what it had written down looked like a whole move."""
@@ -741,6 +807,40 @@ class Page(unittest.TestCase):
                 if not j.fixed:
                     with self.subTest(pose=name, joint=j.name):
                         self.assertTrue(j.limits[0] <= pose[j.name] <= j.limits[1])
+
+
+class Names(unittest.TestCase):
+    """Whoever adds a part can call it what they like, as long as its files can be told apart."""
+    ODD = ['5" screen', "camera & light", "<b>Kibi's</b> lamp; #1", "a/b, 100 %"]
+
+    def test_a_part_with_signs_in_its_name_is_simulated_and_exported(self):
+        """A quotation mark ended the name early in the file for MuJoCo, and the whole body could not be loaded."""
+        parts = [dict(name=n, link="head", box=[4, 4, 4+i], at=[60+9*i, 0, 70], mass_g=2) for i, n in enumerate(self.ODD)]
+        parts.append(dict(name="screen \\ 5", link="right_forearm", box=[4, 4, 4], at=[0, 60, 0], mass_g=2))
+        robot = with_added(*parts)
+        table = mass.table(robot)
+        p = pl.Plant(robot, table)
+        for n in self.ODD:
+            self.assertGreaterEqual(p.m.geom(f"head {n}").id, 0)
+        with tempfile.TemporaryDirectory() as d:
+            rows = [r for r in body.solids(robot) if r.module == "added" or r.name.endswith("eye screen")]         # the others are exported in Files
+            self.assertTrue(files.simulators(robot, table, rows, Path(d)/"sim")["ok"])
+            self.assertEqual(files.step(rows, robot, Path(d)/"Kibi.step")["wrong"], [])
+
+    def test_a_name_that_no_file_can_have_is_refused(self):
+        lamp = lambda n: dict(name=n, link="head", box=[4, 4, 4], at=[0, 0, 70], mass_g=2)
+        for names, why in ((["  "], "cannot be a name"), (["カメラ"], "cannot be a name"), (["Bär"], "cannot be a name"), ([5], "cannot be a name"), (["a\nb"], "cannot be a name"), (["left lamp", "left-lamp"], "share the file")):
+            with self.subTest(names), self.assertRaisesRegex(ValueError, why):
+                mass.table(with_added(*map(lamp, names)))
+
+    def test_a_part_does_not_melt_into_an_outline_of_the_same_name(self):
+        """Something called neck on the head was wrapped into one outline together with the real neck."""
+        robot = with_added(dict(name="neck", link="head", box=[4, 4, 4], at=[0, 0, 150], mass_g=2))
+        size_of = {n: np.ptp(s[0], axis=0) for _, n, _, s, _ in robot.shapes}
+        plain = {n: np.ptp(s[0], axis=0) for _, n, _, s, _ in body.build(["character"]).shapes}
+        self.assertEqual(set(size_of)-set(plain), {"head neck (added)"})
+        self.assertTrue(np.allclose(size_of["head neck"], plain["head neck"]))
+        self.assertLess(size_of["head neck (added)"].max(), 4.1)
 
 
 class Command(unittest.TestCase):

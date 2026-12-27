@@ -54,7 +54,7 @@ def torso(add, L):
     (bx, by, bz), g = L.battery, .3
     y0, y1 = L.leg_y-by/2, L.leg_y+by/2
     b1 = deck-2.5
-    b0 = b1-bz-2*g
+    b0 = b1-L.bay_height-2*g
     inside = L.hip_x-R.wide                                      # inner face of a cradle
     if bx/2+g+1.6 > inside:
         raise ValueError(f"The battery is {bx:.0f} mm wide and there are {2*(inside-1.6-g):.0f} mm between the hip servos")
@@ -72,7 +72,8 @@ def torso(add, L):
     cuts = pocket+[mirrored(c) for c in pocket]+[box((-bx/2-g, y0-9, b0), (bx/2+g, y1+g, b1)), box((-9, y1, b0+4), (9, 99, b1-4)).cut(box((-4, -99, -99), (4, 99, 99)))]
     cuts += [cyl("z", 1.05, deck-7.5, deck+1, q) for q in bolts]+[cyl("y", .85, y0-1, -19.8, (0, deck+3.2)), cyl("y", .85, y1, y1+9, (0, (b0+b1)/2))]
     add("pelvis frame", "torso", kit.solid(join(pelvis, cyl("y", 3, y1+g+.1, y1+5.5, (0, (b0+b1)/2))).cut(*cuts, *edges)), module="torso frame", note="Holds both hip roll servos. The battery slides in from the back.")
-    add("battery", "torso", at(box((-bx/2, -by/2, 0), (bx/2, by/2, bz)), 0, L.leg_y, b0+.2), "supplier", "battery", mass=L.battery_g, module="battery", note="Space for a 2S pack. Size worked out from its weight at 2.2 g/cm3. No pack is chosen yet.", group="electronics")
+    if L.battery_g:
+        add("battery", "torso", at(box((-bx/2, -by/2, 0), (bx/2, by/2, bz)), 0, L.leg_y, b0+.2), "supplier", "battery", mass=L.battery_g, module="battery", note="Space for a 2S pack. Size worked out from its weight at 2.2 g/cm3. No pack is chosen yet.", group="electronics")
     for side, move in (("right", lambda s: s), ("left", mirrored)):
         add(f"{side} hip roll servo", "torso", move(hip(R.servo())), "supplier", "servo", module="servos", note=R.name, servo=f"{side}_hip_roll")
         add(f"{side} hip roll tab screws", "torso", move(hip(R.tab_screws())), "supplier", "metal", density=7.85, module="servos", note=f"{len(R.s['holes'])} x M2 x {j['tab_screw']} self-tapping")

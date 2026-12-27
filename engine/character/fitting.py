@@ -103,6 +103,7 @@ def summed(found, when=lambda t: t):
 def sweep(rows, robot, joint, base=None, only=None, with_other=False):
     """Turn one joint from rest to each end of its travel. Returns the free range in deg, what stops it, the smallest gaps and what is not proved.
 
+    Gaps and proofs are about the travel that is asked for. Beyond that, one hip alone is only turned on to see where it stops.
     with_other turns both hips sideways together, as they do whenever Kibi leans with its feet on the floor.
     """
     j, scene = robot.joint(joint), moving.Scene(robot, rows)
@@ -112,12 +113,20 @@ def sweep(rows, robot, joint, base=None, only=None, with_other=False):
     out, inward = ALONE
     asked = j.limits if with_other or joint not in HIPS else (out, inward) if joint.startswith("right") else (-inward, -out)
     free, parts_ = [], []
-    for end in j.limits:
-        path = moving.Path(robot, [{**base, **dict.fromkeys(turned, start)}, {**base, **dict.fromkeys(turned, float(end))}])
-        found = moving.follow(scene, path, only)
+
+    def turn(a, b):
+        path = moving.Path(robot, [{**base, **dict.fromkeys(turned, float(v))} for v in (a, b)])
+        return path, moving.follow(scene, path, only)
+    for end, goal in zip(j.limits, asked):
+        goal = min(max(goal, j.limits[0]), j.limits[1])
+        path, found = turn(start, goal)
+        part = summed(found, lambda t: round(path.angles(t)[joint], 1))
+        if not found["hits"] and goal != end:
+            path, found = turn(goal, end)
+            part.update(stopped_by=summed(found, lambda t: round(path.angles(t)[joint], 1))["stopped_by"], looks=part["looks"]+found["looks"])
         at = path.angles(found["done"])[joint]
         free.append(round(at, 1) if not found["hits"] else round(max(start, math.floor(at*10)/10) if end > start else min(start, math.ceil(at*10)/10), 1))
-        parts_.append(summed(found, lambda t: round(path.angles(t)[joint], 1)))
+        parts_.append(part)
     return dict(joint=" and ".join(turned), asked=asked, free=tuple(free), stopped_by=tuple(p["stopped_by"] for p in parts_), close=parts_[0]["close"]+parts_[1]["close"],
                 nearest={k: min(p["nearest"][k] for p in parts_ if k in p["nearest"]) for k in ("moving", "running") if any(k in p["nearest"] for p in parts_)},
                 unproved=sorted({*parts_[0]["unproved"], *parts_[1]["unproved"]}), looks=sum(p["looks"] for p in parts_))
@@ -154,10 +163,10 @@ def along(robot, trial, rows=None, simulated=False, case=None, neighbours=True):
         if not score.complete(rec):
             return dict(trial=f"{trial}, simulated", reached=False, why="the simulation broke off, so nothing is known about the way", overlaps=[], close=[], unproved=[])
         names = [j.name for j in robot.joints if not j.fixed]
-        path = moving.Path.table(robot, names, np.degrees(rec["qpos"][:, [rec["joints"][n] for n in names]]), rec["time"], 5)
+        path = moving.Path.table(robot, names, np.degrees(rec["qpos"][:, [rec["joints"][n] for n in names]]), rec["time"])
     else:
         plan = host.Plan(robot, table, move, None)
-        path = moving.Path.table(robot, plan.names, plan.path, np.arange(len(plan.path))*host.MS, 5)
+        path = moving.Path.table(robot, plan.names, plan.path, np.arange(len(plan.path))*host.MS)
     return dict(trial=f"{trial}, simulated" if simulated else trial, reached=True, config=config["name"], **through(robot, rows or parts(robot), path, neighbours))
 
 
@@ -250,14 +259,15 @@ def wrong(found):
         for k, way in enumerate((-1, 1)):
             if way*v["free"][k] < way*v["asked"][k]-.05:
                 out.append(f"{v['joint']} is asked to go to {v['asked'][k]:.1f} deg and is free to {v['free'][k]:.1f}: "+"; ".join(f"{a} meets {b}" for _, a, b, _ in v["stopped_by"][k][:1]))
-    inside = lambda v, at: v["asked"][0]-.05 <= at <= v["asked"][1]+.05
+    unproved = lambda v, name, hits: [f"{name}: the gap between {a} and {b} is too small to prove anything" for a, b in v["unproved"] if (a, b) not in {h[1:3] for h in hits}]
     for v in found["travel"]:
-        out += [f"{v['joint']} at {t} deg: only {g} mm between {a} and {b}" for g, a, b, t in v["close"] if inside(v, t)]
-        out += [f"{v['joint']}: the gap between {a} and {b} is too small to prove anything" for a, b in v["unproved"] if v["free"] == tuple(map(float, v["asked"]))]
+        out += [f"{v['joint']} at {t} deg: only {g} mm between {a} and {b}" for g, a, b, t in v["close"]]
+        out += unproved(v, v["joint"], sum(v["stopped_by"], []))
     for v in found["paths"]:
         out += [f"{v['trial']}: {v.get('why')}"]*(not v["reached"])
         out += [f"{v['trial']}: {a} is {d} mm inside {b}"+f" at {t} s"*bool(t) for d, a, b, t in v["overlaps"]]
         out += [f"{v['trial']}: only {g} mm between {a} and {b}" for g, a, b, _ in v["close"]]
+        out += unproved(v, v["trial"], v["overlaps"])
     out += [f"{v['deep'][1]} meets {v['deep'][2]} in {v['poses']} of {found['poses']['poses']} poses and is not on the list of what may meet, for example at {v['pose']}" for k, v in found["poses"]["meet"].items() if k not in MAY_MEET]
     return out
 
