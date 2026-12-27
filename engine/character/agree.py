@@ -25,6 +25,7 @@ import numpy as np
 import trimesh
 
 import body                     # noqa: E402  puts the other folders on the path
+import digits
 import mass
 import plant as pl
 from bay import SPEC
@@ -79,6 +80,9 @@ def compare(folder, cad_file=True):
         say(f"the configuration asks for {dict(asked)}, and parts.csv has other servos")
     if asked != Counter({r["what"].removesuffix(" servo"): int(r["count"]) for r in table(folder/"shopping.csv") if r["what"].endswith(" servo")}):
         say("shopping.csv buys other servos than the configuration asks for")
+    small = sum(digits.moves(k) for k in c["hands"].values())*("hands" not in body.left_out(c))
+    if small != sum(int(r["count"]) for r in table(folder/"shopping.csv") if r["what"].endswith("small servo for a hand")) or small != sum(r["part"].endswith(" hand servo") for r in parts.values()):
+        say(f"the configuration asks for {small} hands with a servo, and parts.csv or shopping.csv has another number")
     for m in c["without"]:
         if any(r["module"] == m for r in parts.values()):
             say(f"{m} was left out and is still in parts.csv")
@@ -132,6 +136,8 @@ def compare(folder, cad_file=True):
     robot = body.drawn(c)
     trial = pl.Plant(robot, mass.table(robot)).m
     joints = {j["name"]: tuple(j["limits"]) for j in data["joints"]}
+    fingers = {j["name"]: tuple(j["limits"]) for h in data["hands"].values() for j in h["joints"]}
+    everything = {**joints, **fingers}
     for name, (links, turns) in {"Kibi.xml": links_of_mujoco(mujoco.MjModel.from_xml_path(str(folder/"sim"/"Kibi.xml"))), "Kibi.urdf": links_of_urdf(folder/"sim"/"Kibi.urdf"), "the body of the trials": links_of_mujoco(trial)}.items():
         same(name, links, link, "the links of parts.csv")
         for k in sorted(set(links) & set(link)):
@@ -139,10 +145,12 @@ def compare(folder, cad_file=True):
                 say(f"{k} weighs {links[k][0]:.2f} g in {name} and {link[k]:.2f} g in parts.csv")
             if k in centre and np.linalg.norm(links[k][1]-centre[k]) > APART:
                 say(f"{k} balances {np.linalg.norm(links[k][1]-centre[k]):.2f} mm away in {name} from where it does on the page")
-        same(name, turns, joints, "the joints of the page")
-        for k in sorted(set(turns) & set(joints)):
-            if np.abs(np.subtract(turns[k], joints[k])).max() > .01:
-                say(f"{k} turns {turns[k][0]:.1f} to {turns[k][1]:.1f} deg in {name} and {joints[k][0]:g} to {joints[k][1]:g} on the page")
+        turning = joints if name == "the body of the trials" else everything          # no trial moves a finger, so there they are bolted on
+        same(name, turns, turning, "the joints of the page")
+        for k in sorted(set(turns) & set(turning)):
+            spare = 17.2 if k in fingers and k.endswith("_wire") and name == "Kibi.xml" else .01            # there a wire is held by its two ends and not by a stop
+            if np.abs(np.subtract(turns[k], turning[k])).max() > spare:
+                say(f"{k} turns {turns[k][0]:.1f} to {turns[k][1]:.1f} deg in {name} and {turning[k][0]:g} to {turning[k][1]:g} on the page")
     if abs(sum(link.values())-record["mass_g"]) > .006*len(parts)+.05:
         say(f"parts.csv adds up to {sum(link.values()):.1f} g and files.json says {record['mass_g']}")
     return out
