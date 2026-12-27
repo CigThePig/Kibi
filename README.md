@@ -20,7 +20,7 @@ Kibi is a small expressive humanoid, about **35 cm** tall, with a big head, a bl
 
 Every version of Kibi is a few lines in [configs.json](design/configs.json): height, look, arm length, feet, legs and drives. One command takes an idea through sizing, a simple 3D model and simulated greetings, and compares it with others.
 
-**From a phone.** Open [Try an idea](https://github.com/CigThePig/Kibi/actions/workflows/try.yml), tap *Run workflow* and type something like `linked; linked height_mm=325 look=slim`. The comparison appears in the run's summary. The download holds a page where you can turn each Kibi around and play its trials. Type `character without=bow` or any other change to the drawn body, and it also holds the 3D page and the print files.
+**From a phone.** Open [Try an idea](https://github.com/CigThePig/Kibi/actions/workflows/try.yml), tap *Run workflow* and type something like `linked; linked height_mm=325 look=slim`. The comparison appears in the run's summary. The download holds a page where you can turn each Kibi around and play its trials. Type `character without=bow` or any other change to the drawn body, or `expressive` for the one with moving hands, and it also holds the 3D page and the print files.
 
 **On a computer.**
 

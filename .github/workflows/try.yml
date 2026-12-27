@@ -51,7 +51,7 @@ jobs:
           if [ "$STEP" = true ]; then options+=(--step); fi
           .venv/bin/python -u engine/workbench.py "${options[@]}" --out runs/result -- "$IDEAS"
       - name: Print files and 3D page of a drawn character
-        if: env.DEPTH != 'only sizing' && contains(env.IDEAS, 'character')
+        if: env.DEPTH != 'only sizing' && (contains(env.IDEAS, 'character') || contains(env.IDEAS, 'expressive'))
         run: |
           set -f
           n=0
@@ -59,7 +59,7 @@ jobs:
           while IFS= read -r idea; do
             found=$(python3 -c 'import sys; sys.path.insert(0, "engine"); import workbench; print(*(workbench.words_of(sys.argv[1]) if sys.argv[1].strip() else []), sep="\n")' "$idea")
             mapfile -t words <<< "$found"
-            if [ "${words[0]:-}" != character ] || [[ " $idea " == *' body=blocks '* ]]; then continue; fi
+            if [[ ! "${words[0]:-}" =~ ^(character|expressive)$ ]] || [[ " $idea " == *' body=blocks '* ]]; then continue; fi
             n=$((n+1))
             .venv/bin/python -u engine/character.py build "${words[@]}" --out "runs/result/character-$n"
             PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
