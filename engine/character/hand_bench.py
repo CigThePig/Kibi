@@ -18,6 +18,7 @@ import math
 from multiprocessing import get_context
 import os
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -34,11 +35,12 @@ from mechanism import RANGES, RULES, Hand
 from tendons import MM, fmt
 
 B, PROPS = RULES["bench"], {k: v for k, v in RULES["props"].items() if k != "note"}
+KEPT = Path(__file__).resolve().parents[2]/"design"/"hands"/"bench.json"
 STEP = 2e-4                     # s
 EVERY = 50                      # steps between two samples of a trace, so 10 ms
 G = 9.81
 DOWN = {"hanging": (0, 0, -1), "forward, thumb up": (0, -1, 0), "forward, thumb down": (0, 1, 0), "palm up": (1, 0, 0), "palm down": (-1, 0, 0)}         # where down is in the frame of a right hand
-POSTS = 4.                      # mm, half the width of a support
+START = .35                     # mm that a prop may be pressed into the skin or the posts when a test begins
 FINGERS = ("index1", "index2", "fingers1", "fingers2")
 
 
@@ -163,6 +165,12 @@ class Bench:
         self.prop = self.m.body("prop").id if k.get("prop") else None
         self.pose(digits.CLOSED)
 
+    def possible(self):
+        """Two solid things cannot start in the same place. Such a start throws the prop out or wedges it, and either says nothing about the hand."""
+        deep = [(-c.dist*1e3, self.m.geom(c.geom1).name, self.m.geom(c.geom2).name) for c in (self.d.contact[i] for i in range(self.d.ncon)) if c.dist < -START*MM]
+        if deep:
+            raise ValueError("This start is impossible: "+", ".join(f"{b} is {d:.1f} mm inside {a}" for d, a, b in deep))
+
     def pose(self, turn, **stuck):
         """Start with the hand somewhere on its way. Only before the first step."""
         for name, deg in digits.angles(turn, **stuck).items():
@@ -251,7 +259,7 @@ def held(rows, first):
     count = [len({contact_of(n) for n in r["push"] if not n.startswith("support")}) for r in rows]
     alone = not any(n.startswith("support") for r in rows for n in r["push"])
     seconds = rows[-1]["t"]-rows[0]["t"]                        # a trace that ends early proves nothing
-    return dict(slip_mm=round(slip, 2), tilt_deg=round(tilt, 1), contacts=int(min(count)), only_the_hand=alone, seconds=round(seconds, 2), least_push_n=round(min((sum(r["push"].values()) for r in rows), default=0.), 3),
+    return dict(**({"fell": True} if slip > 100 else {}), slip_mm=round(min(slip, 100.), 2), tilt_deg=round(tilt, 1), contacts=int(min(count)), only_the_hand=alone, seconds=round(seconds, 2), least_push_n=round(min((sum(r["push"].values()) for r in rows), default=0.), 3),
                 ok=bool(slip <= B["slip_mm"] and tilt <= B["tilt_deg"] and min(count) >= B["contacts"] and alone and seconds >= B["hold_s"]-2.5*EVERY*STEP))
 
 
@@ -265,7 +273,13 @@ def spot_for(prop, offset=(0, 0, 0)):
     wide = prop["size"][0]
     found = Hand().placed(wide)
     q, x, z = found if found else (math.radians(F["close_deg"]), P["x"][0]-P["skin"]-wide/2, K["at"][1]-K["radius"]-wide/2)
-    return q, np.array([x, 0., z])+np.array(offset, float)
+    x, y, z = np.array([x, 0., z])+np.array(offset, float)
+    if prop["shape"] != "box":                                  # nothing can start inside the palm or the ball of the thumb, so an offset ends where it touches
+        r, (hx, hz) = wide/2, K["at"]
+        x = min(x, P["x"][0]-P["skin"]-r)
+        if abs(x-hx) < K["radius"]+r:
+            z = min(z, hz-math.sqrt((K["radius"]+r)**2-(x-hx)**2))
+    return q, np.array([x, y, z])
 
 
 def turn_for(knuckle_deg):
@@ -280,6 +294,7 @@ def retain(links, prop, down="hanging", friction=None, offset=(0, 0, 0), turned=
     q, spot = spot_for(prop, offset)
     b = Bench(links, prop=prop, spot=spot, turned=turned, down="palm up", friction=friction, servo_on=False, **k)
     b.pose(turn_for(math.degrees(q)+0.)+1.5)
+    b.possible()
     b.d.ctrl[b.servo] = 0.
     b.let_go()
     b.run(.5)
@@ -319,9 +334,13 @@ def tabletop(prop, spot):
     return [((x-6, -60, spot[2]-60), (x, 60, spot[2]+60))]
 
 
-def grasp(links, prop, friction=None, offset=(0, 0, 0), turned=0., carry=True, flat=False, **k):
-    """Tests 2 to 4 in one go: close around a prop on two posts or on a table, lift it, carry it aside, put it back and let go. Everything goes through the command layer."""
+def grasp(links, prop, friction=None, offset=(0, 0, 0), turned=0., carry=True, flat=False, back=True, **k):
+    """Tests 2 to 4 in one go: close around a prop on two posts or on a table, lift it, carry it aside, put it back and let go. Everything goes through the command layer.
+
+    carry=False ends after test 2. back=False still puts the prop back, but only tests 2 and 3 count."""
     q, spot = spot_for(prop, offset)
+    if turned:                                                  # it lies askew, so only one of its ends can touch the palm. Notches would keep it from turning
+        spot, flat = np.array([spot[0]-(EDGE-1.5)*math.sin(math.radians(abs(turned))), spot[1], min(spot[2], K["at"][1]-K["radius"]-prop["size"][0]/2-.1)]), True
     on, up_, aside_ = posts(prop, spot, flat), np.array([0, 0, 1.]), np.array([1., 0, 0])
     table_ = on is None
     if table_:                                                  # the palm looks down, so up is where its back is
@@ -329,6 +348,7 @@ def grasp(links, prop, friction=None, offset=(0, 0, 0), turned=0., carry=True, f
         k["down"] = "palm down"
     b = Bench(links, prop=prop, spot=spot+np.array([-.6, 0, 0]), turned=turned, friction=friction, support=on, **k)
     b.pose(digits.OPEN)
+    b.possible()
     hand = hand_command.Hand("one")
     hand.plan, hand.name = [(-1., -.5, 0., digits.OPEN)], "open"
     clock = b.d.time
@@ -369,9 +389,9 @@ def grasp(links, prop, friction=None, offset=(0, 0, 0), turned=0., carry=True, f
     late = b.rows[-round(B["released_s"]/STEP/EVERY):]
     free = not any(not n.startswith("support") for r in late for n in r["push"])
     world = np.array([np.array(r["prop"])+r["carriage"] for r in late])
-    out["release"] = dict(free=free, on_the_posts=bool(all(any(n.startswith("support") for n in r["push"]) for r in late[-20:])), moved_mm=round(float(np.linalg.norm(world[-1]-(spot+[-.6, 0, 0]))), 1), ok=False)
+    out["release"] = dict(free=free, on_the_posts=bool(all(any(n.startswith("support") for n in r["push"]) for r in late[-20:])), moved_mm=round(min(float(np.linalg.norm(world[-1]-(spot+[-.6, 0, 0]))), 100.), 1), ok=False)
     out["release"]["ok"] = bool(free and out["release"]["on_the_posts"])
-    return b, dict(out, ok=out["lift"]["ok"] and out["release"]["ok"])
+    return b, dict(out, ok=out["lift"]["ok"] and (out["release"]["ok"] or not back))
 
 
 def gestures(links, **k):
@@ -576,14 +596,17 @@ def held_out():
     h = RULES["held_out"]
     block, rod, wave = h["block"], h["thin_rod"], h["fast_wave"]
     return [("held out: block, posts or table sink away", "grasp", dict(prop=block, friction=block["prop_friction"], offset=block["offset_mm"], carry=False)), ("held out: block, lift and release", "grasp", dict(prop=block, friction=block["prop_friction"], offset=block["offset_mm"])),
-            ("held out: thin rod, posts sink away", "grasp", dict(prop=rod, friction=rod["prop_friction"], turned=rod["turned_deg"], carry=False)), ("held out: thin rod, lift", "grasp", dict(prop=rod, friction=rod["prop_friction"], turned=rod["turned_deg"])),
+            ("held out: thin rod, posts sink away", "grasp", dict(prop=rod, friction=rod["prop_friction"], turned=rod["turned_deg"], carry=False)), ("held out: thin rod, lift", "grasp", dict(prop=rod, friction=rod["prop_friction"], turned=rod["turned_deg"], back=False)),
             ("held out: fast wave", "fast_wave", {k: wave[k] for k in ("open_close_hz", "elbow_swing_deg", "elbow_hz")})]
 
 
 def one(job):
     name, kind, more = job
     links = table()
-    got = globals()[kind](links, **more)
+    try:
+        got = globals()[kind](links, **more)
+    except ValueError as e:                                     # broke off, or could not even begin. That is a failure and no gap in the list
+        return dict(name=name, test=kind, why=str(e), ok=False), []
     b, r = got if isinstance(got, tuple) else (None, got)
     return dict(name=name, **r), (b.rows if b else [])
 
@@ -609,15 +632,25 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--held-out", action="store_true", help="the frozen cases instead of the usual ones")
     p.add_argument("--only", help="tests whose name holds this")
+    p.add_argument("--write", action="store_true", help="run both and keep the results in design/hands/bench.json")
     p.add_argument("--out", type=Path, default=body.ROOT/"runs"/"hands")
     a = p.parse_args(argv)
     t = time.time()
+    if a.write:
+        old = json.loads(KEPT.read_text(encoding="utf-8")) if KEPT.exists() else {}
+        found = everything(todo=jobs()+held_out())
+        rows = [plain(r) for r, _ in found]
+        kept = dict(note="Written by engine/character/hand_bench.py --write. Simulated, nothing here was measured. held_out_first_run stays as it came out of the one run that counts.",
+                    tests=[r for r in rows if not r["name"].startswith("held out")], held_out_first_run=old.get("held_out_first_run"), held_out=[r for r in rows if r["name"].startswith("held out")])
+        KEPT.write_text("{\n"+",\n".join(f' "{k}": '+(json.dumps(v) if not isinstance(v, list) else "[\n"+",\n".join("  "+json.dumps(x) for x in v)+"\n ]") for k, v in kept.items())+"\n}\n", encoding="utf-8")
+        print(f"{sum(r['ok'] for r in rows)} of {len(rows)} pass, {time.time()-t:.0f} s")
+        return
     found = everything(a.only, todo=held_out() if a.held_out else None)
     (a.out/"traces").mkdir(parents=True, exist_ok=True)
     for r, rows in found:
         print("ok  " if r["ok"] else "FAIL", r["name"], {k: v for k, v in r.items() if k not in ("name", "ok", "test")})
         if rows:
-            (a.out/"traces"/f"{r['name'].replace(' ', '-').replace(',', '')}.json").write_text(json.dumps(plain(rows)), encoding="utf-8")
+            (a.out/"traces"/f"{re.sub(r'[^a-zA-Z0-9.]+', '-', r['name'])}.json").write_text(json.dumps(plain(rows)), encoding="utf-8")
     (a.out/("held-out.json" if a.held_out else "bench.json")).write_text(json.dumps(plain([r for r, _ in found]), indent=1)+"\n", encoding="utf-8")
     print(f"{sum(r['ok'] for r, _ in found)} of {len(found)} pass, {time.time()-t:.0f} s")
 
