@@ -87,6 +87,29 @@ class Modules(unittest.TestCase):
         self.assertEqual(len(set(ends.values())), 1, ends)
         self.assertGreater(min(ends[110]), 10)
 
+    def test_no_part_of_an_arm_or_a_leg_sticks_out_of_its_outlines(self):
+        """The outlines ended 99 mm below a joint. With arm_mm=240 the hands had none and passed through everything."""
+        whole = body.build(["character"])
+        for arm in (98, 110, 240):
+            c = size.load("character", ["legs=stand", f"arm_mm={arm}"])
+            drawn = [dict({k: getattr(p, k) for k in layout.FIELDS}, mesh=kit.mesh(p.shape)) for p in layout.draw(draw.Inputs(body.wanted(c, "arm")), "arm")]
+            if arm == 110:                                      # and here the rest of the body
+                c, drawn = whole.dims["config"], body.outlines(whole)
+            with mock.patch.object(body, "outlines", lambda robot: drawn):
+                robot = body.drawn(c)
+            hulls = {}
+            for link, name, _, (_, _, normals, offsets), _ in robot.shapes:
+                hulls.setdefault(link, {})[name] = normals, offsets
+            with self.subTest(arm):
+                self.assertTrue({"right hand", "left hand", "right elbow drive"} <= {name for rows in hulls.values() for name in rows})
+                for p in drawn:
+                    if p["kind"] in ("cosmetic", "provisional") or p["link"].endswith("_carrier"):
+                        continue
+                    v = np.asarray(p["mesh"][0])
+                    v = v[v[:, 2] <= 0] if p["link"].endswith("_upper") else v[v[:, 2] >= robot.dims["sole_z"]+body.FLOOR] if p["link"].endswith("_foot") else v
+                    out = np.min([(v@n.T-o).max(1) for n, o in hulls[p["link"]].values()], axis=0) if len(v) else np.zeros(1)
+                    self.assertLess(out.max(), 1e-6, p["name"])
+
     def test_a_stand_is_as_long_and_as_wide_as_asked(self):
         """The drawn stand was turned by a quarter: sizing said how far it can tip, and the trials stood it on the other side."""
         asked = ["character", "legs=stand", "stand_mm=[180,80]"]
@@ -951,6 +974,19 @@ class Page(unittest.TestCase):
         self.assertEqual(([p["flip"] for p in parts], len({p["mesh"] for p in parts})), ([1, 1], 2))
         rows = {r.name: r for r in body.solids(body.build(["character"]))}
         self.assertEqual([n for n in rows if n.startswith("left ") and not show.mirrored(rows[n.replace("left", "right", 1)], rows[n])], [])
+
+    def test_a_part_far_out_is_drawn_where_it_is(self):
+        """Corners are stored as whole numbers of 16 bits. A part 400 mm to the right was drawn 255 mm to the left, on both pages."""
+        for at, unit in (([300, 0, 0], .01), ([400, 0, 0], .02), ([0, -1500, 20], .05)):
+            shape = kit.box([v-2 for v in at], [v+2 for v in at])
+            meshes = show.view.Meshes()
+            row = meshes.rows[meshes.add(shape)]
+            with self.subTest(at):
+                self.assertEqual(row[4:], [unit] if unit > .01 else [])
+                corners = meshes.vertices[0][:, :3]*(row[4:] or [.01])[0]
+                self.assertLess(np.abs(np.array([corners.min(0), corners.max(0)])-[[v-2 for v in at], [v+2 for v in at]]).max(), unit)
+        near = show.view.Meshes()
+        self.assertNotEqual(near.add(kit.box((250, -1, -1), (300, 1, 1))), near.add(kit.box((500, -2, -2), (600, 2, 2))))      # the same whole numbers
 
     def test_a_move_that_a_body_cannot_do_is_named_and_not_a_crash(self):
         """A head that hardly turns cannot look at the person it hands a cup to. The page had no recording then, and was not made at all."""

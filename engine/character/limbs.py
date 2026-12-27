@@ -105,7 +105,7 @@ def arm(add, L):
         fasten(add, bay, name, "upper", move, "arm frame")
     mid = (top+low)/2
     skin = loft([(low+.3, 15.9, 13.6, -13.6), (mid, 16.4, 14.2, -14.2), (top-.4, 15.7, 13.6, -13.6)], 3, x=out-1.4)
-    band = skin.cut(loft([(low-1, 14.5, 12.2, -12.2), (mid, 14.9, 12.7, -12.7), (top+1, 14.3, 12.2, -12.2)], 3, x=out-1.4), box((-9.4, -99, -99), (out+9.4, 3, 99)))
+    band = skin.cut(loft([(low-1, 14.5, 12.2, -12.2), (mid, 14.9, 12.7, -12.7), (top+1, 14.3, 12.2, -12.2)], 3, x=out-1.4), box((-9.4, -99, min(-99, low-1)), (out+9.4, 3, 99)))
     band = kit.onto(band, cyl("y", 3.2, 4.6, 13.2, (0, mid)))
     screw, cut = shell_screw("y", 14, 1, (0, mid))
     add("upper arm band", "upper", largest(band.cut(*cut)), colour="shell", module="arm shells", material="shell", note="Clips on from the front, one M2 x 8 screw")

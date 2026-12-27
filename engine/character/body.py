@@ -283,12 +283,14 @@ def boards(robot):
 
 # Convex outlines around slices of a link, from one height to another in mm. Thin slices where arms pass close by.
 # The upper arm starts at its joint: the round end above it always touches its neighbour closely and is left to fitting.py.
-SLICES = {"head": [("head", 12, 999), ("head chin", 1.6, 12), ("head neck", -99, 1.6)],
-          "torso": [("torso", -14, 999), ("torso waist", -26, -14), ("torso belly", -37, -26), ("torso hips", -99, -37)],
-          "upper": [("upper arm", -25.8, 0), ("upper arm band", -36, -25.8), ("elbow drive", -99, -36)],
-          "forearm": [("elbow bolt", -5, 99), ("forearm", -41, -5), ("hand", -99, -41)],
-          "hip": [("hip fork", -12.6, 99), ("hip drive", -99, -12.6)], "thigh": [("thigh", -99, 99)], "shin": [("shin", -99, 99)], "ankle": [("ankle", -12, 99), ("ankle rim", -14, -12), ("ankle front", -15.6, -14), ("ankle horn", -99, -15.6)],
-          "foot": [("shoe", -99, -3), ("toe shoe", -3, 99)]}
+END = np.inf                                                    # the outermost slices have no end, however far a part reaches
+SLICES = {"head": [("head", 12, END), ("head chin", 1.6, 12), ("head neck", -END, 1.6)],
+          "torso": [("torso", -14, END), ("torso waist", -26, -14), ("torso belly", -37, -26), ("torso hips", -END, -37)],
+          "upper": [("upper arm", -25.8, 0), ("upper arm band", -36, -25.8), ("elbow drive", -END, -36)],
+          "forearm": [("elbow bolt", -5, END), ("forearm", -41, -5), ("hand", -END, -41)],
+          "hip": [("hip fork", -12.6, END), ("hip drive", -END, -12.6)], "thigh": [("thigh", -END, END)], "shin": [("shin", -END, END)], "ankle": [("ankle", -12, END), ("ankle rim", -14, -12), ("ankle front", -15.6, -14), ("ankle horn", -END, -15.6)],
+          "foot": [("shoe", -END, -3), ("toe shoe", -3, END)]}
+HALVES = 55., 55.                                               # upper arm and forearm in mm that these borders fit. The lowest one of each moves with the elbow and the hand
 APART = {"ears": "head", "bow": "head bow"}                      # modules of the head that stick out get outlines of their own
 UNDER = {"face": "head jaw", "hair front": "head lock", "hair back": "head hem"}     # so do the lowest bits of these parts, because raised shoulders pass between them
 FLUSH = .3                                                      # an added part on a foot that ends this close above the sole counts as level with it: no contact of its own
@@ -336,7 +338,7 @@ def shapes(robot):
     An added part is kept from everything that at least two joints separate from it. The outlines are rounder than the parts, so where two of them
     share space at rest already, that pair is left to fitting.py as well.
     """
-    ground, found, mine = robot.dims["sole_z"]+FLOOR, {}, {}
+    ground, arm_mm, found, mine = robot.dims["sole_z"]+FLOOR, robot.dims["arm"], {}, {}
     ours = {*APART.values(), *UNDER.values(), "head left lock", "head right lock", *(own+n for k, rows in SLICES.items() for own in ("", "right ", "left ") for n, _, _ in rows)}
     for part in outlines(robot):
         if part["kind"] in ("cosmetic", "provisional") or part["link"].endswith("_carrier") and part["module"] != "added":
@@ -347,11 +349,12 @@ def shapes(robot):
             region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("carrier", "upper", "forearm") else "shoe" if piece == "foot" else "leg")
             name = f"{region} {part['name']}"
             name += " (added)"*(name in ours)
-            rows, mine[name] = [(name, -np.inf, np.inf)], part["mesh"][0][:, 2].min()
+            rows, mine[name] = [(name, -END, END)], part["mesh"][0][:, 2].min()
         elif part["module"] in APART:
-            rows = [(f"{APART[part['module']]} {part['name']}" if part["module"] == "ears" else APART[part["module"]], -999, 999)]
+            rows = [(f"{APART[part['module']]} {part['name']}" if part["module"] == "ears" else APART[part["module"]], -END, END)]
         else:
-            rows = [(own+n, lo, hi) for n, lo, hi in SLICES[piece]]
+            down = {"upper": arm_mm[0]-HALVES[0], "forearm": arm_mm[1]-HALVES[1]}.get(piece, 0.)
+            rows = [(own+n, *(h-down*(h < -30) for h in (lo, hi))) for n, lo, hi in SLICES[piece]]
         for name, lo, hi in rows:
             lo = max(lo, ground) if piece == "foot" and name not in mine else lo
             q = sliced(*part["mesh"], lo, hi) if lo < hi else ()

@@ -5,6 +5,8 @@ import json
 
 import cadquery as cq
 import numpy as np
+from OCP.Bnd import Bnd_Box
+from OCP.BRepBndLib import BRepBndLib
 
 import design as dm
 import gaps as g
@@ -22,8 +24,15 @@ def pack(array):
     return base64.b64encode(gzip.compress(np.ascontiguousarray(array).tobytes(), 9, mtime=0)).decode()
 
 
-def triangles(shape, tolerance=.12, angle=.35, crease=35.):
-    """Corners with a shading normal split at creases and a smooth one for the outline."""
+def coarser(shape):
+    """How many times 0.01 mm a stored step has to be, so that whole numbers of 16 bits reach every corner. It is 1 up to 327 mm from the joint."""
+    box = Bnd_Box()
+    BRepBndLib.Add_s(shape.wrapped, box)
+    return max(1, int(np.ceil(np.abs(box.Get()).max()*LENGTH/32767)))
+
+
+def triangles(shape, tolerance=.12, angle=.35, length=LENGTH, crease=35.):
+    """Corners with a shading normal split at creases and a smooth one for the outline. length is the number of stored steps in a mm."""
     v, t = shape.tessellate(tolerance, angle)
     v = np.round(np.array([p.toTuple() for p in v]), 3)
     v, back = np.unique(v, axis=0, return_inverse=True)
@@ -52,7 +61,7 @@ def triangles(shape, tolerance=.12, angle=.35, crease=35.):
             shade[o//3, o % 3] = (n[near[k]]*w[near[k], None]).sum(0)
     rows = np.concatenate([v[t], shade/np.maximum(np.linalg.norm(shade, axis=2, keepdims=True), 1e-9),
                            (hull/np.maximum(np.linalg.norm(hull, axis=1, keepdims=True), 1e-9))[t]], 2).reshape(-1, 9)
-    out = np.concatenate([np.round(rows[:, :3]*LENGTH), np.round(rows[:, 3:]*32000)], 1).astype(np.int16)
+    out = np.concatenate([np.round(rows[:, :3]*length), np.round(rows[:, 3:]*32000)], 1).astype(np.int16)
     out, index = np.unique(out, axis=0, return_inverse=True)
     return out, index.ravel().astype(np.uint16 if len(out) < 65536 else np.uint32)
 
@@ -82,16 +91,20 @@ def placeholder(spec):
 
 
 class Meshes:
-    """Each distinct solid is stored once. The left shoulder is drawn as a mirror image."""
+    """Each distinct solid is stored once. The left shoulder is drawn as a mirror image.
+
+    A row has the first corner, the number of corners, and the same for the indices. Only a part that reaches very far has a fifth number: the mm in one stored step.
+    """
     def __init__(self):
         self.vertices, self.indices, self.rows, self.count, self.known = [], [], [], 0, {}
 
     def add(self, shape, tolerance=.12, angle=.35):
-        v, i = triangles(shape, tolerance, angle)
-        key = dm.digest(v.tobytes()+i.tobytes())
+        k = coarser(shape)
+        v, i = triangles(shape, tolerance, angle, LENGTH/k)
+        key = dm.digest(v.tobytes()+i.tobytes()+bytes(str(k), "ascii")*(k > 1))
         if key not in self.known:
             self.known[key] = len(self.rows)
-            self.rows.append([self.count, len(v), sum(len(x) for x in self.indices), len(i)])
+            self.rows.append([self.count, len(v), sum(len(x) for x in self.indices), len(i)]+[k/LENGTH]*(k > 1))
             self.vertices.append(v), self.indices.append(i.astype(np.uint32))
             self.count += len(v)
         return self.known[key]
