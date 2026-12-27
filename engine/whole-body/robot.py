@@ -38,7 +38,8 @@ class Joint:
     servo: str | None = None    # component record that drives it
     follows: tuple | None = None        # (driving joint, ratio) for a linked joint without its own motor
     play: bool = False          # pinned linkage play acts here
-    fixed: bool = False         # bolted on, so it has no angle at all
+    fixed: bool = False         # bolted on, so it has no angle of its own
+    hold: float = 0.            # deg at which a fixed part is bolted on, such as a finger that keeps still during a trial. Where a joint is when nobody says
 
 
 @dataclass
@@ -262,6 +263,8 @@ def complete(robot, driven):
     for j in robot.joints:
         if j.follows:
             out[j.name] = j.follows[1]*np.asarray(out[j.follows[0]])
+        elif not j.fixed and not j.servo:                       # a finger
+            out.setdefault(j.name, j.hold)
     return out
 
 
@@ -277,7 +280,7 @@ def frames(robot, angles, torso=(np.eye(3), np.zeros(3))):
     out = {"torso": (np.asarray(torso[0], float), np.asarray(torso[1], float))}
     for j in robot.joints:
         r, p = out[j.parent]
-        out[j.child] = (r@rotation(j.axis, float(angles.get(j.name, 0.))), p+r@np.array(j.at, float))
+        out[j.child] = (r@rotation(j.axis, j.hold if j.fixed else float(angles.get(j.name, j.hold))), p+r@np.array(j.at, float))
     return out
 
 

@@ -25,6 +25,7 @@ import trimesh
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"whole-body"))
 import bench
 import body
+import digits
 import host
 import mass
 import moving
@@ -87,16 +88,25 @@ def moved_by(robot, joint):
     return out
 
 
+def linked(a, b):
+    """The bent wire of a finger and what it runs in: its own finger and the palm. A wire lies in its holes, so these touch. They still must not share space."""
+    a, b = sorted((a, b), key=lambda n: not n.endswith(" wire"))
+    own = a.removesuffix("wire")
+    return a.endswith((" index wire", " fingers wire")) and (b.startswith(own) or b == f"{a.split()[0]} hand palm")
+
+
 def bought(a, b):
     """A servo and the horn and screws on its own shaft. They come as one unit and touch in every pose."""
     a, b = sorted((a, b), key=lambda n: not n.endswith(" servo"))
+    if a.endswith(" hand servo"):
+        return b in (a.replace("hand servo", "spool horn"), a.replace("hand servo", "spool screw"))
     return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screws", "fork screws")
 
 
 def summed(found, when=lambda t: t):
     """What moving.follow() found, in a form to print and to judge."""
-    unsure = sorted(p for p in found["only_looked"] if not bought(*p))
-    return dict(stopped_by=[(round(h[3], 2), h[1], h[2], when(h[0])) for h in found["hits"][:3]], close=[(round(g, 3), *p, when(t)) for p, (g, t) in sorted(found["close"].items(), key=lambda v: v[1])],
+    unsure = sorted(p for p in found["only_looked"] if not bought(*p) and not linked(*p))
+    return dict(stopped_by=[(round(h[3], 2), h[1], h[2], when(h[0])) for h in found["hits"][:3]], close=[(round(g, 3), *p, when(t)) for p, (g, t) in sorted(found["close"].items(), key=lambda v: v[1]) if not linked(*p)],
                 nearest={k: (round(v[0], 2), *v[2:]) for k, v in found["nearest"].items() if v[0] < moving.FAR}, unproved=unsure, looks=found["looks"])
 
 
@@ -198,7 +208,7 @@ def plain(link):
 def kinds(a, b):
     """Two links without left and right, but with a word for whether they are on the same side."""
     both = {k.split("_")[0] for k in (a, b) if "_" in k}
-    return (*sorted((plain(a), plain(b))), "other side" if len(both) == 2 else "")
+    return (*sorted(plain(digits.carrier(k)) for k in (a, b)), "other side" if len(both) == 2 else "")
 
 
 def combined(rows, robot, some):
@@ -220,13 +230,49 @@ def combined(rows, robot, some):
 
 # --- all of it, side by side ---------------------------------------------------
 
+def gestured(rows, robot, side, name):
+    """One hand on its own through all it can do, with the arm still. Also with one digit held back, as when a hand opens against something."""
+    free = body.free_hands(robot)
+    ways = dict(opens=(digits.CLOSED, digits.OPEN, {}), points=(digits.CLOSED, digits.POINT, {}), **{"opens with the index held": (digits.CLOSED, digits.OPEN, dict(index=digits.F["close_deg"])), "opens with the other three held": (digits.CLOSED, digits.OPEN, dict(group=digits.F["close_deg"]))})
+    start, end, stuck = ways[name]
+    steps = np.linspace(start, end, round(abs(end-start)/HAND_STEP)+1)
+    path = moving.Path(free, [{**rb.rest(free), **{f"{side}_{k}": v for k, v in digits.angles(t, **stuck).items()}} for t in steps], steps)
+    mine = [p for p in rows if p.link.startswith(f"{side}_") and digits.carrier(p.link) == f"{side}_forearm"]
+    return dict(trial=f"{side} hand {name}", reached=True, **through(free, mine, path, neighbours="held" not in name))         # neighbours are compared over their whole range, so once is enough
+
+
+HAND_STEP = 1.                                                  # deg of the spool between two poses of a hand on its way
+GESTURED = ("opens", "points", "opens with the index held", "opens with the other three held")
+HELD = {"open": digits.OPEN, "pointing": digits.POINT}          # what the arms are also swung with
+
+
 def task(job):
     """One piece of the work in a process of its own."""
     config, what, args = job
     robot = body.build(config)
     if config != task.config:
         task.config, task.rows = config, parts(robot)
-    return dict(sweep=lambda: sweep(task.rows, robot, args[0], with_other=args[1]), path=lambda: along(robot, args[0], task.rows, args[1], neighbours=False), poses=lambda: combined(task.rows, robot, list(poses(robot))[args[0]::8]))[what]()
+    return dict(sweep=lambda: sweep(task.rows, robot, args[0], with_other=args[1]), path=lambda: along(robot, args[0], task.rows, args[1], neighbours=False), poses=lambda: combined(task.rows, robot, list(poses(robot))[args[0]::8]),
+                hand=lambda: gestured(task.rows, robot, *args), held=lambda: held(robot, *args))[what]()
+
+
+def held(robot, how, what, name):
+    """A sweep of a joint, or the path of a trial, with the hands in another pose than closed. Only what a hand can meet is looked at: the rest was, with closed hands."""
+    other = body.hands_at(robot, HELD[how])
+    if what == "sweep":
+        r = sweep(task.rows, other, name)
+        return dict(r, joint=f"{r['joint']}, hands {how}")
+    r = along(other, name, task.rows, neighbours=False)
+    return dict(r, trial=f"{name}, hands {how}")
+
+
+def of_hands(robot):
+    """What there is to look at because of fingers that move: (kind of work, arguments). A left hand is the mirror image of a right one, so inside a hand one side is enough."""
+    mine = [side for side, _ in rb.SIDES if any(j.name == f"{side}_spool" for j in robot.joints)]
+    if not mine:
+        return []
+    arms = [f"{side}_{j}" for side in mine for j in ("front", "side", "elbow")]
+    return [("hand", (side, n)) for side in mine[:1] for n in GESTURED]+[("held", (how, "sweep", j)) for how in HELD for j in arms]+[("held", (how, "path", t)) for how in HELD for t in asked_of(robot) if t in ("hello", "offer")]
 
 
 task.config = task.rows = None
@@ -241,11 +287,11 @@ def everything(config):
     """Closed meshes, overlaps at rest, free travel of every joint, the paths of the trials, and random poses."""
     robot = body.build(config)
     rows = parts(robot)                                         # drawn before the processes start
-    jobs = [(config, "path", (t, s)) for t in asked_of(robot) for s in (True, False)]+[(config, "poses", (k,)) for k in range(8)]+[(config, "sweep", j) for j in turning(robot)]
+    jobs = [(config, "path", (t, s)) for t in asked_of(robot) for s in (True, False)]+[(config, "poses", (k,)) for k in range(8)]+[(config, "sweep", j) for j in turning(robot)]+[(config, *w) for w in of_hands(robot)]
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
         found = list(crew.map(task, jobs))
     of = lambda what: [f for f, (_, w, _) in zip(found, jobs) if w == what]
-    out = dict(open=[p.name for p in rows if not p.closed], parts=len(rows), rest=at_rest(rows, robot), travel=of("sweep"), paths=of("path"), poses=dict(poses=sum(f["poses"] for f in of("poses")), meet={}))
+    out = dict(open=[p.name for p in rows if not p.closed], parts=len(rows), rest=at_rest(rows, robot), travel=of("sweep")+[f for f in of("held") if "joint" in f], paths=of("path")+of("hand")+[f for f in of("held") if "trial" in f], poses=dict(poses=sum(f["poses"] for f in of("poses")), meet={}))
     for f in of("poses"):
         for k, v in f["meet"].items():
             old = out["poses"]["meet"].setdefault(k, dict(v, poses=0))
