@@ -47,7 +47,7 @@ def page(path):
 
 def links_of_urdf(path):
     root = ElementTree.parse(path).getroot()
-    links = {e.get("name"): (float(e.find("inertial/mass").get("value"))*1e3, np.array(list(map(float, e.find("inertial/origin").get("xyz").split())))*1e3) for e in root.iter("link")}
+    links = {e.get("name"): (float(e.find("inertial/mass").get("value"))*1e3, np.array(list(map(float, e.find("inertial/origin").get("xyz").split())))*1e3) for e in root.iter("link") if e.find("inertial") is not None}
     joints = {e.get("name"): tuple(math.degrees(float(e.find("limit").get(k))) for k in ("lower", "upper")) for e in root.findall("joint") if e.get("type") == "revolute"}
     return links, joints
 
@@ -137,6 +137,7 @@ def compare(folder, cad_file=True):
     count = Counter(r["link"] for r in parts.values())
     gears = data.get("gears", [])
     same("the gears on the page", {g["name"] for g in gears}, {j.name for j in robot.joints if j.follows}, "the drawing")
+    same("the rods on the page", {r["name"] for r in data.get("rods", [])}, set(robot.hung.values()), "the drawing")
     for g in gears:                                             # a gear on the page and in the drawing follows the same joint at the same ratio
         j = robot.joint(g["name"])
         if j.follows != (g["follows"], g["ratio"]):
@@ -147,13 +148,24 @@ def compare(folder, cad_file=True):
     fingers = {j["name"]: tuple(j["limits"]) for h in data.get("hands", {}).values() for j in h["joints"]}
     everything = {**joints, **fingers}
     for name, (links, turns) in {"Kibi.xml": links_of_mujoco(mujoco.MjModel.from_xml_path(str(folder/"sim"/"Kibi.xml"))), "Kibi.urdf": links_of_urdf(folder/"sim"/"Kibi.urdf"), "the body of the trials": links_of_mujoco(trial)}.items():
-        same(name, links, link, "the links of parts.csv")
-        for k in sorted(set(links) & set(link)):
-            if abs(links[k][0]-link[k]) > .006*count[k]+GRAMS:
-                say(f"{k} weighs {links[k][0]:.2f} g in {name} and {link[k]:.2f} g in parts.csv")
-            if k in centre and np.linalg.norm(links[k][1]-centre[k]) > APART:
+        listed, parts_on, together = dict(link), count, set()
+        if name != "Kibi.xml" and robot.hung:                   # there a crank and a rod weigh on the link that carries their servo
+            together = {robot.host(k) for k in robot.hung}
+            listed, parts_on = defaultdict(float), Counter()
+            for k, v in link.items():
+                listed[robot.host(k)] += v
+                parts_on[robot.host(k)] += count[k]
+        same(name, links, listed, "the links of parts.csv")
+        for k in sorted(set(links) & set(listed)):
+            if abs(links[k][0]-listed[k]) > .006*parts_on[k]+GRAMS:
+                say(f"{k} weighs {links[k][0]:.2f} g in {name} and {listed[k]:.2f} g in parts.csv")
+            if k in centre and k not in together and np.linalg.norm(links[k][1]-centre[k]) > APART:
                 say(f"{k} balances {np.linalg.norm(links[k][1]-centre[k]):.2f} mm away in {name} from where it does on the page")
         turning = joints if name == "the body of the trials" else everything          # no trial moves a finger, so there they are bolted on
+        if name == "Kibi.xml":                                  # the cranks turn there as well. They have no stop of their own
+            cranks = {f"{n}_servo" for n in robot.hung.values()}
+            same(name, cranks & set(turns), cranks, "the rods of the drawing")
+            turns = {k: v for k, v in turns.items() if k not in cranks}
         same(name, turns, turning, "the joints of the page")
         for k in sorted(set(turns) & set(turning)):
             spare = 17.2 if k in fingers and k.endswith("_wire") and name == "Kibi.xml" else .01            # there a wire is held by its two ends and not by a stop
