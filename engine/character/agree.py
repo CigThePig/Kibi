@@ -135,13 +135,15 @@ def compare(folder, cad_file=True):
     for r in parts.values():
         link[r["link"]] += float(r["grams"])
     count = Counter(r["link"] for r in parts.values())
-    for g in data["gears"]:                                     # a gear on the page and in the drawing follows the same joint at the same ratio
+    gears = data.get("gears", [])
+    same("the gears on the page", {g["name"] for g in gears}, {j.name for j in robot.joints if j.follows}, "the drawing")
+    for g in gears:                                             # a gear on the page and in the drawing follows the same joint at the same ratio
         j = robot.joint(g["name"])
         if j.follows != (g["follows"], g["ratio"]):
             say(f"{g['name']} follows {g['follows']} at {g['ratio']:g} on the page, and {j.follows} in the drawing")
     centre = {k: np.average([p["at"] for p in shown.values() if p["link"] == k], axis=0, weights=[p["grams"]+1e-9 for p in shown.values() if p["link"] == k]) for k in link if any(p["link"] == k for p in shown.values())}
     trial = pl.Plant(robot, mass.table(robot)).m
-    joints = {j["name"]: tuple(j["limits"]) for j in [*data["joints"], *data["gears"]]}
+    joints = {j["name"]: tuple(j["limits"]) for j in [*data["joints"], *gears]}
     fingers = {j["name"]: tuple(j["limits"]) for h in data.get("hands", {}).values() for j in h["joints"]}
     everything = {**joints, **fingers}
     for name, (links, turns) in {"Kibi.xml": links_of_mujoco(mujoco.MjModel.from_xml_path(str(folder/"sim"/"Kibi.xml"))), "Kibi.urdf": links_of_urdf(folder/"sim"/"Kibi.urdf"), "the body of the trials": links_of_mujoco(trial)}.items():

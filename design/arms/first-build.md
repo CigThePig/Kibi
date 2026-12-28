@@ -39,7 +39,7 @@ In Canadian dollars at 1.4377 for a US dollar, without tax and shipping. Small p
 
 One whole arm without its hand comes to about CA$231 of parts that go into it, and to CA$325 if every pack is new. The old arm costs CA$183 and CA$217.
 
-**What may hold you up.** The STS3032 is the only part that nobody else makes with the same case, and it was back-ordered. The Waveshare SC09 fits the same place and costs a quarter. It has half the torque, so it can stand in for the elbow of step 2 but never for the shoulder. All other parts have several sources.
+**What may hold you up.** The STS3032 is the only part that nobody else makes with the same case, and it was back-ordered. The Waveshare SC09 has nearly the same case and costs a quarter. It has half the torque, so it could stand in for the elbow of step 2 but never for the shoulder. Its horn needs a pinion with other holes, which is not drawn yet. All other parts have several sources.
 
 You also need a printer with a 0.4 mm nozzle, a soldering iron, a caliper, a kitchen scale that shows 1 g, a supply whose current can be limited, a clamp, and **safety glasses for winding springs and cutting servos**.
 
@@ -107,7 +107,7 @@ The numbers of a real arm go into `Calibration` in [arm_command.py](../../engine
 
 ## Step 3: the wrist
 
-Tie the lead of the hand to its two holes before the shell goes on. Its free part is 52 mm long and lies as a U. Then:
+Tie the lead of the hand to its two holes before the shell goes on. Its free part is 53 mm long and lies as a U. Then:
 
 1. Turn the empty cup by hand from stop to stop. It has to feel the same everywhere.
 2. Put the wrist servo in, send 1500 µs, and set the horn so that the lug of the cup points away from both stops.

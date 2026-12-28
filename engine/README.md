@@ -70,7 +70,8 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | A wrist turns about the wrong axis, a gear turns the wrong way, or the palm is not where the command layer thinks | `test_arms` Axes and Gears |
 | A gear ratio, the losses of a gear or a spring is left out, and the motor looks stronger than it is | `test_arms` Gears |
 | An arm that was swapped leaves parts, weight or current behind, or a wrist servo is missing from one of the files | `test_arms` Choice and Exports |
-| A screw that no screwdriver reaches, or a wire that is too short for one pose | `test_arms` Fit |
+| A screw that no screwdriver reaches or that holds on to nothing, or a wire that is too short for one pose or rubs | `test_arms` Fit, [arm_access.py](character/arm_access.py), [arm_leads.py](character/arm_leads.py) |
+| A post or a stop is drawn but not joined to its part, so it silently disappears | `test_arms` Fit |
 | A rod seems to be carried while the wrist turns, but it has no weight or is glued | `test_arms` Rod |
 | A result in the text is better than the one in the file, or the gesture nobody tuned on disappears | `test_arms` Results, [arm_report.py](character/arm_report.py) |
 | A supply is too small and nobody says so, or it is sized for parts that were left out or by a trial that broke off | `test_power` |

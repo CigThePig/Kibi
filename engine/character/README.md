@@ -122,7 +122,7 @@ A good first print is one elbow: the upper arm, the forearm and one servo. For a
 | [geared.py](geared.py), [gears.py](gears.py) | The arm with geared joints and a turning wrist, and the teeth of its gears |
 | [arm_command.py](arm_command.py) | What a program can ask of an arm, with limits, calibration and faults |
 | [arm_bench.py](arm_bench.py), [arm_scenes.py](arm_scenes.py), [arm_reach.py](arm_reach.py) | One arm on a virtual bench with loose props and planted faults, gestures of the whole body, and where the palm gets to |
-| [arm_access.py](arm_access.py), [arm_leads.py](arm_leads.py) | Whether a screwdriver reaches every screw in order, and whether the wires reach past every joint |
+| [arm_access.py](arm_access.py), [arm_leads.py](arm_leads.py) | Whether a screwdriver reaches every screw in order and every screw holds on to something, and whether the wires reach past every joint without touching anything |
 | [arm_study.py](arm_study.py), [arm_first.py](arm_first.py), [arm_page.py](arm_page.py), [arm_pictures.py](arm_pictures.py), [arm_report.py](arm_report.py) | The comparison of the joints, small parts to print first, a page that plays everything, the pictures, and the tables of the guide |
 | [servos.py](servos.py) | Slow sweep, 10° step, full speed and heaviest pose for each servo, with a clamped torso |
 | [files.py](files.py), [show.py](show.py), [agree.py](agree.py) | Print, CAD and simulator files, the 3D page, and whether they agree |

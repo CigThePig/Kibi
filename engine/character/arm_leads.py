@@ -4,7 +4,7 @@
 
 Each crossing is one free loop between two holes, one in the part before the joint and one in the part behind it (arms.json: leads). A loop is drawn as a smooth curve
 that leaves both holes straight and is exactly as long as the wire. Where a soft wire really lies between two holes depends on how it was bent before, so this shows
-that a way exists with room around it. It does not show the only way. The loop at the wrist is geared.lead(), the wire inside a groove needs no loop.
+that a way exists with room around it. It does not show the only way. The loop at the wrist is geared.lead(): a U that rolls between the turning hand and the forearm. The wire inside a groove needs no loop.
 """
 import math
 import sys
@@ -110,11 +110,29 @@ def check(robot, name, rows=None):
     return dict(crossing=name, wires=k["wires"], long_mm=k["long"], least_mm=round(min(far), 1), most_mm=round(max(far), 1), spare_mm=round(k["long"]-max(far), 1), bend_mm=round(least[0], 1), poses=len(far), touches=hits)
 
 
+def at_wrist(robot, rows=None):
+    """The same for the lead of the hand, from one stop of the wrist to the other. It ends in the plug, so the plug does not count."""
+    rows = rows or fitting.parts(robot, lambda p: p.link in ("right_forearm", "right_hand", "right_wristgear"))
+    end, joint = geared.W["stop_deg"], robot.joint("right_turn")
+    turns, longs, sharp, hits = np.linspace(-end, end, 32), [], [], {}
+    fixed = rb.frames(robot, rb.complete(robot, {**rb.rest(robot), "right_turn": 0.}))["right_hand"]        # the lead is drawn in the frame of a hand that is not turned
+    for t in turns:
+        f = rb.frames(robot, rb.complete(robot, {**rb.rest(robot), "right_turn": float(t), "right_wristgear": float(t)/geared.RATIO}))
+        p = np.array(geared.lead(float(t)))
+        longs.append(length(p))
+        sharp.append(sharpest(p))
+        wire = string(p, .75).transform(np.column_stack(fixed).astype(np.float32))
+        for part in rows:
+            if part.name not in ("right hand lead", "right hand plug"):
+                v = (part.placed(f[part.link])[0] ^ wire).volume()
+                if v > .02:
+                    hits.setdefault(part.name, []).append((round(v, 2), dict(right_turn=round(float(t)))))
+    return dict(crossing="wrist", wires=3, long_mm=round(max(longs), 1), least_mm=round(min(longs), 1), most_mm=round(max(longs), 1), spare_mm=round(min(longs)-max(longs), 1)+0., bend_mm=round(min(sharp), 2), poses=len(turns), touches=hits)
+
+
 def everything(robot=None):
     robot = robot or body.build(["articulate"])
-    rows = [check(robot, n) for n in ("front", "side", "elbow")]
-    turn = [geared.length(geared.lead(t)) for t in range(-90, 91, 10)]
-    return rows+[dict(crossing="wrist", wires=3, long_mm=round(max(turn), 1), least_mm=round(min(turn), 1), most_mm=round(max(turn), 1), spare_mm=0., bend_mm=geared.LOOP["bend"], poses=len(turn), touches={})]
+    return [*(check(robot, n) for n in ("front", "side", "elbow")), at_wrist(robot)]
 
 
 def main():

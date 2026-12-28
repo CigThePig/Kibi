@@ -29,8 +29,8 @@ python engine/character/arm_first.py                                          # 
 | Forearm | 35 × 28 mm | 35 × 28 mm | 28 × 28 mm |
 | Arm hangs out by | 24° | 24° | 16° |
 | Joints that move, each arm | 3 | 3 | 4, with the wrist |
-| Weight of one arm with its hand | 101 g | 116 g | 114 g |
-| Whole Kibi | 1101 g | 1131 g | 1127 g |
+| Weight of one arm with its hand | 101 g | 116 g | 115 g |
+| Whole Kibi | 1101 g | 1131 g | 1128 g |
 | Parts for one arm, without the hand | CA$183 | CA$183 | CA$231 |
 | Parts for both arms | CA$367 | CA$367 | CA$461 |
 | Shoulder holds the arm level with, of rated (worst mix) | 40% (56%) | 51% (70%) | 60% (93%) |
@@ -45,9 +45,11 @@ python engine/character/arm_first.py                                          # 
 
 Sizes, weights and prices come from the CAD and the shops, range and direction from geometry, scenes, trials and currents from the simulator. Prices are parts for the arm without its hand and without shipping or tax.
 
+The old arms fail three scenes because they have no wrist. The other two they miss by little: they hang at 24° where 17° is the limit, and they point 9° past the mark where 8° is.
+
 **Two limits it misses.** Both were set before the first drawing, and both stay as they were.
 
-- **Hard cases: 25 of 36, and 26 were wanted.** `character` passes 28 and `expressive` 27. The new body falls in 5 of them, `expressive` in 4, always with a mix of weak, slow or badly zeroed servos in the legs. One case more or less is within rounding, but nothing here says that the new arms help Kibi to stand. They don't.
+- **Hard cases: 25 of 36, and 26 were wanted.** `character` passes 28 and `expressive` 27. The new body falls in 5 of them, `expressive` in 4, with servos that are too soft or with everything at its worst at once. One case more or less is within rounding, but nothing here says that the new arms help Kibi to stand. They don't.
 - **Without power the arm drops a little faster than the old one,** 0.22 s to the bottom instead of 0.24. It should not have been faster. Nothing holds it but the friction in the servos, as in the old arm.
 
 ## What the new arm can do that the old one cannot
@@ -81,30 +83,38 @@ It does **not** grip better. That is still the hand, and the hand is unchanged. 
 
 ![The elbow pulled apart, and cut open](pictures/elbow.png)
 
-**Elbow.** The same pair of gears, the other way round. The gear of the servo stands still in the upper arm and the ring turns the forearm. One printed part number for all eight gears of a robot, apart from how they are turned on the horn.
+**Elbow.** The same pair of gears, the other way round. The servo sits still in the upper arm, and its gear turns the ring with the forearm on it. Two printed parts, a pinion and a ring, make all eight bevel gears of a robot.
 
 **A spring takes the play away.** Printed bevel gears have play, about 0.9° here, and with the play of the servo a hand would wobble. One soft torsion spring sits *inside* the gears of each hinge and pushes the same way as the weight of a hanging arm. The teeth then always touch on the same side. It costs the servo little, because it is far too weak to lift anything.
 
 ![The wrist pulled apart, and cut open](pictures/wrist.png)
 
-**Wrist.** The hand plugs into a cup that turns in two flat ball bearings, with the same square socket and the same screw as before. A 4.4 g servo beside it turns the cup through two spur gears, 18 to 12 teeth, so its 120° become 180°. A lug on the cup meets a wedge at 93°. The lead of the hand lies in a U that rolls along the forearm. It never pulls or twists.
+**Wrist.** The hand plugs into a cup that turns in two flat ball bearings, with the same square socket and the same screw as before. A 4.4 g servo beside it turns the cup through two spur gears, 18 to 12 teeth, so its 120° become 180°. A lug on the cup meets a stop at 93°. The lead of the hand lies in a U that rolls along the forearm. It never pulls or twists.
 
 **Without the servo the wrist clicks.** The same forearm takes a printed pawl instead, and the hand can be set by hand every 30°.
 
-**Where the load goes.** From the palm through the socket into the cup, over the two wrist bearings into the forearm frame, over the two small bearings and the M3 axle of the elbow into the upper arm, and the same way through the shoulder into the yoke. The yoke sits on the horn of the servo in the chest, as the old arm did. The gears carry only torque, and no bearing sits on plastic that turns.
+**Where the load goes.** From the palm through the socket into the cup, over the two wrist bearings into the forearm frame, over the two small bearings and the M3 axle of the elbow into the upper arm, and the same way through the shoulder into the yoke. The yoke sits on the horn of the servo in the chest, as the old arm did. The gears carry only what turns the joint.
 
 ## Range, and what ends it
 
 ![Every joint at both ends of its travel](pictures/range.png)
 
-| Joint | Asked for | Free in the CAD | What stops it |
-| --- | --- | --- | --- |
-| Shoulder, forward | −60 to 110° | −107 to 115° | **No stop of its own**, as in the old arm. The hair comes first. Only the servo's own limit guards it |
-| Shoulder, outward | 9 to 110° | 7.5 to 121° | Inward the forearm meets the hip, outward the gear meets the yoke |
-| Elbow | 0 to 118° | −2.2 to 120.7° | A lug on the forearm behind straight, the shells when bent |
-| Wrist | −90 to 90° | −93 to 93° | A lug on the cup and two wedges |
+A script turns each joint on past its limits until two parts meet, with everything else at rest.
 
-The old arm turns −60 to 110°, 17 to 110° and 0 to 115°, and has no wrist. `fit articulate` turns every joint through its whole travel and proves each step in between, not just the ends.
+<!-- ends: begin -->
+| Joint | Asked for | Free in the CAD | What would meet first, and last |
+| --- | --- | --- | --- |
+| Shoulder, forward | −60 to 110° | −109.1 to 116.8° | hair back and upper arm inner half; hair front and upper arm inner half |
+| Shoulder, outward | 9 to 110° | 7.5 to 121.3° | forearm shell and hip fork; shoulder roll pinion and shoulder yoke |
+| Elbow | 0 to 118° | −2.2 to 120.7° | forearm frame and upper arm outer half; elbow pinion and forearm frame |
+| Wrist | −90 to 90° | −93.1 to 93.1° | forearm frame and wrist rotor |
+<!-- ends: end -->
+
+- **The shoulder has no stop of its own forwards,** as in the old arm. The hair comes first, and only the limit in the servo keeps the arm out of it.
+- **Outward, and at the end of the elbow's bend, a gear would meet the frame.** The limits in the servos end 11° and 2.7° before that.
+- **Elbow straight and wrist both ways** end at stops made for it: a lug on the forearm, and a lug on the cup between two teeth.
+
+The old arm turns −60 to 110°, 17 to 110° and 0 to 115°, and has no wrist. `fit articulate` turns every joint through the travel that is asked for and proves each step in between, not just the ends.
 
 ## Wires
 
@@ -117,7 +127,7 @@ Five thin wires pass the shoulder: two for power, one for the servo bus and one 
 | Chest to yoke | 47.5 mm | 20 to 34 mm | 3.2 mm |
 | Yoke to upper arm, across the axis | 14 mm | 12.5 to 13.3 mm | 4.6 mm |
 | Upper arm to forearm | 43 mm | 21 to 31 mm | 3.3 mm |
-| Wrist | 51.9 mm | always the same | 3.05 mm |
+| Wrist | 53 mm | always the same | 3.07 mm |
 
 The loops behind shoulder and elbow stand out by 1 to 2 cm and can be seen from behind. A soft wire may lie differently than this drawing, so the first real arm has to show that nothing catches.
 
@@ -131,32 +141,32 @@ The loops behind shoulder and elbow stand out by 1 to 2 cm and can be seen from 
 | **shoulder** | | | | | | | | | |
 | fork | CAD | 42.3 mm | +0.0 g | 51% (70%) | 0.5° (0.5°) | 0.5° (0.5°) | – | CA$115 | fails: too deep |
 | one-sided fork | sums | 37.8 mm | -4.5 g | 51% (70%) | 0.5° (0.5°) | 0.5° (0.5°) | – | CA$115 | fails: too deep |
-| bevel gimbal | CAD | 32.8 mm | -2.1 g | 60% (93%) | 0.0° (0.0°) | 1.4° (2.3°) | 36% (56%) | CA$115 | **nobody beats it** |
-| bevel gimbal, no spring | sums | 32.8 mm | -2.8 g | 57% (89%) | 1.4° (2.3°) | 1.4° (2.3°) | 36% (56%) | CA$115 | fails: too much play |
-| bevel gimbal, carrying spring | sums | 34.8 mm | +0.4 g | 38% (67%) | 1.4° (2.3°) | 1.4° (2.3°) | 36% (56%) | CA$115 | fails: too deep, too much play |
-| differential | lower bound | 32.8 mm | -22.7 g | 26% (41%) | 2.2° (4.1°) | 2.2° (4.1°) | 36% (56%) | CA$115 | fails: too much play, does not fit |
-| strings | lower bound | 32.8 mm | -22.7 g | 48% (80%) | 1.5° (2.7°) | 0.5° (0.5°) | 23% (37%) | CA$115 | fails: too much play, does not fit |
+| bevel gimbal | CAD | 32.8 mm | -1.5 g | 60% (93%) | 0.0° (0.0°) | 1.4° (2.3°) | 36% (56%) | CA$115 | **nobody beats it** |
+| bevel gimbal, no spring | sums | 32.8 mm | -2.2 g | 57% (89%) | 1.4° (2.3°) | 1.4° (2.3°) | 36% (56%) | CA$115 | fails: too much play |
+| bevel gimbal, carrying spring | sums | 34.8 mm | +1.0 g | 39% (68%) | 1.4° (2.3°) | 1.4° (2.3°) | 36% (56%) | CA$115 | fails: too deep, too much play |
+| differential | lower bound | 32.8 mm | -22.1 g | 26% (41%) | 2.2° (4.1°) | 2.2° (4.1°) | 36% (56%) | CA$115 | fails: too much play, does not fit |
+| strings | lower bound | 32.8 mm | -22.1 g | 48% (80%) | 1.5° (2.8°) | 0.5° (0.5°) | 23% (37%) | CA$115 | fails: too much play, does not fit |
 | **elbow** | | | | | | | | | |
 | fork | CAD | 42.3 mm | +0.0 g | 17% (23%) | 0.5° (0.5°) | 0.5° (0.5°) | – | CA$58 | fails: too wide |
-| bevel hinge | CAD | 24.2 mm | -2.1 g | 22% (35%) | 0.0° (0.0°) | 1.4° (2.3°) | 36% (56%) | CA$58 | **nobody beats it** |
-| bevel hinge, no spring | sums | 24.2 mm | -2.7 g | 17% (27%) | 1.4° (2.3°) | 1.4° (2.3°) | 36% (56%) | CA$58 | fails: too much play |
-| bevel hinge, SC09 | sums | 24.2 mm | -9.5 g | 44% (70%) | 0.0° (0.0°) | 1.4° (2.3°) | 36% (56%) | CA$13 | **nobody beats it** |
-| string and spring | sums | 20.4 mm | -3.6 g | 20% (34%) | 0.3° (0.8°) | 0.5° (0.5°) | 21% (32%) | CA$58 | **nobody beats it** |
+| bevel hinge | CAD | 24.2 mm | -1.5 g | 22% (35%) | 0.0° (0.0°) | 1.4° (2.3°) | 36% (56%) | CA$58 | **nobody beats it** |
+| bevel hinge, no spring | sums | 24.2 mm | -2.1 g | 17% (27%) | 1.4° (2.3°) | 1.4° (2.3°) | 36% (56%) | CA$58 | fails: too much play |
+| bevel hinge, SC09 | sums | 24.2 mm | -8.9 g | 44% (70%) | 0.0° (0.0°) | 1.4° (2.3°) | 36% (56%) | CA$13 | **nobody beats it** |
+| string and spring | sums | 20.4 mm | -3.0 g | 20% (34%) | 0.3° (0.8°) | 0.5° (0.5°) | 21% (32%) | CA$58 | **nobody beats it** |
 | rods | lower bound | 38.4 mm | +0.0 g | 33% (45%) | 0.5° (0.5°) | 0.5° (0.5°) | – | CA$58 | fails: too wide |
 | **wrist** | | | | | | | | | |
 | fixed | CAD | 34.8 × 27.6 mm | +0.0 g | – | – | – | – | – | fails: does not turn by itself |
-| clicks | CAD | 28.1 × 27.6 mm | -5.7 g | – | – | – | – | – | fails: does not turn by itself |
-| servo and spur gears | CAD | 28.1 × 27.6 mm | -2.1 g | 35% (64%) | 3.0° (4.7°) | 3.0° (4.7°) | 20% (32%) | CA$14 | **nobody beats it** |
-| gearmotor in the axis | lower bound | 28.1 × 27.6 mm | -1.5 g | 19% (33%) | 0.5° (0.5°) | 0.5° (0.5°) | – | CA$36 | fails: does not fit |
-| bus servo | lower bound | 28.1 × 27.6 mm | +6.7 g | 9% (17%) | 2.3° (3.9°) | 2.3° (3.9°) | 20% (32%) | CA$13 | fails: does not fit |
-| servo above the elbow | lower bound | 28.1 × 27.6 mm | -1.1 g | 22% (42%) | 1.1° (1.3°) | 1.0° (1.0°) | 7% (11%) | CA$14 | fails: does not fit |
+| clicks | CAD | 28.1 × 27.6 mm | -5.0 g | – | – | – | – | – | fails: does not turn by itself |
+| servo and spur gears | CAD | 28.1 × 27.6 mm | -1.5 g | 35% (64%) | 3.0° (4.7°) | 3.0° (4.7°) | 20% (32%) | CA$14 | **nobody beats it** |
+| gearmotor in the axis | lower bound | 28.1 × 27.6 mm | -0.9 g | 19% (33%) | 0.5° (0.5°) | 0.5° (0.5°) | – | CA$36 | fails: does not fit |
+| bus servo | lower bound | 28.1 × 27.6 mm | +7.3 g | 9% (17%) | 2.3° (3.9°) | 2.3° (3.9°) | 20% (32%) | CA$13 | fails: does not fit |
+| servo above the elbow | lower bound | 28.1 × 27.6 mm | -0.5 g | 22% (42%) | 1.1° (1.3°) | 1.0° (1.0°) | 7% (11%) | CA$14 | fails: does not fit |
 <!-- joints: end -->
 
 "Known from" says how far an idea went. *CAD* is drawn part by part, *sums* has its lengths and loads worked out, and a *lower bound* is what it needs at least. "Nobody beats it" means that no other idea is as good or better in every column.
 
 - **Why not a differential in the shoulder?** Two motors in the chest that share both directions would be the prettiest answer. There is no room for a second servo in the chest: it runs into the bus board, the regulator, the battery and the cup of the neck.
-- **Why not strings?** A string elbow is a real rival: 5 g lighter in the forearm, no play, silent. But knots creep, a string has to be tightened again, and when it breaks the forearm drops. With gears that need no tuning on the table, it is the second choice and not the first.
-- **Why not the cheaper SC09 in the elbow?** It saves about CA$45 an arm. Its horn is plastic and it reports its angle with a potentiometer. It fits the same case, so it can be tried later without a new drawing.
+- **Why not strings?** A string elbow is a real rival: 4 mm slimmer, a little lighter, silent, and with a third of a degree of play instead of none. But knots creep, a string has to be tightened again, and when it breaks the forearm drops. With gears that need no tuning on the table, it is the second choice and not the first.
+- **Why not the cheaper SC09 in the elbow?** It saves about CA$45 an arm. Its horn is plastic and it reports its angle with a potentiometer. Its case is 2 mm shorter and its horn has other holes, so it needs its own pinion and packing, which are not drawn. Until then the engine refuses it there.
 - **Why not a gear motor in the wrist?** The smallest one with an encoder is longer than the forearm has room for next to the socket.
 
 <!-- arms: begin -->
@@ -165,9 +175,9 @@ The loops behind shoulder and elbow stand out by 1 to 2 cm and can be seen from 
 | character | CAD | 101 g | 42.3 mm | 42.3 mm | 24° | fixed | 40% (56%) | CA$183 | CA$217 | fails: too deep, too wide, hangs too far out, does not turn by itself |
 | expressive | CAD | 116 g | 42.3 mm | 42.3 mm | 24° | fixed | 51% (70%) | CA$183 | CA$217 | fails: too deep, too wide, hangs too far out, does not turn by itself |
 | revised fork | sums | 112 g | 37.8 mm | 42.3 mm | 24° | fixed | 51% (70%) | CA$183 | CA$217 | fails: too deep, too wide, hangs too far out, does not turn by itself |
-| geared, wrist set by hand | CAD | 110 g | 32.8 mm | 24.2 mm | 16° | by hand | 60% (93%) | CA$213 | CA$307 | fails: does not turn by itself |
-| geared, turning wrist | CAD | 114 g | 32.8 mm | 24.2 mm | 16° | ±90° | 60% (93%) | CA$231 | CA$325 | passes, another one is better |
-| geared, string elbow | sums | 112 g | 32.8 mm | 20.4 mm | 16° | ±90° | 60% (93%) | CA$231 | CA$325 | **nobody beats it** |
+| geared, wrist set by hand | CAD | 111 g | 32.8 mm | 24.2 mm | 16° | by hand | 60% (93%) | CA$213 | CA$307 | fails: does not turn by itself |
+| geared, turning wrist | CAD | 115 g | 32.8 mm | 24.2 mm | 16° | ±90° | 60% (93%) | CA$231 | CA$325 | passes, another one is better |
+| geared, string elbow | sums | 113 g | 32.8 mm | 20.4 mm | 16° | ±90° | 60% (93%) | CA$231 | CA$325 | **nobody beats it** |
 | geared, SC09 elbow | sums | 107 g | 32.8 mm | 24.2 mm | 16° | ±90° | 60% (93%) | CA$186 | CA$280 | **nobody beats it** |
 <!-- arms: end -->
 
@@ -184,13 +194,13 @@ Every number below is written by a script from [bench.json](bench.json), failure
 | --- | --- | --- | --- | --- |
 | Rest | pass: hangs at 15.7° (17), gap to the body 5.1 mm (0.5), quiet after 0.0 s (0.4) | pass | **fails**: hangs at 23.6° (17) | **fails**: hangs at 23.7° (17) |
 | Greet | pass: joints off 0.3° (3), wrist off 1.6° (6), gap to the head 9.3 mm (1), palm off 16.8° (25), quiet after 0.0 s (0.4) | pass | **fails**: palm off 25.6° (25), has no wrist | **fails**: palm off 25.8° (25), has no wrist |
-| Point | pass: aim off 4.6° (8), joints off 0.6° (3), gap to the body 4.9 mm (0.5) | pass | **fails**: aim off 9.2° (8), gap to the body -0.0 mm (0.5) | **fails**: aim off 9.2° (8), gap to the body -0.0 mm (0.5) |
+| Point | pass: aim off 4.6° (8), joints off 0.6° (3), gap to the body 4.9 mm (0.5) | pass | **fails**: aim off 9.2° (8), gap to the body 0.0 mm (0.5) | **fails**: aim off 9.2° (8), gap to the body 0.0 mm (0.5) |
 | Present | pass: palm off 7.8° (12), wrist off 1.6° (6), other joints move 0.2° (1.5) | pass | **fails**: palm off 103.1° (12), has no wrist | **fails**: palm off 103.0° (12), has no wrist |
 | Fetch | pass: palm away 2.1 mm (8), touches nothing | pass | **fails**: touches torso hips and right forearm, has no wrist | **fails**: touches torso hips and right forearm, has no wrist |
 | Offer | pass: palm away 1.6 mm (8), joints off 0.6° (3), gap to the body 5.9 mm (0.5) | pass | pass | pass |
 <!-- scenes: end -->
 
-**A gesture that nothing was tuned on.** Kibi beckons: the forearm comes up, and elbow and wrist call twice. It was described before the first drawing and played once the drawing was finished.
+**A gesture that nothing was tuned on.** Kibi beckons: the forearm comes up, and elbow and wrist call twice. It was described before the first drawing and played when the drawing was finished. It passed. Later checks still changed two posts, the stops of the wrist and a wire, so it was played once more with the same settings. The table shows that second run.
 
 <!-- held: begin -->
 | Scene | New arm, simulated (limit) | On the stand | `expressive` | `character` |
@@ -241,15 +251,15 @@ So the new arm moves as well as the old one, no better. The springs do what they
 **The 18 standing, greeting and pushing trials of every Kibi.**
 
 <!-- trials: begin -->
-| | `character` | `expressive` | `articulate` |
-| --- | --: | --: | --: |
-| Weight | 1101 g | 1131 g | 1127 g |
-| Required trials | 18 of 18 | 18 of 18 | 18 of 18 |
-| The same, 0.5 and 1% lighter and heavier | 70 of 72 | 71 of 72 | 72 of 72 |
-| Hard cases | 28 of 36 | 27 of 36 | 25 of 36 |
-| Of the failed ones, it falls in | 3 | 4 | 5 |
-| Quiet again after a push up to, in its weakest direction | 40 mN·s | 120 mN·s | 80 mN·s |
-| First push that knocks it over | 300 mN·s | none up to 300 | 300 mN·s |
+| | `character` | `expressive` | `articulate` | `articulate, control.ankle_i=2` |
+| --- | --: | --: | --: | --: |
+| Weight | 1101 g | 1131 g | 1128 g | 1128 g |
+| Required trials | 18 of 18 | 18 of 18 | 18 of 18 | 18 of 18 |
+| The same, 0.5 and 1% lighter and heavier | 70 of 72 | 71 of 72 | 72 of 72 | 71 of 72 |
+| Hard cases | 28 of 36 | 27 of 36 | 25 of 36 | 25 of 36 |
+| Of the failed ones, it falls in | 3 | 4 | 5 | 4 |
+| Quiet again after a push up to, in its weakest direction | 40 mN·s | 120 mN·s | 60 mN·s | 40 mN·s |
+| First push that knocks it over | 300 mN·s | none up to 300 | 300 mN·s | 300 mN·s |
 <!-- trials: end -->
 
 ## When something breaks
@@ -258,16 +268,35 @@ So the new arm moves as well as the old one, no better. The springs do what they
 | What goes wrong | What happens |
 | --- | --- |
 | Power goes with the arm out level, new arm | Falls to its side in 0.22 s, palm at most 0.96 m/s |
-| Power goes with the arm out level, new arm, springs broken | Falls to its side in 0.23 s, palm at most 0.91 m/s |
+| Power goes with the arm out level, new arm, springs broken | Falls to its side in 0.23 s, palm at most 0.92 m/s |
 | Power goes with the arm out level, present arm | Falls to its side in 0.24 s, palm at most 0.83 m/s |
 | Wrong zero | Refuses to start: The right side reports 130 deg and can only be between 9 and 110. Its zero is wrong, or its horn sits on another tooth. Calibrate it before it moves |
 | Blocked elbow | Noticed after 0.54 s, lets go. Pushed with 205 mN·m at most |
 | Servo runs backward | Noticed after 0.20 s, lets go. Pushed with 20 mN·m at most |
-| Elbow falls silent | Noticed after 0.30 s, lets go. Pushed with 26 mN·m at most |
-| Blocked wrist | Noticed after 0.80 s, lets go. Pushed with 37 mN·m at most |
+| Elbow falls silent | Noticed after 0.30 s, lets go. Pushed with 9 mN·m at most |
+| Blocked wrist | Noticed after 0.80 s, lets go. Pushed with 38 mN·m at most |
 <!-- faults: end -->
 
 The command layer, [arm_command.py](../../engine/character/arm_command.py), finds these five faults by itself. It asks 50 times a second where each joint is, and lets go of an arm that runs the wrong way, stands still against something or stops answering. It then refuses every new move until somebody clears the fault. The wrist servo cannot report its angle, so only its current tells that it is blocked.
+
+## What goes together
+
+| | |
+| --- | --- |
+| Arms | `arms=fork` is the arm drawn first, `arms=geared` the new one. Each side can have its own: `arms.right=geared` |
+| Wrists | `wrists=fixed` with the old arm. With the new one `turn` for the servo, or an angle such as `wrists=30` for the pawl that clicks |
+| Hands | All six, with either arm. Socket, screw and plug are the old ones |
+| Legs | Feet as drawn, or `legs=stand` |
+| Refused, with the reason | A turning wrist in the old arm, because the elbow servo fills its forearm. Another servo than the STS3032, or another length than 110 mm, in the new arm. Any of it on a body made of blocks. `extras=wrist` there is another joint: it bends across the forearm |
+
+A program asks through [arm_command.py](../../engine/character/arm_command.py), the partner of the layer for the hands. It says what each arm can do, refuses what it cannot, and never jumps:
+
+```python
+arms = Arms({"right": "geared", "left": "fork"}, {"right": "turn", "left": "fixed"}, hang=24)
+arms.wake("right", {"front": 1, "side": 23, "elbow": 12})     # what the servos report when the power comes on
+arms.ask("right", "present")                                  # palm up. arms.can("left") says that the old arm cannot
+arms.at("right", t)                                           # what each servo is told at that moment
+```
 
 ## What it needs from the electronics
 
@@ -293,7 +322,7 @@ flowchart LR
 
 ## What changed outside the arms
 
-- **Firmer ankles for `articulate`.** The balance controller's slow part went from 2 to 3 (`ankle_i` in [configs.json](../configs.json)). With the value of `expressive` the new body passed 17 of 18 required trials: leaning back by 1°, it stood still after 1.4 s instead of 1.0 s. We tried 1.5, 2, 2.5, 3 and 4 at seven weights each, with the required trials only, and took the value in the middle of those that pass. The bodies with the old arms keep theirs, so the two are not tuned alike.
+- **Firmer ankles for `articulate`.** The balance controller's slow part went from 2 to 3 (`ankle_i` in [configs.json](../configs.json)). With the value of `expressive` an earlier drawing of the new body passed 17 of 18 required trials: leaning back by 1°, it stood still after 1.4 s instead of 1.0 s. We tried 1.5, 2, 2.5, 3 and 4 at seven weights each, with the required trials only, and took the value in the middle of those that pass. The final drawing passes them with the old value too, as the last column of the trials shows. So this is a small margin, and no reason to call the new body steadier. The bodies with the old arms keep their value.
 - **Hanging at 16° and not at 15°,** because of the finger and the shin above.
 - **A finger and the ankle of the same side** may now meet in poses where hip, knee and arm all go to their ends. They stand in the list of pairs that whatever moves Kibi has to keep apart, in [trials.json](../trials.json). No move of a trial comes near.
 - **Nothing in `character` and `expressive`.** Parts, weights and results are the same as before, checked against a run of the old revision.
@@ -301,7 +330,7 @@ flowchart LR
 ## What we do not know
 
 - **Printed gears.** Play, strength and wear are assumed. We found no source that measured the play of a printed module 1.2 bevel gear. The first test measures exactly that.
-- **The shoulder has little to spare.** Its roll servo holds the worst pose with 60% of what it may give for long, exactly at our limit, and with 93% in the worst mix. The old arm uses 51% and 70% for the same load. The difference is the price of the gears: they keep about a tenth of the torque, and the spring takes another 3 mN·m.
+- **The shoulder has little to spare.** Its roll servo holds the worst pose with 60% of what it may give for long, just inside our limit, and with 93% in the worst mix. The old arm uses 51% and 70% for the same load. The difference is the price of the gears: they keep about a tenth of the torque, and the spring takes another 3 mN·m.
 - **The spring** has to be wound or ordered to size. Its force is worked out, not measured.
 - **The gears are open.** Guards cover the outer side of both pinions, the rest is free to look at and to pinch a finger. A cover belongs over them before a child comes near.
 - **Two servos lose their ears.** The STS3032 has four plastic ears that are in the way. They are cut off flush, which ends any warranty.
@@ -315,8 +344,8 @@ python engine/character.py fit articulate                    # does anything tou
 python engine/workbench.py articulate --full                 # the 18 trials, 36 hard cases and 72 at nearby weights, 10 minutes
 python engine/character/arm_scenes.py articulate             # the six scenes. --held-out for the seventh
 python engine/character/arm_bench.py                         # loads against paper, rod, faults, play. Compares with bench.json
-python engine/character/arm_reach.py                         # where the palm gets to
-python engine/character/arm_access.py                        # a screwdriver on every screw
+python engine/character/arm_reach.py                         # where the palm gets to, and what ends the travel of each joint
+python engine/character/arm_access.py                        # a screwdriver on every screw, and does every screw hold?
 python engine/character/arm_leads.py                         # every wire through every pose
 python engine/character/arm_study.py                         # the comparison. Compares with study.json
 python engine/character/arm_report.py                        # are the tables above what the files say?

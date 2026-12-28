@@ -5,6 +5,8 @@
 The driver is a rod of 3 mm that stands on the head of the screw and is 60 mm long. ORDER is the way to put an arm together. For every screw only the parts that
 are on by then count, at the best angle of the joints. The second answer is for a finished arm with its shells off: a screw that something always covers there
 is named with what covers it.
+
+And does every screw hold? Something has to surround its thread for a few turns, and its head has to rest on something.
 """
 import itertools
 import sys
@@ -94,11 +96,70 @@ def everything(robot=None):
     return [(n, *(sorted({h for (m, _), v in best.items() if m == n for h in v[k]}) for k in (0, 1))) for n in screws]
 
 
+BITE = {"designed": 2., "supplier": 1.}                         # mm of thread that have to sit in a printed part, or in the metal horn of a servo. 2 mm of M2 are five turns
+REST = .5                                                       # share of the ring under a head or a nut that has to be backed
+
+
+def holds(robot=None, rows=None):
+    """[(screws, the least mm of thread that one of them has in a part, the least share of a head that is backed, what is wrong)] with the arm as it hangs.
+
+    Around the thread and under the head stand thin rings, and what counts is how much of each is filled. A slice of thread holds if three quarters of it do."""
+    robot = robot or body.build(["articulate"])
+    rows = rows or fitting.parts(robot, lambda p: p.link.startswith("right") and p.link.split("_")[1] in ("carrier", "upper", "rollgear", "elbowgear", "forearm", "wristgear", "hand"))
+    f, out = rb.frames(robot, rb.complete(robot, rb.rest(robot))), []
+    where = {r.name: r.placed(f[r.link])[0] for r in rows}
+    boxes = {n: np.array(s.bounding_box()).reshape(2, 3) for n, s in where.items()}
+    for s in rows:
+        name = s.name.partition(" ")[2]
+        if not name.endswith(("screw", "screws")) or (turn_of(s.name) not in range(-1, len(ORDER)) and name != "hand screw"):
+            continue
+        most = []
+        for one in where[s.name].decompose():
+            p = np.asarray(one.to_mesh().vert_properties)[:, :3].astype(float)
+            middle, way, top, headed = axis_of(p)
+            along = (p-middle)@way
+            wide = np.linalg.norm(p-middle-np.outer(along, way), axis=1)
+            r = float(wide[(along < 0) & (wide < 1.3)].max())   # its thread. The tip may be pointed
+            low, head = float(along[wide > r-.05].min()), float(wide[along > top-.1].max())
+            neck = float(along[wide < r+.05].max()) if headed else top       # where the thread ends and the head begins
+            x = np.cross(way, (1, 0, 0) if abs(way[0]) < .9 else (0, 1, 0))
+            x /= np.linalg.norm(x)
+            turn = np.column_stack([x, np.cross(way, x), way])
+            ring = lambda a, b, r0, r1: (m3.Manifold.cylinder(b-a, r1, r1, 32)-m3.Manifold.cylinder(b-a+2, r0, r0, 32).translate((0, 0, -1))).transform(np.column_stack([turn, middle+a*way]).astype(np.float32))
+            other = along[(along < 0) & (wide > r+.5)]
+            nut = headed and len(other) > 0                     # a nut is part of its screw here. Then both ends have to be backed, and the thread needs no hold
+            near = [r_ for r_ in rows if r_ is not s and (boxes[r_.name][0] < p.max(0)+1).all() and (boxes[r_.name][1] > p.min(0)-1).all()]
+            step, bite = .25, {"designed": 0., "supplier": 0.}
+            for a in np.arange(low, neck-step/2, step) if not nut else ():
+                slice_ = ring(a+.02, a+step-.02, r+.05, r+.3)
+                for r_ in near:
+                    if (where[r_.name] ^ slice_).volume() > .75*slice_.volume():
+                        bite[r_.kind] = bite.get(r_.kind, 0.)+step
+            under = None
+            if headed:
+                ends = [ring(neck-.2, neck-.05, r+.35, max(head, r+.9)-.1)]
+                if nut:
+                    inner = float(other.max())                  # the side of the nut that presses
+                    ends.append(ring(inner+.05, inner+.2, r+.35, float(wide[along < 0].max())-.3))
+                under = min(sum((where[r_.name] ^ e).volume() for r_ in near)/e.volume() for e in ends)
+            most.append((None if nut else bite, under))
+        thread = min((max(b.values()) for b, _ in most if b), default=None)
+        rest = min((u for _, u in most if u is not None), default=None)
+        loose = [i for i, (b, _) in enumerate(most) if b and not any(b.get(k, 0.) >= v for k, v in BITE.items())]
+        wrong = ([f"{len(loose)} of {len(most)} have nothing to hold on to"] if loose else [])+([f"a head rests on {rest:.0%} of its ring"] if rest is not None and rest < REST else [])
+        out.append((s.name, None if thread is None else round(thread, 2), None if rest is None else round(rest, 2), wrong))
+    return out
+
+
 def main():
     rows = everything()
     for name, first, later in rows:
         print(f"{name:34} "+("goes in" if not first else "BLOCKED by "+", ".join(first))+", "+("free later too" if not later else "later behind "+", ".join(later)))
-    raise SystemExit(1 if any(first for _, first, _ in rows) else 0)
+    print()
+    grip = holds()
+    for name, thread, rest, wrong in grip:
+        print(f"{name:34} "+(f"{thread:.1f} mm of thread or more" if thread is not None else "a nut")+(f", heads backed by {rest:.0%} or more" if rest is not None else "")+("" if not wrong else ". WRONG: "+", ".join(wrong)))
+    raise SystemExit(1 if any(first for _, first, _ in rows) or any(w for *_, w in grip) else 0)
 
 
 if __name__ == "__main__":

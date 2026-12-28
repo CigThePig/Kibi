@@ -176,7 +176,7 @@ class Gears(unittest.TestCase):
             self.assertGreater(arm_bench.hold(tuple(OURS), "forearm up", 20)["most_apart_mNm"], 5)
 
     def test_springs_close_the_play_and_broken_ones_show(self):
-        for joint, pose, least in (("side", "level to the front", 1.), ("elbow", "hanging", .1)):
+        for joint, pose, least in (("side", "level to the front", 1.), ("elbow", "level to the side", .5)):
             whole_, broken = (arm_bench.play(tuple(OURS), change, pose)["gives"][joint]["deg"] for change in (None, arm_bench.BROKEN))
             self.assertLess(whole_, .02, joint)
             self.assertGreater(broken, least, joint)
@@ -194,7 +194,9 @@ class Fit(unittest.TestCase):
         r = fitting.sweep(rows, self.robot, "right_elbow")
         self.assertEqual((r["free"], r["close"], r["unproved"]), ((0., 118.), [], []))
         f = turned(self.robot, right_elbow=61.7)
-        at = f["right_upper"][0].T@(f["right_forearm"][0]@np.array([8., 0., -46.])+f["right_forearm"][1]-f["right_upper"][1])       # the lower end of the forearm passes here
+        shell = next(p for p in rows if p.name == "right forearm shell").mesh.vertices
+        low = shell[shell[:, 2] < shell[:, 2].min()+.2]
+        at = f["right_upper"][0].T@(f["right_forearm"][0]@low[low[:, 1].argmax()]+f["right_forearm"][1]-f["right_upper"][1])         # the front of the lower end of the forearm passes here
         block = SimpleNamespace(name="block", link="right_upper", kind="designed", module="added", colour=(1, 1, 1), mesh=kit.mesh(kit.box(at-.4, at+.4), kit.FIT))
         r = fitting.sweep([*rows, fitting.Part(block)], self.robot, "right_elbow")
         self.assertLess(r["free"][1], 75)
@@ -206,8 +208,16 @@ class Fit(unittest.TestCase):
         for free, by in zip(r["free"], r["stopped_by"]):
             self.assertTrue(90 < abs(free) < 95, r["free"])
             self.assertIn("right wrist rotor", by[0])
-        lengths = [geared.length(geared.lead(t)) for t in range(-93, 94, 6)]
-        self.assertLess(max(lengths)-min(lengths), .1)
+        r = fitting.sweep(few(self.robot, "right_forearm", "right_hand", "right_wristgear"), self.robot, "right_turn")
+        self.assertEqual((r["free"], r["close"], r["unproved"]), ((-90., 90.), [], []))       # up to there it never rubs
+        good = arm_leads.at_wrist(self.robot)
+        self.assertEqual(good["touches"], {})
+        self.assertGreaterEqual(good["bend_mm"], 3)
+        self.assertLess(good["most_mm"]-good["least_mm"], .1)
+        rows = few(self.robot, "right_hand")
+        cup = next(p for p in rows if p.name == "right wrist rotor")
+        cup.solid += fitting.m3.Manifold.cube((3, 3, 2.4)).translate((-1.5, 6, 13.3))         # a lug that stands out as far as the first one did
+        self.assertIn("right wrist rotor", arm_leads.at_wrist(self.robot, rows)["touches"])
 
     def test_only_gears_of_one_pair_and_a_bearing_on_its_own_axle_may_touch(self):
         self.assertTrue(geared.meant("right elbow pinion", "right elbow ring gear"))
@@ -228,6 +238,21 @@ class Fit(unittest.TestCase):
         self.assertGreaterEqual(len(found), 12)
         self.assertEqual({n: first for n, first, _ in found if first}, {})
         self.assertTrue(any(later for _, _, later in found))    # some are covered later on. If none were, the driver would look at nothing
+
+    def test_every_screw_holds_and_one_without_its_post_is_noticed(self):
+        found = {n: wrong for n, _, _, wrong in arm_access.holds(self.robot)}
+        self.assertGreaterEqual(len(found), 10)
+        self.assertEqual({n: w for n, w in found.items() if w}, {})
+        rows = few(self.robot, "right_upper")
+        half = next(p for p in rows if p.name == "right upper arm inner half")
+        half.solid -= fitting.m3.Manifold.cube((30, 12, 5.5)).translate((-15, -20, -13.6))    # the first drawing had lost this post without a word
+        self.assertIn("1 of 4 have nothing to hold on to", {n: w for n, _, _, w in arm_access.holds(self.robot, rows)}["right upper arm screws"])
+
+    def test_a_part_that_falls_apart_is_refused(self):
+        two = kit.join(kit.box((0, 0, 0), (5, 5, 5)), kit.box((8, 0, 0), (10, 2, 2)))
+        with self.assertRaisesRegex(ValueError, "falls into pieces"):
+            geared.largest(two)
+        self.assertAlmostEqual(geared.largest(kit.join(two, kit.box((4, 0, 0), (9, 2, 2)))).Volume(), 125+8+12, places=3)
 
     def test_every_wire_reaches_and_a_short_or_misplaced_one_is_noticed(self):
         rows = fitting.parts(self.robot, lambda p: not p.link.startswith("left") and p.link.split("_")[-1] in ("upper", "forearm", "elbowgear", "hand"))
@@ -491,14 +516,15 @@ class Exports(unittest.TestCase):
         self.assertEqual(faults(), [])
         line = lambda name, start: next(v+"\n" for v in (self.folder/name).read_text(encoding="utf-8").splitlines() if v.startswith(start))
         old = json.loads(json.dumps(self.page, default=float))
-        gear, side = json.loads(json.dumps(old)), json.loads(json.dumps(old))
+        gear, lost, side = (json.loads(json.dumps(old)) for _ in range(3))
         gear["gears"][-1]["ratio"] = 1.
+        del lost["gears"][0]
         next(p for p in side["parts"] if p["name"] == "right index inner half")["link"] = "right_forearm"
         buy = next(v for v in (self.folder/"shopping.csv").read_text(encoding="utf-8").splitlines() if "small servo for a wrist" in v)
         page = lambda d: "const D="+json.dumps(d, separators=(",", ":"))+";"
         for name, was, new, said in (("shopping.csv", buy, buy.replace("1,", "2,", 1), "wrists with a servo"), ("parts.csv", line("parts.csv", "right wrist servo,"), "", "wrists with a servo"),
                                      ("sim/Kibi.urdf", '<joint name="right_turn" type="revolute">', '<joint name="right_turn" type="fixed">', "right_turn"),
-                                     ("Character.html", None, page(gear), "right_wristgear follows"), ("Character.html", None, page(side), "right index inner half")):
+                                     ("Character.html", None, page(gear), "right_wristgear follows"), ("Character.html", None, page(lost), f"{old['gears'][0]['name']} is in the drawing"), ("Character.html", None, page(side), "right index inner half")):
             path = self.folder/name
             text = path.read_text(encoding="utf-8")
             with self.subTest(name, said=said):

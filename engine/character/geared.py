@@ -12,7 +12,7 @@ import cadquery as cq
 import gears
 import kit
 from bay import Bay
-from kit import at, box, cyl, extrude, join, largest, placed, ring
+from kit import at, box, cyl, extrude, join, placed, ring
 
 DATA = Path(__file__).resolve().parents[2]/"design"/"arms"/"arms.json"
 SPEC = json.loads(DATA.read_text(encoding="utf-8"))
@@ -90,6 +90,14 @@ class Arm:
     def bend(self, s):
         """The same for the elbow servo: output down."""
         return placed(s, (self.apart, self.a, -self.long+HORN+(self.E.face-self.E.mid)), x=(0, 0, -1), z=(0, 1, 0))
+
+
+def largest(shape, crumbs=1.):
+    """The one piece that a part consists of. Cuts may leave crumbs behind, but a post or a stop that is not joined to the rest is a mistake in the drawing."""
+    first, *others = sorted(shape.Solids(), key=lambda s: -s.Volume())
+    if sum(s.Volume() for s in others) > crumbs:
+        raise ValueError("a part falls into pieces. Loose: "+", ".join(f"{s.Volume():.0f} mm3 at ({', '.join(f'{v:.1f}' for v in s.Center().toTuple())})" for s in others))
+    return first
 
 
 def phase(contact_deg, joint):
@@ -270,12 +278,13 @@ def upper(add, A):
     y_back, y_front = y0+2.3, y1+w+1.55
     bolts = [(y_back, A.top_b+3.3), (y_back, A.low_a-3.3), (y_front, -24.), (y_front, -35.)]
     posts = [cyl("x", 2.4, x0, m+3, p) for p in bolts[:2]]
+    ribs = [box((x0, y-2.4, z0), (m+3, y+2.4, z1)) for (y, _), z0, z1 in ((bolts[0], A.top_a, bolts[0][1]), (bolts[1], bolts[1][1], A.low_b))]        # each post stands on the end of a servo's room, in both halves
     posts.append(cq.Workplane(obj=box((x0+1.5, y1+w-.6, -38.3), (m+3, y_front+2.4, -20.7))).edges(">Y and |X").fillet(2.3).val())
     # Guards keep fingers out of the open side of both pinions.
     shield = lambda z0, z1, c: ring("z", BEVEL.tip+1.35, BEVEL.tip+.3, z0, z1, c)
     guard_a = shield(-HORN-1.5, -8.6, (0, a)).intersect(box((3, -99, -99), (99, a+4.5, 0)))
     guard_b = shield(low+6.3, low+HORN+1.5, (X, a)).intersect(join(box((X-3, a-99, -99), (99, a, 0)), box((X, a-1, -99), (99, a+4, 0))))
-    whole = join(body, spine, round_a, round_b, guard_a, guard_b, ear, foot, inner, bracket, *posts)
+    whole = join(body, spine, round_a, round_b, guard_a, guard_b, ear, foot, inner, bracket, *posts, *ribs)
     cuts = [box((x0, y0, A.low_a-g), (m+.01, y1, A.top_a+g)), box((m-.01, y0, A.low_b-g), (x1, y1, A.top_b+g)),
             cyl("z", 5.7, A.top_a-.1, A.top_a+3, (0, a)), cyl("z", skirt, A.top_a+g+1.35, 0, (0, a)).cut(box((-99, d(-EAR)-99, -99), (99, d(-EAR), 99))),
             cyl("z", 5.7, A.low_b-3, A.low_b+.1, (X, a)), cyl("z", skirt, low+HORN-2, A.low_b-g-1.35, (X, a)),
@@ -350,12 +359,13 @@ def forearm(add, A, wrist):
     ears = D["ears"]
     ear_top = face-(e[2]-D["ear_at"]-ears[1])
     posts = [w(box((x0, my-3.6, ear_top+.05), (x1, my+3.6, deck[1]))) for x0, x1 in ((m0-ears[2]-.6, m0-.2), (m1+.2, m1+ears[2]+.2))]
-    # Stops for the hand: a wedge of the housing on each side of the lug on the cup.
+    # Stops for the hand: a tooth on each side of the lug on the cup. It hangs from a web on the tube of the bearings.
     reach = math.radians(W["stop_deg"]+LUG)
     stops = []
     for s in (-1, 1):
-        p = [(r*math.sin(s*(reach+t)), r*math.cos(reach+t)) for r, t in ((W["cup"]+.35, 0), (W["cup"]+2.6, 0), (W["cup"]+2.6, .3), (W["cup"]+.35, .3))]
-        stops.append(w(extrude(p, "z", W["cup_top"]-2.6, low+.5)))
+        for r0, z0, z1 in ((W["cup"]+.35, W["cup_top"]-2.6, low+.7), (c["outer"]+.2, low+.2, low+3.6)):
+            p = [(r*math.sin(s*(reach+t)), r*math.cos(reach+t)) for r, t in ((r0, 0), (W["cup"]+2.6, 0), (W["cup"]+2.6, .45), (r0, .45))]
+            stops.append(w(extrude(p, "z", z0, z1)))
     lug = box((X+1., -EAR+.45, -5.2), (X+4.5, -4, 1.6))         # stops the elbow 2 deg behind straight, at a step in the bracket of the upper arm
     body = join(sleeve, front, side_in, side_out, tube, floor, *posts, *stops, lug)
     cuts = [cyl("x", 2.4, plate-1, end+1), cyl("x", B["outer"], plate-1, plate+B["wide"]), cyl("x", B["outer"], end-B["wide"], end+1),
@@ -387,7 +397,7 @@ def forearm(add, A, wrist):
     cover(add, w, m0, m1, my, hy, hz)
 
 
-LUG = math.radians(9)*180/math.pi                               # half the width in deg of the lug on the cup
+LUG, LUG_OUT = 9., 1.15                                         # half the width in deg of the lug on the cup, and how far it stands out in mm. The lead of the hand passes just outside
 
 
 def motor():
@@ -441,7 +451,7 @@ def rotor(add):
     low, high = top+.2, top+.2+2*c["wide"]
     s = I["socket"]/2
     stub = join(cyl("z", c["bore"]-.01, top, high), cyl("z", 2.5, high-.1, W["gear_high"]-1.7).intersect(box((-1.9, -9, 0), (1.9, 9, 99))))
-    lug = extrude([(q*math.sin(k), q*math.cos(k)) for q, k in ((r-.5, -math.radians(LUG)), (r+2.3, -math.radians(LUG)), (r+2.3, math.radians(LUG)), (r-.5, math.radians(LUG)))], "z", top-2.4, top)
+    lug = extrude([(q*math.sin(k), q*math.cos(k)) for q, k in ((r-.5, -math.radians(LUG)), (r+LUG_OUT, -math.radians(LUG)), (r+LUG_OUT, math.radians(LUG)), (r-.5, math.radians(LUG)))], "z", top-2.4, top)
     body = join(cyl("z", r, 0, top), cyl("z", c["inner_ring"], top-.1, low), stub, lug)
     deep = I["socket_deep"]
     body = body.cut(box((-s, -s, -1), (s, s, deep)), cyl("z", 1.1, 0, 99), cq.Solid.makeCone(2.05, 1.1, 1.25, kit.V(0, 0, deep-.01), kit.V(0, 0, 1)), cyl("x", 1.1, -20, 0, (0, I["screw_z"])), cyl("x", 2.05, -20, W["screw_sunk"]-I["socket_block"], (0, I["screw_z"])))
@@ -502,7 +512,7 @@ def lock(add, w):
 
 # --- the lead of a moving hand ----------------------------------------------------
 
-LOOP = dict(r=8.75, low=3.1, bend=3.05, fixed=0., leaves=110., most=200.)         # mm and deg around the wrist, seen from above: see lead()
+LOOP = dict(r=8.75, low=3.1, bend=3.25, fixed=0., leaves=110., most=204.)         # mm and deg around the wrist, seen from above: see lead()
 
 
 def lead(turned=0.):
@@ -512,15 +522,16 @@ def lead(turned=0.):
     so nothing is pulled or twisted, and the bend has the same radius all the time. most is where the bend has to be when the hand is turned in as far as it goes."""
     r, z0, R = LOOP["r"], LOOP["low"], LOOP["bend"]
     here = LOOP["leaves"]-turned
-    far = LOOP["leaves"]+limits()["wrist_turn"][1]              # where the plug lets the lead go when it is furthest away
+    far = LOOP["leaves"]+W["stop_deg"]                          # where the plug lets the lead go when it is furthest away
     bend = (LOOP["most"]*2-LOOP["fixed"]-far+LOOP["fixed"]+here)/2
     on = lambda deg, z: (r*math.cos(math.radians(deg)), r*math.sin(math.radians(deg)), z)
     steps = lambda a, b, n: [a+(b-a)*k/n for k in range(n+1)]
     low = [on(v, z0) for v in steps(here, bend, 12)]
     turn = [on(bend+math.degrees(R*math.sin(math.radians(v))/r), z0+R-R*math.cos(math.radians(v))) for v in steps(0, 180, 12)[1:]]
-    high = [on(v, z0+2*R) for v in steps(bend, LOOP["fixed"]+14, 14)[1:]]
-    up = [on(LOOP["fixed"], z) for z in (z0+2*R+3.2, W["motor_face"]+1.2)]
-    return low+turn+high+up
+    quarter = math.degrees(R/r)
+    high = [on(v, z0+2*R) for v in steps(bend, LOOP["fixed"]+quarter, 14)[1:]]
+    up = [on(LOOP["fixed"]+quarter*(1-math.sin(math.radians(v))), z0+3*R-R*math.cos(math.radians(v))) for v in steps(0, 90, 6)[1:]]
+    return low+turn+high+up+[on(LOOP["fixed"], W["motor_face"]+1.2)]
 
 
 def length(points):

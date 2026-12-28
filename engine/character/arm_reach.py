@@ -6,9 +6,13 @@
 Pure geometry: no motors, no weight. Every joint goes through its whole travel in small steps. A pose counts only if the shapes of the clearance check
 (clear.py) keep the arm at least the gap of the scenes away from head, body, legs and the other arm, which hangs at rest. The space is cut into cubes, and
 a cube is reached if the palm gets into it. For each cube we ask which way the palm can face there.
+
+It also turns each joint of the new arm on past its limits until two real parts meet, with everything else at rest. That says what guards the end of each
+travel: a stop, the shells, or only the limit in the servo.
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+import dataclasses
 import itertools
 import json
 import math
@@ -19,6 +23,7 @@ import numpy as np
 
 import body                     # noqa: E402  puts the other folders on the path
 import clear
+import fitting
 import robot as rb
 from arm_command import DESIGN
 from arm_scenes import GATES, hand_frames
@@ -29,6 +34,7 @@ BODIES = ("character", "expressive", "articulate")
 STEP, TURN = 7.5, 15.                                           # deg between two poses, for the three joints of the arm and for the wrist
 CUBE = 20.                                                      # mm
 CLOSE = 15.                                                     # deg around a direction that count as facing it
+PAST = dict(front=(-150., 150.), side=(-20., 150.), elbow=(-30., 145.), turn=(-125., 125.))        # deg, how far each joint is turned on to look for its end
 WAYS = dict(up=(0, 0, 1), down=(0, 0, -1), person=(0, 1, 0), middle=(-1, 0, 0))
 
 
@@ -97,6 +103,15 @@ def reach(name):
                 faces={k: share(v) for k, v in can.items()}, faces_in_front={k: share(v[front]) for k, v in can.items()}, all_four=share(np.all(list(can.values()), 0)), ways=share(seen), ways_in_front=share(seen[front]))
 
 
+def end(joint):
+    """How far one joint of the new arm turns before two parts meet, and which."""
+    robot = body.build(["articulate"])
+    name = f"right_{joint}"
+    wide = dataclasses.replace(robot, joints=[dataclasses.replace(j, limits=PAST[joint]) if j.name == name else j for j in robot.joints])
+    r = fitting.sweep(fitting.parts(robot), wide, name)
+    return dict(joint=joint, asked=list(robot.joint(name).limits), free=list(r["free"]), meets=[sorted(v[0][1:3]) if v else None for v in r["stopped_by"]])
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--write", action="store_true")
@@ -104,14 +119,16 @@ def main(argv=None):
     for b in BODIES:                                            # drawn once, not by three at the same time
         body.build([b])
     with ProcessPoolExecutor(min(3, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
-        rows = json.loads(json.dumps(list(crew.map(reach, BODIES))))
-    for r in rows:
+        rows = crew.map(reach, BODIES)
+        ends = json.loads(json.dumps(list(crew.map(end, PAST))))
+        rows = json.loads(json.dumps(list(rows)))
+    for r in ends+rows:
         print(r)
     kept = json.loads(KEPT.read_text(encoding="utf-8")) if KEPT.exists() else {}
     if a.write:
-        KEPT.write_text(json.dumps(dict(kept, reach=rows), indent=1)+"\n", encoding="utf-8")
+        KEPT.write_text(json.dumps(dict(kept, reach=rows, ends=ends), indent=1)+"\n", encoding="utf-8")
     elif "reach" in kept:
-        odd = same(kept["reach"], rows)
+        odd = same(kept["reach"], rows)+same(kept.get("ends"), ends)
         print("bench.json still fits." if not odd else "bench.json is out of date:\n"+"\n".join(odd[:20]))
         raise SystemExit(1 if odd else 0)
 

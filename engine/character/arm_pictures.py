@@ -350,14 +350,20 @@ def grid(tiles, across, size, crew, head=56):
     return page, found
 
 
+def kept():
+    """The results that arm_bench.py and arm_reach.py have written."""
+    return json.loads((arm_study.OUT.parent/"bench.json").read_text(encoding="utf-8"))
+
+
 def ranges(out, crew):
     new = Drawn(NEW)
     bust = lambda rows: [r for r in rows if not any(w in r[1] for w in ("thigh", "shin", "ankle", "foot"))]
     size, k = (440, 440), 2.
     base = dict(front=0, side=new.robot.dims["config"]["hang_deg"], elbow=10, turn=0)
+    end = {r["joint"]: r["free"] for r in kept()["ends"]}
     tiles = []
-    for title, note, change, view in (("Shoulder, at rest", f"{base['side']:.0f}° from the body", {}, 0), ("Forward 110°", "no stop of its own: the hair\ncomes at 115°", dict(front=110), 62), ("Back 60°", "", dict(front=-60), 90), ("Outward 110°", "the gear meets the yoke\nat 121°", dict(side=110), 0), ("Inward 9°", "the forearm meets the hip\nat 7.5°", dict(side=9), 0),
-                                      ("Elbow 0°", "a lug stops it at -2.2°", dict(elbow=0), 80), ("Elbow 60°", "", dict(elbow=60), 80), ("Elbow 118°", "the shells meet at 120.7°", dict(elbow=118), 80)):
+    for title, note, change, view in (("Shoulder, at rest", f"{base['side']:.0f}° from the body", {}, 0), ("Forward 110°", f"no stop of its own: the hair\ncomes at {end['front'][1]:.0f}°", dict(front=110), 62), ("Back 60°", "", dict(front=-60), 90), ("Outward 110°", f"the gear meets the yoke\nat {end['side'][1]:.0f}°", dict(side=110), 0), ("Inward 9°", f"the forearm meets the hip\nat {end['side'][0]:g}°", dict(side=9), 0),
+                                      ("Elbow 0°", f"a lug stops it at {end['elbow'][0]:g}°", dict(elbow=0), 80), ("Elbow 60°", "", dict(elbow=60), 80), ("Elbow 118°", f"the gear meets the forearm\nat {end['elbow'][1]:g}°", dict(elbow=118), 80)):
         now = everywhere(dict(base, **change))
         o = new.frames(now)["right_upper"][1]
         tiles.append((title, note, job(bust(new.at(now)), pic.look(view, 6), size, k, o+np.array([32 if "side" in change and change["side"] > 90 else -6, 0, -18]))))
@@ -368,7 +374,7 @@ def ranges(out, crew):
         now |= everywhere(digits.angles(digits.OPEN))
         rows = new.at(now, arm=True)
         o = new.frames(now)["right_hand"][1]
-        more.append((title, "a lug stops it at 93°" if turn else "the same arm, the same elbow", job(rows, pic.look(38, 26), (590, 420), 4.4, o+np.array([0, 10, 8]))))
+        more.append((title, f"a lug stops it at {end['turn'][1]:.0f}°" if turn else "the same arm, the same elbow", job(rows, pic.look(38, 26), (590, 420), 4.4, o+np.array([0, 10, 8]))))
     low, _ = grid(more, 3, (590, 420), crew)
     whole = Image.new("RGB", (max(page.size[0], low.size[0]), page.size[1]+low.size[1]), pic.PAPER)
     whole.paste(page, (0, 0))
@@ -452,7 +458,10 @@ def scenes(out, crew):
 
 def failures(out, crew):
     new = Drawn(NEW)
-    ball, block, rod, loose, stuck = crew(_ask, [("held", "carry", dict(name="ball"), "", ""), ("held", "carry", dict(name="block", friction=.3), "", ""), ("held", "carry", dict(name="rod"), "", ""), ("loose", False), ("blocked",)])
+    ball, block, rod, loose, tight, stuck = crew(_ask, [("held", "carry", dict(name="ball"), "", ""), ("held", "carry", dict(name="block", friction=.3), "", ""), ("held", "carry", dict(name="rod"), "", ""), ("loose", False), ("loose", True), ("blocked",)])
+    joints = kept()["joints"]
+    slow = next(r for r in joints if r["test"] == "carry" and r["prop"] == "rod" and not r["friction"])
+    held_s = next(r for r in joints if r["test"] == "fault" and r["fault"] == "blocked elbow")["after_s"]
     size = (590, 480)
     near = lambda s, t: np.array(s["base"][0][0])+new.frames(s["poses"][round(t/s["step"])])["right_hand"][1]
     tiles = []
@@ -463,7 +472,7 @@ def failures(out, crew):
     base = (np.array(loose["base"][0][0], float), np.eye(3))
     ghost = [(m, l, q, "#e2b08c") for m, l, q, _ in new.at(loose["poses"][a], arm=True, base=base)]
     solidly = new.at(loose["poses"][b], arm=True, base=base)
-    tiles.append(("Play without the springs", f"2 g move the palm by {loose['wide']:.1f} mm, because printed teeth\nhave room between them. With springs: 0.0 mm", job([*solidly, *ghost], top, size, 5., near(loose, 0)+np.array([8, -16, 0]))))
+    tiles.append(("Play without the springs", f"2 g move the palm by {loose['wide']:.1f} mm, because printed teeth\nhave room between them. With springs: {tight['wide']:.1f} mm", job([*solidly, *ghost], top, size, 5., near(loose, 0)+np.array([8, -16, 0]))))
     side = pic.look(-70, 8)
 
     last = lambda s: (len(s["poses"])-1)*s["step"]
@@ -480,8 +489,8 @@ def failures(out, crew):
     for s, title, note in ((ball, "The foam ball falls", "24 mm is too big for these fingers.\nThe hand fails here, not the wrist"), (block, "The smooth block slides out", "friction 0.3, palm turned down. The hand\nalone already had trouble with it")):
         t = lost(s)
         tiles.append((title, note, moment(s, t, new, side, size, 4., near(s, t)+np.array([0, 0, -14]), bust=True)))
-    tiles.append(("The rod slips at full speed", "4.6 mm after two fast turns, 4 mm are allowed.\nTurned in steps it slips 1.6 mm", moment(rod, last(rod), new, side, size, 5., near(rod, last(rod)), bust=True)))
-    tiles.append(("The forearm is held", "the servo pushes for 0.52 s, then the software\nnotices and lets go", moment(stuck, .5, new, pic.look(80, 8), size, 3.6, near(stuck, .5)+np.array([0, -30, 10]), more=[("stick", "", tube([near(stuck, .5)+[-60, 9, 17], near(stuck, .5)+[60, 9, 17]], 3.), "#7a5a3a")], bust=True)))
+    tiles.append(("The rod slips at full speed", f"{slow['fast']['slip_mm']:.1f} mm after two fast turns, 4 mm are allowed.\nTurned in steps it slips {slow['slip_mm']:.1f} mm", moment(rod, last(rod), new, side, size, 5., near(rod, last(rod)), bust=True)))
+    tiles.append(("The forearm is held", f"the servo pushes for {held_s:.2f} s, then the software\nnotices and lets go", moment(stuck, .5, new, pic.look(80, 8), size, 3.6, near(stuck, .5)+np.array([0, -30, 10]), more=[("stick", "", tube([near(stuck, .5)+[-60, 9, 17], near(stuck, .5)+[60, 9, 17]], 3.), "#7a5a3a")], bust=True)))
     now = everywhere(dict(front=125, side=15, elbow=10, turn=0))
     f = new.frames(now)["right_upper"][1]
     tiles.append(("Too far forward", "at 125° the arm would go into the hair. The joint\nhas no stop, only the limit of the servo at 110°", job(new.at(now), pic.look(70, 6), size, 3.2, f+np.array([0, 10, 25]))))

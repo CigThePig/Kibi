@@ -64,7 +64,7 @@ def scene_table(rows):
         for k, v in r["gates"].items():
             if v is not True and k in UNITS and r["numbers"].get(k) is not None:
                 limit = rules["palm"]["off_deg"] if k == "palm_turn_deg" else arm_scenes.LIMITS[k]
-                out.append(f"{UNITS[k][0]} {r['numbers'][k]:.1f}{UNITS[k][1]} ({limit:g})")
+                out.append(f"{UNITS[k][0]} {r['numbers'][k]:z.1f}{UNITS[k][1]} ({limit:g})")
         out += ["touches "+" and ".join(str(v) for v in r["numbers"]["touched"])]*bool(r["numbers"]["touched"])
         return "**fails**: "+", ".join(out+["has no wrist"]*("can" in r["gates"] and r["gates"]["can"] is not True))
 
@@ -158,8 +158,19 @@ def fault_table(rows):
     return "\n".join(out)
 
 
+def end_table(rows):
+    """How far each joint is asked to turn, how far it could, and what would meet there."""
+    names = dict(front="Shoulder, forward", side="Shoulder, outward", elbow="Elbow", turn="Wrist")
+    deg = lambda v: f"{v:g}".replace("-", "−")
+    meet = lambda v: " and ".join(n.removeprefix("right ") for n in v) if v else "nothing"
+    return "\n".join(["| Joint | Asked for | Free in the CAD | What would meet first, and last |", "| --- | --- | --- | --- |",
+                      *(f"| {names[r['joint']]} | {deg(r['asked'][0])} to {deg(r['asked'][1])}° | {deg(r['free'][0])} to {deg(r['free'][1])}° | "+"; ".join(dict.fromkeys(meet(v) for v in r["meets"]))+" |" for r in rows)])
+
+
 def tables(kept):
     out = {}
+    if "ends" in kept:
+        out["ends"] = end_table(kept["ends"])
     if "scenes" in kept:
         out["scenes"] = scene_table(kept["scenes"])
     if "held_out" in kept:
@@ -202,7 +213,7 @@ def main(argv=None):
         for t in shown.values():
             print(t+"\n")
         return
-    missing = [k for k in ("overview", "bench", "scenes", "held", "grip", "faults", "reach", "trials") if k not in shown or f"<!-- {k}: begin -->" not in text]
+    missing = [k for k in ("overview", "bench", "scenes", "held", "grip", "faults", "reach", "ends", "trials") if k not in shown or f"<!-- {k}: begin -->" not in text]
     if missing or filled(text, shown) != text:
         raise SystemExit("The tables in design/arms/README.md do not say what bench.json says"+(f". Missing: {', '.join(missing)}" if missing else ". Run this again with --trials or --scenes, or see what changed"))
     print("The tables in the README say what bench.json says.")
