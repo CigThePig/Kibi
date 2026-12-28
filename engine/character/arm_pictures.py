@@ -23,7 +23,7 @@ import cad
 import digits
 import geared
 import hand_pictures as hp
-from hand_pictures import POST, PROP, STRING, prop_mesh, put, solid, text, tube, write
+from hand_pictures import POST, PROP, STRING, prop_mesh, put, solid, text, tube
 import kit
 import picture as pic
 import robot as rb
@@ -34,7 +34,6 @@ OLD, NEW = "expressive", "articulate"
 SOFT = "#fbe9dc"
 OUTER = pic.look(42, 14)                                        # from the front and the right, where the right arm is
 WIRE = "#c4303a"
-hp.HERE = HERE
 
 
 class Drawn:
@@ -82,6 +81,12 @@ class Drawn:
                 p = np.asarray(arm_leads.curve(self.free, f, n, side))
                 out.append((f"{side} {n} wire", "", tube(p if base is None else p@base[1].T+base[0], 1.), WIRE))
         return out
+
+
+def write(picture, name, out):
+    out.mkdir(parents=True, exist_ok=True)
+    picture.quantize(255, dither=Image.Dither.NONE).save(out/f"{name}.png", optimize=True)
+    print(f"{out/name}.png: {picture.size[0]} x {picture.size[1]}, {(out/(name+'.png')).stat().st_size/1e3:.0f} KB")
 
 
 def everywhere(value, side="right"):
@@ -377,12 +382,10 @@ def wires(out, crew):
     new = Drawn(NEW)
     both = lambda v: everywhere(v)|everywhere(v, "left")
     size = (620, 520)
-    shells = ("lead", "torso shell back", "hair", "head", "face")
     tiles = []
     for title, note, now, view, k, at in (("Behind both shoulders, arms down", "out of the chest, over the yoke, into the upper arm", both(dict(front=0, side=15, elbow=10, turn=0)), pic.look(180, 14), 4., None), ("Arm forward 110°", "the loop at the shoulder opens", everywhere(dict(front=110, side=15, elbow=10, turn=0)), pic.look(150, 18), 5., "right_upper"),
                                           ("Arm outward 110°", "", everywhere(dict(front=0, side=110, elbow=10, turn=0)), pic.look(165, 18), 5., "right_upper"), ("Elbow at 0°", "", everywhere(dict(front=0, side=15, elbow=0, turn=0)), pic.look(130, 6), 5., "right_forearm"), ("Elbow at 118°", "the loop goes out behind the elbow", everywhere(dict(front=0, side=15, elbow=118, turn=0)), pic.look(130, 6), 5., "right_forearm")):
-        gone = ("lead", "hair", "head", "face", "ear", "bow", "eye", "neck", "back board tray", "back tray") if at is None else ("lead", "hair", "face", "ear ", "bow", "eye")
-        rows = [r for r in new.at(now, without=gone) if not any(w in r[1] for w in ("thigh", "shin", "ankle", "foot", "head", "neck"))]
+        rows = [r for r in new.at(now) if not any(w in r[1] for w in ("thigh", "shin", "ankle", "foot", "head", "neck"))]
         rows += new.wires(now)
         o = np.array([0, 0, -20.]) if at is None else new.frames(now)[at][1]
         tiles.append((title, note, job(rows, view, size, k, o)))
@@ -400,7 +403,7 @@ def wires(out, crew):
     for n, l, m, c in new.at(now, arm=True, without=("lead", "upper arm", "shoulder", "elbow servo")):
         down = 0 if l not in new.arm_links or n.split(" ", 1)[1] in ("wrist rotor", "wrist gear", "wrist screw") or l in ("right_forearm", "right_wristgear", "right_upper", "right_carrier", "right_elbowgear", "right_rollgear") else 26
         rows.append((n, l, (m[0]-[0, 0, down], m[1]), c))
-    tiles.append(("The hand as it was, pulled out", "square peg, plug and one screw. The cup turns, the hand is the same", job(rows, pic.look(120, -12), size, 6., f["right_hand"][1]+np.array([0, 0, -14]))))
+    tiles.append(("The hand as it was, pulled out", "square peg, plug and one screw, as before", job(rows, pic.look(120, -12), size, 6., f["right_hand"][1]+np.array([0, 0, -14]))))
     page, _ = grid(tiles, 3, size, crew)
     write(page, "wires", out)
 
@@ -437,7 +440,7 @@ def scenes(out, crew):
     new = Drawn(NEW)
     todo = [("whole", n, n, "") for n in ("rest", "greet", "point", "present")]+[("held", "fetch", dict(name="rod"), "", ""), ("whole", "offer", "", "")]
     rest, greet, point, present, fetch, offer = crew(_ask, todo)
-    size, k, mid = (440, 860), 2.15, (0, 0, 190)
+    size, k, mid = (500, 760), 1.9, (36, 0, 190)
     corner = pic.look(-24, 6)
     tiles = [("Rest", "arms close to the body", moment(rest, 2.5, new, corner, size, k, mid)), ("Greeting", "palm to the person,\nwaves from the elbow", moment(greet, 3., new, corner, size, k, mid)), ("Pointing", "the index at a mark", moment(point, 3.4, new, corner, size, k, mid)), ("Palm up", "only the wrist turns", moment(present, 2.9, new, corner, size, k, mid)),
              ("Palm down", "the same arm", moment(present, 4.55, new, corner, size, k, mid)), ("Taking out a rod", "loose rod, real fingers", moment(fetch, 2.2, new, corner, size, k, mid, bust=True)), ("Offering", "both arms", moment(offer, 3.5, new, corner, size, k, mid)), ("Back to rest", "", moment(greet, 7.4, new, corner, size, k, mid))]
@@ -460,8 +463,7 @@ def failures(out, crew):
     base = (np.array(loose["base"][0][0], float), np.eye(3))
     ghost = [(m, l, q, "#e2b08c") for m, l, q, _ in new.at(loose["poses"][a], arm=True, base=base)]
     solidly = new.at(loose["poses"][b], arm=True, base=base)
-    wide = 110*2*math.sin(math.radians(abs(loose["poses"][a]["right_side"]-loose["poses"][b]["right_side"]))/2)
-    tiles.append(("Play without the springs", f"both ends of what 2 g can push: {wide:.1f} mm at the palm.\nCause: room between printed teeth. With springs 0.0 mm", job([*solidly, *ghost], top, size, 4.2, near(loose, 0)+np.array([0, -45, 0]))))
+    tiles.append(("Play without the springs", f"2 g move the palm by {loose['wide']:.1f} mm, because printed teeth\nhave room between them. With springs: 0.0 mm", job([*solidly, *ghost], top, size, 5., near(loose, 0)+np.array([8, -16, 0]))))
     side = pic.look(-70, 8)
 
     last = lambda s: (len(s["poses"])-1)*s["step"]
@@ -475,7 +477,7 @@ def failures(out, crew):
             if np.linalg.norm(here-first) > 26:
                 return i*s["step"]
         return last(s)
-    for s, title, note in ((ball, "The foam ball falls", "24 mm is too big for these fingers. Cause: the hand,\nnot the wrist"), (block, "The smooth block slides out", "friction 0.3, palm turned down. The hand\nalone already had trouble with it")):
+    for s, title, note in ((ball, "The foam ball falls", "24 mm is too big for these fingers.\nThe hand fails here, not the wrist"), (block, "The smooth block slides out", "friction 0.3, palm turned down. The hand\nalone already had trouble with it")):
         t = lost(s)
         tiles.append((title, note, moment(s, t, new, side, size, 4., near(s, t)+np.array([0, 0, -14]), bust=True)))
     tiles.append(("The rod slips at full speed", "4.6 mm after two fast turns, 4 mm are allowed.\nTurned in steps it slips 1.6 mm", moment(rod, last(rod), new, side, size, 5., near(rod, last(rod)), bust=True)))
@@ -509,7 +511,7 @@ def first(out, crew):
     told = [i for i, r in enumerate(rows) if r[0] in say]
     seen = [i for i, r in enumerate(open_) if r[0] in say]
     a, b = crew(shot, [job(rows, view, (700, 800), wanted=told), job(open_, second, (700, 800), wanted=seen)])
-    page = Image.new("RGB", (1900, 880), pic.PAPER)
+    page = Image.new("RGB", (2060, 880), pic.PAPER)
     d = ImageDraw.Draw(page)
     page.paste(a[0], (0, 70)), page.paste(b[0], (860, 70))
     text(d, (350, 36), "The gear stand", 28, True, "mm"), text(d, (1210, 36), "The same, cut open", 28, True, "mm")

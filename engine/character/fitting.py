@@ -146,8 +146,8 @@ def sweep(rows, robot, joint, base=None, only=None, with_other=False):
 
 
 def turning(robot):
-    """What to turn, as (joint, with the other hip). Left and right are looked at on their own, since parts can be added to one side only."""
-    names = [j.name for j in robot.joints if not j.fixed]
+    """What to turn, as (joint, with the other hip). Left and right are looked at on their own, since parts can be added to one side only. Gears turn along with their joint."""
+    names = [j.name for j in robot.joints if not j.fixed and not j.follows]
     return [(n, False) for n in names]+[(HIPS[0], True)]*(HIPS[0] in names)
 
 
@@ -186,7 +186,7 @@ def along(robot, trial, rows=None, simulated=False, case=None, neighbours=True):
 def poses(robot, count=POSES):
     """Poses of the whole body with every joint somewhere else, always the same ones. In every other pose each joint is at one of its stops or in the
     middle, since most things meet at the end of a travel. In half of all poses the hips tilt together."""
-    joints = [j for j in robot.joints if not j.fixed]
+    joints = [j for j in robot.joints if not j.fixed and not j.follows]
     primes = [n for n in range(2, 200) if all(n % k for k in range(2, n))][:len(joints)]
     for n in range(20, 20+count):
         pose = {}

@@ -128,7 +128,7 @@ class Grip:
         base, self.table = ready(OURS+STANDS)
         self.robot = robot or base
         self.rig, self.prop_spec = tendons.Rig(), prop
-        q, spot = hb.spot_for(prop)
+        q, spot = hb.spot_for(prop) if prop else (0., (0, 0, 0))
         self.start = {**rb.rest(self.robot), **{f"right_{k}": v for k, v in start.items()}}
         mu = friction if friction is not None else hb.RANGES["prop_friction"][1]
         text = lambda long: model(self.robot, self.table, self.rig, long, prop, spot, self.start, mu, posts, case)
@@ -139,16 +139,17 @@ class Grip:
         long = float(d.ten_length[m.tendon(self.rig.name("index string")).id])
         self.m = m = mujoco.MjModel.from_xml_string(text(long))
         self.d = d = mujoco.MjData(m)
-        self.opened = opened if opened is not None else digits.OPEN if prop["shape"] == "box" else hb.turn_for(math.degrees(q))+1.5        # what can roll away leans on the fingers from the start
+        self.opened = opened if opened is not None else digits.CLOSED if not prop else digits.OPEN if prop["shape"] == "box" else hb.turn_for(math.degrees(q))+1.5        # what can roll away leans on the fingers from the start
         self.pose(m, d, self.opened)
         servo = [pl.servo_model(self.robot, j, pl.settings(case)) for j in self.robot.driven]
         pick = lambda k: np.array([s[k] for s in servo])
         self.electric, self.grain, self.stall = pick("electric"), pick("step"), pick("stall")
+        self.zero = np.array([-s["play"]/2 if j.name in self.robot.dims["springs"] else 0. for s, j in zip(servo, self.robot.driven)])        # as in plant.py
         self.volts = pl.settings(case)["supply_v"]/pl.VOLTS
         self.kp = self.robot.upper_spec["controller"]["duty_per_rad"]
         self.rq = np.array([m.jnt_qposadr[m.joint(n+" rotor").id] for n in self.names])
         self.lq = np.array([m.jnt_qposadr[m.joint(n).id] for n in self.names])
-        self.spool, self.hand, self.prop = m.actuator(self.rig.name("spool")).id, m.body("right_hand").id, m.body("prop").id
+        self.spool, self.hand, self.prop = m.actuator(self.rig.name("spool")).id, m.body("right_hand").id, m.body("prop").id if prop else 0        # 0 is the world
         self.arm = Arms.of(self.robot.dims["config"])["right"]
         self.arm.wake({k: self.start[f"right_{k}"] for k in ("front", "side", "elbow")})
         self.arm.plan["turn"] = [(-math.inf, -math.inf, self.start["right_turn"], self.start["right_turn"])]       # the test begins with the hand turned up
@@ -186,7 +187,7 @@ class Grip:
                 s = self.fingers.at(t)
             self.waiting.append(self.target)
             target = self.waiting.pop(0) if len(self.waiting) > late else self.waiting[0]
-            seen = np.round(d.qpos[self.rq]/self.grain)*self.grain
+            seen = np.round((d.qpos[self.rq]+self.zero)/self.grain)*self.grain
             d.ctrl[:n] = self.electric*np.clip(self.kp*(target-seen), -1, 1)*self.volts
             on = s.pulse_us is not None
             m.actuator_gainprm[self.spool], m.actuator_biasprm[self.spool] = (gain, bias) if on else (0*gain, 0*bias)
@@ -282,6 +283,31 @@ def fetch(name="rod", friction=None, case=None, **k):
     placed = float(np.linalg.norm((np.array(g.rows[-1]["world"])-where)))
     out = dict(test="fetch", prop=name, friction=friction, **kept, released=bool(free), on_the_posts=bool(on), placed_mm=round(min(placed, 100.), 1), posts=[[np.round(c, 2).tolist(), list(h), round(a, 4)] for c, h, a in posts])
     return g, dict(out, ok=bool(kept["kept"] and free and on and placed <= PLACED))
+
+
+def gesture():
+    """The hand opens, points and closes while the wrist turns under it. Do both do their own thing, and does the rest of the arm stay where it is?"""
+    level = {j: SCENES["poses"]["present"][j] for j in ("front", "side", "elbow", "turn")}
+    fingers = {}
+    for name in ("still", "together"):
+        g = Grip(level, None)
+        g.go(.4)
+        begin = dict(g.rows[-1]["arm"])
+        g.rows.clear()
+        for turn, what in ((0, "open"), (-90, "point"), (0, "relax"), (90, "open")):
+            t = g.d.time
+            g.fingers.ask(what, seconds=.6, now=t)
+            if name == "together":
+                g.arm.ask({"turn": turn}, now=t, seconds=.6)
+            g.go(1.1)
+            g.rows[-1]["end"] = turn
+        fingers[name] = np.array([r["hand"] for r in g.rows if "end" in r])
+    ends = [abs(r["arm"]["turn"]-r["end"]) for r in g.rows if "end" in r]
+    others = max(abs(r["arm"][j]-begin[j]) for r in g.rows for j in ("front", "side", "elbow"))
+    palm = math.degrees(math.acos(min(1., -float(np.array(g.d.xmat[g.hand]).reshape(3, 3)[2, 0]))))       # the palm looks along -x of the hand
+    fingers, limit = float(abs(fingers["still"]-fingers["together"]).max()), RULES["scenes"]["gates"]
+    return g, dict(test="gesture", says="opens, points and relaxes while the wrist turns 270 deg", turn_off_deg=round(max(ends), 2), other_joints_deg=round(others, 2), palm_from_up_deg=round(palm, 1), fingers_differ_deg=round(fingers, 2),
+                   ok=bool(max(ends) <= limit["wrist_rms_deg"] and others <= limit["other_joint_deg"] and palm <= limit["palm_turn_deg"] and fingers <= 3.))
 
 
 POST_GAP = 1.5                  # mm between the rod and the posts when the hand stops above them
@@ -391,10 +417,61 @@ def play(config, change=None, pose="hanging"):
     return dict(test="play", config=list(config), change=change or {}, pose=pose, gives=out)
 
 
-def circle(config, change=None, hz=.6):
+def hold(config, pose, grams):
+    """The torque that every joint gives to hold a pose with a weight in the palm: from the simulator, and from weights, levers and springs on paper."""
+    b = Joints(config, case=dict(hand_load_g=grams))
+    b.begin(dict(POSES[pose], elbow=max(POSES[pose]["elbow"], 8)))          # a straight elbow leans on its stop, and then the servo gives nothing
+    b.run(.6)
+    f, links = rb.frames(b.robot, rb.complete(b.robot, b.full)), b.table["links"]
+    out, last = {}, np.array(b.rows[-200:])
+    n = len(b.at)
+    for i, j in enumerate(b.at):
+        joint = b.robot.joint(f"right_{j}")
+        r, o = f[joint.child]
+        axis, moment = r@np.array(joint.axis, float), 0.
+        for k, row in links.items():                            # everything that hangs on the far side of this joint
+            up = k
+            while up not in ("torso", joint.child):
+                up = next(x.parent for x in b.robot.joints if x.child == up)
+            if up == joint.child:
+                moment += axis@np.cross(f[k][0]@np.array(row["centre_mm"])+f[k][1]-o, [0, 0, row["mass_g"]*9.81e-3])
+        tip = f[b.tip[0]]
+        moment += axis@np.cross(tip[0]@np.array(b.tip[1])+tip[1]-o, [0, 0, grams*9.81e-3])
+        s = b.robot.dims["springs"].get(joint.name)
+        spring = s["zero"]+s["rate"]*b.full[joint.name] if s else 0.
+        out[j] = dict(simulated=round(float(last[:, 1+2*n+i].mean()), 1), on_paper=round(float(moment+spring), 1), off_deg=round(float((last[:, 1+i]-last[:, 1+n+i]).mean()), 2))
+    return dict(test="hold", config=list(config), pose=pose, load_g=grams, joints=out, most_apart_mNm=round(max(abs(v["simulated"]-v["on_paper"]) for v in out.values()), 1))
+
+
+def steps(config, seconds):
+    """Every joint there and back on its own, in a given time: how late it is, how far it swings over, how long until it is quiet."""
+    out = {}
+    for j, (a, z) in dict(front=(20, 80), side=(25, 80), elbow=(15, 90), turn=(-60, 60)).items():
+        b = Joints(config)
+        if j not in b.at:
+            continue
+        b.begin(dict(front=20, side=25, elbow=15) | {j: a})
+        b.rows.clear()
+        i, found = list(b.at).index(j), []
+        for goal in (z, a):
+            end = b.arm.ask({j: goal}, now=b.p.d.time, seconds=seconds)
+            began = b.p.d.time
+            b.run(end-began+.8)
+            t, q, asked, _, _ = b.series()
+            on = t >= began
+            t, off, way = t[on], (q-asked)[on, i], 1 if goal > a or goal == z else -1
+            late = np.flatnonzero(abs(off-off[-1]) > .3)
+            found.append((float(np.abs(off).max()), float(max(0., (way*(off-off[-1]))[t >= end-.05].max())), max(0., float(t[late[-1]]-end)) if len(late) else 0., float(off[-1])))
+        out[j] = dict(takes_s=round(end-began, 2), behind_deg=round(max(v[0] for v in found), 1), over_deg=round(max(v[1] for v in found), 2), quiet_s=round(max(v[2] for v in found), 2), there_and_back_differ_deg=round(abs(found[0][3]-found[1][3]), 2))
+    return dict(test="steps", config=list(config), seconds=seconds, joints=out)
+
+
+def circle(config, change=None, hz=.6, case=None):
     """Shoulder joints and elbow at once: how far the palm is from its path, one way round and then the other."""
     robot = ready(tuple(config)+STANDS)[0]
     b = Joints(config, robot=without(robot, **change) if change else None)
+    if case:
+        b = Joints(config, case=CASES[case], robot=b.robot)
     middle, wide = dict(front=55., side=45., elbow=55.), dict(front=18., side=14., elbow=12.)
     b.begin({**middle, "elbow": middle["elbow"]+wide["elbow"], "side": middle["side"]})
     start, T = b.p.d.time, 1/hz
@@ -415,7 +492,7 @@ def circle(config, change=None, hz=.6):
     err = (q-asked)[round(len(q)/4):]
     # The same without what stands still: a constant offset can be calibrated away, what changes with the direction cannot.
     steady = np.linalg.norm((palm[::4]-want)[round(len(want)/4):]-(palm[::4]-want)[round(len(want)/4):].mean(0), axis=1)
-    return dict(test="circle", config=list(config), change=change or {}, hz=hz, off_mm=round(float(np.sqrt((off**2).mean())), 2), most_mm=round(float(off.max()), 2), wander_mm=round(float(np.sqrt((steady**2).mean())), 2),
+    return dict(test="circle", config=list(config), change=change or {}, case=case, hz=hz, off_mm=round(float(np.sqrt((off**2).mean())), 2), most_mm=round(float(off.max()), 2), wander_mm=round(float(np.sqrt((steady**2).mean())), 2),
                 rms_deg={j: round(float(np.sqrt((err[:, i]**2).mean())), 2) for i, j in enumerate(b.at)})
 
 
@@ -495,18 +572,23 @@ def elbow_of(b):
 # --- all of it ------------------------------------------------------------------------
 
 BROKEN, LOOSE, STIFF = dict(springs=False), dict(play_mm=.25), dict(efficiency=.8)
+CASES = {k: v for k, v in json.loads((DESIGN.parent/"trials.json").read_text(encoding="utf-8"))["cases"].items() if isinstance(v, dict)}
 
 
 def jobs():
     out = [("carry", dict(name="rod")), ("carry", dict(name="handle")), ("carry", dict(name="thin_rod", friction=.4)), ("carry", dict(name="rod", friction=.3)), ("carry", dict(name="ball")), ("carry", dict(name="block", friction=.3)), ("fetch", dict(name="rod")), ("fetch", dict(name="thin_rod", friction=.4))]
     out += [("play", dict(config=c, change=v, pose=p)) for c, v in ((OURS, None), (OURS, BROKEN), (OURS, LOOSE), (OURS, dict(BROKEN, **LOOSE)), (FORK, None)) for p in POSES]
     out += [("circle", dict(config=c, change=v)) for c, v in ((OURS, None), (OURS, BROKEN), (OURS, LOOSE), (OURS, STIFF), (FORK, None))]
+    out += [("circle", dict(config=c, case=k)) for c in (OURS, FORK) for k in ("weak supply", "worn", "soft servo")]
+    out += [("steps", dict(config=c, seconds=s)) for c in (OURS, FORK) for s in (.3, .6, 1.2)]
+    out += [("hold", dict(config=c, pose=p, grams=g)) for c in (OURS, FORK) for p in POSES for g in (0, 20)]
+    out += [("gesture", {})]
     out += [("power_off", dict(config=c, change=v)) for c, v in ((OURS, None), (OURS, BROKEN), (FORK, None))]
     out += [("bad", dict(kind=k)) for k in ("wrong zero", "blocked elbow", "servo runs backward", "elbow falls silent", "blocked wrist")]
     return out
 
 
-KINDS = dict(grip=("carry", "fetch"), play=("play",), circle=("circle",), faults=("power_off", "bad"))
+KINDS = dict(grip=("carry", "fetch", "gesture"), play=("play", "hold"), circle=("circle", "steps"), faults=("power_off", "bad"))
 
 
 def one(job):

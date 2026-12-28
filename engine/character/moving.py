@@ -147,6 +147,11 @@ class Scene:
         ours, theirs = ([j.name for j in self.chain[k] if not j.fixed] for k in (a, b))
         return [n for n in ours if n not in theirs], [n for n in theirs if n not in ours]
 
+    def neighbours(self, a, b):
+        """Whether one joint alone decides how two links stand to each other. The shaft of a servo that only follows a joint through its gears adds nothing of its own, so the two gears of a pair are neighbours too."""
+        names = sum(self.between(a, b), [])
+        return sum(not (self.robot.joint(n).follows and self.robot.joint(n).follows[0] in names) for n in names) == 1
+
     def ring(self, i, joint, frames, k, key):
         """What a part has in one ring around the axis of a joint, as (solid, corners of its box, largest radius), or None.
 
@@ -259,7 +264,7 @@ def too_close(found, least):
 def follow(scene, path, only=None, stop=True, neighbours=None):
     """Every pair of parts on different links along a path, in order of time.
 
-    only(part) limits the parts and stop ends at the first contact. neighbours=True takes only links with a single joint between them, False only the others.
+    only(part) limits the parts and stop ends at the first contact. neighbours=True takes only links with a single joint between them, not counting gears that follow it, False only the others.
     """
     robot, rows = scene.robot, scene.rows
     link = np.array([p.link for p in rows])
@@ -274,7 +279,7 @@ def follow(scene, path, only=None, stop=True, neighbours=None):
         for b in links[x+1:]:
             joints = scene.between(a, b)
             ours, theirs = ([n for n in side if n in moving] for side in joints)
-            if not ours+theirs or neighbours is not None and neighbours != (len(sum(joints, [])) == 1) or not len(row_of[a]) or not len(row_of[b]):
+            if not ours+theirs or neighbours is not None and neighbours != scene.neighbours(a, b) or not len(row_of[a]) or not len(row_of[b]):
                 continue
             lever = np.zeros((len(row_of[a]), len(row_of[b]), len(path.names)))
             for n in ours:

@@ -1,7 +1,7 @@
 """What a program may ask of Kibi's arms, whatever arm is on the shoulder. The partner of hand_command.py, by the same rules. No packages needed.
 
-    arms = Arms({"right": "geared", "left": "fork"}, {"right": "turn", "left": "fixed"}, hang=15)
-    arms.wake("right", {"front": 1, "side": 14, "elbow": 12}, now)      # what the servos report when the power comes on
+    arms = Arms({"right": "geared", "left": "fork"}, {"right": "turn", "left": "fixed"}, hang=16)
+    arms.wake("right", {"front": 1, "side": 15, "elbow": 12}, now)      # what the servos report when the power comes on
     arms.ask("right", "present", now)                   # a pose of design/arms/scenes.json, or a dict such as {"elbow": 80, "turn": 90}
     arms.at("right", t)                                 # what each servo is told at that moment: angle of the joint, of the servo, and its bus position or pulse
     arms.feel("right", {"front": 3.1, ...}, t)          # what the servos report, 20 to 50 times a second. This is how faults are found
@@ -47,7 +47,8 @@ class BadZero(Fault):
 
 @dataclass
 class Calibration:
-    """How one real arm differs from the drawing. zero: bus position of each servo while its joint is at 0 deg, 2048 by design. turned: joints whose servo turns the other way round.
+    """How one real arm differs from the drawing. zero: bus position of each servo while its joint is at 0 deg, 2048 by design. Read it with the servo switched on and the
+    spring in, so that the teeth lie where they always do and half of their play does not become an error. turned: joints whose servo turns the other way round.
 
     wrist_us: the pulse at which the palm faces the body. The servo of the wrist has no travel to spare, so every 10 us beside 1500 takes 1.5 deg
     off one end. 66 us still leave the 80 deg that requirements.json asks for. Beyond that, put the gear on the next tooth of the horn.

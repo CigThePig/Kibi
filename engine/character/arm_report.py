@@ -1,0 +1,165 @@
+"""Keeps the results of the scenes and trials in design/arms/bench.json and writes the tables in design/arms/README.md from that file.
+
+    python engine/character/arm_report.py                       do the tables in the README still say what bench.json says? Quick, nothing is simulated
+    python engine/character/arm_report.py --scenes              play every scene again on every body, keep the results, write the tables
+    python engine/character/arm_report.py --held-out            the same for the gesture that nothing was tuned on
+    python engine/character/arm_report.py --trials FILE...      take the standing, greeting and pushing trials from record.json files of engine/workbench.py --full
+
+arm_bench.py --write keeps the grip, play and faults in the same file, arm_reach.py --write the reach. Run this one after them.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+import body                     # noqa: E402  puts the other folders on the path
+import arm_scenes
+import bench
+from arm_command import DESIGN, SCENES
+
+KEPT, READ = DESIGN/"bench.json", DESIGN/"README.md"
+BODIES = ("character", "expressive", "articulate")
+UNITS = dict(hang_deg=("hangs at", "°"), body_gap_mm=("gap to the body", " mm"), head_gap_mm=("gap to the head", " mm"), settle_s=("quiet after", " s"), joint_rms_deg=("joints off", "°"), wrist_rms_deg=("wrist off", "°"),
+             palm_turn_deg=("palm off", "°"), palm_off_mm=("palm away", " mm"), aim_deg=("aim off", "°"), other_joint_deg=("other joints move", "°"), rated_torque=("servo load", ""))
+
+
+def scenes(which):
+    todo = [([b], n) for b in BODIES for n in which]+[(["articulate", "legs=stand"], n) for n in which]
+    for b in BODIES:
+        bench.ready(dict(config=[b]))                           # drawn once, not by four at the same time
+    bench.ready(dict(config=["articulate", "legs=stand"]))
+    with bench.pool() as crew:
+        return json.loads(json.dumps(list(crew.map(arm_scenes.play, *zip(*todo))), default=float))
+
+
+def trials(files):
+    """What the README says about the trials of every Kibi, from the records of the workbench."""
+    out = {}
+    for f in files:
+        for name, b in json.loads(Path(f).read_text(encoding="utf-8"))["bodies"].items():
+            bad = [dict(trial=r["trial"], case=r["case"], fell="fall_tilt_deg" in [k for k, v in r["states"].items() if v != "pass"], why=[k for k, v in r["states"].items() if v != "pass"]) for r in b["cases"] if r["status"] != "pass"]
+            out[name] = dict(mass_g=round(b["mass_g"], 1), required=[b["passed"], len(b["required"])], failed_required=[r["label"] for r in b["required"] if r["status"] != "pass"], cases=[b["cases_passed"], len(b["cases"])], failed_cases=bad,
+                             nearby=[b["nearby"]["trials"]-len(b["nearby"]["failing"]), b["nearby"]["trials"]], failed_nearby=[r["label"] for r in b["nearby"]["failing"]],
+                             quiet_mNs=min(v for v in b["push"]["quiet_after"].values()) if isinstance(b["push"]["quiet_after"], dict) else b["push"]["quiet_after"], falls_mNs=b["push"]["falls_at"], power=b["power"])
+    return out
+
+
+def says(r, limits=arm_scenes.LIMITS):
+    """The scored numbers of one scene for a cell of a table, the ones over their limit in bold."""
+    rules, out = arm_scenes.HELD_OUT if r["scene"] == "beckon" else arm_scenes.RULES["scenes"][r["scene"]], []
+    for k in rules["score"]:
+        if k in UNITS and k in r["numbers"]:
+            v, limit = r["numbers"][k], rules["palm"]["off_deg"] if k == "palm_turn_deg" else limits[k]
+            word = f"{UNITS[k][0]} "+("never" if v is None or v == float("inf") else f"{v:.1f}{UNITS[k][1]} ({limit:g})")
+            out.append(word if r["gates"].get(k) else f"**{word}**")
+    out += ["**touches "+" and ".join(v if isinstance(v, str) else str(v) for v in r["numbers"]["touched"])[:60]+"**"]*bool(r["numbers"]["touched"])
+    return ", ".join(out)
+
+
+def scene_table(rows):
+    of = {(*r["config"], r["scene"]): r for r in rows}
+    name = lambda n: "Beckon" if n == "beckon" else n.capitalize()
+    out = ["| Scene | New arm, measured (limit) | On the stand | `expressive` | `character` |", "| --- | --- | --- | --- | --- |"]
+    word = lambda r: "pass" if r["ok"] else "**fails**"
+    for n in dict.fromkeys(r["scene"] for r in rows):
+        a = of["articulate", n]
+        out.append(f"| {name(n)} | {word(a)}: {says(a)} | {word(of['articulate', 'legs=stand', n])} | {word(of['expressive', n])} | {word(of['character', n])} |")
+    return "\n".join(out)
+
+
+def grip_table(rows):
+    out = ["| In the hand | What the arm does | Slips | Tilts | Result |", "| --- | --- | --: | --: | --- |"]
+    for r in rows:
+        if r["test"] not in ("carry", "fetch"):
+            continue
+        what = r["prop"].replace("_", " ")+(f", friction only {r['friction']:g}" if r["friction"] else "")
+        if r["test"] == "carry":
+            out.append(f"| {what} | turns 180° in steps | {r['slip_mm']:.1f} mm | {r['tilt_deg']:.0f}° | {'kept' if r['kept'] else '**lost**'} |")
+            if r["kept"]:
+                out.append(f"| | the same at full speed | {r['fast']['slip_mm']:.1f} mm | {r['fast']['tilt_deg']:.0f}° | {'kept' if r['fast']['kept'] else '**slips too far**'} |")
+        else:
+            out.append(f"| {what} | takes it out and puts it on two posts | {r['slip_mm']:.1f} mm | {r['tilt_deg']:.0f}° | {'lands '+format(r['placed_mm'], '.0f')+' mm beside the goal' if r['ok'] else '**fails**'} |")
+    return "\n".join(out)
+
+
+def reach_table(rows):
+    out = ["| | Space the palm gets to | Of that in front | Palm can face up | down | a person | the middle | Ways it can face, in front |", "| --- | --: | --: | --: | --: | --: | --: | --: |"]
+    for r in rows:
+        f = r["faces_in_front"]
+        out.append(f"| `{r['config']}` | {r['litres']:.2f} l | {r['front_litres']:.2f} l | {f['up']:.0f}% | {f['down']:.0f}% | {f['person']:.0f}% | {f['middle']:.0f}% | {r['ways_in_front']:.0f}% |")
+    return "\n".join(out)
+
+
+def trial_table(rows):
+    rows = {k: rows[k] for k in BODIES if k in rows}
+    line = lambda what, f: f"| {what} | "+" | ".join(str(f(r)) for r in rows.values())+" |"
+    return "\n".join(["| | "+" | ".join(f"`{k}`" for k in rows)+" |", "| --- |"+" --: |"*len(rows), line("Weight", lambda r: f"{r['mass_g']:.0f} g"), line("Required trials", lambda r: "{} of {}".format(*r["required"])),
+                      line("The same, 0.5 and 1% lighter and heavier", lambda r: "{} of {}".format(*r["nearby"])), line("Hard cases", lambda r: "{} of {}".format(*r["cases"])), line("Of the failed ones, it falls in", lambda r: sum(c["fell"] for c in r["failed_cases"])),
+                      line("Quiet again after a push up to", lambda r: f"{r['quiet_mNs']} mN·s")])
+
+
+def fault_table(rows):
+    out = ["| What goes wrong | What happens |", "| --- | --- |"]
+    for r in rows:
+        if r["test"] == "power off":
+            who = "present arm" if r["config"][0] != "articulate" else "new arm, springs broken" if r["change"] else "new arm"
+            out.append(f"| Power goes with the arm out level, {who} | Falls to its side in {r['down_s']:.2f} s, palm at most {r['top_mm_s']/1000:.2f} m/s |")
+        elif r["test"] == "fault":
+            did = "Refuses to start: "+r["says"] if r["fault"] == "wrong zero" else f"Noticed after {r['after_s']:.2f} s, lets go"+(f". Pushed with {r['peak_mNm']:.0f} mN·m at most" if r.get("peak_mNm") else "") if r["noticed"] else "**Not noticed**"
+            out.append(f"| {r['fault'].capitalize()} | {did} |")
+    return "\n".join(out)
+
+
+def tables(kept):
+    out = {}
+    if "scenes" in kept:
+        out["scenes"] = scene_table(kept["scenes"])
+    if "held_out" in kept:
+        out["held"] = scene_table(kept["held_out"])
+    if "joints" in kept:
+        out.update(grip=grip_table(kept["joints"]), faults=fault_table(kept["joints"]))
+    if "reach" in kept:
+        out["reach"] = reach_table(kept["reach"])
+    if "trials" in kept:
+        out["trials"] = trial_table(kept["trials"])
+    return out
+
+
+def filled(text, shown):
+    for k, t in shown.items():
+        text = re.sub(f"(<!-- {k}: begin -->\n).*?(<!-- {k}: end -->)", lambda m: m[1]+t+"\n"+m[2], text, flags=re.S)
+    return text
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--scenes", action="store_true")
+    p.add_argument("--held-out", action="store_true")
+    p.add_argument("--trials", nargs="+", metavar="FILE")
+    a = p.parse_args(argv)
+    kept = json.loads(KEPT.read_text(encoding="utf-8"))
+    if a.scenes:
+        kept["scenes"] = scenes([n for n in SCENES["scenes"] if n != "beckon"])
+    if a.held_out:
+        kept["held_out"] = scenes(["beckon"])
+    if a.trials:
+        kept["trials"] = {**kept.get("trials", {}), **trials(a.trials)}
+    text, missing = READ.read_text(encoding="utf-8"), []
+    shown = tables(kept)
+    if a.scenes or a.held_out or a.trials:
+        KEPT.write_text(json.dumps(kept, indent=1)+"\n", encoding="utf-8")
+        READ.write_text(filled(text, shown), encoding="utf-8")
+        for t in shown.values():
+            print(t+"\n")
+        return
+    missing = [k for k in ("scenes", "held", "grip", "faults", "reach", "trials") if k not in shown or f"<!-- {k}: begin -->" not in text]
+    if missing or filled(text, shown) != text:
+        raise SystemExit("The tables in design/arms/README.md do not say what bench.json says"+(f". Missing: {', '.join(missing)}" if missing else ". Run this again with --trials or --scenes, or see what changed"))
+    print("The tables in the README say what bench.json says.")
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    main()

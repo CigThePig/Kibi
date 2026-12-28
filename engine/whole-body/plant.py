@@ -249,6 +249,9 @@ class Plant:
         self.kp = robot.upper_spec["controller"]["duty_per_rad"]*self.case["servo_gain_factor"]
         zero = math.radians(self.case["zero_error_deg"])
         self.zero = np.array([zero if n not in robot.channels else 0. for n in self.names])
+        # A spring holds its joint on one side of the play for good. So a servo whose zero is set with the joint at 0 knows that half, as arm_command.Calibration
+        # asks for. It is the play of a new arm: what wear adds later stays unknown.
+        self.zero -= [servo_model(robot, j, CASE)["play"]/2 if j.name in robot.dims.get("springs", {}) else 0. for j in robot.driven]
         self.torso = self.m.body("torso").id
         self.sites = [self.m.site(f"{s}_foot").id for s, _ in rb.SIDES]
         self.foot_bodies = [self.m.body(f"{s}_foot").id for s, _ in rb.SIDES]

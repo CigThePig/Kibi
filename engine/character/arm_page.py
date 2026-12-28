@@ -89,7 +89,7 @@ def joints_only(b, title, says, ok, tag, marks=(), look=ARM):
     k = np.arange(0, len(a), max(1, round(STEP_S/(20*b.p.step_s))))
     names = list(b.at)
     poses = [dict(b.full, **{f"right_{j}": float(v) for j, v in zip(names, a[i, 1:1+len(names)])}) for i in k]
-    return dict(title=title, says=says, ok=ok, tag=tag, kind="The arm is simulated on a clamped body. The fingers do not move.", look=look, step=STEP_S, poses=poses, base=[([0, 0, FLOOR], np.eye(3))]*len(k), prop=None, boxes=[], marks=list(marks), bust=True)
+    return dict(title=title, says=says, ok=ok, tag=tag, kind="The arm is simulated on a clamped body. The fingers do not move.", look=look, step=STEP_S, poses=poses, base=[([0, 0, FLOOR], np.eye(3))]*len(k), prop=None, boxes=[], marks=list(marks), bust=True, wide=float(np.ptp(a[len(a)//4:, -3])))
 
 
 def loose(springs):
@@ -101,8 +101,7 @@ def loose(springs):
     for s in (1, -1)*4:
         b.push = np.array([s*bench.PUSH*2, 0., 0.])
         b.run(.5)
-    palm = np.array(b.rows)[:, -3:]
-    wide = float(np.ptp(palm[len(palm)//4:, 0]))
+    wide = float(np.ptp(np.array(b.rows)[len(b.rows)//4:, -3]))
     if springs:
         return joints_only(b, "Pushed with 2 g, springs in", f"The arm is stretched to the front and pushed sideways with the weight of 2 g, one way and the other. The palm moves by {wide:.1f} mm, because the spring in the shoulder keeps the teeth together.", True, "works", look=dict(at=[45, 60, 200], d=420, az=0, el=70))
     return joints_only(b, "The same without springs", f"Now the teeth have room between them, and the palm swings by {wide:.1f} mm. This is what a broken spring feels like. The arm still works.", True, "harmless", look=dict(at=[45, 60, 200], d=420, az=0, el=70))

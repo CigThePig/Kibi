@@ -100,7 +100,7 @@
     "one_hip_alone_deg": [-15, 2.5], "one_hip_alone": "Out and in. Both hips tilt together when Kibi leans. A hip on its own can swing its leg out all the way, but inward the ankles meet soon.",
     "may_meet": {
       "why": "Links that meet in some poses when all joints are free. A controller has to keep them apart, and no trial comes near them. A new pair that is not listed here is a fault. Within one leg: the shin shell and the toe or heel, when the ankle is at its stop forward or back and tilted by more than 8 deg, and the thigh and the torso shell, when the leg is lifted by more than 55 deg and the hip tilted.",
-      "same": [["foot", "shin"], ["thigh", "torso"], ["forearm", "torso"], ["forearm", "hip"], ["forearm", "thigh"], ["forearm", "shin"], ["foot", "forearm"], ["head", "upper"], ["forearm", "head"]],
+      "same": [["foot", "shin"], ["thigh", "torso"], ["forearm", "torso"], ["forearm", "hip"], ["forearm", "thigh"], ["forearm", "shin"], ["foot", "forearm"], ["ankle", "forearm"], ["head", "upper"], ["forearm", "head"]],
       "other_side": [["hip", "hip"], ["hip", "thigh"], ["thigh", "thigh"], ["shin", "thigh"], ["ankle", "thigh"], ["foot", "thigh"], ["shin", "shin"], ["ankle", "shin"], ["foot", "shin"], ["ankle", "ankle"], ["ankle", "foot"], ["foot", "foot"]]
     }
   }
