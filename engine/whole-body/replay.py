@@ -80,7 +80,7 @@ def layout(robot):
     """Joints in drawing order, with the sideways play of a linked foot as a turn of its own."""
     out = []
     for j in robot.joints:
-        out.append(dict(name=j.name, parent=j.parent, child=j.child, at=[float(v) for v in j.at], axis=list(j.axis), upper=j.name in robot.channels))
+        out.append(dict(name=j.name, parent=j.parent, child=j.child, at=[float(v) for v in j.at], axis=list(j.axis), upper=j.name in robot.channels, **(dict(hold=float(j.hold)) if j.fixed and j.hold else {})))
         if j.play:
             out.append(dict(name=f"{j.child} roll play", parent=j.child, child=j.child, at=[0, 0, 0], axis=[0, 1, 0], play=True))
     return out
@@ -127,7 +127,7 @@ def pack_run(robot, joints, path, table=None):
     q = t["qpos"][k]
     base = np.c_[q[:, :3]*1e3*50, q[:, 3:7]*30000]
     put("base", base/50, 50)
-    put("joints", np.stack([np.degrees(q[:, meta["joints"][j["name"]]]) if j["name"] in meta["joints"] else np.zeros(n) for j in joints], 1), 100)
+    put("joints", np.stack([np.degrees(q[:, meta["joints"][j["name"]]]) if j["name"] in meta["joints"] else np.full(n, j.get("hold", 0.)) for j in joints], 1), 100)         # a fixed joint has no column, and its angle stands in the drawing
     put("asked", t["requested"][k], 100)
     put("torque", t["torque"][k]*1e3, 10)
     put("load", t["load"][k], 1000)

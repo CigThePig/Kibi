@@ -452,6 +452,9 @@ class Page(unittest.TestCase):
                 replay.genuine(path("b"), dict(rows["a"], trace_sha256=kibi.digest(path("b"))), L2)
             with self.assertRaises(ValueError):
                 replay.genuine(path("a"), rows["a"], L10)
+            joints = [*replay.layout(robot()[0]), dict(name="a wrist set by hand", hold=30.)]       # a joint that no motor turns is not in the trace, and the page still has to show its angle
+            _, fields, block, *_ = replay.pack_run(robot()[0], joints, path("a"))
+            self.assertTrue((block[:, fields["joints"][0]+len(joints)-1] == 30*fields["joints"][1]).all())
             z = dict(np.load(path("a")))
             z["qpos"][10] = np.nan
             np.savez(folder/"bad.npz", **z)

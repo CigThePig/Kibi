@@ -275,13 +275,13 @@ So the new arm moves as well as the old one, no better. The springs do what they
 | Power goes with the arm out level, new arm, springs broken | Falls to its side in 0.23 s, palm at most 0.92 m/s |
 | Power goes with the arm out level, present arm | Falls to its side in 0.24 s, palm at most 0.83 m/s |
 | Wrong zero | Refuses to start: The right side reports 130 deg and can only be between 9 and 110. Its zero is wrong, or its horn sits on another tooth. Calibrate it before it moves |
-| Blocked elbow | Noticed after 0.54 s, lets go. Pushed with 205 mN·m at most |
-| Servo runs backward | Noticed after 0.20 s, lets go. Pushed with 20 mN·m at most |
-| Elbow falls silent | Noticed after 0.30 s, lets go. Pushed with 9 mN·m at most |
-| Blocked wrist | Noticed after 0.80 s, lets go. Pushed with 38 mN·m at most |
+| Blocked elbow | Hits it at 232°/s, then pushes with 190 mN·m. Noticed after 0.54 s, lets go |
+| Servo runs backward | Noticed after 0.20 s, lets go. Then it runs on without a brake and hits its end at 199°/s |
+| Elbow falls silent | Noticed after 0.30 s, lets go. Pushes with 7 mN·m until then |
+| Blocked wrist | Hits it at 222°/s, then pushes with 37 mN·m. Noticed after 0.80 s, lets go |
 <!-- faults: end -->
 
-The command layer, [arm_command.py](../../engine/character/arm_command.py), finds these five faults by itself. It asks 50 times a second where each joint is, and lets go of an arm that runs the wrong way, stands still against something or stops answering. It then refuses every new move until somebody clears the fault. The wrist servo cannot report its angle, so only its current tells that it is blocked.
+The command layer, [arm_command.py](../../engine/character/arm_command.py), finds these five faults by itself. It asks 50 times a second where each joint is, and lets go of an arm that runs the wrong way, stands still against something or stops answering. It then refuses every new move until somebody clears the fault. The wrist servo cannot report its angle, so only its current tells that it is blocked. The layer also refuses a calibration with which a servo would have to turn beyond its last count.
 
 ## What goes together
 
@@ -338,6 +338,7 @@ flowchart LR
 - **The spring** has to be wound or ordered to size. Its force is worked out, not measured.
 - **The gears are open.** Guards cover the outer side of both pinions, the rest is free to look at and to pinch a finger. A cover belongs over them before a child comes near.
 - **Two servos lose their ears.** The STS3032 has four plastic ears that are in the way. They are cut off flush, which ends any warranty.
+- **Knocks.** An arm that runs into something, or into its own end after its servo was switched off, stops within a few milliseconds, and the turning motor hits the printed teeth. We give the speed and no force, because the force hangs on how stiff the parts are. The first arm has to show that the teeth survive it.
 - **How wires age** in 47 mm loops. The cables of the two servos inside the upper arm are not drawn, only the five wires that pass the joints.
 - **How it reads to a person.** The simulation says that the palm faces somebody, not that they feel greeted.
 

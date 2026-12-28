@@ -109,7 +109,7 @@ def loose(springs):
 
 def blocked():
     b, out = bench.bad("blocked elbow", keep=True)
-    return joints_only(b, "The forearm is held", f"Something holds the forearm at 60°. After {out['after_s']:g} s the controller notices, and the elbow lets go. Until then it pushes with at most {out['peak_mNm']/50:.1f} N at the palm.", out["noticed"], "harmless", [(0., "Asked to bend to 110°"), (out["after_s"], "Noticed: lets go")])
+    return joints_only(b, "The forearm is held", f"Something holds the forearm at 60°. It runs into that at {out['knock_deg_s']}°/s, and then pushes with about {out['push_mNm']/50:.0f} N at the palm. After {out['after_s']:g} s the controller notices, and the elbow lets go.", out["noticed"], "harmless", [(0., "Asked to bend to 110°"), (out["after_s"], "Noticed: lets go")])
 
 
 def dropped():

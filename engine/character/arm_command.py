@@ -32,7 +32,8 @@ FORK = {"front": (-60, 110), "side": (17, 110), "elbow": (0, 115)}
 GEARED = {j: tuple(ARM["limits"][k]) for j, k in zip(JOINTS, ("shoulder_pitch", "shoulder_roll", "elbow", "wrist_turn"))}
 RATIO = {"turn": ARM["wrist"]["teeth"][0]/ARM["wrist"]["teeth"][1]}         # how much further the joint turns than its servo
 WAY = {"front": 1, "side": 1, "elbow": -1, "turn": 1}           # which way a servo on the right side turns, seen from its horn, for a positive joint. The other side is the mirror image
-TICKS = 4096/360                                                # of an STS3032, per deg
+TICKS, COUNTS = 4096/360, 4096                                  # of an STS3032: per deg, and in a whole turn. Its bus knows no position outside 0 to 4095
+ZEROS = 1024, 3072                                              # the furthest that any zero may be from the middle, 90 deg
 STALL = 441.3                                                   # mN.m of an STS3032, for its torque limit in permille
 STEP_US = (SERVO["pulse_us"][1]-SERVO["pulse_us"][0])/SERVO["travel_deg"]
 
@@ -49,6 +50,7 @@ class BadZero(Fault):
 class Calibration:
     """How one real arm differs from the drawing. zero: bus position of each servo while its joint is at 0 deg, 2048 by design. Read it with the servo switched on and the
     spring in, so that the teeth lie where they always do and half of their play does not become an error. turned: joints whose servo turns the other way round.
+    An arm refuses a zero that leaves part of its travel outside the counts of the servo.
 
     wrist_us: the pulse at which the palm faces the body. The servo of the wrist has no travel to spare, so every 10 us beside 1500 takes 1.5 deg
     off one end. 66 us still leave the 80 deg that requirements.json asks for. Beyond that, put the gear on the next tooth of the horn.
@@ -60,8 +62,8 @@ class Calibration:
     def __post_init__(self):
         if set(self.turned)-set(JOINTS) or set(self.zero) != {"front", "side", "elbow"}:
             raise ValueError(f"The joints of an arm are {', '.join(JOINTS)}")
-        if not all(isinstance(v, (int, float)) and 1024 <= v <= 3072 for v in self.zero.values()):
-            raise ValueError("A zero lies between 1024 and 3072. Further off, put the horn on another tooth, or a joint reaches the end of the count")
+        if not all(isinstance(v, (int, float)) and ZEROS[0] <= v <= ZEROS[1] for v in self.zero.values()):
+            raise ValueError(f"A zero lies between {ZEROS[0]} and {ZEROS[1]}. Further off, put the horn on another tooth")
         if not abs(self.wrist_us-1500) <= 66:
             raise ValueError(f"wrist_us is {self.wrist_us:g}, and only 66 us around 1500 leave 80 deg to both sides. Put the gear on the next tooth of the horn")
 
@@ -88,13 +90,18 @@ def limits(kind, wrist, given=None):
 
 
 class Arm:
-    """One arm on one side, with a plan of where each joint goes."""
+    """One arm on one side, with a plan of where each joint goes. lengths: from shoulder to elbow and on to the palm in mm. Only the fork arm comes in other lengths."""
 
-    def __init__(self, kind="fork", wrist="fixed", side="right", hang=None, given=None, calibration=None):
+    def __init__(self, kind="fork", wrist="fixed", side="right", hang=None, given=None, calibration=None, lengths=(55., 55.)):
         if side not in ("right", "left"):
             raise ValueError(f"An arm is right or left, not {side}")
-        self.kind, self.wrist, self.side, self.calibration = kind, wrist, side, calibration or Calibration()
+        self.kind, self.wrist, self.side, self.calibration, self.lengths = kind, wrist, side, calibration or Calibration(), tuple(map(float, lengths))
         self.limits = limits(kind, wrist, given)
+        for j, v in self.calibration.zero.items():              # wherever the joint can stand, the servo has to have a count for it
+            ends = [self.way(j)*TICKS*deg for deg in (self.limits[j][0]-DRIVE["outside_deg"], self.limits[j][1]+DRIVE["outside_deg"])]
+            low, high = max(ZEROS[0], math.ceil(-min(ends))), min(ZEROS[1], math.floor(COUNTS-1-max(ends)))
+            if not low <= v <= high:
+                raise ValueError(f"With its zero at {v:g} the {side} {j} would leave the counts of its servo, which go from 0 to {COUNTS-1}. Put its horn on another tooth, so that the zero lies between {low} and {high}")
         if "turn" in self.limits:                               # a zero beside the middle takes something off one end
             off = self.way("turn")*(self.calibration.wrist_us-1500)/STEP_US*RATIO["turn"]
             low, high = self.limits["turn"]
@@ -264,7 +271,7 @@ class Arm:
         if self.kind == "geared":
             out, front, long, back, low = ARM["upper"]["apart"]/2, ARM["shoulder"]["y"], ARM["upper"]["long"], ARM["wrist"]["behind"], 110-ARM["upper"]["long"]
         else:
-            out, front, long, back, low = 0., 0., 55., 0., 55.
+            out, front, (long, low), back = 0., 0., self.lengths, 0.
         r = times(turned((1, 0, 0), q["front"]), turned((0, -1, 0), q["side"]))
         elbow = turn(r, (out, front, -long))
         r = times(r, turned((1, 0, 0), q["elbow"]))
@@ -306,19 +313,20 @@ def turn(r, v):
 
 
 class Arms:
-    """Both arms of one Kibi, by the arms, wrists, limits and hang_deg of its configuration."""
+    """Both arms of one Kibi, by the arms, wrists, limits, hang_deg and arm lengths of its body."""
 
-    def __init__(self, kinds, wrists="fixed", hang=None, given=None, calibration=None):
+    def __init__(self, kinds, wrists="fixed", hang=None, given=None, calibration=None, lengths=(55., 55.)):
         kinds, wrists = (dict.fromkeys(("right", "left"), v) if not isinstance(v, dict) else v for v in (kinds, wrists))
         if set(kinds) != {"right", "left"} or set(wrists) != {"right", "left"}:
             raise ValueError("Name the arm of the right and of the left side")
-        self.arms = {s: Arm(kinds[s], wrists[s], s, hang, given, (calibration or {}).get(s)) for s in kinds}
+        self.arms = {s: Arm(kinds[s], wrists[s], s, hang, given, (calibration or {}).get(s), lengths) for s in kinds}
 
     @classmethod
-    def of(cls, c, calibration=None):
-        """The arms of a configuration, as engine/sizing/size.py loads it."""
+    def of(cls, robot, calibration=None):
+        """The arms of a body as engine/character/body.py builds it. Its lengths come from the drawing, because half of a short arm has no room for servo and hand."""
+        c = robot.dims["config"]
         lim = c["limits"]
-        return cls(c["arms"], c["wrists"], c["hang_deg"], {j: tuple(lim[k]) for j, k in zip(JOINTS, ("shoulder_pitch", "shoulder_roll", "elbow", "wrist_turn")) if k in lim}, calibration)
+        return cls(c["arms"], c["wrists"], c["hang_deg"], {j: tuple(lim[k]) for j, k in zip(JOINTS, ("shoulder_pitch", "shoulder_roll", "elbow", "wrist_turn")) if k in lim}, calibration, robot.dims["arm"])
 
     def __getitem__(self, side):
         if side not in self.arms:

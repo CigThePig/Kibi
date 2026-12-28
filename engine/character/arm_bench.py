@@ -138,6 +138,7 @@ class Grip:
         self.pose(m, d, digits.CLOSED)
         long = float(d.ten_length[m.tendon(self.rig.name("index string")).id])
         self.m = m = mujoco.MjModel.from_xml_string(text(long))
+        m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_AUTORESET             # as in plant.py: a blown-up run must end, not start over unnoticed
         self.d = d = mujoco.MjData(m)
         self.opened = opened if opened is not None else digits.CLOSED if not prop else digits.OPEN if prop["shape"] == "box" else hb.turn_for(math.degrees(q))+1.5        # what can roll away leans on the fingers from the start
         self.pose(m, d, self.opened)
@@ -150,7 +151,7 @@ class Grip:
         self.rq = np.array([m.jnt_qposadr[m.joint(n+" rotor").id] for n in self.names])
         self.lq = np.array([m.jnt_qposadr[m.joint(n).id] for n in self.names])
         self.spool, self.hand, self.prop = m.actuator(self.rig.name("spool")).id, m.body("right_hand").id, m.body("prop").id if prop else 0        # 0 is the world
-        self.arm = Arms.of(self.robot.dims["config"])["right"]
+        self.arm = Arms.of(self.robot)["right"]
         self.arm.wake({k: self.start[f"right_{k}"] for k in ("front", "side", "elbow")})
         self.arm.plan["turn"] = [(-math.inf, -math.inf, self.start["right_turn"], self.start["right_turn"])]       # the test begins with the hand turned up
         self.fingers = hand_command.Hand("one")
@@ -176,7 +177,7 @@ class Grip:
             raise ValueError("This start is impossible: "+", ".join(f"{b} is {d:.1f} mm inside {a}" for d, a, b in deep))
 
     def go(self, seconds):
-        m, d, n = self.m, self.d, len(self.names)
+        m, d, n, start = self.m, self.d, len(self.names), self.d.time
         late = round(pl.CASE["delay_ms"]/1e3/STEP)
         gain, bias = m.actuator_gainprm[self.spool].copy(), m.actuator_biasprm[self.spool].copy()
         for i in range(round(seconds/STEP)):
@@ -196,7 +197,8 @@ class Grip:
             if i % EVERY == 0:
                 self.note()
         m.actuator_gainprm[self.spool], m.actuator_biasprm[self.spool] = gain, bias
-        if not np.isfinite(d.qpos).all():
+        blown = d.warning[mujoco.mjtWarning.mjWARN_BADQPOS].number+d.warning[mujoco.mjtWarning.mjWARN_BADQVEL].number+d.warning[mujoco.mjtWarning.mjWARN_BADQACC].number
+        if blown or not np.isfinite(d.qpos).all() or abs(d.time-start-round(seconds/STEP)*STEP) > STEP/2:
             raise ValueError("The simulated arm broke off, so it says nothing")
 
     def note(self):
@@ -249,7 +251,7 @@ def carry(name="rod", friction=None, speed=1., case=None, **k):
 def fetch(name="rod", friction=None, case=None, **k):
     """The scene fetch with a rod: laid into the hand, held near the chest, taken out, put down on two posts, let go."""
     robot, _ = ready(OURS+STANDS)
-    s = tracks("fetch", Arms.of(robot.dims["config"])["right"])
+    s = tracks("fetch", Arms.of(robot)["right"])
     laid = {j: SCENES["poses"]["present"][j] for j in ("front", "side", "elbow", "turn")}
     prop = PROPS[name]
     end = {j: next(v for (t, v) in reversed(p) if t <= 3.2) for j, p in s.items()}
@@ -325,9 +327,10 @@ class Joints:
         base, self.table = ready(tuple(config)+STANDS)
         self.robot = robot or base
         self.p = pl.Plant(self.robot, self.table, case, text=servos.clamped(self.robot, self.table, case or {}))
-        self.arm, self.side, self.rows = Arms.of(self.robot.dims["config"])[side], side, []
+        self.arm, self.side, self.rows = Arms.of(self.robot)[side], side, []
         self.tip = self.robot.palm(side)
         self.hand = self.p.m.body(self.tip[0]).id
+        self.brake = self.p.m.dof_damping[self.p.rv].copy()     # what a turning motor brakes by itself, which takes a closed bridge
         self.at = {j: self.p.names.index(f"{side}_{j}") for j in self.arm.joints}
         self.rest, self.push, self.tamper, self.silent, self.power, self.fault = rb.rest(self.robot), None, tamper, set(), True, None
 
@@ -363,10 +366,11 @@ class Joints:
                 lever = r@np.array(self.tip[1])*MM+o-p.d.xipos[self.hand]
                 p.d.xfrc_applied[self.hand, :3] = self.push
                 p.d.xfrc_applied[self.hand, 3:] = np.cross(lever, self.push)
-            if self.power:
-                off = [self.at[j] for j in self.arm.off]
-                p.advance(target if not off else np.where(np.isin(np.arange(len(target)), off), p.encoders(), target))
-            else:                                               # an open bridge: nothing drives and nothing brakes but friction
+            off = np.isin(np.arange(len(target)), [self.at[j] for j in self.arm.off])
+            p.m.dof_damping[p.rv] = np.where(off | (not self.power), 0., self.brake)
+            if self.power:                                      # a servo that is switched off does not drive, and it does not brake either
+                p.advance(np.where(off, p.encoders(), target))
+            else:                                               # nor does any of them without power. Only friction is left
                 p.d.ctrl[:] = 0
                 mujoco.mj_step(p.m, p.d)
             if listen and i % 40 == 0 and not self.fault:
@@ -512,7 +516,6 @@ def power_off(config, change=None, keep=False):
     b.begin(POSES["level to the side"])
     b.rows.clear()
     b.power = False
-    b.p.m.dof_damping[b.p.rv] = 0.                              # back EMF brakes only through a closed bridge
     b.run(1.5)
     t, q, _, _, palm = b.series()
     speed = np.linalg.norm(np.gradient(palm, t, axis=0), axis=1)
@@ -520,6 +523,16 @@ def power_off(config, change=None, keep=False):
     down = next((float(a-t[0]) for a, v in zip(t, side) if v < 35), None)
     out = dict(test="power off", config=list(config), change=change or {}, down_s=None if down is None else round(down, 2), top_mm_s=round(float(speed.max())), ends_at_deg=round(float(side[-1]), 1))
     return (b, out) if keep else out
+
+
+def pushes(seen, step):
+    """What a servo does to something in its way, from rows of time, torque, speed of its motor in deg/s and whether it is off: the most it pushes with for 50 ms while it is on, and
+    how fast the motor was when it was stopped hardest. That knock lasts a few ms. Its force hangs on how stiff the stop is, which nobody has measured, so only its speed is kept."""
+    on, n, m = seen[seen[:, 3] == 0], round(.05/step), round(.003/step)
+    push = np.lib.stride_tricks.sliding_window_view(on[:, 1], n).min(1).max() if len(on) >= n else 0.
+    change = np.abs(seen[m:, 2]-seen[:-m, 2])
+    i = int(change.argmax())
+    return float(push), dict(knock_deg_s=round(abs(float(seen[i, 2]))), knock_when_off=bool(seen[i, 3])) if change[i] > 50 else dict(knock_deg_s=0, knock_when_off=False)
 
 
 def bad(kind, keep=False):
@@ -556,10 +569,13 @@ def bad(kind, keep=False):
         most[k] = limit[j]
     full = b.p.electric.copy()
     b.p.electric = np.where(most > 0, np.minimum(full, most+[s["friction"] for s in b.p.servos]), full)       # the torque limit that the command layer writes into each servo
-    b.run(2.5, listen=True)
+    which, seen = "turn" if "wrist" in kind else "elbow", []
+    k = b.at[which]
+    b.run(2.5, listen=True, each=lambda b, t: seen.append((t, abs(b.p.output_torque()[k])*1e3, math.degrees(b.p.d.qvel[b.p.rv[k]]), which in b.arm.off)))
     t, q, asked, torque, _ = b.series()
-    i = list(b.at).index("turn" if "wrist" in kind else "elbow")
-    out = dict(test="fault", fault=kind, noticed=b.fault is not None, after_s=None if not b.fault else round(b.fault[0]-t0, 2), says=b.fault and b.fault[1], peak_mNm=round(float(np.abs(torque[:, i]).max()), 1), later_mNm=round(float(np.abs(torque[-20:, i]).mean()), 1), moved_deg=round(float(np.ptp(q[:, i])), 1))
+    i = list(b.at).index(which)
+    push, knock = pushes(np.array(seen, float), b.p.step_s)
+    out = dict(test="fault", fault=kind, noticed=b.fault is not None, after_s=None if not b.fault else round(b.fault[0]-t0, 2), says=b.fault and b.fault[1], push_mNm=round(push, 1), **knock, later_mNm=round(float(np.abs(torque[-20:, i]).mean()), 1), moved_deg=round(float(np.ptp(q[:, i])), 1))
     refused = False
     try:
         b.arm.ask("rest", now=t[-1])

@@ -55,7 +55,7 @@ def planned(robot, name):
     s, c, lacks = scene(name), robot.dims["config"], None
     if s.get("trial"):
         return trials.motion(robot, None, s["trial"], exp=robot.exp), None
-    arms, t = Arms.of(c), trials.grid(s["end_s"])
+    arms, t = Arms.of(robot), trials.grid(s["end_s"])
     rest = rb.rest_upper(robot)
     upper = {k: np.full(len(t), float(rest[k])) for k in robot.channels}
     if "yaw" in s:

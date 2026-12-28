@@ -1658,7 +1658,9 @@
    "noticed": true,
    "after_s": 0.54,
    "says": "elbow is 30 deg from where it should be. Something holds it, or a gear slips",
-   "peak_mNm": 204.7,
+   "push_mNm": 190.5,
+   "knock_deg_s": 232,
+   "knock_when_off": false,
    "later_mNm": 14.5,
    "moved_deg": 50.5,
    "refuses_until_cleared": true
@@ -1669,7 +1671,9 @@
    "noticed": true,
    "after_s": 0.2,
    "says": "elbow runs the wrong way. Its servo is off. It is either turned in the calibration or has lost its zero",
-   "peak_mNm": 19.9,
+   "push_mNm": 4.3,
+   "knock_deg_s": 199,
+   "knock_when_off": true,
    "later_mNm": 0.0,
    "moved_deg": 9.8,
    "refuses_until_cleared": true
@@ -1680,7 +1684,9 @@
    "noticed": true,
    "after_s": 0.3,
    "says": "elbow has not answered for 0.3 s",
-   "peak_mNm": 9.4,
+   "push_mNm": 7.3,
+   "knock_deg_s": 0,
+   "knock_when_off": false,
    "later_mNm": 7.3,
    "moved_deg": 13.4,
    "refuses_until_cleared": true
@@ -1691,7 +1697,9 @@
    "noticed": true,
    "after_s": 0.8,
    "says": "the wrist is blocked. Its pulses are off",
-   "peak_mNm": 38.2,
+   "push_mNm": 36.7,
+   "knock_deg_s": 222,
+   "knock_when_off": false,
    "later_mNm": 0.2,
    "moved_deg": 21.9,
    "refuses_until_cleared": true

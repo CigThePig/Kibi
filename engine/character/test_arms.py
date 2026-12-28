@@ -2,6 +2,7 @@
 import contextlib
 import dataclasses
 import io
+import itertools
 import json
 import math
 from pathlib import Path
@@ -38,6 +39,7 @@ import mass
 import moving
 import plant as pl
 import power
+import replay
 import robot as rb
 
 size = blocks.size
@@ -66,7 +68,7 @@ class Axes(unittest.TestCase):
     def apart(self, robot):
         """How far the two are apart at the worst: palm in mm, its direction and that of the fingers as the length between two unit vectors."""
         worst = [0., 0., 0.]
-        arms = ac.Arms.of(robot.dims["config"])
+        arms = ac.Arms.of(robot)
         for side, s in (("right", 1), ("left", -1)):
             shoulder = np.array(robot.joint(f"{side}_front").at, float)
             for q in self.poses:
@@ -83,6 +85,21 @@ class Axes(unittest.TestCase):
         palm, faces, points = self.apart(self.robot)
         self.assertLess(palm, .02)
         self.assertLess(max(faces, points), 1e-3)
+
+    def test_a_longer_or_shorter_old_arm_has_its_palm_where_it_is_drawn(self):
+        for long in (100, 140, 240):                            # the forearm of the shortest is longer than half of it
+            robot = body.build(["character", "legs=stand", f"arm_mm={long}"])
+            for side, s in (("right", 1), ("left", -1)):
+                for q in (dict(front=0., side=24., elbow=10.), dict(front=60., side=30., elbow=40.)):
+                    r, p = turned(robot, **{f"{side}_{j}": v for j, v in q.items()})[robot.palm(side)[0]]
+                    palm = (r@np.array(robot.palm(side)[1], float)+p-robot.joint(f"{side}_front").at)*(s, 1, 1)
+                    self.assertLess(np.linalg.norm(palm-ac.Arms.of(robot)[side].where(q)[0]), .02, (long, side))
+                    self.assertGreater(np.linalg.norm(palm-ac.Arm("fork", side=side).where(q)[0]), 4, long)       # an arm that does not know its length
+
+    def test_the_replay_holds_a_clicked_wrist_and_closed_fingers_where_they_are(self):
+        held = {j["name"]: j.get("hold") for j in replay.layout(body.build(["articulate", "legs=stand", "wrists=30", "moves.wave_turn_deg=0"]))}
+        self.assertEqual((held["right_turn"], held["left_turn"], held["right_elbow"]), (30., 30., None))
+        self.assertGreater(min(held[f"{s}_{f}_knuckle"] for s in ("right", "left") for f in ("index", "fingers")), 60)
 
     def test_a_reversed_sign_a_wrong_axis_and_a_shifted_palm_are_noticed(self):
         axis = lambda n: self.robot.joint(n).axis
@@ -420,6 +437,27 @@ class Commands(unittest.TestCase):
         with self.assertRaises(ValueError):
             ac.Calibration(wrist_us=1600)
 
+    def test_no_zero_that_is_accepted_sends_a_servo_beyond_its_counts(self):
+        refused = 0
+        for kind, side, turned_too, j in itertools.product(("fork", "geared"), ("right", "left"), (False, True), ("front", "side", "elbow")):
+            for zero in range(1024, 3073, 64):
+                c = ac.Calibration(zero={**ac.Calibration().zero, j: zero}, turned=(j,)*turned_too)
+                try:
+                    a = ac.Arm(kind, side=side, calibration=c)
+                except ValueError as e:
+                    refused += 1
+                    low, high = map(int, re.search(r"between (\d+) and (\d+)", str(e)).groups())
+                    self.assertFalse(low <= zero <= high, e)
+                    ac.Arm(kind, side=side, calibration=dataclasses.replace(c, zero={**c.zero, j: min(max(zero, low), high)}))      # the way out that it names works
+                    continue
+                for end in a.limits[j]:
+                    a.awake, a.plan[j] = True, [(-math.inf, -math.inf, end, end)]
+                    self.assertTrue(0 <= a.at(0.)[j].tell < ac.COUNTS, (kind, side, j, zero, end))
+        self.assertGreater(refused, 0)
+        for j, zero in (("side", 3072), ("elbow", 1024), ("front", 3072)):
+            with self.assertRaisesRegex(ValueError, "another tooth"):
+                self.arm(calibration=ac.Calibration(zero={**ac.Calibration().zero, j: zero}))
+
 
 class Rod(unittest.TestCase):
     """A loose rod in a hand whose wrist turns. It must be able to fall, or holding it proves nothing."""
@@ -452,9 +490,28 @@ class Rod(unittest.TestCase):
     def test_a_blocked_a_reversed_and_a_silent_servo_are_noticed(self):
         for kind in ("blocked elbow", "servo runs backward", "elbow falls silent", "blocked wrist"):
             with self.subTest(kind):
-                r = arm_bench.bad(kind)
+                b, r = arm_bench.bad(kind, keep=True)
                 self.assertTrue(r["noticed"] and r["refuses_until_cleared"], r)
                 self.assertLess(r["after_s"], 1.)
+                off = {b.at[j] for j in b.arm.off}              # what is switched off turns freely, the others still brake
+                self.assertEqual(len(off), kind in ("servo runs backward", "blocked wrist"))
+                self.assertEqual({i for i, v in enumerate(b.p.m.dof_damping[b.p.rv]) if v == 0}, off)
+                self.assertEqual((r["knock_deg_s"] > 100, r["knock_when_off"]), (kind != "elbow falls silent", kind == "servo runs backward"), r)
+                limit = ac.DRIVE["torque_mNm"]["turn" if "wrist" in kind else "elbow"]
+                self.assertLess(r["push_mNm"], limit*1.25, r)   # its friction comes on top of the limit
+                if kind.startswith("blocked"):
+                    self.assertGreater(r["push_mNm"], limit*.8, r)
+
+    def test_a_grip_that_blows_up_says_nothing(self):
+        g = arm_bench.Grip({j: ac.POSES["present"][j] for j in ac.JOINTS}, arm_bench.PROPS["rod"])
+        g.go(.02)
+        g.d.qvel[:] = 1e9                                       # left to itself, MuJoCo starts again from the beginning and all numbers look fine
+        pl.mujoco.set_mju_user_warning(lambda text: None)
+        try:
+            with self.assertRaisesRegex(ValueError, "broke off"):
+                g.go(.02)
+        finally:
+            pl.mujoco.set_mju_user_warning(None)
 
 
 class Results(unittest.TestCase):
