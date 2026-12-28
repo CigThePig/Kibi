@@ -216,12 +216,12 @@
     "says": "The roll servo lies along the upper arm and turns a slim yoke through two bevel gears. Two ball bearings carry the arm. A light spring keeps the teeth on one side",
     "servo": "STS3032",
     "numbers": {
-     "hold_level": 75.882,
-     "moved_g": 113.899,
-     "inertia_kgmm2": 421.783,
-     "added_g": -2.146,
-     "shoulder_deep_mm": 28.909,
-     "hold": 79.178,
+     "hold_level": 75.849,
+     "moved_g": 113.921,
+     "inertia_kgmm2": 421.602,
+     "added_g": -2.124,
+     "shoulder_deep_mm": 32.761,
+     "hold": 79.146,
      "hold_share": 0.598,
      "play_open": 1.374,
      "spring_least": 1.236,
@@ -229,8 +229,8 @@
      "tooth_share": 0.355,
      "tooth_share_petg": 0.651,
      "tooth_n": 22.876,
-     "hold_worst": 87.426,
-     "hold_share_worst": 0.929,
+     "hold_worst": 87.39,
+     "hold_share_worst": 0.928,
      "play_open_worst": 2.32,
      "play_deg_worst": 0.0,
      "tooth_share_worst": 0.558,
@@ -242,7 +242,7 @@
     },
     "gates": {
      "shoulder_deep_mm": {
-      "has": 28.909,
+      "has": 32.761,
       "wants": "at most 34",
       "ok": true
      },
@@ -252,7 +252,7 @@
       "ok": true
      },
      "hold_share, worst mix": {
-      "has": 0.929,
+      "has": 0.928,
       "wants": "at most 1.0",
       "ok": true
      },
@@ -286,20 +286,20 @@
     "says": "The same without the spring",
     "servo": "STS3032",
     "numbers": {
-     "hold_level": 75.882,
-     "moved_g": 113.899,
-     "inertia_kgmm2": 421.783,
-     "added_g": -2.846,
-     "shoulder_deep_mm": 28.909,
-     "hold": 75.882,
+     "hold_level": 75.849,
+     "moved_g": 113.921,
+     "inertia_kgmm2": 421.602,
+     "added_g": -2.824,
+     "shoulder_deep_mm": 32.761,
+     "hold": 75.849,
      "hold_share": 0.573,
      "play_open": 1.374,
      "play_deg": 1.374,
      "tooth_share": 0.355,
      "tooth_share_petg": 0.651,
      "tooth_n": 22.876,
-     "hold_worst": 83.47,
-     "hold_share_worst": 0.887,
+     "hold_worst": 83.434,
+     "hold_share_worst": 0.886,
      "play_open_worst": 2.32,
      "play_deg_worst": 2.32,
      "tooth_share_worst": 0.558,
@@ -311,7 +311,7 @@
     },
     "gates": {
      "shoulder_deep_mm": {
-      "has": 28.909,
+      "has": 32.761,
       "wants": "at most 34",
       "ok": true
      },
@@ -321,7 +321,7 @@
       "ok": true
      },
      "hold_share, worst mix": {
-      "has": 0.887,
+      "has": 0.886,
       "wants": "at most 1.0",
       "ok": true
      },
@@ -358,19 +358,19 @@
     "says": "The same with a stronger spring that pushes the arm up and carries part of its weight",
     "servo": "STS3032",
     "numbers": {
-     "hold_level": 75.882,
-     "moved_g": 113.899,
-     "inertia_kgmm2": 421.783,
-     "added_g": 0.354,
-     "shoulder_deep_mm": 30.909,
-     "hold": 50.882,
+     "hold_level": 75.849,
+     "moved_g": 113.921,
+     "inertia_kgmm2": 421.602,
+     "added_g": 0.376,
+     "shoulder_deep_mm": 34.761,
+     "hold": 50.849,
      "hold_share": 0.384,
      "play_open": 1.374,
      "play_deg": 1.374,
      "tooth_share": 0.355,
      "tooth_share_petg": 0.651,
      "tooth_n": 22.876,
-     "hold_worst": 63.47,
+     "hold_worst": 63.434,
      "hold_share_worst": 0.674,
      "play_open_worst": 2.32,
      "play_deg_worst": 2.32,
@@ -383,9 +383,9 @@
     },
     "gates": {
      "shoulder_deep_mm": {
-      "has": 30.909,
+      "has": 34.761,
       "wants": "at most 34",
-      "ok": true
+      "ok": false
      },
      "hold_share": {
       "has": 0.384,
@@ -419,6 +419,7 @@
      }
     },
     "failed": [
+     "shoulder_deep_mm",
      "play_deg",
      "play_deg, worst mix"
     ],
@@ -430,19 +431,19 @@
     "says": "Both servos in the chest turn two bevel gears, and the arm moves with their sum and difference",
     "servo": "STS3032",
     "numbers": {
-     "hold_level": 69.819,
-     "moved_g": 93.299,
-     "inertia_kgmm2": 403.243,
-     "added_g": -22.746,
-     "shoulder_deep_mm": 28.909,
-     "hold": 69.819,
+     "hold_level": 69.787,
+     "moved_g": 93.321,
+     "inertia_kgmm2": 403.062,
+     "added_g": -22.724,
+     "shoulder_deep_mm": 32.761,
+     "hold": 69.787,
      "hold_share": 0.264,
      "play_open": 2.248,
      "play_deg": 2.248,
      "tooth_share": 0.355,
      "tooth_share_petg": 0.651,
      "tooth_n": 22.876,
-     "hold_worst": 76.801,
+     "hold_worst": 76.765,
      "hold_share_worst": 0.408,
      "play_open_worst": 4.141,
      "play_deg_worst": 4.141,
@@ -455,7 +456,7 @@
     },
     "gates": {
      "shoulder_deep_mm": {
-      "has": 28.909,
+      "has": 32.761,
       "wants": "at most 34",
       "ok": true
      },
@@ -504,20 +505,20 @@
     "says": "The roll servo in the chest pulls two strings over the pitch axis",
     "servo": "STS3032",
     "numbers": {
-     "hold_level": 69.819,
-     "moved_g": 93.299,
-     "inertia_kgmm2": 403.243,
-     "added_g": -22.746,
-     "shoulder_deep_mm": 28.909,
-     "hold": 69.819,
+     "hold_level": 69.787,
+     "moved_g": 93.321,
+     "inertia_kgmm2": 403.062,
+     "added_g": -22.724,
+     "shoulder_deep_mm": 32.761,
+     "hold": 69.787,
      "hold_share": 0.476,
      "play_open": 0.5,
      "play_deg": 1.52,
      "tooth_share": 0.234,
-     "hold_worst": 76.801,
+     "hold_worst": 76.765,
      "hold_share_worst": 0.803,
      "play_open_worst": 0.5,
-     "play_deg_worst": 2.745,
+     "play_deg_worst": 2.744,
      "tooth_share_worst": 0.367,
      "speed_deg_s": 666.0,
      "stall_a": 1.2,
@@ -526,7 +527,7 @@
     },
     "gates": {
      "shoulder_deep_mm": {
-      "has": 28.909,
+      "has": 32.761,
       "wants": "at most 34",
       "ok": true
      },
@@ -546,7 +547,7 @@
       "ok": false
      },
      "play_deg, worst mix": {
-      "has": 2.745,
+      "has": 2.744,
       "wants": "at most 1.5",
       "ok": false
      },
@@ -633,12 +634,12 @@
     "says": "The elbow servo lies along the upper arm and turns a slim hinge on two ball bearings through two bevel gears. A light spring keeps the teeth on one side",
     "servo": "STS3032",
     "numbers": {
-     "hold_level": 22.823,
-     "moved_g": 40.087,
-     "inertia_kgmm2": 61.551,
-     "added_g": -2.146,
+     "hold_level": 22.82,
+     "moved_g": 40.043,
+     "inertia_kgmm2": 61.547,
+     "added_g": -2.124,
      "elbow_wide_mm": 24.161,
-     "hold": 29.37,
+     "hold": 29.367,
      "hold_share": 0.222,
      "play_open": 1.374,
      "spring_least": 3.68,
@@ -646,7 +647,7 @@
      "tooth_share": 0.355,
      "tooth_share_petg": 0.651,
      "tooth_n": 22.876,
-     "hold_worst": 32.961,
+     "hold_worst": 32.958,
      "hold_share_worst": 0.35,
      "play_open_worst": 2.32,
      "play_deg_worst": 0.0,
@@ -703,19 +704,19 @@
     "says": "The same without the spring",
     "servo": "STS3032",
     "numbers": {
-     "hold_level": 22.823,
-     "moved_g": 40.087,
-     "inertia_kgmm2": 61.551,
-     "added_g": -2.746,
+     "hold_level": 22.82,
+     "moved_g": 40.043,
+     "inertia_kgmm2": 61.547,
+     "added_g": -2.724,
      "elbow_wide_mm": 24.161,
-     "hold": 22.823,
+     "hold": 22.82,
      "hold_share": 0.172,
      "play_open": 1.374,
      "play_deg": 1.374,
      "tooth_share": 0.355,
      "tooth_share_petg": 0.651,
      "tooth_n": 22.876,
-     "hold_worst": 25.105,
+     "hold_worst": 25.102,
      "hold_share_worst": 0.267,
      "play_open_worst": 2.32,
      "play_deg_worst": 2.32,
@@ -775,12 +776,12 @@
     "says": "The same with the cheaper servo",
     "servo": "SC09",
     "numbers": {
-     "hold_level": 22.823,
-     "moved_g": 40.087,
-     "inertia_kgmm2": 61.551,
-     "added_g": -9.546,
+     "hold_level": 22.82,
+     "moved_g": 40.043,
+     "inertia_kgmm2": 61.547,
+     "added_g": -9.524,
      "elbow_wide_mm": 24.161,
-     "hold": 29.37,
+     "hold": 29.367,
      "hold_share": 0.444,
      "play_open": 1.374,
      "spring_least": 3.68,
@@ -788,7 +789,7 @@
      "tooth_share": 0.355,
      "tooth_share_petg": 0.651,
      "tooth_n": 22.876,
-     "hold_worst": 32.961,
+     "hold_worst": 32.958,
      "hold_share_worst": 0.701,
      "play_open_worst": 2.32,
      "play_deg_worst": 0.0,
@@ -845,21 +846,21 @@
     "says": "A drum on the same servo pulls the forearm up with one string over two ball bearings. The spring brings it back",
     "servo": "STS3032",
     "numbers": {
-     "hold_level": 22.823,
-     "moved_g": 40.087,
-     "inertia_kgmm2": 61.551,
-     "added_g": -3.646,
+     "hold_level": 22.82,
+     "moved_g": 40.043,
+     "inertia_kgmm2": 61.547,
+     "added_g": -3.624,
      "elbow_wide_mm": 20.4,
-     "hold": 29.37,
+     "hold": 29.367,
      "hold_share": 0.2,
      "play_open": 0.5,
      "spring_least": 3.68,
      "play_deg": 0.337,
      "tooth_share": 0.207,
-     "hold_worst": 32.961,
+     "hold_worst": 32.958,
      "hold_share_worst": 0.345,
      "play_open_worst": 0.5,
-     "play_deg_worst": 0.757,
+     "play_deg_worst": 0.756,
      "tooth_share_worst": 0.325,
      "speed_deg_s": 666.0,
      "stall_a": 1.2,
@@ -888,7 +889,7 @@
       "ok": true
      },
      "play_deg, worst mix": {
-      "has": 0.757,
+      "has": 0.756,
       "wants": "at most 1.5",
       "ok": true
      },
@@ -1003,7 +1004,7 @@
     "says": "Two ball bearings and a pawl that clicks every 30 deg. Turned by hand",
     "servo": null,
     "numbers": {
-     "added_g": -5.706,
+     "added_g": -5.689,
      "forearm_mm": [
       28.1,
       27.6
@@ -1036,7 +1037,7 @@
     "says": "An FS0307 beside the axis turns the hand 1.5 times as far as itself. Two ball bearings carry the hand",
     "servo": "FS0307",
     "numbers": {
-     "added_g": -2.146,
+     "added_g": -2.124,
      "forearm_mm": [
       28.1,
       27.6
@@ -1108,7 +1109,7 @@
     "says": "A 6 mm planetary gearmotor in line with the hand, a driver chip and a sensor for the angle",
     "servo": "6 mm gearmotor",
     "numbers": {
-     "added_g": -1.546,
+     "added_g": -1.524,
      "forearm_mm": [
       28.1,
       27.6
@@ -1168,7 +1169,7 @@
     "says": "An SC09 in place of the FS0307. It reports its angle",
     "servo": "SC09",
     "numbers": {
-     "added_g": 6.654,
+     "added_g": 6.676,
      "forearm_mm": [
       28.1,
       27.6
@@ -1243,7 +1244,7 @@
     "says": "The wrist servo in the upper arm and strings through the elbow axis",
     "servo": "FS0307",
     "numbers": {
-     "added_g": -1.146,
+     "added_g": -1.124,
      "forearm_mm": [
       28.1,
       27.6
@@ -1664,34 +1665,34 @@
     "wrist": "clicks"
    },
    "numbers": {
-    "arm_g": 110.339,
-    "without_hand_g": 87.705,
-    "shoulder_deep_mm": 28.909,
+    "arm_g": 110.356,
+    "without_hand_g": 87.722,
+    "shoulder_deep_mm": 32.761,
     "elbow_wide_mm": 24.161,
     "forearm_mm": [
      28.1,
      27.6
     ],
-    "hang_deg": 15,
+    "hang_deg": 16,
     "span_mm": 89.6,
-    "inertia_shoulder_kgmm2": 398.033,
+    "inertia_shoulder_kgmm2": 397.828,
     "printed": 13,
     "hold_share": 0.598,
-    "hold_share_worst": 0.929,
+    "hold_share_worst": 0.928,
     "servos": "3 STS3032",
     "stall_a": 3.6,
     "cad_one": 212.979,
-    "cad_first": 306.688,
-    "cad_pair": 425.957
+    "cad_first": 306.689,
+    "cad_pair": 425.959
    },
    "gates": {
     "arm_g": {
-     "has": 110.339,
+     "has": 110.356,
      "wants": "at most 131",
      "ok": true
     },
     "shoulder_deep_mm": {
-     "has": 28.909,
+     "has": 32.761,
      "wants": "at most 34",
      "ok": true
     },
@@ -1701,7 +1702,7 @@
      "ok": true
     },
     "hang_deg": {
-     "has": 15,
+     "has": 16,
      "wants": "at most 17",
      "ok": true
     },
@@ -1716,7 +1717,7 @@
      "ok": 1.0
     },
     "hold_share, worst mix": {
-     "has": 0.929,
+     "has": 0.928,
      "wants": "at most 1.0",
      "ok": 1.0
     },
@@ -1812,34 +1813,34 @@
     "wrist": "servo and spur gears"
    },
    "numbers": {
-    "arm_g": 113.899,
-    "without_hand_g": 91.265,
-    "shoulder_deep_mm": 28.909,
+    "arm_g": 113.921,
+    "without_hand_g": 91.287,
+    "shoulder_deep_mm": 32.761,
     "elbow_wide_mm": 24.161,
     "forearm_mm": [
      28.1,
      27.6
     ],
-    "hang_deg": 15,
+    "hang_deg": 16,
     "span_mm": 89.6,
-    "inertia_shoulder_kgmm2": 421.783,
+    "inertia_shoulder_kgmm2": 421.602,
     "printed": 12,
     "hold_share": 0.598,
-    "hold_share_worst": 0.929,
+    "hold_share_worst": 0.928,
     "servos": "3 STS3032, 1 FS0307",
     "stall_a": 4.1,
-    "cad_one": 230.709,
-    "cad_first": 324.548,
-    "cad_pair": 461.418
+    "cad_one": 230.71,
+    "cad_first": 324.549,
+    "cad_pair": 461.42
    },
    "gates": {
     "arm_g": {
-     "has": 113.899,
+     "has": 113.921,
      "wants": "at most 131",
      "ok": true
     },
     "shoulder_deep_mm": {
-     "has": 28.909,
+     "has": 32.761,
      "wants": "at most 34",
      "ok": true
     },
@@ -1849,7 +1850,7 @@
      "ok": true
     },
     "hang_deg": {
-     "has": 15,
+     "has": 16,
      "wants": "at most 17",
      "ok": true
     },
@@ -1864,7 +1865,7 @@
      "ok": 1.0
     },
     "hold_share, worst mix": {
-     "has": 0.929,
+     "has": 0.928,
      "wants": "at most 1.0",
      "ok": 1.0
     },
@@ -1973,34 +1974,34 @@
     "wrist": "servo and spur gears"
    },
    "numbers": {
-    "arm_g": 112.399,
-    "without_hand_g": 89.765,
-    "shoulder_deep_mm": 28.909,
+    "arm_g": 112.421,
+    "without_hand_g": 89.787,
+    "shoulder_deep_mm": 32.761,
     "elbow_wide_mm": 20.4,
     "forearm_mm": [
      28.1,
      27.6
     ],
-    "hang_deg": 15,
+    "hang_deg": 16,
     "span_mm": 89.6,
-    "inertia_shoulder_kgmm2": 421.783,
+    "inertia_shoulder_kgmm2": 421.602,
     "printed": 12,
     "hold_share": 0.598,
-    "hold_share_worst": 0.929,
+    "hold_share_worst": 0.928,
     "servos": "3 STS3032, 1 FS0307",
     "stall_a": 4.1,
-    "cad_one": 230.709,
-    "cad_first": 324.548,
-    "cad_pair": 461.418
+    "cad_one": 230.71,
+    "cad_first": 324.549,
+    "cad_pair": 461.42
    },
    "gates": {
     "arm_g": {
-     "has": 112.399,
+     "has": 112.421,
      "wants": "at most 131",
      "ok": true
     },
     "shoulder_deep_mm": {
-     "has": 28.909,
+     "has": 32.761,
      "wants": "at most 34",
      "ok": true
     },
@@ -2010,7 +2011,7 @@
      "ok": true
     },
     "hang_deg": {
-     "has": 15,
+     "has": 16,
      "wants": "at most 17",
      "ok": true
     },
@@ -2025,7 +2026,7 @@
      "ok": 1.0
     },
     "hold_share, worst mix": {
-     "has": 0.929,
+     "has": 0.928,
      "wants": "at most 1.0",
      "ok": 1.0
     },
@@ -2048,34 +2049,34 @@
     "wrist": "servo and spur gears"
    },
    "numbers": {
-    "arm_g": 106.499,
-    "without_hand_g": 83.865,
-    "shoulder_deep_mm": 28.909,
+    "arm_g": 106.521,
+    "without_hand_g": 83.887,
+    "shoulder_deep_mm": 32.761,
     "elbow_wide_mm": 24.161,
     "forearm_mm": [
      28.1,
      27.6
     ],
-    "hang_deg": 15,
+    "hang_deg": 16,
     "span_mm": 89.6,
-    "inertia_shoulder_kgmm2": 421.783,
+    "inertia_shoulder_kgmm2": 421.602,
     "printed": 12,
     "hold_share": 0.598,
-    "hold_share_worst": 0.929,
+    "hold_share_worst": 0.928,
     "servos": "2 STS3032, 1 SC09, 1 FS0307",
     "stall_a": 3.9,
-    "cad_one": 186.126,
-    "cad_first": 279.964,
-    "cad_pair": 372.252
+    "cad_one": 186.127,
+    "cad_first": 279.965,
+    "cad_pair": 372.254
    },
    "gates": {
     "arm_g": {
-     "has": 106.499,
+     "has": 106.521,
      "wants": "at most 131",
      "ok": true
     },
     "shoulder_deep_mm": {
-     "has": 28.909,
+     "has": 32.761,
      "wants": "at most 34",
      "ok": true
     },
@@ -2085,7 +2086,7 @@
      "ok": true
     },
     "hang_deg": {
-     "has": 15,
+     "has": 16,
      "wants": "at most 17",
      "ok": true
     },
@@ -2100,7 +2101,7 @@
      "ok": 1.0
     },
     "hold_share, worst mix": {
-     "has": 0.929,
+     "has": 0.928,
      "wants": "at most 1.0",
      "ok": 1.0
     },

@@ -535,6 +535,7 @@ def bad(kind, keep=False):
     b = Joints(config, case=dict(limit_a=0.))
     m, elbow = b.p.m, b.at["elbow"]
     b.begin(POSES["hanging"] | dict(side=20))
+    b.run(.2, listen=True)                                      # all is well until now, and the arm has just been heard
     t0, begin = b.p.d.time, float(b.series()[1][-1][elbow_of(b)])
     b.rows.clear()
     if kind == "blocked elbow":                                 # something holds the forearm at 60 deg

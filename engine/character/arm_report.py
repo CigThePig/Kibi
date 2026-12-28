@@ -58,13 +58,24 @@ def says(r, limits=arm_scenes.LIMITS):
 
 
 def scene_table(rows):
+    def why(r):
+        """What an old arm fails on, in numbers, or that it has no wrist for it."""
+        rules, out = arm_scenes.HELD_OUT if r["scene"] == "beckon" else arm_scenes.RULES["scenes"][r["scene"]], []
+        for k, v in r["gates"].items():
+            if v is not True and k in UNITS and r["numbers"].get(k) is not None:
+                limit = rules["palm"]["off_deg"] if k == "palm_turn_deg" else arm_scenes.LIMITS[k]
+                out.append(f"{UNITS[k][0]} {r['numbers'][k]:.1f}{UNITS[k][1]} ({limit:g})")
+        out += ["touches "+" and ".join(str(v) for v in r["numbers"]["touched"])]*bool(r["numbers"]["touched"])
+        return "**fails**: "+", ".join(out+["has no wrist"]*("can" in r["gates"] and r["gates"]["can"] is not True))
+
     of = {(*r["config"], r["scene"]): r for r in rows}
     name = lambda n: "Beckon" if n == "beckon" else n.capitalize()
-    out = ["| Scene | New arm, measured (limit) | On the stand | `expressive` | `character` |", "| --- | --- | --- | --- | --- |"]
-    word = lambda r: "pass" if r["ok"] else "**fails**"
+    out = ["| Scene | New arm, simulated (limit) | On the stand | `expressive` | `character` |", "| --- | --- | --- | --- | --- |"]
+    word = lambda r: "pass" if r["ok"] else why(r)
     for n in dict.fromkeys(r["scene"] for r in rows):
         a = of["articulate", n]
-        out.append(f"| {name(n)} | {word(a)}: {says(a)} | {word(of['articulate', 'legs=stand', n])} | {word(of['expressive', n])} | {word(of['character', n])} |")
+        kept = says(a) or f"palm away {a['numbers']['palm_off_mm']:.1f} mm ({arm_scenes.LIMITS['palm_off_mm']:g}), touches nothing"
+        out.append(f"| {name(n)} | {word(a)}: {kept} | {word(of['articulate', 'legs=stand', n])} | {word(of['expressive', n])} | {word(of['character', n])} |")
     return "\n".join(out)
 
 
@@ -75,7 +86,7 @@ def grip_table(rows):
             continue
         what = r["prop"].replace("_", " ")+(f", friction only {r['friction']:g}" if r["friction"] else "")
         if r["test"] == "carry":
-            out.append(f"| {what} | turns 180° in steps | {r['slip_mm']:.1f} mm | {r['tilt_deg']:.0f}° | {'kept' if r['kept'] else '**lost**'} |")
+            out.append(f"| {what} | turns 180° in steps | "+(f"{r['slip_mm']:.1f} mm | {r['tilt_deg']:.0f}° | kept |" if r["kept"] else "| | **falls out** |"))
             if r["kept"]:
                 out.append(f"| | the same at full speed | {r['fast']['slip_mm']:.1f} mm | {r['fast']['tilt_deg']:.0f}° | {'kept' if r['fast']['kept'] else '**slips too far**'} |")
         else:
@@ -92,7 +103,7 @@ def reach_table(rows):
 
 
 def trial_table(rows):
-    rows = {k: rows[k] for k in BODIES if k in rows}
+    rows = {k: rows[k] for k in [*BODIES, *(k for k in rows if k not in BODIES)] if k in rows}
     line = lambda what, f: f"| {what} | "+" | ".join(str(f(r)) for r in rows.values())+" |"
     return "\n".join(["| | "+" | ".join(f"`{k}`" for k in rows)+" |", "| --- |"+" --: |"*len(rows), line("Weight", lambda r: f"{r['mass_g']:.0f} g"), line("Required trials", lambda r: "{} of {}".format(*r["required"])),
                       line("The same, 0.5 and 1% lighter and heavier", lambda r: "{} of {}".format(*r["nearby"])), line("Hard cases", lambda r: "{} of {}".format(*r["cases"])), line("Of the failed ones, it falls in", lambda r: sum(c["fell"] for c in r["failed_cases"])),
@@ -117,6 +128,24 @@ def overview(kept):
     return "\n".join(["| | "+" | ".join(f"`{k}`" for k in BODIES)+" |", "| --- |"+" --: |"*len(BODIES), *(f"| {what} | "+" | ".join(f(k) for k in BODIES)+" |" for what, f in rows)])
 
 
+def joint_table(rows):
+    """One arm on a post, the present one beside the new one: loads against paper, sag, repeating, a circle and its play."""
+    find = lambda who, test, **want: [r for r in rows if r["test"] == test and r.get("config") == [who] and all(r.get(k) == v for k, v in want.items())]
+    old, new = "expressive", "articulate"
+    joints = lambda who: ("front", "side", "elbow")
+    hold = lambda who: next(r for r in find(who, "hold", pose="level to the side", load_g=20))["joints"]["side"]
+    step = lambda who, s, k: max(v[k] for j, v in next(iter(find(who, "steps", seconds=s)))["joints"].items() if j in joints(who))
+    circle = lambda who, case=None: next(iter(find(who, "circle", change={}, case=case)))["off_mm"]
+    play = lambda who, change: max(r["gives"][j]["deg"] for r in find(who, "play", change=change) for j in ("side", "elbow") if j in r["gives"])
+    lines = [("Holds itself and 20 g level to the side, simulated / on paper", lambda w: f"{hold(w)['simulated']:.0f} / {hold(w)['on_paper']:.0f} mN·m"), ("Furthest that the two are apart, in 4 poses with 0 and 20 g", lambda w: f"{max(r['most_apart_mNm'] for r in find(w, 'hold')):.1f} mN·m"),
+             ("Sags there by", lambda w: f"{abs(hold(w)['off_deg']):.1f}°"), ("Its fastest step of 55 to 75° takes", lambda w: f"{step(w, .3, 'takes_s'):.2f} s"), ("Swings past the end", lambda w: f"{max(step(w, s, 'over_deg') for s in (.3, .6, 1.2)):.1f}°"),
+             ("Comes from above and from below to places that differ by", lambda w: f"{max(step(w, s, 'there_and_back_differ_deg') for s in (.3, .6, 1.2)):.1f}°"), ("Palm off a circle with all joints moving", lambda w: f"{circle(w):.1f} mm"),
+             ("The same with a weak supply / worn / soft servos", lambda w: " / ".join(f"{circle(w, c):.1f}" for c in ("weak supply", "worn", "soft servo"))+" mm"), ("2 g move the shoulder outward or the elbow by, in the worst of 4 poses", lambda w: f"{play(w, {}):.1f}°"),
+             ("The same with broken springs", lambda w: f"{play(w, {'springs': False}):.1f}°" if w == new else "has none"),
+             ("Wrist off / palm from level while the hand opens, points and relaxes", lambda w: "no wrist" if w == old else "{:.1f}° / {:.1f}°".format(*next((r["turn_off_deg"], r["palm_from_up_deg"]) for r in rows if r["test"] == "gesture")))]
+    return "\n".join([f"| | present arm (`{old}`) | new arm (`{new}`) |", "| --- | --: | --: |", *(f"| {what} | {f(old)} | {f(new)} |" for what, f in lines)])
+
+
 def fault_table(rows):
     out = ["| What goes wrong | What happens |", "| --- | --- |"]
     for r in rows:
@@ -136,7 +165,7 @@ def tables(kept):
     if "held_out" in kept:
         out["held"] = scene_table(kept["held_out"])
     if "joints" in kept:
-        out.update(grip=grip_table(kept["joints"]), faults=fault_table(kept["joints"]))
+        out.update(grip=grip_table(kept["joints"]), faults=fault_table(kept["joints"]), bench=joint_table(kept["joints"]))
     if "reach" in kept:
         out["reach"] = reach_table(kept["reach"])
     if "trials" in kept:
@@ -173,7 +202,7 @@ def main(argv=None):
         for t in shown.values():
             print(t+"\n")
         return
-    missing = [k for k in ("overview", "scenes", "held", "grip", "faults", "reach", "trials") if k not in shown or f"<!-- {k}: begin -->" not in text]
+    missing = [k for k in ("overview", "bench", "scenes", "held", "grip", "faults", "reach", "trials") if k not in shown or f"<!-- {k}: begin -->" not in text]
     if missing or filled(text, shown) != text:
         raise SystemExit("The tables in design/arms/README.md do not say what bench.json says"+(f". Missing: {', '.join(missing)}" if missing else ". Run this again with --trials or --scenes, or see what changed"))
     print("The tables in the README say what bench.json says.")

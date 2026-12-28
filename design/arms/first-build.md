@@ -83,7 +83,17 @@ Print the **seat ladder** first. Push a bearing into each seat, tightest first. 
 
 **Prepare the servo.** Before anything is cut, run it alone on the bus: set its number, let it turn, send it to the middle. Then cut its four ears flush with a fine saw, and cover the case with tape so that no dust gets in. *This ends the warranty.* Compare the case with 12 × 23 × 27.5 mm.
 
-Clamp the **arm flange** to the table. The real yoke screws onto it. The **dummy roll servo** takes the place of the second motor and holds the shoulder still. Assemble the arm as in the [picture](pictures/exploded.png): yoke, spring, upper arm on its axle, ring gear from the side; then the elbow servo with its pinion, spring, forearm, axle, ring gear. The upper arm closes last. Put the **weight peg** into the socket for the hand.
+Clamp the **arm flange** to the table. The real yoke screws onto it. The **dummy roll servo** takes the place of the second motor and holds the shoulder still. Then follow the order below. Put the **weight peg** into the socket for the hand.
+
+**The order that works.** A script put a straight screwdriver of 3 mm on every screw in this order, and each one was free. In another order some are not.
+
+1. Yoke onto its horn, four screws.
+2. On the table: a pinion onto the horn of each upper arm servo, with four headless screws from behind the horn. Then each horn onto its servo, with the servo's own screw.
+3. Roll servo and elbow servo into the inner half of the upper arm. Two bearings with the brass tube between them, the spring, and the axle through the [yoke](pictures/shoulder.png).
+4. The ring gear of the shoulder from the side, three screws.
+5. The [forearm](pictures/wrist.png) on the table: large bearings, rotor, wrist gear, then the wrist servo with its horn and gear.
+6. The forearm onto the upper arm: bearings, spacer, spring, axle. Then the [ring gear of the elbow](pictures/elbow.png). Bend the elbow all the way for its last screw, the driver passes through a nick in the inner half.
+7. The outer half of the upper arm, four screws. The forearm shell comes last, after the wires.
 
 | | Setup | Measure | Good enough | Stop when |
 | --- | --- | --- | --- | --- |

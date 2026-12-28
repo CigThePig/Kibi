@@ -216,7 +216,7 @@ SHOULDER = {
     "shoulder yoke": ((0, 0, 0), "Yoke: carries the arm\nand turns with the pitch servo"), "shoulder ring gear": ((26, 0, 0), "Ring gear, less than half a circle.\nStands still in the yoke"), "shoulder ring screws": ((26, 12, 0), "3 screws M2"),
     "shoulder axle": ((0, 52, 0), "Axle: one M3 x 25 screw"), "shoulder bearings": ((0, -34, 0), "2 ball bearings, 3 x 6 mm"), "shoulder spacer": ((0, -52, 0), "Brass spacer"), "shoulder spring": ((0, -74, 0), "Spring: keeps the teeth\non one side"),
     "shoulder roll pinion": ((0, 0, -26), "Pinion, the same teeth.\nClimbs around the ring"), "shoulder roll pinion screws": ((0, 0, -18), None), "shoulder roll horn": ((0, 0, -34), "Horn of the roll servo"), "shoulder roll servo": ((0, 0, -46), "Roll servo (STS3032, own encoder),\nears cut off"),
-    "upper arm inner half": ((-30, 0, -52), "Upper arm, inner half:\nframe and cover in one"), "upper arm outer half": ((34, 0, -52), "Outer half"), "upper arm screws": ((56, 0, -52), "5 screws M2"),
+    "upper arm inner half": ((-30, 0, -52), "Upper arm, inner half:\nframe and cover in one"), "upper arm outer half": ((34, 0, -52), "Outer half"), "upper arm screws": ((56, 0, -52), "4 screws M2"),
 }
 ELBOW = {
     "elbow servo": ((0, 0, 44), "Elbow servo (STS3032, own encoder)"), "elbow horn": ((0, 0, 32), "Its horn"), "elbow pinion screws": ((0, 0, 24), None), "elbow pinion": ((0, 0, 14), "Pinion, the same part\nas in the shoulder"),
@@ -354,9 +354,9 @@ def ranges(out, crew):
     new = Drawn(NEW)
     bust = lambda rows: [r for r in rows if not any(w in r[1] for w in ("thigh", "shin", "ankle", "foot"))]
     size, k = (440, 440), 2.
-    base = dict(front=0, side=15, elbow=10, turn=0)
+    base = dict(front=0, side=new.robot.dims["config"]["hang_deg"], elbow=10, turn=0)
     tiles = []
-    for title, note, change, view in (("Shoulder, at rest", "15° from the body", {}, 0), ("Forward 110°", "no stop of its own: the hair\ncomes at 115°", dict(front=110), 62), ("Back 60°", "", dict(front=-60), 90), ("Outward 110°", "the gear meets the yoke\nat 121°", dict(side=110), 0), ("Inward 9°", "the forearm meets the hip\nat 7.5°", dict(side=9), 0),
+    for title, note, change, view in (("Shoulder, at rest", f"{base['side']:.0f}° from the body", {}, 0), ("Forward 110°", "no stop of its own: the hair\ncomes at 115°", dict(front=110), 62), ("Back 60°", "", dict(front=-60), 90), ("Outward 110°", "the gear meets the yoke\nat 121°", dict(side=110), 0), ("Inward 9°", "the forearm meets the hip\nat 7.5°", dict(side=9), 0),
                                       ("Elbow 0°", "a lug stops it at -2.2°", dict(elbow=0), 80), ("Elbow 60°", "", dict(elbow=60), 80), ("Elbow 118°", "the shells meet at 120.7°", dict(elbow=118), 80)):
         now = everywhere(dict(base, **change))
         o = new.frames(now)["right_upper"][1]

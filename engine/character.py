@@ -43,7 +43,7 @@ def listing(config):
         print(f"{m:15} {sum(r.mass for r in by[m]):5.0f} g  {sum(r.kind == 'designed' for r in by[m]):7}  {'yes' if m in MODULES or m == 'added' else 'no'}")
     if c["without"]:
         print("left out:", ", ".join(c["without"]))
-    print("\nservos:", ", ".join(f"{n} {s}" for s, n in Counter(j.servo for j in robot.driven).items()))
+    print("\nservos:", ", ".join(f"{n} {s}" for s, n in Counter(j.servo for j in robot.driven).items())+("" if "hands" in body.left_out(c) else ". A hand that moves has one more"))
     for side, kind in c["arms"].items():
         if kind != "fork":
             import geared

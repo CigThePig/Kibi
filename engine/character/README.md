@@ -37,6 +37,7 @@ Type a change behind the command to try it once. To keep it, write it into `char
 | Swap a servo | `servos.elbow=SC09`. STS3032 and SC09 are drawn so far. The cheaper SC09 fits at `neck`, `shoulder_roll`, `elbow`, `knee` and `ankle_pitch`. At the other joints it still bumps into a neighbour |
 | Print the eyes instead of using screens | `eyes=printed` |
 | Swap a hand | `hands=one`, or each side for itself: `hands.right=one hands.left=relaxed`. There are `mitten`, `one`, `open`, `relaxed`, `point` and `cradle`, [compared here](../../design/hands/). `one` has a servo and moves its fingers. With any hand but the mitten also write `moves.wave_out_deg=25`, or its thumb passes too close to the head. `expressive` instead of `character` is the body with `one` on both sides and everything set for it |
+| Swap an arm | `arms=geared wrists=turn` for both sides, or each side for itself: `arms.right=geared wrists.right=turn`. `fork` is the arm drawn first, `geared` the slimmer one [explained here](../../design/arms/). Its wrist turns with a servo (`turn`) or stays where you click it, every 30° (`wrists=30`). It needs `shoulder_span_mm=89.6 moves.palms_mm=160`. `articulate` instead of `character` is the body with two of them. What does not go together is refused with a reason |
 | Put it on a stand without legs | `legs=stand`, and `stand_mm=[160,120]` for its length and width |
 | Change the length of the arms | `arm_mm=120`, from shoulder to palm. Upper arm and forearm get half each. The elbow servo and the hand need 55 mm, so below 110 only the upper arm gets shorter |
 | Change how far a joint may turn | `limits.elbow=[0,100]` |
@@ -90,7 +91,7 @@ The head follows its own sheet with eight views, at the same scale. Where the vi
 - **Strands are grooves 1 mm deep.** The model shows the bottom of each groove painted dark, like the lines in the sheet. Without paint they only show in light from the side. The shine on the hair is left out.
 - **An opening under the chin.** The neck servo reaches through it, and the black neck is shorter than in the sheet.
 - **A straight edge at the hips.** The black bodysuit ends above the hip servos instead of curving around the legs. The chest and back are flatter too.
-- **Arms hang 24° out** instead of about 17°, and the hands are mittens unless you [swap them](../../design/hands/).
+- **Arms hang 24° out** instead of about 17°, or 16° with the [geared arms](../../design/arms/), and the hands are mittens unless you [swap them](../../design/hands/).
 - **The wave leans 15° outward**, because the ears stick out. **The cup is held between hands 150 mm apart**, because the hips are in the way of a narrower hold.
 
 ## Check these before you print
@@ -102,7 +103,7 @@ Measure one real servo first. These come from a photo, a guess or a drawing that
 - the size of the battery, the mounting holes of the 1.47 inch screens, and the size of the servo bus board
 - 18 g for all wiring. The cables themselves are not drawn
 
-A good first print is one elbow: the upper arm, the forearm and one servo. For a hand, start with [these small parts](../../design/hands/first-build.md).
+A good first print is one elbow: the upper arm, the forearm and one servo. For a hand, start with [these small parts](../../design/hands/first-build.md), for the geared arm with [these](../../design/arms/first-build.md).
 
 ## The files here
 
@@ -118,5 +119,10 @@ A good first print is one elbow: the upper arm, the forearm and one servo. For a
 | [hand_command.py](hand_command.py) | What a program can ask of a hand, with its limits and its calibration |
 | [hand_bench.py](hand_bench.py), [tendons.py](tendons.py), [hand_page.py](hand_page.py) | One hand on a virtual bench, with strings, springs and loose props, and a page that plays it back |
 | [hand_study.py](hand_study.py), [hand_first.py](hand_first.py), [hand_pictures.py](hand_pictures.py) | The comparison of the hands, small parts to print first, and the pictures |
+| [geared.py](geared.py), [gears.py](gears.py) | The arm with geared joints and a turning wrist, and the teeth of its gears |
+| [arm_command.py](arm_command.py) | What a program can ask of an arm, with limits, calibration and faults |
+| [arm_bench.py](arm_bench.py), [arm_scenes.py](arm_scenes.py), [arm_reach.py](arm_reach.py) | One arm on a virtual bench with loose props and planted faults, gestures of the whole body, and where the palm gets to |
+| [arm_access.py](arm_access.py), [arm_leads.py](arm_leads.py) | Whether a screwdriver reaches every screw in order, and whether the wires reach past every joint |
+| [arm_study.py](arm_study.py), [arm_first.py](arm_first.py), [arm_page.py](arm_page.py), [arm_pictures.py](arm_pictures.py), [arm_report.py](arm_report.py) | The comparison of the joints, small parts to print first, a page that plays everything, the pictures, and the tables of the guide |
 | [servos.py](servos.py) | Slow sweep, 10° step, full speed and heaviest pose for each servo, with a clamped torso |
 | [files.py](files.py), [show.py](show.py), [agree.py](agree.py) | Print, CAD and simulator files, the 3D page, and whether they agree |
