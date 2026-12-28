@@ -37,7 +37,7 @@ import plant as pl
 import robot as rb
 import servos
 import tendons
-from arm_command import DESIGN, DRIVE, SCENES, Arms, BadZero, Fault, tracks
+from arm_command import DESIGN, SCENES, Arms, BadZero, Fault, permille, tracks
 from hand_study import same
 
 MM = 1e-3
@@ -146,6 +146,7 @@ class Grip:
         pick = lambda k: np.array([s[k] for s in servo])
         self.electric, self.grain, self.stall = pick("electric"), pick("step"), pick("stall")
         self.zero = np.array([-s["play"]/2 if j.name in self.robot.dims["springs"] else 0. for s, j in zip(servo, self.robot.driven)])        # as in plant.py
+        self.cap = np.array([self.robot.dims["torque_limits"].get(j.name, 1.) for j in self.robot.driven])
         self.volts = pl.settings(case)["supply_v"]/pl.VOLTS
         self.kp = self.robot.upper_spec["controller"]["duty_per_rad"]
         self.rq = np.array([m.jnt_qposadr[m.joint(n+" rotor").id] for n in self.names])
@@ -189,7 +190,7 @@ class Grip:
             self.waiting.append(self.target)
             target = self.waiting.pop(0) if len(self.waiting) > late else self.waiting[0]
             seen = np.round((d.qpos[self.rq]+self.zero)/self.grain)*self.grain
-            d.ctrl[:n] = self.electric*np.clip(self.kp*(target-seen), -1, 1)*self.volts
+            d.ctrl[:n] = self.electric*np.clip(self.kp*(target-seen), -self.cap, self.cap)*self.volts
             on = s.pulse_us is not None
             m.actuator_gainprm[self.spool], m.actuator_biasprm[self.spool] = (gain, bias) if on else (0*gain, 0*bias)
             d.ctrl[self.spool] = math.radians(s.spool_deg)
@@ -332,6 +333,7 @@ class Joints:
         self.hand = self.p.m.body(self.tip[0]).id
         self.brake = self.p.m.dof_damping[self.p.rv].copy()     # what a turning motor brakes by itself, which takes a closed bridge
         self.at = {j: self.p.names.index(f"{side}_{j}") for j in self.arm.joints}
+        self.p.cap[[self.at[j] for j in ("front", "side", "elbow")]] = [permille(j)/1000 for j in ("front", "side", "elbow")]      # the old arm gets the same limits from the command layer
         self.rest, self.push, self.tamper, self.silent, self.power, self.fault = rb.rest(self.robot), None, tamper, set(), True, None
 
     def begin(self, pose):
@@ -563,12 +565,6 @@ def bad(kind, keep=False):
     elif kind == "blocked wrist":
         m.jnt_range[m.joint("right_turn").id][1] = math.radians(20)
         b.arm.ask({"turn": 80}, now=t0, seconds=.6)
-    limit = {j: DRIVE["torque_mNm"][j]*1e-3 for j in b.at}
-    most = np.zeros(len(b.p.names))
-    for j, k in b.at.items():
-        most[k] = limit[j]
-    full = b.p.electric.copy()
-    b.p.electric = np.where(most > 0, np.minimum(full, most+[s["friction"] for s in b.p.servos]), full)       # the torque limit that the command layer writes into each servo
     which, seen = "turn" if "wrist" in kind else "elbow", []
     k = b.at[which]
     b.run(2.5, listen=True, each=lambda b, t: seen.append((t, abs(b.p.output_torque()[k])*1e3, math.degrees(b.p.d.qvel[b.p.rv[k]]), which in b.arm.off)))

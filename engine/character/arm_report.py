@@ -191,7 +191,7 @@ def fault_table(rows):
             out.append(f"| Power goes with the arm out level, {who} | Falls to its side in {r['down_s']:.2f} s, palm at most {r['top_mm_s']/1000:.2f} m/s |")
         elif r["test"] == "fault":
             knock = f"{r.get('knock_deg_s', 0):.0f}°/s"
-            did = "Refuses to start: "+r["says"] if r["fault"] == "wrong zero" else (f"Hits it at {knock}, then pushes with {r['push_mNm']:.0f} mN·m. " if r["knock_deg_s"] and not r["knock_when_off"] else "")+f"Noticed after {r['after_s']:.2f} s, lets go"+(
+            did = "Refuses to start: "+r["says"] if r["fault"] == "wrong zero" else (f"Hits {'its end' if r['fault'] == 'servo runs backward' else 'it'} at {knock}, then pushes with {r['push_mNm']:.0f} mN·m. " if r["knock_deg_s"] and not r["knock_when_off"] else "")+f"Noticed after {r['after_s']:.2f} s, lets go"+(
                 f". Then it runs on without a brake and hits its end at {knock}" if r["knock_when_off"] else "" if r["knock_deg_s"] else f". Pushes with {r['push_mNm']:.0f} mN·m until then") if r["noticed"] else "**Not noticed**"
             out.append(f"| {r['fault'].capitalize()} | {did} |")
     return "\n".join(out)

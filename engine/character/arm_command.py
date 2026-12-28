@@ -77,6 +77,11 @@ class State:
     limit: int | None = None                                    # torque limit of an STS3032 in permille of its stall torque
 
 
+def permille(j):
+    """The torque limit for the servo of a joint, as it is written into an STS3032. It caps the duty of the motor, and so its speed as well. The small servo of the wrist has none."""
+    return None if j == "turn" else round(1000*DRIVE["torque_mNm"][j]/STALL)
+
+
 def limits(kind, wrist, given=None):
     """{joint: (lowest, highest)} of one arm. given narrows it, as the limits of a configuration do."""
     if kind not in ARM["arms"]:
@@ -208,7 +213,7 @@ class Arm:
             if j == "turn":
                 out[j] = State(deg, turn, self.calibration.wrist_us+turn*STEP_US if self.asked_wrist and j not in self.off else None)
             else:
-                out[j] = State(deg, turn, None if j in self.off or not self.awake else round(self.calibration.zero[j]+turn*TICKS), round(1000*DRIVE["torque_mNm"][j]/STALL))
+                out[j] = State(deg, turn, None if j in self.off or not self.awake else round(self.calibration.zero[j]+turn*TICKS), permille(j))
         return out
 
     def report(self, j, ticks):
@@ -284,15 +289,33 @@ class Arm:
         r = times(r, turned((0, 0, -1), q["turn"]))
         return palm, turn(r, (-1, 0, 0)), turn(r, (0, 0, -1))
 
-    def point_at(self, target, elbow=15.):
-        """{front, side, elbow} that send the line from the palm along the fingers through a target, given in mm from the shoulder: outward, forward, up."""
-        q = [80., max(self.limits["side"][0], 10.)]
+    def point_at(self, target, elbow=15., miss=.5):
+        """{front, side, elbow} that send the line from the palm along the fingers through a target, given in mm from the shoulder: outward, forward, up. miss: by how many deg it may
+        point beside."""
+        low, found = self.limits["side"][0], []
+        for side, front in ((side, front) for side in (max(low, 10.), 60., 105.) for front in (80., 0., -50.)):      # from one start alone it may end at a pose that no joint reaches
+            q, beside = self.aimed(target, elbow, front, side)
+            found.append((beside, q))
+            if beside < miss and self.misses(q) is None:
+                return self.pose(q)
+        beside, q = min(found, key=lambda v: v[0])
+        if beside < miss:
+            return self.pose(q)                                 # which says what joint is in the way
+        raise Unsupported(f"The {self.side} arm ({self.kind}, wrist {self.wrist}) cannot point at {', '.join(f'{v:g}' for v in target)} mm with its elbow at {elbow:g} deg. The best it finds is {beside:.0f} deg beside")
 
-        def miss(q):
+    def aimed(self, target, elbow, front, side):
+        """Newton's way from one start toward a pose that points at a target, and by how many deg that still points beside it."""
+        q = [front, side]
+
+        def look(q):
             palm, _, way = self.where(dict(front=q[0], side=q[1], elbow=elbow))
             to = [a-b for a, b in zip(target, palm)]
-            far = math.sqrt(sum(v*v for v in to))
-            return [way[0]-to[0]/far, way[2]-to[2]/far]
+            far = max(math.sqrt(sum(v*v for v in to)), 1e-9)
+            return way, [v/far for v in to]
+
+        def miss(q):
+            way, to = look(q)
+            return [way[0]-to[0], way[2]-to[2]]
         for _ in range(40):
             m = miss(q)
             a, b = ([(u-v)/1e-3 for u, v in zip(miss([q[0]+1e-3*(i == 0), q[1]+1e-3*(i == 1)]), m)] for i in (0, 1))
@@ -301,7 +324,10 @@ class Arm:
                 break
             d = (m[0]*b[1]-m[1]*b[0])/det, (a[0]*m[1]-a[1]*m[0])/det
             q = [q[0]-max(-15., min(15., d[0])), min(max(q[1]-max(-15., min(15., d[1])), self.limits["side"][0]), self.limits["side"][1])]
-        return self.pose(dict(front=q[0], side=q[1], elbow=elbow))
+        if not -180 < q[0] <= 180:
+            q[0] = 180-(180-q[0]) % 360
+        way, to = look(q)                                       # forward counts here too: a target behind has the same outward and upward part as one in front
+        return dict(front=q[0], side=q[1], elbow=elbow), math.degrees(math.acos(min(max(sum(a*b for a, b in zip(way, to)), -1.), 1.)))
 
 
 def turned(axis, deg):
@@ -354,13 +380,13 @@ class Arms:
         return self[side].at(t)
 
 
-def tracks(name, arm):
-    """What one arm does in a scene, {joint: [[time, deg], ...]}, for the joints it has. A scene needs a turning wrist only where it asks for one."""
+def tracks(name, arm, miss=.5):
+    """What one arm does in a scene, {joint: [[time, deg], ...]}, for the joints it has. A scene needs a turning wrist only where it asks for one. miss: as in Arm.point_at."""
     s = SCENES["scenes"][name]
     if "arm" in s:
         out = {j: [[t, arm.hang if v == "hang" else float(v)] for t, v in points] for j, points in s["arm"].items() if j in arm.joints or j == "turn" and any(v for _, v in points)}
     elif "targets_mm" in s:
-        rest, poses = arm.pose("rest"), [arm.point_at(p, s["elbow"]) for p in s["targets_mm"]]
+        rest, poses = arm.pose("rest"), [arm.point_at(p, s["elbow"], miss) for p in s["targets_mm"]]
         out = {}
         for j in ("front", "side", "elbow"):
             out[j] = [[s["at_s"][0][0], rest[j]]]

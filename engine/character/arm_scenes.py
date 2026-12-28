@@ -66,7 +66,7 @@ def planned(robot, name):
         arm = arms[side]
         arm.wake({j: rest[f"{side}_{j}"] for j in arm.joints if j != "turn"})
         try:
-            way = tracks(name, arm)
+            way = tracks(name, arm, miss=180.)                  # how far beside its target an arm points is what the scene scores
         except Unsupported as why:
             lacks = str(why)
             way = {j: [[a, min(max(arm.hang if v == "hang" else float(v), arm.limits[j][0]), arm.limits[j][1])] for a, v in p] for j, p in s["arm"].items() if j in arm.joints}

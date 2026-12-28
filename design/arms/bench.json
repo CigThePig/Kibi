@@ -956,24 +956,24 @@
    "joints": {
     "front": {
      "takes_s": 0.47,
-     "behind_deg": 7.6,
+     "behind_deg": 7.7,
      "over_deg": 0.0,
      "quiet_s": 0.0,
      "there_and_back_differ_deg": 0.86
     },
     "side": {
-     "takes_s": 0.43,
-     "behind_deg": 7.7,
-     "over_deg": 0.01,
-     "quiet_s": 0.0,
-     "there_and_back_differ_deg": 0.67
-    },
-    "elbow": {
-     "takes_s": 0.47,
-     "behind_deg": 8.5,
+     "takes_s": 0.57,
+     "behind_deg": 6.1,
      "over_deg": 0.0,
      "quiet_s": 0.0,
-     "there_and_back_differ_deg": 0.51
+     "there_and_back_differ_deg": 1.01
+    },
+    "elbow": {
+     "takes_s": 0.59,
+     "behind_deg": 7.3,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.65
     },
     "turn": {
      "takes_s": 0.56,
@@ -1007,7 +1007,7 @@
     },
     "elbow": {
      "takes_s": 0.6,
-     "behind_deg": 6.7,
+     "behind_deg": 6.9,
      "over_deg": 0.0,
      "quiet_s": 0.0,
      "there_and_back_differ_deg": 0.66
@@ -1067,24 +1067,24 @@
    "joints": {
     "front": {
      "takes_s": 0.47,
-     "behind_deg": 7.6,
+     "behind_deg": 7.8,
      "over_deg": 0.0,
      "quiet_s": 0.0,
-     "there_and_back_differ_deg": 0.81
+     "there_and_back_differ_deg": 0.82
     },
     "side": {
-     "takes_s": 0.43,
-     "behind_deg": 7.7,
+     "takes_s": 0.57,
+     "behind_deg": 6.1,
      "over_deg": 0.0,
      "quiet_s": 0.0,
-     "there_and_back_differ_deg": 0.64
+     "there_and_back_differ_deg": 0.93
     },
     "elbow": {
-     "takes_s": 0.47,
-     "behind_deg": 8.5,
+     "takes_s": 0.59,
+     "behind_deg": 7.0,
      "over_deg": 0.0,
      "quiet_s": 0.0,
-     "there_and_back_differ_deg": 0.37
+     "there_and_back_differ_deg": 0.48
     }
    }
   },
@@ -1658,11 +1658,11 @@
    "noticed": true,
    "after_s": 0.82,
    "says": "elbow is 49 deg from where it should be. Something holds it, or a gear slips",
-   "push_mNm": 191.0,
+   "push_mNm": 167.4,
    "knock_deg_s": 232,
    "knock_when_off": false,
    "later_mNm": 14.5,
-   "moved_deg": 50.5,
+   "moved_deg": 50.6,
    "refuses_until_cleared": true
   },
   {
@@ -1671,11 +1671,11 @@
    "noticed": true,
    "after_s": 0.2,
    "says": "elbow runs the wrong way. Its servo is off. It is either turned in the calibration or has lost its zero",
-   "push_mNm": 4.3,
-   "knock_deg_s": 199,
-   "knock_when_off": true,
+   "push_mNm": 135.1,
+   "knock_deg_s": 242,
+   "knock_when_off": false,
    "later_mNm": 0.0,
-   "moved_deg": 9.8,
+   "moved_deg": 9.9,
    "refuses_until_cleared": true
   },
   {
@@ -1684,11 +1684,11 @@
    "noticed": true,
    "after_s": 0.3,
    "says": "elbow has not answered for 0.3 s",
-   "push_mNm": 7.3,
+   "push_mNm": 7.5,
    "knock_deg_s": 0,
    "knock_when_off": false,
-   "later_mNm": 7.3,
-   "moved_deg": 13.4,
+   "later_mNm": 7.5,
+   "moved_deg": 14.1,
    "refuses_until_cleared": true
   },
   {
@@ -1697,11 +1697,11 @@
    "noticed": true,
    "after_s": 0.8,
    "says": "the wrist is blocked. Its pulses are off",
-   "push_mNm": 36.7,
-   "knock_deg_s": 222,
+   "push_mNm": 36.9,
+   "knock_deg_s": 220,
    "knock_when_off": false,
    "later_mNm": 0.2,
-   "moved_deg": 21.9,
+   "moved_deg": 21.8,
    "refuses_until_cleared": true
   }
  ],
@@ -2315,7 +2315,7 @@
     "stands": true
    },
    "numbers": {
-    "joint_rms_deg": 0.431,
+    "joint_rms_deg": 0.43,
     "wrist_rms_deg": 1.56,
     "settle_s": 0.0,
     "head_gap_mm": 15.467,
@@ -2329,7 +2329,7 @@
     "supply_a": 0.241,
     "rated_torque": 0.254,
     "rated_joint": "right_hip_roll",
-    "palm_off_mm": 2.086
+    "palm_off_mm": 2.087
    }
   },
   {
@@ -2752,7 +2752,9 @@
       "tilt_error_deg",
       "rest_speed_mm_s",
       "settle_s",
-      "slip_mm"
+      "slip_mm",
+      "rated_torque",
+      "joint_settle_s"
      ]
     },
     {
@@ -2808,6 +2810,8 @@
       "stray_contact",
       "tilt_error_deg",
       "rest_tilt_deg",
+      "rest_speed_mm_s",
+      "settle_s",
       "slip_mm",
       "saturated_share",
       "rated_torque",
@@ -2874,13 +2878,13 @@
     "need": {
      "trials": 54,
      "servos": {
-      "mean": 0.32247003471409835,
-      "busy": 2.6559359962940214,
+      "mean": 0.30221384625743936,
+      "busy": 1.8818168781101703,
       "peak": 3.662015950679779,
       "surge": 3.6810805797576904,
-      "busy_in": "offer, worst sideways, where it falls",
+      "busy_in": "hello, worst sideways, where it falls",
       "peak_in": "offer, worst sideways, where it falls",
-      "upright": 2.329455547332764
+      "upright": 2.5638707196712494
      },
      "loads": [
       [
@@ -2920,7 +2924,7 @@
        "guess"
       ]
      ],
-     "long_a": 4.0249940694416,
+     "long_a": 3.057345171711787,
      "peak_a": 7.164445864275649,
      "stalled_a": 22.4,
      "buffer_uF": 317.74381796518816,
@@ -2932,7 +2936,7 @@
        [
         "current for seconds, in a closed chest",
         "2.9 A (maker, less our 20% for the heat)",
-        "4.0 A",
+        "3.1 A",
         false
        ],
        [
@@ -2968,14 +2972,14 @@
       ],
       "ok": false,
       "heat_w": 0.39,
-      "minutes": 46
+      "minutes": 47
      },
      "D36V50F6": {
       "rows": [
        [
         "current for seconds, in a closed chest",
         "6.0 A (maker, less our 20% for the heat)",
-        "4.0 A",
+        "3.1 A",
         true
        ],
        [
@@ -3011,14 +3015,14 @@
       ],
       "ok": false,
       "heat_w": 0.32,
-      "minutes": 47
+      "minutes": 48
      },
      "D42V110F6": {
       "rows": [
        [
         "current for seconds, in a closed chest",
         "10.8 A (guess, less our 20% for the heat)",
-        "4.0 A",
+        "3.1 A",
         true
        ],
        [
@@ -3054,7 +3058,7 @@
       ],
       "ok": false,
       "heat_w": 0.39,
-      "minutes": 46
+      "minutes": 47
      }
     },
     "named": null,
@@ -3770,7 +3774,6 @@
      "case": "stiff servo",
      "fell": false,
      "why": [
-      "stray_contact",
       "tilt_error_deg",
       "rest_speed_mm_s",
       "settle_s",
@@ -3899,13 +3902,13 @@
     "need": {
      "trials": 54,
      "servos": {
-      "mean": 0.3209512609022635,
-      "busy": 2.670849464535713,
-      "peak": 3.7989082193374633,
-      "surge": 3.8936362266540527,
-      "busy_in": "offer, worst sideways, where it falls",
-      "peak_in": "hello, worst sideways, where it falls",
-      "upright": 2.223035941123962
+      "mean": 0.29869438266312637,
+      "busy": 1.9472282464504242,
+      "peak": 3.6574176359176636,
+      "surge": 3.675382137298584,
+      "busy_in": "hello, worst sideways, where it falls",
+      "peak_in": "hello, worst forward, where it falls",
+      "upright": 2.425018974542618
      },
      "loads": [
       [
@@ -3945,10 +3948,10 @@
        "guess"
       ]
      ],
-     "long_a": 4.043635904743716,
-     "peak_a": 7.3355612000977555,
+     "long_a": 3.1391093821371046,
+     "peak_a": 7.158697970823004,
      "stalled_a": 22.4,
-     "buffer_uF": 1578.800121943158,
+     "buffer_uF": 299.4083563486738,
      "volts": 6
     },
     "supplies": {
@@ -3957,13 +3960,13 @@
        [
         "current for seconds, in a closed chest",
         "2.9 A (maker, less our 20% for the heat)",
-        "4.0 A",
+        "3.1 A",
         false
        ],
        [
         "highest current over 50 ms",
         "3.6 A (maker)",
-        "7.3 A",
+        "7.2 A",
         false
        ],
        [
@@ -3987,31 +3990,31 @@
        [
         "discharge of the battery",
         "20 C (guess)",
-        "9 C, 7.5 A from 851 mAh",
+        "9 C, 7.3 A from 851 mAh",
         true
        ]
       ],
       "ok": false,
-      "heat_w": 0.39,
-      "minutes": 46
+      "heat_w": 0.38,
+      "minutes": 47
      },
      "D36V50F6": {
       "rows": [
        [
         "current for seconds, in a closed chest",
         "6.0 A (maker, less our 20% for the heat)",
-        "4.0 A",
+        "3.1 A",
         true
        ],
        [
         "highest current over 50 ms",
         "7.5 A (maker)",
-        "7.3 A",
+        "7.2 A",
         true
        ],
        [
         "voltage at the servos then, battery nearly empty",
-        "4.2 V (calculated)",
+        "4.3 V (calculated)",
         "4.8 V",
         false
        ],
@@ -4030,26 +4033,26 @@
        [
         "discharge of the battery",
         "20 C (guess)",
-        "9 C, 7.4 A from 851 mAh",
+        "9 C, 7.2 A from 851 mAh",
         true
        ]
       ],
       "ok": false,
       "heat_w": 0.32,
-      "minutes": 47
+      "minutes": 48
      },
      "D42V110F6": {
       "rows": [
        [
         "current for seconds, in a closed chest",
         "10.8 A (guess, less our 20% for the heat)",
-        "4.0 A",
+        "3.1 A",
         true
        ],
        [
         "highest current over 50 ms",
         "13.5 A (guess)",
-        "7.3 A",
+        "7.2 A",
         true
        ],
        [
@@ -4073,13 +4076,13 @@
        [
         "discharge of the battery",
         "20 C (guess)",
-        "9 C, 7.5 A from 851 mAh",
+        "9 C, 7.3 A from 851 mAh",
         true
        ]
       ],
       "ok": false,
-      "heat_w": 0.39,
-      "minutes": 46
+      "heat_w": 0.38,
+      "minutes": 47
      }
     },
     "named": null,
@@ -4216,7 +4219,7 @@
    "passed": [
     24,
     25,
-    25,
+    24,
     24
    ],
    "of": 36

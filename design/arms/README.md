@@ -39,7 +39,7 @@ python engine/character/arm_first.py                                          # 
 | Scenes passed | 1 of 6 | 1 of 6 | 6 of 6 |
 | Required trials | 18 of 18 | 18 of 18 | 18 of 18 |
 | Hard cases | 28 of 36 | 27 of 36 | 24 of 36 |
-| Current for seconds / at most, with reserve | 3.5 / 6.1 A | 3.4 / 7.5 A | 4.0 / 7.2 A |
+| Current for seconds / at most, with reserve | 3.5 / 6.1 A | 3.4 / 7.5 A | 3.1 / 7.2 A |
 | Everything blocked at once | 20 A | 21 A | 22 A |
 <!-- overview: end -->
 
@@ -217,7 +217,7 @@ Every number below is written by a script from [bench.json](bench.json), failure
 | Holds itself and 20 g level to the side, simulated / on paper | 73 / 73 mN·m | 79 / 80 mN·m |
 | Furthest that the two are apart, in 4 poses with 0 and 20 g | 1.1 mN·m | 1.3 mN·m |
 | Sags there by | 2.1° | 2.2° |
-| Its fastest step of 55 to 75° takes | 0.47 s | 0.47 s |
+| Its fastest step of 55 to 75° takes | 0.59 s | 0.59 s |
 | Swings past the end | 0.0° | 0.0° |
 | Comes from above and from below to places that differ by | 1.2° | 1.2° |
 | Palm off a circle with all joints moving | 4.4 mm | 4.5 mm |
@@ -275,13 +275,13 @@ So the new arm moves as well as the old one, no better. The springs do what they
 | Power goes with the arm out level, new arm, springs broken | Falls to its side in 0.23 s, palm at most 0.92 m/s |
 | Power goes with the arm out level, present arm | Falls to its side in 0.24 s, palm at most 0.83 m/s |
 | Wrong zero | Refuses to start: The right side reports 130 deg and can only be between 9 and 110. Its zero is wrong, or its horn sits on another tooth. Calibrate it before it moves |
-| Blocked elbow | Hits it at 232°/s, then pushes with 191 mN·m. Noticed after 0.82 s, lets go |
-| Servo runs backward | Noticed after 0.20 s, lets go. Then it runs on without a brake and hits its end at 199°/s |
-| Elbow falls silent | Noticed after 0.30 s, lets go. Pushes with 7 mN·m until then |
-| Blocked wrist | Hits it at 222°/s, then pushes with 37 mN·m. Noticed after 0.80 s, lets go |
+| Blocked elbow | Hits it at 232°/s, then pushes with 167 mN·m. Noticed after 0.82 s, lets go |
+| Servo runs backward | Hits its end at 242°/s, then pushes with 135 mN·m. Noticed after 0.20 s, lets go |
+| Elbow falls silent | Noticed after 0.30 s, lets go. Pushes with 8 mN·m until then |
+| Blocked wrist | Hits it at 220°/s, then pushes with 37 mN·m. Noticed after 0.80 s, lets go |
 <!-- faults: end -->
 
-The command layer, [arm_command.py](../../engine/character/arm_command.py), finds these five faults by itself. It asks 50 times a second where each joint is, and lets go of an arm that runs the wrong way, stands still against something or stops answering. It then refuses every new move until somebody clears the fault. The wrist servo cannot report its angle, so only its current tells that it is blocked. The times in the table count from the start of the move. The elbow meets the block after 0.45 s, so it pushes for just under 0.4 s before it lets go. A sound servo always runs a little behind, in the simulation up to 32 ms, and the layer allows 60 ms before it counts a joint as held. The first real arm has to show how much it is there. The layer also refuses a calibration with which a servo would have to turn beyond its last count.
+The command layer, [arm_command.py](../../engine/character/arm_command.py), finds these five faults by itself. It asks 50 times a second where each joint is, and lets go of an arm that runs the wrong way, stands still against something or stops answering. It then refuses every new move until somebody clears the fault. The wrist servo cannot report its angle, so only its current tells that it is blocked. The times in the table count from the start of the move. The elbow meets the block after 0.45 s, so it pushes for just under 0.4 s before it lets go. A sound servo always runs a little behind, in the simulation up to 35 ms, and the layer allows 60 ms before it counts a joint as held. The first real arm has to show how much it is there. The layer also refuses a calibration with which a servo would have to turn beyond its last count.
 
 ## What goes together
 
@@ -320,9 +320,9 @@ flowchart LR
 | Servo bus | Nothing new. Six STS3032, as before |
 | Wrist servo | One more pulse pin per side, 900 to 2100 µs, and one current shunt, the same as for the hand |
 | At power-on | The wrist cannot say where it is. It gets no pulse before the first request, and then the one for its middle. Turn the hand there by hand first, or it jumps |
-| Torque limits | Set in each servo before the first move: 200 mN·m at the shoulder forward, 180 outward, 180 at the elbow. With PETG gears 138. They stay in the servo if the controller hangs |
+| Torque limits | Set in each servo before the first move: 200 mN·m at the shoulder forward, 180 outward, 180 at the elbow. With PETG gears 138. They stay in the servo if the controller hangs. Every simulation of the new arm has them, as a cap on the voltage of the motor, which is how we read the data sheet. So they cost speed too: the layer asks for 240°/s at most forward and at the elbow and 180 outward, and with PETG gears it has to be 140, 160 and 100 |
 | Losing the controller | Bus servos keep their last angle at that limit. The wrist lets go when its pulses stop |
-| Supply | A line of 6 V like today. The [overview](#on-one-page) has the currents with our reserve. The example supply D36V50F6 with three cells still gives enough current: 6.2 A for long and 7.8 A at most, where 4.0 and 7.2 A are needed. With a nearly empty battery one of the 18 required trials gets quiet too late on it, as [said above](#on-one-page). `supply=null` stays: no supply is chosen |
+| Supply | A line of 6 V like today. The [overview](#on-one-page) has the currents with our reserve. The example supply D36V50F6 with three cells still gives enough current: 6.2 A for long and 7.8 A at most, where 3.1 and 7.2 A are needed. With a nearly empty battery one of the 18 required trials gets quiet too late on it, as [said above](#on-one-page). `supply=null` stays: no supply is chosen |
 
 ## What changed outside the arms
 
@@ -338,7 +338,7 @@ flowchart LR
 - **The spring** has to be wound or ordered to size. Its force is worked out, not measured.
 - **The gears are open.** Guards cover the outer side of both pinions, the rest is free to look at and to pinch a finger. A cover belongs over them before a child comes near.
 - **Two servos lose their ears.** The STS3032 has four plastic ears that are in the way. They are cut off flush, which ends any warranty.
-- **Knocks.** An arm that runs into something, or into its own end after its servo was switched off, stops within a few milliseconds, and the turning motor hits the printed teeth. We give the speed and no force, because the force hangs on how stiff the parts are. The first arm has to show that the teeth survive it.
+- **Knocks.** An arm that runs into something, or into its own end because a servo runs backward, stops within a few milliseconds, and the turning motor hits the printed teeth. We give the speed and no force, because the force hangs on how stiff the parts are. The first arm has to show that the teeth survive it.
 - **How wires age** in 47 mm loops. The cables of the two servos inside the upper arm are not drawn, only the five wires that pass the joints.
 - **How it reads to a person.** The simulation says that the palm faces somebody, not that they feel greeted.
 

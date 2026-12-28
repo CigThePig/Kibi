@@ -238,6 +238,7 @@ class Plant:
         self.servos = [servo_model(robot, j, self.case) for j in self.joints]
         pick = lambda k: np.array([s[k] for s in self.servos])
         self.electric, self.slope, self.amps, self.rotor, self.grain = pick("electric"), pick("slope"), pick("amps"), pick("rotor"), pick("step")
+        self.cap = np.array([robot.dims.get("torque_limits", {}).get(n, 1.) for n in self.names])       # what a torque limit written into a servo leaves of its duty
         self.rating = pick("volts")                     # the voltage each motor's published figures belong to
         jid = lambda n: self.m.joint(n).id
         self.rq = np.array([self.m.jnt_qposadr[jid(n+" rotor")] for n in self.names])
@@ -312,7 +313,7 @@ class Plant:
         w = d.qvel[self.rv].copy()
         seen = self.encoders()
         want = self.kp*(command-seen)
-        duty = np.clip(want, -1, 1)
+        duty = np.clip(want, -self.cap, self.cap)
         force = self.electric*duty*self.volts/self.rating
         d.ctrl[:] = force
         mujoco.mj_step(m, d)

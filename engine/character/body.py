@@ -28,6 +28,7 @@ for folder in ("whole-body", "sizing"):
     if str(HERE.parent/folder) not in sys.path:
         sys.path.append(str(HERE.parent/folder))
 from bay import DATA, SPEC      # noqa: E402
+import arm_command              # noqa: E402
 import blocks                   # noqa: E402
 import cad                      # noqa: E402
 import digits                   # noqa: E402
@@ -66,7 +67,7 @@ def drawn(c):
     servo = lambda j: size.servo_of(c, j)
     z = lambda h: h-L.shoulder
     rows = [Joint("yaw", "torso", "head", (0, 0, z(L.chin)), (0, 0, 1), lim["neck"], servo("neck"))]
-    channels, rest, palms, reach, gears, springs = ["yaw"], [0.], {}, {}, {}, {}
+    channels, rest, palms, reach, gears, springs, torque_limits = ["yaw"], [0.], {}, {}, {}, {}, {}
     for side, s in SIDES:
         p = lambda k: f"{side}_{k}"
         if c["arms"][side] == "geared":
@@ -77,6 +78,7 @@ def drawn(c):
             palms[side], reach[side] = more["palm"], more["reach"]
             gears.update(more["gears"])
             springs.update(more["springs"])
+            torque_limits.update({p(j): arm_command.permille(j)/1000 for j in ("front", "side", "elbow")})
             continue
         palms[side] = f"{side}_forearm", (0., 0., -L.fore)
         rows += [Joint(p("front"), "torso", p("carrier"), (s*L.shoulder_x, 0, 0), (1, 0, 0), lim["shoulder_pitch"], servo("shoulder_pitch")),
@@ -87,7 +89,7 @@ def drawn(c):
     _, sizes = size.body(c)
     heights = dict(crown=c["height_mm"], chin=L.chin, shoulder=L.shoulder, hip=L.hip_pitch, knee=(L.hip_pitch+L.ankle_pitch)/2, ankle=L.ankle_pitch, thigh=L.half)
     dims = dict(id=c["name"], config=c, heights=heights, sizes=sizes, span=sum(abs(j.at[0]) for j in rows if j.name.endswith("_front")), arm=(L.arm, L.fore), rest_upper=dict(zip(channels, rest)), front_gear_deg=0., imu_z=z(L.deck)+4, push_z=.3*z(L.hip_pitch),
-                tip=palms["right"], palms=palms, reach=reach, gears=gears, springs=springs, half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
+                tip=palms["right"], palms=palms, reach=reach, gears=gears, springs=springs, torque_limits=torque_limits, half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
     if c["legs"] == "stand":
         l, w = c["stand_mm"]                                    # length and width, as for a foot and as sizing and blocks.py read it
         rows += [Joint(f"{side}_stand", "torso", f"{side}_foot", (0, 0, -L.shoulder), (0, 1, 0), (0, 0), fixed=True) for side, _ in SIDES]

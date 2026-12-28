@@ -6,6 +6,7 @@ import itertools
 import json
 import math
 from pathlib import Path
+import random
 import re
 import sys
 import tempfile
@@ -356,7 +357,7 @@ class Choice(unittest.TestCase):
             self.assertEqual(robot.dims["config"]["arms"], dict(right="fork", left="fork"))
             self.assertEqual(sum(s.kind == "designed" for s in body.solids(robot)), parts)
             self.assertAlmostEqual(mass.table(robot)["total_g"], grams, delta=.6)
-            self.assertFalse(robot.dims["gears"] or robot.dims["springs"])
+            self.assertFalse(robot.dims["gears"] or robot.dims["springs"] or robot.dims["torque_limits"])
 
 
 class Commands(unittest.TestCase):
@@ -447,7 +448,7 @@ class Commands(unittest.TestCase):
             self.assertEqual(a.off, {"elbow"})
 
     def test_a_sound_servo_may_be_turned_round_in_full_swing(self):
-        for late in (1, 2, 3):                                  # reports behind, of 20 ms each. In the simulation it is 32 ms at most
+        for late in (1, 2, 3):                                  # reports behind, of 20 ms each. In the simulation it is 35 ms at most
             for there, back in ((100, 10), (100, 40), (100, 101)):
                 for cut in np.arange(.06, .6, .02):
                     a = self.arm()
@@ -470,6 +471,32 @@ class Commands(unittest.TestCase):
             self.assertAlmostEqual(told.tell, 1500+s*90/geared.RATIO*ac.STEP_US)
             self.assertTrue(ac.SERVO["pulse_us"][0] <= told.tell <= ac.SERVO["pulse_us"][1])
             self.assertAlmostEqual(a.report("elbow", a.at(end)["elbow"].tell), 10, delta=.1)
+
+    def test_an_arm_points_at_its_target_or_says_that_it_cannot(self):
+        draw = random.Random(3)
+        for kind, wrist in (("geared", "turn"), ("fork", "fixed")):
+            a = ac.Arm(kind, wrist, hang=16 if kind == "geared" else None)
+
+            def beside(pose, target):
+                palm, _, way = a.where(pose)
+                to = np.subtract(target, palm)
+                return math.degrees(math.acos(min(1., float(np.dot(way, to/np.linalg.norm(to))))))
+            for _ in range(80):                                 # something that an allowed pose points at has to be found
+                q = dict(front=draw.uniform(*a.limits["front"]), side=draw.uniform(*a.limits["side"]), elbow=15.)
+                palm, _, way = a.where(q)
+                target = np.add(palm, np.multiply(way, draw.uniform(150, 800)))
+                self.assertLess(beside(a.point_at(target), target), .5, (kind, q))
+            refused = 0
+            for _ in range(80):                                 # and anything else is refused, never answered with another direction
+                target = [draw.uniform(-600, 600) for _ in range(3)]
+                try:
+                    self.assertLess(beside(a.point_at(target), target), .5, (kind, target))
+                except ac.Unsupported:
+                    refused += 1
+            self.assertTrue(10 < refused < 80, refused)
+            for target in ((0, -300, 0), (0, 0, 0)):
+                with self.assertRaises(ac.Unsupported):
+                    a.point_at(target)
 
     def test_a_calibrated_arm_uses_its_own_zero(self):
         a = self.arm(calibration=ac.Calibration(zero=dict(front=2048, side=2100, elbow=2048), turned=("elbow",), wrist_us=1520))
@@ -539,7 +566,7 @@ class Rod(unittest.TestCase):
                 off = {b.at[j] for j in b.arm.off}              # what is switched off turns freely, the others still brake
                 self.assertEqual(len(off), kind in ("servo runs backward", "blocked wrist"))
                 self.assertEqual({i for i, v in enumerate(b.p.m.dof_damping[b.p.rv]) if v == 0}, off)
-                self.assertEqual((r["knock_deg_s"] > 100, r["knock_when_off"]), (kind != "elbow falls silent", kind == "servo runs backward"), r)
+                self.assertEqual((r["knock_deg_s"] > 100, r["knock_when_off"]), (kind != "elbow falls silent", False), r)
                 limit = ac.DRIVE["torque_mNm"]["turn" if "wrist" in kind else "elbow"]
                 self.assertLess(r["push_mNm"], limit*1.25, r)   # its friction comes on top of the limit
                 if kind.startswith("blocked"):
@@ -552,8 +579,29 @@ class Rod(unittest.TestCase):
                 low, high = b.arm.limits[j]
                 b.begin({**b.arm.pose("rest"), j: low})
                 b.arm.ask({j: high}, b.p.d.time)
-                b.run(1.5, listen=True)
+                behind = []
+                b.run(1.5, listen=True, each=lambda b, t: behind.append(abs(b.arm.deg(j, t)-math.degrees(b.p.d.qpos[b.p.lq[b.at[j]]]))))
                 self.assertIsNone(b.fault)
+                self.assertLess(max(behind), 8.)                # any faster, and the motor cannot follow with its torque limit
+
+    def test_the_torque_limit_that_is_sent_holds_in_every_simulation(self):
+        b, g = arm_bench.Joints(arm_bench.OURS), arm_bench.Grip({j: ac.POSES["present"][j] for j in ac.JOINTS}, arm_bench.PROPS["rod"])
+        whole = pl.Plant(*arm_bench.ready(arm_bench.OURS))
+        for j in ("front", "side", "elbow"):
+            for side in ("left", "right"):
+                sent = b.arm.at(0.)[j].limit/1000
+                k = whole.names.index(f"{side}_{j}")
+                self.assertAlmostEqual(whole.cap[k], sent)
+                d = whole.d.qpos[whole.rq].copy()
+                d[k] += 1.
+                self.assertAlmostEqual(whole.advance(d)[1][k], sent, places=3)
+            k = g.names.index(f"right_{j}")
+            g.arm.plan[j] = [(-math.inf, -math.inf, 0., g.arm.limits[j][1 if g.start[f"right_{j}"] < 50 else 0])]
+        g.go(.02)
+        for j in ("front", "side", "elbow"):
+            k = g.names.index(f"right_{j}")
+            self.assertAlmostEqual(abs(g.d.ctrl[k])/g.electric[k]/g.volts, b.arm.at(0.)[j].limit/1000, places=3, msg=j)
+        self.assertEqual({float(whole.cap[k]) for k, n in enumerate(whole.names) if n.split("_")[-1] not in ("front", "side", "elbow")}, {1.})
 
     def test_a_simulated_arm_may_be_turned_round_in_full_swing(self):
         for j, there, back, cut in (("elbow", 100, 10, .3), ("front", 100, -20, .4), ("side", 90, 20, .3)):

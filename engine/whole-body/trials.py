@@ -224,7 +224,7 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
         square += out*out
         peak = np.maximum(peak, abs(out))
         fast = np.maximum(fast, abs(w))
-        sat += abs(want) >= 1
+        sat += abs(want) >= p.cap
         amps_fine[i], whole[i] = amps, amps+float(p.lost@np.abs(w))
         electric += amps*p.volts*step
         mechanical += float(np.maximum(out*w, 0).sum())*step

@@ -99,7 +99,7 @@ Clamp the **arm flange** to the table. The real yoke screws onto it. The **dummy
 | --- | --- | --- | --- | --- |
 | **a. No power** | Bend by hand | Any place that drags, both stops, the wire loop behind the elbow | Free from 0 to 118°, the loop catches nowhere | It has to be forced |
 | **b. First power** | 6 V, **limited to 0.3 A**, torque limit of the servo at 30%, moves of 2 s | Current, direction, middle | It turns the way the software says. Below 0.2 A | It turns the wrong way, clicks, or the supply reaches its limit |
-| **c. Under load** | 0.8 A, limit 180 mN·m, with PETG gears 138. 20 g on the peg at 60 mm | Angle asked and reached, up and down, by a camera from the side | Within 1.5°, no jump at the turn | A tooth jumps, the case is above 60 °C |
+| **c. Under load** | 0.8 A, limit 180 mN·m, with PETG gears 138 and at most 160°/s. 20 g on the peg at 60 mm | Angle asked and reached, up and down, by a camera from the side | Within 1.5°, no jump at the turn | A tooth jumps, the case is above 60 °C |
 | **d. Held back** | Hold the forearm with a stick, never with a finger | When does the software let go? | Within 1 s | It pushes on |
 | **e. Many times** | 1000 bends of 60° without anybody touching it, but with somebody beside it | Play as in step 1, warmth | Play grows by less than 0.3°, case below 50 °C | Smell, dust, noise that grows |
 
