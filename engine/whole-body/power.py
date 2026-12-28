@@ -228,7 +228,7 @@ def tell(c, found):
     if not found["need"]:
         return print(f"{c['name']}: {says(found)}")
     n, s = found["need"], found["need"]["servos"]
-    print(f"{c['name']}: {sum(servos(c).values())} servos ({', '.join(f'{k} {v}' for v, k in servos(c).items())}) on one {n['volts']:g} V line, {c['battery_cells']} cells in a row, {pack_g(c):g} g\n")
+    print(f"{c['name']}: {sum(servos(c).values())} servos ({', '.join(f'{k} {v}' for v, k in servos(c).items())}){f' and {wrists(c)} small ones in the wrists' if wrists(c) else ''} on one {n['volts']:g} V line, {c['battery_cells']} cells in a row, {pack_g(c):g} g\n")
     print(f"{'':46} {'for seconds':>12} {'at most':>9}   where from")
     print(f"{'servos, in ' + str(n['trials']) + ' trials':46} {s['busy']:10.2f} A {s['peak']:7.2f} A   simulated: {s['busy_in']}; {s['peak_in']}")
     spare = BOOK["servo_spare"]["value"]-1
