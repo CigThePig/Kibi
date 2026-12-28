@@ -275,13 +275,13 @@ So the new arm moves as well as the old one, no better. The springs do what they
 | Power goes with the arm out level, new arm, springs broken | Falls to its side in 0.23 s, palm at most 0.92 m/s |
 | Power goes with the arm out level, present arm | Falls to its side in 0.24 s, palm at most 0.83 m/s |
 | Wrong zero | Refuses to start: The right side reports 130 deg and can only be between 9 and 110. Its zero is wrong, or its horn sits on another tooth. Calibrate it before it moves |
-| Blocked elbow | Hits it at 232°/s, then pushes with 190 mN·m. Noticed after 0.54 s, lets go |
+| Blocked elbow | Hits it at 232°/s, then pushes with 191 mN·m. Noticed after 0.82 s, lets go |
 | Servo runs backward | Noticed after 0.20 s, lets go. Then it runs on without a brake and hits its end at 199°/s |
 | Elbow falls silent | Noticed after 0.30 s, lets go. Pushes with 7 mN·m until then |
 | Blocked wrist | Hits it at 222°/s, then pushes with 37 mN·m. Noticed after 0.80 s, lets go |
 <!-- faults: end -->
 
-The command layer, [arm_command.py](../../engine/character/arm_command.py), finds these five faults by itself. It asks 50 times a second where each joint is, and lets go of an arm that runs the wrong way, stands still against something or stops answering. It then refuses every new move until somebody clears the fault. The wrist servo cannot report its angle, so only its current tells that it is blocked. The layer also refuses a calibration with which a servo would have to turn beyond its last count.
+The command layer, [arm_command.py](../../engine/character/arm_command.py), finds these five faults by itself. It asks 50 times a second where each joint is, and lets go of an arm that runs the wrong way, stands still against something or stops answering. It then refuses every new move until somebody clears the fault. The wrist servo cannot report its angle, so only its current tells that it is blocked. The times in the table count from the start of the move. The elbow meets the block after 0.45 s, so it pushes for just under 0.4 s before it lets go. A sound servo always runs a little behind, in the simulation up to 32 ms, and the layer allows 60 ms before it counts a joint as held. The first real arm has to show how much it is there. The layer also refuses a calibration with which a servo would have to turn beyond its last count.
 
 ## What goes together
 

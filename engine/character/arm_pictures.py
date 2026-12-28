@@ -490,7 +490,7 @@ def failures(out, crew):
         t = lost(s)
         tiles.append((title, note, moment(s, t, new, side, size, 4., near(s, t)+np.array([0, 0, -14]), bust=True)))
     tiles.append(("The rod slips at full speed", f"{slow['fast']['slip_mm']:.1f} mm after two fast turns, 4 mm are allowed.\nTurned in steps it slips {slow['slip_mm']:.1f} mm", moment(rod, last(rod), new, side, size, 5., near(rod, last(rod)), bust=True)))
-    tiles.append(("The forearm is held", f"the servo pushes for {held_s:.2f} s, then the software\nnotices and lets go", moment(stuck, .5, new, pic.look(80, 8), size, 3.6, near(stuck, .5)+np.array([0, -30, 10]), more=[("stick", "", tube([near(stuck, .5)+[-60, 9, 17], near(stuck, .5)+[60, 9, 17]], 3.), "#7a5a3a")], bust=True)))
+    tiles.append(("The forearm is held", f"{held_s:.2f} s into the move the software\nnotices, and the elbow lets go", moment(stuck, .5, new, pic.look(80, 8), size, 3.6, near(stuck, .5)+np.array([0, -30, 10]), more=[("stick", "", tube([near(stuck, .5)+[-60, 9, 17], near(stuck, .5)+[60, 9, 17]], 3.), "#7a5a3a")], bust=True)))
     now = everywhere(dict(front=125, side=15, elbow=10, turn=0))
     f = new.frames(now)["right_upper"][1]
     tiles.append(("Too far forward", "at 125° the arm would go into the hair. The joint\nhas no stop, only the limit of the servo at 110°", job(new.at(now), pic.look(70, 6), size, 3.2, f+np.array([0, 10, 25]))))

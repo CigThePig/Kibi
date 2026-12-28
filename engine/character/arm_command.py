@@ -188,11 +188,13 @@ class Arm:
 
     def deg(self, j, t):
         """Where a joint is told to be at the time t."""
-        out = self.plan[j][0][2]
-        for a, b, start, stop in self.plan[j]:
-            if t >= a:
-                out = start+(stop-start)*soft((t-a)/(b-a) if b > a else 1.)
+        a, b, start, stop = self.leg(j, t)
+        out = start+(stop-start)*soft((t-a)/(b-a) if b > a else float(t >= a))
         return min(max(out, self.limits[j][0]), self.limits[j][1])
+
+    def leg(self, j, t):
+        """The stretch of its plan that a joint is on at the time t: when it starts and ends, and from where to where it goes."""
+        return next((v for v in reversed(self.plan[j]) if t >= v[0]), self.plan[j][0])
 
     def way(self, j):
         return WAY[j]*(1 if self.side == "right" or j == "elbow" and self.kind == "geared" else -1)*(-1 if j in self.calibration.turned else 1)*(-1 if j == "elbow" and self.kind == "fork" else 1)
@@ -225,18 +227,21 @@ class Arm:
                     return self.fault
                 continue
             self.answered[j] = now
-            want, move = self.deg(j, now), self.plan[j][0][:2]
-            if self.starts.get(j, (None,))[0] != move:          # a new move, and where the joint is as it starts
-                self.starts[j] = move, seen[j]
-            asked, gone = want-self.plan[j][0][2], seen[j]-self.starts[j][1]
+            want, (_, _, start, stop) = self.deg(j, now), self.leg(j, now)
+            way = int(stop > start)-int(stop < start)
+            if j not in self.starts or way and way != self.starts[j][0]:    # it turns round here. Pauses and further steps the same way count as one move
+                self.starts[j] = way, start, way*min(way*seen[j], way*start)    # in full swing it lags behind, and first has to get to where it turns
+            asked, gone = want-self.starts[j][1], seen[j]-self.starts[j][2]
             if abs(asked) > DRIVE["wrong_way_deg"] and gone*asked < 0 and abs(gone) > DRIVE["wrong_way_deg"]:
                 self.off.add(j)
                 self.stop(now, f"{j} runs the wrong way. Its servo is off. It is either turned in the calibration or has lost its zero", hold=None)
                 return self.fault
-            if abs(want-seen[j]) > DRIVE["blocked_deg"]:
+            was = self.deg(j, now-DRIVE["late_s"])              # a sound servo runs a little behind, and in a fast move that is many deg
+            astray = max(min(want, was)-seen[j], seen[j]-max(want, was))
+            if astray > DRIVE["blocked_deg"]:
                 self.late.setdefault(j, now)
                 if now-self.late[j] >= DRIVE["blocked_s"]:
-                    self.stop(now, f"{j} is {abs(want-seen[j]):.0f} deg from where it should be. Something holds it, or a gear slips", hold=seen)
+                    self.stop(now, f"{j} is {astray:.0f} deg from where it should be. Something holds it, or a gear slips", hold=seen)
                     return self.fault
             else:
                 self.late.pop(j, None)

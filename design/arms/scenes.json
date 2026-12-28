@@ -46,8 +46,8 @@
     }
   },
   "drive": {
-    "note": "How fast and how strong the command layer lets each joint move. deg/s and mN.m at the joint. torque_mNm goes into the servo's own torque limit. Both ours.",
+    "note": "How fast and how strong the command layer lets each joint move. deg/s and mN.m at the joint. torque_mNm goes into the servo's own torque limit. Both ours. late_s: how long a sound servo may run behind, about twice as long as in the simulation.",
     "fastest": {"front": 240, "side": 240, "elbow": 300, "turn": 400}, "torque_mNm": {"front": 200, "side": 180, "elbow": 180, "turn": 35},
-    "silent_s": 0.3, "blocked_deg": 6, "blocked_s": 0.3, "wrong_way_deg": 4, "outside_deg": 3, "blocked_a": 0.35, "blocked_wrist_s": 0.5, "retreat_deg": 3
+    "silent_s": 0.3, "late_s": 0.06, "blocked_deg": 6, "blocked_s": 0.3, "wrong_way_deg": 4, "outside_deg": 3, "blocked_a": 0.35, "blocked_wrist_s": 0.5, "retreat_deg": 3
   }
 }

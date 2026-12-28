@@ -417,6 +417,49 @@ class Commands(unittest.TestCase):
         with self.assertRaises(ac.BadZero):
             self.arm().wake(dict(front=0, side=140, elbow=10))
 
+    def test_a_servo_that_runs_backward_on_any_stretch_of_a_scene_is_switched_off(self):
+        scene, still = dict(elbow=[[0, 10], [1, 80], [1.5, 80], [2.5, 30], [3.5, 100]]), dict(front=0., side=16.)
+        for begins, wrong_from in ((0., 10.), (1.5, 80.), (2.5, 30.), (9., None)):
+            a, told = self.arm(), []
+            a.follow(scene)
+            for t in np.arange(0, 4, .02):
+                want = a.deg("elbow", max(t-.04, 0))            # a sound servo comes 40 ms late
+                told.append(want if t < begins else 2*wrong_from-want)
+                if a.feel(dict(still, elbow=told[-1]), t):
+                    break
+            if wrong_from is None:
+                self.assertIsNone(a.fault)
+                continue
+            self.assertRegex(a.fault, "wrong way")
+            self.assertEqual(a.off, {"elbow"})
+            self.assertIsNone(a.at(t)["elbow"].tell)
+            self.assertLess(t-begins, .4)
+            self.assertLess(abs(told[-1]-wrong_from), 12)
+
+    def test_a_servo_that_runs_backward_in_small_steps_is_switched_off(self):
+        for points in ([[.12*i, 10+3*i] for i in range(17)], [[.15*i, 10+3*((i+1)//2)] for i in range(33)]):     # one after the other, and with pauses
+            a = self.arm()
+            a.follow(dict(elbow=points))
+            for t in np.arange(0, 7, .02):
+                if a.feel(dict(front=0., side=16., elbow=20-a.deg("elbow", max(t-.04, 0))), t):
+                    break
+            self.assertRegex(a.fault, "wrong way")
+            self.assertEqual(a.off, {"elbow"})
+
+    def test_a_sound_servo_may_be_turned_round_in_full_swing(self):
+        for late in (1, 2, 3):                                  # reports behind, of 20 ms each. In the simulation it is 32 ms at most
+            for there, back in ((100, 10), (100, 40), (100, 101)):
+                for cut in np.arange(.06, .6, .02):
+                    a = self.arm()
+                    a.ask(dict(elbow=there), 0.)
+                    told, turned = [10.]*late, False
+                    for t in np.arange(0, 2, .02):
+                        if t >= cut and not turned:
+                            a.ask(dict(elbow=back), t)
+                            turned = True
+                        told.append(a.deg("elbow", t))
+                        self.assertIsNone(a.feel(dict(front=0., side=16., elbow=told[-1-late]), t), (late, there, back, cut))
+
     def test_the_wrist_gets_no_pulse_before_it_is_asked_and_turns_its_servo_by_less(self):
         for side, s in (("right", 1), ("left", -1)):
             a = self.arm(side=side)
@@ -501,6 +544,28 @@ class Rod(unittest.TestCase):
                 self.assertLess(r["push_mNm"], limit*1.25, r)   # its friction comes on top of the limit
                 if kind.startswith("blocked"):
                     self.assertGreater(r["push_mNm"], limit*.8, r)
+
+    def test_a_simulated_arm_may_make_its_longest_move_at_full_speed(self):
+        for j in ("front", "side", "elbow"):
+            with self.subTest(j):
+                b = arm_bench.Joints(arm_bench.OURS)
+                low, high = b.arm.limits[j]
+                b.begin({**b.arm.pose("rest"), j: low})
+                b.arm.ask({j: high}, b.p.d.time)
+                b.run(1.5, listen=True)
+                self.assertIsNone(b.fault)
+
+    def test_a_simulated_arm_may_be_turned_round_in_full_swing(self):
+        for j, there, back, cut in (("elbow", 100, 10, .3), ("front", 100, -20, .4), ("side", 90, 20, .3)):
+            with self.subTest(j):
+                b = arm_bench.Joints(arm_bench.OURS)
+                b.begin({**b.arm.pose("rest"), j: 20})
+                b.arm.ask({j: there}, b.p.d.time)
+                b.run(cut, listen=True)
+                b.arm.ask({j: back}, b.p.d.time)
+                b.run(1., listen=True)
+                self.assertIsNone(b.fault)
+                self.assertAlmostEqual(math.degrees(b.p.d.qpos[b.p.lq[b.at[j]]]), back, delta=4)
 
     def test_a_grip_that_blows_up_says_nothing(self):
         g = arm_bench.Grip({j: ac.POSES["present"][j] for j in ac.JOINTS}, arm_bench.PROPS["rod"])
