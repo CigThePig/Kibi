@@ -77,8 +77,8 @@
     "articulate": {
       "why": "An experiment: expressive with slim geared arms whose wrists turn the hand. The arms hang closer to the body. character and expressive stay as they are.",
       "like": "character", "hands": {"right": "one", "left": "one"}, "arms": {"right": "geared", "left": "geared"}, "wrists": {"right": "turn", "left": "turn"},
-      "shoulder_span_mm": 89.6, "hang_deg": 12, "limits": {"shoulder_roll": [9, 110], "elbow": [0, 118]},
-      "moves": {"wave_out_deg": 25}, "control": {"ankle_p": 0.8, "ankle_d": 0.07, "ankle_i": 2.0}
+      "shoulder_span_mm": 89.6, "hang_deg": 15, "limits": {"shoulder_roll": [9, 110], "elbow": [0, 118]},
+      "moves": {"wave_out_deg": 25, "wave_turn_deg": 26}, "control": {"ankle_p": 0.8, "ankle_d": 0.07, "ankle_i": 2.0}
     }
   }
 }

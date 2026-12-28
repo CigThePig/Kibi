@@ -89,6 +89,12 @@ def held(j):
     return f' quat="{math.cos(a):.12g} {" ".join(f"{math.sin(a)*x:.12g}" for x in j.axis)}"' if j.fixed and j.hold else ""
 
 
+def sprung(robot, j):
+    """The spring around a joint, for its tag in a model. It pushes the joint back to 0, and is wound up already when it gets there."""
+    s = robot.dims.get("springs", {}).get(j.name)
+    return f' stiffness="{s["rate"]*MM*180/math.pi:.9g}" springref="{-math.radians(s["zero"]/s["rate"]):.9g}"' if s else ""
+
+
 def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     """The whole model as text, so it can be read, diffed and saved. planner drops the floor, play and rotors."""
     c = settings(case)
@@ -144,7 +150,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
                 body(j.child)
                 put('</body>')
                 continue
-            put(f'<joint name="{j.name}" type="hinge" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.9g} {math.radians(j.limits[1]):.9g}" solreflimit="0.004 1" {HARD_L} armature="1e-7"/>')
+            put(f'<joint name="{j.name}" type="hinge" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.9g} {math.radians(j.limits[1]):.9g}" solreflimit="0.004 1" {HARD_L} armature="1e-7"{sprung(robot, j)}/>')
             if j.play and not planner:
                 half = math.radians(c["link_play_deg"])/2
                 put(f'<joint name="{j.child} roll play" type="hinge" axis="0 1 0" range="{-half:.9g} {half:.9g}" solreflimit="0.002 1" {HARD_L} armature="1e-7" damping="1e-5"/>')

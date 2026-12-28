@@ -12,6 +12,10 @@
   },
   "upper": {"note": "long: shoulder axis to elbow axis. Both servos lie side by side in between, one output up and one down. apart: between their output shafts.", "long": 58.5, "apart": 12.1, "wall": 1.4},
   "bearing": {"note": "MR63ZZ, 3 x 6 x 2.5 mm. Two in the shoulder and two in the elbow.", "bore": 1.5, "outer": 3.0, "wide": 2.5, "inner_ring": 2.05, "mass_g": 0.35},
+  "spring": {
+    "note": "One torsion spring around each hinge, inside the bevel gears. It always pushes the way the weight of a hanging arm does, so the teeth stay on one side and their play does not show. wire, mean and turns are what to order or to wind. from, to: where the coil lies along the axis of the joint, from the point where the gear axes meet. at_zero_mNm: its torque with the joint at 0, set by where its two ends hook in. It is weak at the shoulder, because the servo there has little to spare.",
+    "wire": 0.45, "mean": 11.0, "turns": 9, "from": 0.1, "to": 6.7, "modulus_gpa": 203, "notch_deg": 29, "elbow_leg_deg": -45, "at_zero_mNm": {"shoulder": 1.35, "elbow": 4.6}
+  },
   "wrist": {
     "note": "Everything in the frame of the hand: z counts up from the lower end of the socket. behind: how far the axis of the wrist lies behind that of the elbow. motor: where the shaft of the wrist servo stands, seen from the axis of the wrist.",
     "behind": 5.79, "motor": [-2.263, -11.02], "module": 0.75, "teeth": [18, 12], "pressure_deg": 25, "play": 0.1,

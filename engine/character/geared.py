@@ -16,7 +16,7 @@ from kit import at, box, cyl, extrude, join, largest, placed, ring
 
 DATA = Path(__file__).resolve().parents[2]/"design"/"arms"/"arms.json"
 SPEC = json.loads(DATA.read_text(encoding="utf-8"))
-G, S, U, B, W = (SPEC[k] for k in ("gear", "shoulder", "upper", "bearing", "wrist"))
+G, S, U, B, W, C = (SPEC[k] for k in ("gear", "shoulder", "upper", "bearing", "wrist", "spring"))
 HANDS = json.loads((DATA.parents[1]/"hands"/"hands.json").read_text(encoding="utf-8"))
 I, D = HANDS["interface"], HANDS["servo"]
 STEEL = 7.85
@@ -36,6 +36,7 @@ PIN = 1.5                                                       # radius of the 
 
 WRIST_SERVO = "FS0307"
 INSIDE = ("rollgear", "elbowgear", "wristgear")                # links that turn with a servo, behind guards and shells
+LINKS = ("carrier", "upper", "forearm", "hand", *INSIDE)
 
 
 def wrist_servo():
@@ -50,6 +51,19 @@ def stage(where):
     t, k = SPEC["stage"], 1. if where != "wrist" else RATIO
     r = MOTOR.r/k if where == "wrist" else BEVEL.mean
     return dict(ratio=k, play_deg=round(math.degrees(t["play_mm"]/r), 3), efficiency=t["efficiency"])
+
+
+def spring(where):
+    """The torsion spring around a hinge: torque in mN.m with the joint at 0, and how much more for each deg. It pushes the joint back to 0. Then the bending stress in its wire at the end of the travel, in MPa."""
+    rate = C["modulus_gpa"]*1e3*C["wire"]**4/(10.8*C["mean"]*C["turns"])/360
+    zero, far = C["at_zero_mNm"][where], SPEC["limits"][{"shoulder": "shoulder_roll", "elbow": "elbow"}[where]][1]
+    return dict(zero=zero, rate=round(rate, 5), stress=round(32*(zero+rate*far)/(math.pi*C["wire"]**3)))
+
+
+def told(side, wrist, grams):
+    """One line about an arm for the list of a body."""
+    how = f"The wrist turns the hand by {-SPEC['limits']['wrist_turn'][0]} deg to both sides, with a {WRIST_SERVO} of its own" if wrist == "turn" else f"The hand is set by hand in steps of {360/W['teeth'][1]:g} deg and stands at {0 if wrist == 'fixed' else wrist:g}"
+    return f"{side} arm: geared, {grams:.0f} g without the hand. {SPEC['arms']['geared']}. {how}"
 
 
 class Arm:
@@ -118,7 +132,25 @@ def ring_gear():
     s = BEVEL.solid(bore=G["ring_bore"], base=G["ring_base"], rim=9.0)
     h = math.radians(G["ring_deg"]/2)
     keep = extrude([(0, 0), (99*math.cos(h), -99*math.sin(h)), (199, -99), (199, 99), (99*math.cos(h), 99*math.sin(h))], "z", -99, 9)
-    return largest(s.intersect(keep).cut(*[cyl("z", .85, -SEAT-1, -SEAT+3.2, p) for p in ring_spots()]))
+    notch = box((G["ring_bore"]-1, -.36, -SEAT+2.4), (C["mean"]/2+.4, .36, 0)).rotate(kit.V(0, 0, 0), kit.V(0, 0, 1), C["notch_deg"])       # one end of the spring slips in from the open side
+    return largest(s.intersect(keep).cut(notch, *[cyl("z", .85, -SEAT-1, -SEAT+3.2, p) for p in ring_spots()]))
+
+
+COIL = f"1 torsion spring, {C['wire']:g} mm wire, {C['mean']+C['wire']:g} mm outside, {C['turns']:g} turns, half of them wound left"
+
+
+def coil(leg, left):
+    """The turns of a spring in the frame of a ring, with the joint at 0. They start at the notch of the ring and end at the angle leg."""
+    r, low, high, start = C["mean"]/2, -C["to"], -C["from"], C["notch_deg"]
+    turns = C["turns"]+((start-leg if left else leg-start)/360) % 1
+    path = cq.Wire.makeHelix((high-low)/turns, high-low, r, lefthand=left).moved(cq.Location(kit.V(0, 0, low)))
+    return cq.Workplane("XZ", origin=(r, 0, low)).circle(C["wire"]/2).sweep(cq.Workplane(obj=path), isFrenet=True).val().rotate(kit.V(0, 0, 0), kit.V(0, 0, 1), start)
+
+
+def hook():
+    """The end of the spring that sits in the notch of the ring gear, in the frame of the ring. It turns with the ring, so it is a part of its own here."""
+    k = math.radians(C["notch_deg"])
+    return cyl("z", C["wire"]/2, -SEAT+2.7, -C["to"]-.02, (C["mean"]/2*math.cos(k), C["mean"]/2*math.sin(k)))
 
 
 def ring_spots():
@@ -181,6 +213,7 @@ def shoulder(add, A):
     cuts.append(cyl("x", j["centre_hole"], hx-9, 0))
     add("shoulder yoke", "carrier", kit.solid(body.cut(*cuts)), colour="shell", module="arm frame", note="Screws onto the horn of the shoulder pitch servo. The arm hangs between its two plates. The ring gear sits on the front one")
     add("shoulder ring gear", "carrier", turned(ring_gear()), module="arm frame", material="gear", note="Stands still. The pinion of the roll servo climbs around it")
+    add("shoulder spring hook", "carrier", turned(hook()), "provisional", "gear", density=STEEL, module="arm frame", note="End of the shoulder spring, in the notch of the ring gear")
     add("shoulder ring screws", "carrier", cq.Compound.makeCompound([turned(s) for s in screws]), "supplier", "metal", density=STEEL, module="arm frame", note="3 x M2 x 4 countersunk")
     add("shoulder pitch horn", "carrier", placed(P.horn(), (hx-(P.face-P.mid), 0, 0)), "supplier", "metal", mass=P.s["horn"]["mass_g"], module="servos", note=P.s["horn"]["name"])
     seat = hx+hub-j["m2_head"][1]
@@ -209,12 +242,14 @@ def upper(add, A):
     low = -A.long
     d = lambda v: a+v
     # Room for a column of servo each, and rounds around the horns.
-    col_a = box((x0-w, y0-w, A.low_a-g-w), (m+.3, y1+w, A.top_a+g+1.35))
-    col_b = box((m-.3, y0-w, A.low_b-g-1.35), (x1+w, y1+w, A.top_b+g+w))
+    col_a = box((x0-w, y0-w, A.low_a-g-w), (m, y1+w, A.top_a+g+1.35))
+    col_b = box((m, y0-w, A.low_b-g-1.35), (x1+w, y1+w, A.top_b+g+w))
     skirt = 9.35
     keep = box((x0-w, -99, -99), (x1+w, 99, 99))
-    round_a = cyl("z", skirt+1.2, A.top_a, -HORN-.3, (0, a)).intersect(keep)
-    round_b = cyl("z", skirt+1.2, low+HORN+.3, A.low_b, (A.apart, a)).intersect(keep)
+    spine = cq.Workplane(obj=box((m-4, y0-w-.62, A.low_a+.5), (m+4, y0-w+.2, A.top_b-.5))).edges("|Z and <Y").fillet(.5).val()      # the wall behind the groove of the leads
+    wide = BEVEL.tip+.25+.85
+    round_a = cyl("z", wide, A.top_a, -HORN-.3, (0, a)).intersect(keep)
+    round_b = cyl("z", wide, low+HORN+.3, A.low_b, (A.apart, a)).intersect(keep)
     body = cq.Workplane(obj=join(col_a, col_b)).edges("|Z").edges("<X or >X").fillet(2.4).val()
     # Ear behind the roll pinion, with a sleeve for both bearings that reaches over the pinion.
     e0, e1 = d(-EAR-CHEEK-.1), d(-EAR)
@@ -228,15 +263,15 @@ def upper(add, A):
     rise = a-EAR-2.3
     bracket = join(cyl("x", 4.6, X+c0, X+c1, (a, low)), box((X+c0, rise, low-4.6), (X+c1, a, low+4.6)), box((X+c0-4.5, rise, low-4.6), (X+c1, a-EAR, A.low_b)), box((X+1, rise, low+1.95), (X+4.5, a-7.8, low+4.4)), cyl("x", B["inner_ring"], X+c0-.3, X+c0+.1, (a, low)))
     # Four screws from the outer side pull the halves together.
-    y_back, y_front = y0+2.3, y1+w+.7
-    bolts = [(y_back, A.top_b+2.25), (y_back, A.low_a-2.25), (y_front, -24.), (y_front, -35.)]
-    posts = [cyl("x", 2.15, x0, x1, p) for p in bolts[:2]]
-    posts.append(cq.Workplane(obj=box((x0+1.5, y1+w-.6, -40.), (x1-1.5, y_front+2.2, -19.))).edges(">Y").fillet(2.4).val())
+    y_back, y_front = y0+2.3, y1+w+1.55
+    bolts = [(y_back, A.top_b+3.3), (y_back, A.low_a-3.3), (y_front, -24.), (y_front, -35.)]
+    posts = [cyl("x", 2.4, x0, m+3, p) for p in bolts[:2]]
+    posts.append(cq.Workplane(obj=box((x0+1.5, y1+w-.6, -38.3), (m+3, y_front+2.4, -20.7))).edges(">Y and |X").fillet(2.3).val())
     # Guards keep fingers out of the open side of both pinions.
     shield = lambda z0, z1, c: ring("z", BEVEL.tip+1.35, BEVEL.tip+.3, z0, z1, c)
     guard_a = shield(-HORN-1.5, -8.6, (0, a)).intersect(box((3, -99, -99), (99, a+4.5, 0)))
     guard_b = shield(low+6.3, low+HORN+1.5, (X, a)).intersect(join(box((X-3, a-99, -99), (99, a, 0)), box((X, a-1, -99), (99, a+4, 0))))
-    whole = join(body, round_a, round_b, guard_a, guard_b, ear, foot, inner, bracket, *posts)
+    whole = join(body, spine, round_a, round_b, guard_a, guard_b, ear, foot, inner, bracket, *posts)
     cuts = [box((x0, y0, A.low_a-g), (m+.01, y1, A.top_a+g)), box((m-.01, y0, A.low_b-g), (x1, y1, A.top_b+g)),
             cyl("z", 5.7, A.top_a-.1, A.top_a+3, (0, a)), cyl("z", skirt, A.top_a+g+1.35, 0, (0, a)).cut(box((-99, d(-EAR)-99, -99), (99, d(-EAR), 99))),
             cyl("z", 5.7, A.low_b-3, A.low_b+.1, (X, a)), cyl("z", skirt, low+HORN-2, A.low_b-g-1.35, (X, a)),
@@ -247,6 +282,10 @@ def upper(add, A):
     cuts += [cyl("z", BEVEL.tip+.25, -HORN-.3, -5, (0, a)).intersect(box((-99, d(-EAR), -99), (99, 99, -4.65))), cyl("z", BEVEL.tip+.25, low+5, low+HORN+.3, (X, a)).intersect(box((-99, d(-EAR), low+4.65), (99, 99, 99)))]
     # Lead: a groove behind both servos, half in each shell.
     cuts.append(box((m-2.5, y0-.95, A.low_a+1), (m+2.5, y0+.01, A.top_b-1)))
+    # The other end of each spring: through the ear behind the roll pinion, and through the bracket of the elbow.
+    r, wire, k = C["mean"]/2, C["wire"]/2, math.radians(C["elbow_leg_deg"])
+    hooks = [("y", d(-C["from"]), e0+.6, (0, -r)), ("x", X-C["from"], X+c1-.3, (a+r*math.sin(k), low+r*math.cos(k)))]
+    cuts += [cyl(axis, wire+.1, min(p, q)-(axis == "y"), max(p, q)+(axis == "x"), c) for axis, p, q, c in hooks]
     for y, z in bolts:
         cuts += [cyl("x", .85, m-7, m+1, (y, z)), cyl("x", 1.1, m, 99, (y, z)), cyl("x", 2.05, m+3., 99, (y, z))]
     # keep the ear and the sleeve that the rooms above would cut
@@ -260,6 +299,11 @@ def upper(add, A):
     bearings = [ball_bearing("y", e0, B, (0, 0)), ball_bearing("y", d(NEAR-B["wide"]), B, (0, 0))]
     add("shoulder bearings", "upper", cq.Compound.makeCompound(bearings), "supplier", "gear", mass=2*B["mass_g"], module="arm frame", note="2 ball bearings MR63ZZ, 3 x 6 x 2.5 mm")
     add("shoulder spacer", "upper", ring("y", 2., 1.6, e0+B["wide"], d(NEAR-B["wide"])), "supplier", "gear", density=8.5, module="arm frame", note=f"Brass tube 4 x 3.2 mm, {d(NEAR-B['wide'])-e0-B['wide']:.1f} mm long, between the inner rings")
+    # Springs that keep the teeth of both gears on one side.
+    legs = [cyl(axis, wire, min(p, q), max(p, q), c) for axis, p, q, c in hooks]
+    coils = [at_shoulder(coil(-G["ring_at"]["shoulder"], False), a), at(at_elbow(coil(G["ring_at"]["elbow"]-C["elbow_leg_deg"], True), 0), X, a, low)]
+    for name, c, leg in zip(("shoulder", "elbow"), coils, legs):
+        add(f"{name} spring", "upper", cq.Compound.makeCompound([c, leg]), "supplier", "gear", density=STEEL, module="arm frame", note=f"{COIL}. Around the {name}, between the arms of the gears. It keeps their teeth on one side")
     # Axle of the elbow.
     head = X+c1+.5
     axle = join(cyl("x", PIN-.02, head-25, head, (a, low)), cyl("x", 2.85, head, head+1.65, (a, low)), ring("x", 3.4, PIN, X+c1, head, (a, low)), at(Bay.hexagon(5.5, -1.8, 0), X-b1+1.85, a, low))
@@ -304,7 +348,7 @@ def forearm(add, A, wrist):
     for s in (-1, 1):
         p = [(r*math.sin(s*(reach+t)), r*math.cos(reach+t)) for r, t in ((W["cup"]+.35, 0), (W["cup"]+2.6, 0), (W["cup"]+2.6, .3), (W["cup"]+.35, .3))]
         stops.append(w(extrude(p, "z", W["cup_top"]-2.6, low+.5)))
-    lug = box((X+1., -EAR+.45, -1.6), (X+4.5, -4, 1.6))         # stops the elbow 2 deg behind straight, at a step in the bracket of the upper arm
+    lug = box((X+1., -EAR+.45, -5.2), (X+4.5, -4, 1.6))         # stops the elbow 2 deg behind straight, at a step in the bracket of the upper arm
     body = join(sleeve, front, side_in, side_out, tube, floor, *posts, *stops, lug)
     cuts = [cyl("x", 2.4, plate-1, end+1), cyl("x", B["outer"], plate-1, plate+B["wide"]), cyl("x", B["outer"], end-B["wide"], end+1),
             w(cyl("z", c["outer"], low-1, high)), w(cyl("z", 4.3, high-1, 99)).intersect(box((-99, -99, -99), (99, 99, hz+deck[1]+.01))),
@@ -314,6 +358,7 @@ def forearm(add, A, wrist):
     seat = lambda s: at_elbow(s, X)
     screws, holes = ring_screws()
     cuts += [seat(h) for h in holes]
+    cuts.append(ring("x", C["mean"]/2+C["wire"]/2+.4, 4.6, X-C["to"]-.5, X+9))        # the spring slides onto the sleeve from the outer end
     pegs = [(m0-ears[2]/2, my), (m1+ears[2]/2, my)]
     cuts += [w(cyl("z", .85, ear_top-1, ear_top+5.6, p)) for p in pegs]
     cuts.append(w(cyl("x", .85, m0-ears[2]-3, m0-.1, SHELL_SPOT)))
@@ -321,6 +366,7 @@ def forearm(add, A, wrist):
     frame = largest(body.cut(*cuts, lead_))
     add("forearm frame", "forearm", frame, module="arm frame", note="Turns on the elbow axle and carries the ring gear, the bearings of the wrist and its servo")
     add("elbow ring gear", "forearm", seat(ring_gear()), module="arm frame", material="gear", note="The same part as in the shoulder. The pinion of the elbow servo turns it, and the forearm with it")
+    add("elbow spring hook", "forearm", seat(hook()), "provisional", "gear", density=STEEL, module="arm frame", note="End of the elbow spring, in the notch of the ring gear")
     add("elbow ring screws", "forearm", cq.Compound.makeCompound([seat(s) for s in screws]), "supplier", "metal", density=STEEL, module="arm frame", note="3 x M2 x 4 countersunk")
     add("elbow bearings", "forearm", cq.Compound.makeCompound([ball_bearing("x", plate, B), ball_bearing("x", end-B["wide"], B)]), "supplier", "gear", mass=2*B["mass_g"], module="arm frame", note="2 ball bearings MR63ZZ, 3 x 6 x 2.5 mm")
     add("elbow spacer", "forearm", ring("x", 2., 1.6, plate+B["wide"], end-B["wide"]), "supplier", "gear", density=8.5, module="arm frame", note=f"Brass tube 4 x 3.2 mm, {end-plate-2*B['wide']:.1f} mm long, between the inner rings")

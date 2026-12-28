@@ -185,6 +185,8 @@ def check(c):
         raise ValueError(f"{c['name']}: moves can hold {' and '.join(MOVES)}, each a number")
     if not all(MOVES[k][0] <= v <= MOVES[k][1] for k, v in c["moves"].items()):
         raise ValueError(f"{c['name']}: moves go from "+", ".join(f"{lo} to {hi} for {k}" for k, (lo, hi) in MOVES.items()))
+    if c["moves"].get("wave_turn_deg") and c["wrists"]["right"] != "turn":
+        raise ValueError(f"{c['name']}: moves.wave_turn_deg turns the palm to the person during the wave, and that takes wrists.right=turn. Set moves.wave_turn_deg=0 without it")
     if c["grip"] not in JOBS["offer"]["between_palms_mm"]:
         raise ValueError(f"{c['name']}: grip must be one of {', '.join(JOBS['offer']['between_palms_mm'])}")
     known = {"wrist_turn"} | set(UPPER) | set(EXTRAS) | {j for legs in LEGS.values() for j in legs}

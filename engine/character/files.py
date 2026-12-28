@@ -194,6 +194,8 @@ def shopping(rows):
         screw = re.match(r"(?:(\d+) x )?(M[\d.]+ x \d+)(.*)", r.note)
         if r.servo:
             more(f"{r.note} servo", 1)
+        elif r.name.endswith("wrist servo"):
+            more(f"{r.note.split(',')[0]}, small servo for a wrist", 1, "Driven by pulses. Its horn and the screw for it come with it")
         elif r.colour == "servo":                               # of a hand: not on the bus of the others, so it is listed by itself
             more(f"{r.note.split(',')[0]}, small servo for a hand", 1, "Driven by pulses. Its horn and the screw for it come with it")
         elif screw:
@@ -289,7 +291,7 @@ def mjcf(robot, table, meshes):
         children.setdefault(j.parent, []).append(j)
     case = pl.settings()
     motors, rest = [], rb.complete(robot, rb.rest(robot))
-    order, asked, rigs, turns = [], [], hand_rigs(robot), {j[0]: j[4] for j in digits.joints("one")}
+    order, asked, geared, rigs, turns = [], [], [], hand_rigs(robot), {j[0]: j[4] for j in digits.joints("one")}
 
     def link(name):
         m, p, i = inertial(table, name)
@@ -302,16 +304,21 @@ def mjcf(robot, table, meshes):
             out.append(f'<site name="imu" pos="0 0 {robot.dims["imu_z"]*1e-3:.6g}" size=".002"/>')
         side, _, piece = name.partition("_")
         if side in rigs:
-            out.extend(rigs[side].sites(piece))
+            out.extend(rigs[side].sites("palm" if name == robot.palm(side)[0] else "" if piece == "forearm" else piece))
         for j in children.get(name, []):
-            out.append(f'<body name="{j.child}" pos="{fmt(j.at, 1e-3)}">')
+            out.append(f'<body name="{j.child}" pos="{fmt(j.at, 1e-3)}"{pl.held(j)}>')
             side, _, own = j.name.partition("_")
             if own in turns:                                    # part of a hand
                 out.append(rigs[side].joint(own, turns[own], j.limits))
                 order.append(math.radians(rest[j.name]))
+            elif j.follows:                                     # a gear that another one turns
+                k = j.follows[1]
+                out.append(f'<joint name="{j.name}" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" armature="1e-7"/>')
+                geared.append(f'<joint joint1="{j.name}" joint2="{j.follows[0]}" polycoef="0 {k:.9g} 0 0 0" solref="0.004 1"/>')
+                order.append(math.radians(rest[j.name]))
             elif not j.fixed:
                 s = pl.servo_model(robot, j, case)
-                out.append(f'<joint name="{j.name}" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" armature="{s["rotor"]:.6g}" damping="{s["slope"]:.6g}" frictionloss="{s["friction"]:.6g}"/>')
+                out.append(f'<joint name="{j.name}" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" armature="{s["rotor"]:.6g}" damping="{s["slope"]:.6g}" frictionloss="{s["friction"]:.6g}"{pl.sprung(robot, j)}/>')
                 kp = s["electric"]*robot.upper_spec["controller"]["duty_per_rad"]
                 motors.append(f'<position name="{j.name}" joint="{j.name}" kp="{kp:.6g}" ctrlrange="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" forcerange="{-s["electric"]:.6g} {s["electric"]:.6g}"/>')
                 order.append(math.radians(rest[j.name]))
@@ -328,7 +335,7 @@ def mjcf(robot, table, meshes):
     stand = [f'<pair geom1="floor" geom2="{side}_foot {k}" condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001"/>' for side, _ in rb.SIDES for k in range(8)]
     for r in rigs.values():                                     # a closed hand is at 0
         motors, asked = [*motors, r.servo_xml()], [*asked, 0.]
-    springs = ['<tendon>', *(x for r in rigs.values() for x in r.tendons()), '</tendon>', '<equality>', *(x for r in rigs.values() for x in r.wires()), '</equality>']*bool(rigs)
+    springs = ['<tendon>', *(x for r in rigs.values() for x in r.tendons()), '</tendon>']*bool(rigs)+['<equality>', *geared, *(x for r in rigs.values() for x in r.wires()), '</equality>']*bool(rigs or geared)
     out += ['</body>', '</worldbody>', *springs, '<contact>', *stand, *(f'<pair geom1="{file[a]}" geom2="{file[b]}" condim="3" friction="0.4 0.4 0.005 0.0001 0.0001"/>' for a, b in robot.clear_of), '</contact>', '<actuator>', *motors, '</actuator>', '<sensor><gyro name="gyro" site="imu"/><accelerometer name="accel" site="imu"/></sensor>',
             f'<keyframe><key name="rest" qpos="0 0 {height*1e-3:.6g} 1 0 0 0 {fmt(order)}" ctrl="{fmt(asked)}"/></keyframe>', '</mujoco>']
     return "\n".join(out)+"\n"
@@ -336,8 +343,16 @@ def mjcf(robot, table, meshes):
 
 def hand_rigs(robot):
     """Strings, springs and servo of every hand whose fingers move, for the simulator file. Its finger joints are made a little lazier than they are, so that they stay calm at its longer step."""
-    top = robot.dims["tip"][1][2]-digits.SPEC["interface"]["palm_z"]
-    return {side: tendons.Rig(side, frame=top, added=1e-6) for side, _ in rb.SIDES if any(j.name == f"{side}_spool" for j in robot.joints)}
+    top = lambda side: robot.palm(side)[1][2]-digits.SPEC["interface"]["palm_z"]
+    return {side: tendons.Rig(side, frame=top(side), added=1e-6) for side, _ in rb.SIDES if any(j.name == f"{side}_spool" for j in robot.joints)}
+
+
+def tilted(j):
+    """A joint that was set by hand stands at an angle for good."""
+    if not j.fixed or not j.hold:
+        return ""
+    r = rb.rotation(j.axis, j.hold)
+    return f' rpy="{fmt((math.atan2(r[2, 1], r[2, 2]), -math.asin(np.clip(r[2, 0], -1, 1)), math.atan2(r[1, 0], r[0, 0])))}"'
 
 
 def urdf(robot, table, meshes):
@@ -353,7 +368,7 @@ def urdf(robot, table, meshes):
             out += [f'<collision><origin xyz="{fmt(p, 1e-3)}"/><geometry><sphere radius="0.0005"/></geometry></collision>' for p in soles(robot, name)]
         out.append('</link>')
     for j in robot.joints:
-        out.append(f'<joint name="{j.name}" type="{"fixed" if j.fixed else "revolute"}"><parent link="{j.parent}"/><child link="{j.child}"/><origin xyz="{fmt(j.at, 1e-3)}"/>')
+        out.append(f'<joint name="{j.name}" type="{"fixed" if j.fixed else "revolute"}"><parent link="{j.parent}"/><child link="{j.child}"/><origin xyz="{fmt(j.at, 1e-3)}"{tilted(j)}/>')
         side, _, own = j.name.partition("_")
         if own in {n[0] for n in digits.joints("one")}:         # a finger. URDF knows neither springs nor strings, so this is only its shape and its travel
             word, _, which = own.partition("_")
@@ -361,6 +376,8 @@ def urdf(robot, table, meshes):
             if which in ("middle", "wire"):                     # follows the knuckle, on the straight line between its two ends. The real one bends by up to 5 deg from that
                 knuckle = robot.joint(f"{side}_{word}_knuckle").limits[1]
                 out.append(f'<mimic joint="{side}_{word}_knuckle" multiplier="{j.limits[1]/knuckle:.6g}" offset="0"/>')
+        elif j.follows:                                         # a gear that another one turns
+            out.append(f'<axis xyz="{fmt(j.axis)}"/><limit lower="{math.radians(min(j.limits)):.6g}" upper="{math.radians(max(j.limits)):.6g}" effort="0.2" velocity="20"/><mimic joint="{j.follows[0]}" multiplier="{j.follows[1]:.9g}" offset="0"/>')
         elif not j.fixed:
             s = pl.servo_model(robot, j, pl.settings())
             out.append(f'<axis xyz="{fmt(j.axis)}"/><limit lower="{math.radians(j.limits[0]):.6g}" upper="{math.radians(j.limits[1]):.6g}" effort="{s["stall"]:.6g}" velocity="{s["speed"]:.6g}"/><dynamics damping="{s["slope"]:.6g}" friction="{s["friction"]:.6g}"/>')

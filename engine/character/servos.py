@@ -39,7 +39,7 @@ EVERY = 20                      # physics steps between two saved samples, so 10
 SHARE = dict(good=.6, limit=1.)         # of the rated torque
 FOLLOW = 5.                     # deg that a joint may lag in the slow sweep. 5 is also where a stance starts to look wrong
 SETTLED = 1.5                   # deg around the target that count as arrived, as in the trials
-PLAIN = {"front": "swings forward and back", "side": "lifts out to the side", "elbow": "bends the forearm", "yaw": "turns the head", "hip_roll": "swings the leg sideways", "hip_pitch": "swings the leg forward and back",
+PLAIN = {"front": "swings forward and back", "side": "lifts out to the side", "elbow": "bends the forearm", "turn": "turns the hand", "yaw": "turns the head", "hip_roll": "swings the leg sideways", "hip_pitch": "swings the leg forward and back",
          "knee": "bends the knee", "ankle_pitch": "tips the foot forward and back", "ankle_roll": "tips the foot sideways"}
 
 
@@ -174,8 +174,7 @@ def spare(robot, table, joint, angle, held, rated):
     side = joint.split("_")[0]
     if joint == "yaw" or joint.endswith("ankle_roll"):
         return None
-    end, at_ = (f"{side}_foot", (0., 0., robot.dims["sole_z"])) if f"{side}_foot" in robot.below(joint) else robot.tip
-    end = end.replace("right", side)
+    end, at_ = (f"{side}_foot", (0., 0., robot.dims["sole_z"])) if f"{side}_foot" in robot.below(joint) else robot.palm(side if side in ("right", "left") else "right")
     q, o = f[end]
     lever = o+q@np.array(at_, float)-p
     axis = r@np.array(j.axis, float)

@@ -66,7 +66,7 @@ def drawn(c):
     servo = lambda j: size.servo_of(c, j)
     z = lambda h: h-L.shoulder
     rows = [Joint("yaw", "torso", "head", (0, 0, z(L.chin)), (0, 0, 1), lim["neck"], servo("neck"))]
-    channels, rest, palms, reach, gears = ["yaw"], [0.], {}, {}, {}
+    channels, rest, palms, reach, gears, springs = ["yaw"], [0.], {}, {}, {}, {}
     for side, s in SIDES:
         p = lambda k: f"{side}_{k}"
         if c["arms"][side] == "geared":
@@ -76,6 +76,7 @@ def drawn(c):
             rest += more["rest"]
             palms[side], reach[side] = more["palm"], more["reach"]
             gears.update(more["gears"])
+            springs.update(more["springs"])
             continue
         palms[side] = f"{side}_forearm", (0., 0., -L.fore)
         rows += [Joint(p("front"), "torso", p("carrier"), (s*L.shoulder_x, 0, 0), (1, 0, 0), lim["shoulder_pitch"], servo("shoulder_pitch")),
@@ -86,7 +87,7 @@ def drawn(c):
     _, sizes = size.body(c)
     heights = dict(crown=c["height_mm"], chin=L.chin, shoulder=L.shoulder, hip=L.hip_pitch, knee=(L.hip_pitch+L.ankle_pitch)/2, ankle=L.ankle_pitch, thigh=L.half)
     dims = dict(id=c["name"], config=c, heights=heights, sizes=sizes, span=sum(abs(j.at[0]) for j in rows if j.name.endswith("_front")), arm=(L.arm, L.fore), rest_upper=dict(zip(channels, rest)), front_gear_deg=0., imu_z=z(L.deck)+4, push_z=.3*z(L.hip_pitch),
-                tip=palms["right"], palms=palms, reach=reach, gears=gears, half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
+                tip=palms["right"], palms=palms, reach=reach, gears=gears, springs=springs, half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
     if c["legs"] == "stand":
         l, w = c["stand_mm"]                                    # length and width, as for a foot and as sizing and blocks.py read it
         rows += [Joint(f"{side}_stand", "torso", f"{side}_foot", (0, 0, -L.shoulder), (0, 1, 0), (0, 0), fixed=True) for side, _ in SIDES]
@@ -120,7 +121,7 @@ def drawn(c):
 
 
 def geared_arm(c, L, side, s, lim, servo):
-    """Joints of one geared arm, where its palm is, and what its gears do to a servo. All of it from the lengths that geared.py draws with."""
+    """Joints of one geared arm, where its palm is, and what its gears and springs do to a servo. All of it from the lengths that geared.py draws with."""
     A, W, p = geared.Arm(horn_x=L.horn_x), geared.W, lambda k: f"{side}_{k}"
     (hx, hy, hz), (mx, my) = A.hand, W["motor"]
     wrist = c["wrists"][side]
@@ -140,7 +141,7 @@ def geared_arm(c, L, side, s, lim, servo):
         gears[p("turn")] = geared.stage("wrist")
     else:
         rows.append(Joint(p("turn"), p("forearm"), p("hand"), (s*hx, hy, hz), (0, 0, -s), lim["wrist_turn"], fixed=True, hold=0. if wrist == "fixed" else float(wrist)))
-    return dict(rows=rows, channels=channels, rest=rest, gears=gears, palm=(p("hand"), A.tip), reach=dict(long=A.long, out=A.mid, front=A.a, below=-hz-A.tip[2], back=-hy, shoulder=A.shoulder_x))
+    return dict(rows=rows, channels=channels, rest=rest, gears=gears, springs={p("side"): geared.spring("shoulder"), p("elbow"): geared.spring("elbow")}, palm=(p("hand"), A.tip), reach=dict(long=A.long, out=A.mid, front=A.a, below=-hz-A.tip[2], back=-hy, shoulder=A.shoulder_x))
 
 
 # --- parts -------------------------------------------------------------------

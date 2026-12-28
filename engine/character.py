@@ -44,6 +44,10 @@ def listing(config):
     if c["without"]:
         print("left out:", ", ".join(c["without"]))
     print("\nservos:", ", ".join(f"{n} {s}" for s, n in Counter(j.servo for j in robot.driven).items()))
+    for side, kind in c["arms"].items():
+        if kind != "fork":
+            import geared
+            print(geared.told(side, c["wrists"][side], sum(r.mass for r in rows if r.link.startswith(side) and r.link.split("_", 1)[1] in geared.LINKS and r.module != "hands")))
     if "hands" not in body.left_out(c):
         import digits
         import hand_command
