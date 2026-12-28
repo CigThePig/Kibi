@@ -9,6 +9,7 @@ Only the ankle roll servo, inside the shoe, sits on its joint as before.
 All lengths are in design/legs/legs.json. legplan.py gives the same ones to the simulator and to the controller. x is outward, y forward and z up.
 A crank and a rod have frames of their own (see hung() in rods.py), because neither turns with one joint alone.
 """
+import copy
 import math
 
 import cadquery as cq
@@ -41,7 +42,10 @@ class Leg(Plan):
         return mount(self, R)
 
     def mount_cuts(self, R):
-        return [self.stand(R)(v) for v in R.pocket(nut=False)]+[cyl("y", 1.6, -99, 99)]
+        tab = R.s["tab_z"][1]
+        ways = [cyl("x", 1.8, tab, tab+14, (y, z)) for z, y in R.s["holes"]]                  # for the screwdriver, past the blocks that the back is screwed to
+        ways = [at(v, -R.mid) for v in (*ways, box((R.rim, -R.half-.15, -R.s["tab_far"]-.2), (tab+14, R.half+.15, -R.far)))]              # and for the tabs of the servo itself
+        return [self.stand(R)(v) for v in [*R.pocket(nut=False), *ways]]+[cyl("y", 1.6, -99, 99)]
 
     def hang(self, add, link, put):
         """The screw that the leg turns on."""
@@ -352,7 +356,7 @@ def shin(add, G, K, A):
     blocks = [box((seat, .3, kt), (t, y1, roof+.1)), box((seat, .3, kf), (t, y1, kb)), box((-t, y0, at_), (-seat, -.3, roof+.1)), box((-t, y0, af), (-seat, -.3, ab))]
     walls = [box((-6.6, -.8, min(kf, af)), (6.6, .8, top)), box((-2.2, y1-wall, kf), (17.5, y1, top)), box((-17.5, y0, af), (2.2, y0+wall, top))]
     low = join(extrude([(-n, z), (n, z), (n, z+FOOT_OF_SHIN), (10.5, kf), (y1, kf+4.), (y1, kb+.1), (0, kb+.1), (0, ab+.1), (y0, ab+.1), (y0, af), (-10.5, af), (-n, z+FOOT_OF_SHIN)], "x", -t, t), cyl("x", n, -t, t, (0, z)))
-    lug, lug_y = af-2.9, -10.6                                  # where the back shell screws on
+    lug, lug_y = af-2.9, -17.                                   # where the back shell screws on
     body = join(deck, neck, *blocks, *walls, low, cyl("y", 2.7, lug_y, -4., (0, lug)))
     free = [box((-99, .8, kf-.1), (seat, y1-wall, roof-.05)), box((-seat, y0+wall, af-.1), (99, -.8, roof-.05))]          # in front of the tabs, where the screwdriver comes in
     cuts = free+[extrude([(11.9, kf-.1), (y1+.1, kf-.1), (y1+.1, kf+3.2)], "x", -99, 99)]+[knee(v) for v in seat_cuts(K)]+[foot_(v) for v in seat_cuts(A)]+[cyl("x", 1.6, -99, 99), cyl("x", 1.6, -99, 99, (0, z))]
@@ -363,7 +367,7 @@ def shin(add, G, K, A):
     servo_in(add, A, "ankle_pitch", "shin", foot_)
     pin(add, "knee", "shin", lambda v: v, D["screw"]["long"], (-t, t))
     pin(add, "ankle pitch", "shin", lambda v: at(v, 0, 0, z), D["screw"]["long"], (-t, t), head=-1)
-    shin_shell(add, G, ((0, screw_z), (0, lug)), (y1, lug_y))
+    shin_shell(add, G, ((0, screw_z), (0, lug)), (y1, lug_y), (10, 8))
 
 
 def rounded(half, front, back, z0, z1, r, x=0.):
@@ -389,7 +393,7 @@ def thigh_shell(add, G):
         add(f"thigh shell {label} screw", "thigh", screw, "supplier", "metal", density=STEEL, module="leg shells", note="M2 x 6 self-tapping")
 
 
-def shin_shell(add, G, spots, stops):
+def shin_shell(add, G, spots, stops, longs):
     """Two halves around the shin with one screw each. The hem rises in front, where the shoe comes up, and behind."""
     q = D["shell"]
     whole = sleeve(q["shin_half"], q["shin_front"], q["shin_back"], q["shin_low"], q["shin_top"], q["shin_round"])
@@ -400,12 +404,12 @@ def shin_shell(add, G, spots, stops):
     a, b, floor = q["scoop"]
     scoop = cq.Workplane(obj=box((a, -99, floor), (b, -9., 99))).edges("|Y").fillet(4.).val()
     whole = whole.cut(scoop)
-    for label, m, face, spot, stop in zip(("front", "back"), (1, -1), (q["shin_front"], q["shin_back"]), spots, stops):
+    for label, m, face, spot, stop, long in zip(("front", "back"), (1, -1), (q["shin_front"], q["shin_back"]), spots, stops, longs):
         side = box((-99, min(m*.1, m*99), -199), (99, max(m*.1, m*99), 99))
-        screw, cut = shell_screw("y", face-m*.2, m, spot, 8)
+        screw, cut = shell_screw("y", face-m*.2, m, spot, long)
         post = cyl("y", 3.2 if m > 0 else 2.6, *sorted((stop+m*.05, face-m*.4)), spot)
-        add(f"shin shell {label}", "shin", largest(kit.onto(whole.intersect(side), post).cut(*cut)), colour="shell", module="leg shells", material="shell", note="Held by one M2 x 8 screw")
-        add(f"shin shell {label} screw", "shin", screw, "supplier", "metal", density=STEEL, module="leg shells", note="M2 x 8 self-tapping")
+        add(f"shin shell {label}", "shin", largest(kit.onto(whole.intersect(side), post).cut(*cut)), colour="shell", module="leg shells", material="shell", note=f"Held by one M2 x {long} screw")
+        add(f"shin shell {label} screw", "shin", screw, "supplier", "metal", density=STEEL, module="leg shells", note=f"M2 x {long} self-tapping")
 
 
 # --- what the pelvis holds of the right leg, seen from the roll axis ----------
@@ -452,7 +456,7 @@ def ankle(add, G, F):
     ball = (q["lever"]*c(q["lever_deg"]), q["lever"]*s(q["lever_deg"]))
     flat = q["ball_x"]-PLATE
     arm = bar("x", (0, 0), r, ball, 3.2, a, flat).cut(cyl("x", 3.9, b, 99), box((b, -4.6, -99), (99, 99, 99)))
-    boss = cyl("y", j["boss"][0], y0-j["boss"][1], y0+.1, (0, z))
+    far = j["boss"][1]+D["foot"]["behind"]                      # the post in the shoe stands clear of the way of its servo
     # The end stops of the pitch: two posts behind that meet the slanted back of the shin, and two in front that meet its tongue.
     wide_at = q["height"]-F.s["tab_far"]-.2+G.half              # where the shin has its full depth, from the ankle
     down, lift = (-v for v in ends("ankle_pitch"))
@@ -463,23 +467,28 @@ def ankle(add, G, F):
     posts = [extrude(v, "x", *span(m, 3.2, 7.2)) for v in (behind, before) for m in (-1, 1)]
     seat = i1+j["m2_head"][1]
     cuts = cheek_cuts((0, 0))+pivot_cuts("x", 1, q["ball_x"], ball, 3.6)
-    for p in F.holes():
-        w = (p[0], p[1]+z)
-        cuts += [cyl("y", j["m2_hole"], 0, y1+1, w), cyl("y", j["m2_head"][0]+.15, 0, seat, w)]
-    back_pin = lambda v: forward(v, origin=(0, y0-j["boss"][1]-F.boss_out+F.mid, z))
-    cuts += [cyl("y", j["centre_hole"], 0, y1+1, (0, z)), cyl("y", j["m3_hole"], y0-2, 0, (0, z)), back_pin(at(F.hexagon(j["nut_pocket"][0], F.back_in-j["nut_pocket"][1], 8), -F.mid))]
-    add("ankle", "ankle", kit.solid(join(*cheeks, front, back, arm, boss, *posts).cut(*cuts)), module="leg frame", note="Four screws from inside hold it to the horn of the servo in the shoe, before the shin goes in. The arm behind is the lever of the ankle")
-    rows = [join(cyl("y", .85, seat, seat+j["m2_length"], (p[0], p[1]+z)), cyl("y", 1.9, seat-1.3, seat, (p[0], p[1]+z))) for p in F.holes()]
+    across = math.hypot(*F.holes()[0])                           # the horn sits an eighth of a turn further than on other joints, and its upper hole stays empty: a screwdriver reaches the other three past the plate behind
+    spots = [(across*c(k), across*s(k)+z) for k in (180, 270, 0)]
+    for w in spots:
+        cuts += [cyl("y", j["m2_hole"], 0, y1+1, w), cyl("y", j["m2_head"][0]+.15, 0, seat, w), cyl("y", 1.8, y0-1, i0+1, w)]
+    back_pin = lambda v: forward(v, origin=(0, y0-far-F.boss_out+F.mid, z))
+    rear = copy.copy(F)                                         # the same bearing on a longer screw. Its nut stays where the plate is
+    rear.back_in, rear.j = F.back_in+D["foot"]["behind"], {**j, "m3_length": D["foot"]["screw"]}
+    cuts += [cyl("y", j["centre_hole"], 0, y1+1, (0, z)), cyl("y", j["m3_hole"], y0-far-1, 0, (0, z)), back_pin(at(F.hexagon(j["nut_pocket"][0], rear.back_in-j["nut_pocket"][1], 8), -F.mid))]
+    add("ankle", "ankle", kit.solid(join(*cheeks, front, back, arm, *posts).cut(*cuts)), module="leg frame", note="Three screws hold it to the horn of the servo in the shoe, put in on the table through the notches of the plate behind. The arm behind is the lever of the ankle")
+    ring_ = cyl("y", j["boss"][0], y0-far, y0, (0, z)).cut(cyl("y", j["m3_hole"], y0-far-1, y0+1, (0, z)))
+    add("ankle roll ring", "ankle", kit.solid(ring_), module="leg frame", note="Goes in last. Without it there is room behind the ankle to push it onto the shaft of the servo")
+    rows = [join(cyl("y", .85, seat, seat+j["m2_length"], w), cyl("y", 1.9, seat-1.3, seat, w)) for w in spots]
     deep = y1+F.face-F.deep-F.s["boss"][1]
-    rows.append(join(cyl("y", 1.1, y1, deep, (0, z)), cyl("y", 2.2, y1-1.6, y1, (0, z))))
-    add("ankle roll fork screws", "ankle", cq.Compound.makeCompound(rows), "supplier", "metal", density=STEEL, module="leg frame", note="4 x M2 x 4 and the servo's own centre screw")
-    idle(add, F, "ankle roll", "ankle", back_pin, "leg frame")
+    add("ankle roll fork screws", "ankle", cq.Compound.makeCompound(rows), "supplier", "metal", density=STEEL, module="leg frame", note="3 x M2 x 4")
+    add("ankle roll centre screw", "ankle", join(cyl("y", 1.1, y1, deep, (0, z)), cyl("y", 2.2, y1-1.6, y1, (0, z))), "supplier", "metal", density=STEEL, module="leg frame", note="M2.5 screw supplied with the servo. It is laid into the ankle before that goes onto the shaft, and turned through the hole of the bearing")
+    idle(add, rear, "ankle roll", "ankle", back_pin, "leg frame")
     cheek_bearings(add, "ankle pitch", "ankle", 0)
     add("ankle pitch lever pin", "ankle", pivot("x", 1, q["ball_x"], ball, 3.6), "supplier", "metal", density=STEEL, module="leg frame", note=PIN_NOTE)
 
 
 def foot(add, L, G, F):
-    """The shoe. It is the one from before with its servo 8 mm further back and a lower toe."""
+    """The shoe. It is the one from before with its servo 8 mm further back, a lower toe, and a soft pad under it that can be changed."""
     j, y1, ground = F.j, D["foot"]["front"], -G.ankle_roll
     lie = lambda v: placed(v, (0, y1+F.face-F.mid, 0), x=(0, -1, 0), z=(-1, 0, 0))
     (xa, xb), (ya, yb) = D["foot"]["x"], D["foot"]["y"]
@@ -488,35 +497,41 @@ def foot(add, L, G, F):
     cap_y, heel_y, heel_top = 27.5, -16.6, .5
     shoe = lambda d: loft([(level(0 if d == 0 else 2), a-.6-d, yb-.6-d, ya+.6+d), (level(6), a-d, yb+.6-d, ya+d), (level(13), a-.4-d, yb+.6-d, ya+.4+d), (level(18), a-1.8-d, yb-.8-d, ya+1.4+d), (level(21.4)-.8*d, a-5-d, yb-7-d, ya+3+d), (level(23.6)-d, a-9.5-d, yb-15-d, ya+6+d)], 4.2, x=cx)
     whole, room = shoe(0), shoe(1.4)
-    sole = whole.intersect(box((-99, -99, ground), (99, 99, ground+2)))
-    p0 = -(G.neck+.7)-j["back"]-j["boss"][1]-j["seat"]
+    soft, top = ground+D["foot"]["pad"], ground+D["foot"]["pad"]+D["foot"]["sole"]
+    sole = whole.intersect(box((-99, -99, soft), (99, 99, top)))
+    p0 = -(G.neck+.7)-j["back"]-j["boss"][1]-D["foot"]["behind"]-j["seat"]
     p1 = p0-j["idler_plate"]
     w = 6.4
     post = join(box((-w, p1, ground+1), (w, p0, 0)), cyl("y", w, p1, p0))
     ribs = [extrude([(p1+.5, ground+1), (p1-3.6, ground+1), (p1-3.6, ground+4), (p1+.5, 2)], "x", *sorted((m*4.2, m*w))) for m in (-1, 1)]
     under = lie(F.cradle(idler=False, back=back)).BoundingBox()
-    pad = box((under.xmin+1, under.ymin, ground+1), (under.xmax-3, under.ymax, -F.half))
+    bed = box((under.xmin+1, under.ymin, ground+1), (under.xmax-3, under.ymax, -F.half))
     rim = box((xb-4.6, -10, ground+1), (xb-2.4, 24, ground+4.5)).intersect(whole)
     # The end stops of the ankle roll. Inside, the bottom of the ankle comes down on one. Outside the servo has to slide in there, so its lever comes down on one beside the post.
     q, deg = D["ankle_pitch"], ends("ankle_roll")[1]
     lean = math.asin((G.round-3.2)/q["lever"])-math.radians(q["lever_deg"]-180)          # the lower edge of the lever, against level
     low = lambda y: G.ankle_drop-G.round/math.cos(lean)-y*math.tan(lean)
     free_ = y1+F.face-F.rim-30.1                                # how far back the way of the servo goes
-    stops = [extrude([(m*x, v) for x, v in ((9., (h-9.*s(deg))/c(deg)), (12.6, (h-12.6*s(deg))/c(deg)), (12.6, ground+1), (9., ground+1))], "y", ya_, yb_)
-             for m, h, ya_, yb_ in ((-1, G.ankle_drop-G.round, -(G.neck+.7)-j["back"], -(G.neck+.7)), (1, low(free_), free_-4., free_))]
-    body = join(sole, post, *ribs, rim, pad, *stops, lie(F.cradle(idler=False, back=back)))
+    stops = [extrude([(m*x, v) for x, v in ((x0, (h-x0*s(deg))/c(deg)), (12.6, (h-12.6*s(deg))/c(deg)), (12.6, ground+1), (x0, ground+1))], "y", ya_, yb_)
+             for m, x0, h, ya_, yb_ in ((-1, 9.9, G.ankle_drop-G.round, -(G.neck+.7)-j["back"], -(G.neck+.7)), (1, 9., low(free_), free_-4., free_))]              # the first stands beside the way of a screwdriver to the servo
+    body = join(sole, post, *ribs, rim, bed, *stops, lie(F.cradle(idler=False, back=back)))
     cuts = [lie(v) for v in F.pocket(nut=False)]+[cyl("y", j["spacer_hole"], p1-1, p0+1)]
     spots = [(xa+3.1, cap_y+2.6), (xb-6, yb-18), (xb-9, ya+6)]
     for spot in spots:
         cuts += [cyl("z", 1.1, ground-1, ground+9, spot), cyl("z", 2.1, ground-1, ground+1.2, spot)]
-    clear = box((-99, -99, ground+2.04), (99, 99, 99)).cut(shoe(1.65)).intersect(join(box((-99, cap_y-.3, -99), (99, 99, 99)), box((-99, -99, -99), (99, heel_y+.3, heel_top+.3))))
-    add("foot", "foot", kit.solid(body.cut(*cuts, clear)), module="leg frame", note="Sole, cradle for the ankle roll servo and the post for its bearing in one print. Glue a thin rubber sheet under it")
+    clear = box((-99, -99, top+.04), (99, 99, 99)).cut(shoe(1.65)).intersect(join(box((-99, cap_y-.3, -99), (99, 99, 99)), box((-99, -99, -99), (99, heel_y+.3, heel_top+.3))))
+    add("foot", "foot", kit.solid(body.cut(*cuts, clear)), module="leg frame", note="Sole, cradle for the ankle roll servo and the post for its bearing in one print")
+    out_there = ((-99, spots[0][1]), None, (spots[2][0], -99))    # two screws are so close to the edge that their hole is open to it
+    ways = [box((min(q[0]-2.5, e[0]) if e[0] < q[0] else q[0]-2.5, min(q[1]-2.5, e[1]) if e[1] < q[1] else q[1]-2.5, ground-1), (q[0]+(0 if e[0] < q[0] else 2.5), q[1]+(0 if e[1] < q[1] else 2.5), soft+1)) for q, e in zip(spots, out_there) if e]
+    under_it = whole.intersect(box((-99, -99, ground), (99, 99, soft))).cut(*[cyl("z", 2.5, ground-1, soft+1, q) for q in spots], *ways)
+    add("sole pad", "foot", kit.solid(under_it), module="leg frame", material="soft", note="TPU 95A, 1 mm, held by double-sided tape. Pull it off when it is worn. The screws of the shoe are reached through its holes")
     add("ankle roll servo", "foot", lie(F.servo()), "supplier", "servo", mass=None, module="servos", note=F.name, servo="ankle_roll")
     add("ankle roll tab screws", "foot", lie(F.tab_screws()), "supplier", "metal", density=STEEL, module="servos", note=f"{len(F.s['holes'])} x M2 x {j['tab_screw']} self-tapping")
-    add("ankle roll horn", "ankle", placed(F.horn(), (0, y1+F.face-F.mid, -G.ankle_drop), x=(0, -1, 0), z=(-1, 0, 0)), "supplier", "metal", mass=F.s["horn"]["mass_g"], module="servos", note=F.s["horn"]["name"])
-    shell = whole.cut(room, box((-99, -99, -99), (99, 99, ground+2.05)))
+    add("ankle roll horn", "ankle", placed(F.horn(), (0, y1+F.face-F.mid, -G.ankle_drop), x=(0, -1, 0), z=(-1, 0, 0)).rotate(kit.V(0, 0, -G.ankle_drop), kit.V(0, 1, -G.ankle_drop), 45), "supplier", "metal", mass=F.s["horn"]["mass_g"], module="servos", note=F.s["horn"]["name"])
+    shell = whole.cut(room, box((-99, -99, -99), (99, 99, top+.05)))
     cap, heel = shell.intersect(box((-99, cap_y, -99), (99, 99, 99))), shell.intersect(box((-99, -99, -99), (99, heel_y, heel_top)))
-    posts = [cyl("z", 2.5, ground+2.05, ground+9, q) for q in spots]
+    posts = [cyl("z", 2.5, top+.05, ground+9, q) for q in spots]
+    posts[1] = join(posts[1], box((spots[1][0], spots[1][1]-1.2, top+.05), (xb, spots[1][1]+1.2, ground+9)))          # it stands free of the wall, and would be lost without this web
     pilot = [cyl("z", .85, ground, ground+8.6, q) for q in spots]
     add("toe cap", "foot", largest(kit.onto(cap, *[p.intersect(whole) for p in posts[:2]]).cut(*pilot[:2])), colour="shell", module="leg shells", material="shell", note="Held by two M2 x 8 screws from below")
     add("heel cup", "foot", largest(kit.onto(heel, posts[2].intersect(whole)).cut(pilot[2])), colour="shell", module="leg shells", material="shell", note="Held by one M2 x 8 screw from below")

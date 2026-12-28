@@ -2,7 +2,7 @@
 
     python engine/character/leg_moves.py poised articulate            every task, new legs and old
     python engine/character/leg_moves.py poised --only step           one of them. Also --worn, --case '{"floor_friction": .5}'
-    python engine/character/leg_moves.py poised --held-out            the conditions that were drawn before anything was tuned
+    python engine/character/leg_report.py --held-out                  the conditions that were drawn before anything was tuned
 
     squat       down by 25 mm and up again                    balance     lift one foot and stand on the other for a second
     bow         lean the body forward from the hips           step        the same, and put the foot down 15 mm further forward

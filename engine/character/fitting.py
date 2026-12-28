@@ -105,7 +105,7 @@ def bought(a, b):
     a, b = sorted((a, b), key=lambda n: not n.endswith(" servo"))
     if a.endswith(" hand servo"):
         return b in (a.replace("hand servo", "spool horn"), a.replace("hand servo", "spool screw"))
-    return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screw", "horn screws", "fork screws", "pinion screws")
+    return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screw", "horn screws", "fork screws", "pinion screws", "centre screw")
 
 
 def summed(found, when=lambda t: t):
