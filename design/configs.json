@@ -14,6 +14,8 @@
     "add": [],
     "eyes": "screens",
     "hands": {"right": "mitten", "left": "mitten"},
+    "arms": {"right": "fork", "left": "fork"},
+    "wrists": {"right": "fixed", "left": "fixed"},
     "hang_deg": 10,
     "moves": {},
     "shoulder_span_mm": 86,
@@ -30,7 +32,7 @@
     "stand_g": 500,
     "control": {},
     "limits": {
-      "neck": [-45, 45], "nod": [-20, 20], "shoulder_pitch": [-60, 120], "shoulder_roll": [-16, 126], "arm_twist": [-90, 90], "elbow": [0, 135], "wrist": [-45, 45], "waist_turn": [-30, 30],
+      "neck": [-45, 45], "nod": [-20, 20], "shoulder_pitch": [-60, 120], "shoulder_roll": [-16, 126], "arm_twist": [-90, 90], "elbow": [0, 135], "wrist": [-45, 45], "waist_turn": [-30, 30], "wrist_turn": [-90, 90],
       "waist": [-16, 16], "squat": [0, 60], "bend": [0, 60], "hip_yaw": [-30, 30], "hip_roll": [-20, 20], "hip_pitch": [-30, 90], "knee": [0, 120], "ankle_pitch": [-30, 60], "ankle_roll": [-20, 20]
     }
   },
@@ -70,6 +72,12 @@
     "expressive": {
       "why": "The character with a small servo in each hand, which opens the fingers or points. Its thumb stands out while it waves, so the forearm leans 10 deg further away from the head, and the ankles hold firmer against the heavier hands and correct a lean sooner.",
       "like": "character", "hands": {"right": "one", "left": "one"},
+      "moves": {"wave_out_deg": 25}, "control": {"ankle_p": 0.8, "ankle_d": 0.07, "ankle_i": 2.0}
+    },
+    "articulate": {
+      "why": "An experiment: expressive with slim geared arms whose wrists turn the hand. The arms hang closer to the body. character and expressive stay as they are.",
+      "like": "character", "hands": {"right": "one", "left": "one"}, "arms": {"right": "geared", "left": "geared"}, "wrists": {"right": "turn", "left": "turn"},
+      "shoulder_span_mm": 89.6, "hang_deg": 12, "limits": {"shoulder_roll": [9, 110], "elbow": [0, 118]},
       "moves": {"wave_out_deg": 25}, "control": {"ankle_p": 0.8, "ankle_d": 0.07, "ankle_i": 2.0}
     }
   }

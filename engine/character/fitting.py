@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"whole-body"))
 import bench
 import body
 import digits
+import geared
 import host
 import mass
 import moving
@@ -89,7 +90,9 @@ def moved_by(robot, joint):
 
 
 def linked(a, b):
-    """The bent wire of a finger and what it runs in: its own finger and the palm. A wire lies in its holes, so these touch. They still must not share space."""
+    """The bent wire of a finger and what it runs in: its own finger and the palm. A wire lies in its holes, so these touch, as gears and ball bearings do. They still must not share space."""
+    if geared.meant(a, b):
+        return True
     a, b = sorted((a, b), key=lambda n: not n.endswith(" wire"))
     own = a.removesuffix("wire")
     return a.endswith((" index wire", " fingers wire")) and (b.startswith(own) or b == f"{a.split()[0]} hand palm")
@@ -100,7 +103,7 @@ def bought(a, b):
     a, b = sorted((a, b), key=lambda n: not n.endswith(" servo"))
     if a.endswith(" hand servo"):
         return b in (a.replace("hand servo", "spool horn"), a.replace("hand servo", "spool screw"))
-    return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screws", "fork screws")
+    return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screw", "horn screws", "fork screws", "pinion screws")
 
 
 def summed(found, when=lambda t: t):

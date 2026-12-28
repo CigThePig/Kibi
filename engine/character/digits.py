@@ -50,7 +50,7 @@ def _joints():
 
 
 def joints(kind):
-    """(name, parent, child, place in the frame of the parent, axis, limits in deg, angle while closed) of everything that turns in a right hand. The palm is part of the forearm."""
+    """(name, parent, child, place in the frame of the parent, axis, limits in deg, angle while closed) of everything that turns in a right hand. The palm is part of the forearm, or of the hand where the arm has a wrist."""
     return list(_joints()) if moves(kind) else []
 
 
@@ -60,9 +60,9 @@ def mirrored(at, axis):
 
 
 def carrier(link):
-    """The link of the arm that a link belongs to: the forearm for everything that turns in a hand."""
+    """The link of the arm that a link belongs to: the forearm for everything that turns in a hand, and for the whole hand where a wrist turns it. The gears of an arm belong to what holds their servo."""
     side, _, piece = link.rpartition("_")
-    return f"{side}_forearm" if piece in LINKS else link
+    return f"{side}_forearm" if piece in (*LINKS, "hand", "wristgear") else f"{side}_upper" if piece in ("rollgear", "elbowgear") else link
 
 
 def everywhere(word):

@@ -35,6 +35,7 @@ BOOK = json.loads((DESIGN/"configs.json").read_text(encoding="utf-8"))
 TRIALS = json.loads((DESIGN/"trials.json").read_text(encoding="utf-8"))
 POWER = json.loads((DESIGN/"power.json").read_text(encoding="utf-8"))
 HANDS = tuple(json.loads((DESIGN/"hands"/"hands.json").read_text(encoding="utf-8"))["kinds"])        # what a drawn arm can end in
+ARMS = json.loads((DESIGN/"arms"/"arms.json").read_text(encoding="utf-8"))                            # the arms of a drawn body, their wrists and how far they turn
 JOBS, GATES = TRIALS["trials"], TRIALS["gates"]         # the poses that every body has to take, and what counts as passing
 SERVOS = PARTS["servos"]
 G = 9.80665e-3                          # mN.m per g.mm
@@ -107,16 +108,16 @@ def load(name, changes=()):
         if key == "without" and isinstance(value, str):
             value = [v.strip() for v in value.split(",") if v.strip()]
         *path, last = key.split(".")
-        if (path and path not in (["servos"], ["limits"], ["control"], ["moves"], ["hands"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits", "control", "moves"):
+        if (path and path not in (["servos"], ["limits"], ["control"], ["moves"], ["hands"], ["arms"], ["wrists"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits", "control", "moves"):
             raise ValueError(f"Unknown setting {key}")
-        if key == "hands" and isinstance(value, str):
+        if key in ("hands", "arms", "wrists") and not isinstance(value, dict):
             value = dict.fromkeys(("right", "left"), value)     # one word for both sides
         (c[path[0]] if path else c)[last] = value
     c["name"] = ", ".join([name, *changes])
     return check(c)
 
 
-MOVES = {"wave_out_deg": (0, 45), "palms_mm": (40, 200)}       # how one body may do its moves: the wave leaning away from the head, and the hands further apart
+MOVES = {"wave_out_deg": (0, 45), "palms_mm": (40, 200), "wave_turn_deg": (-90, 90)}       # how one body may do its moves: the wave leaning away from the head, the hands further apart, and the palm turned to the person while it waves
 
 
 def own_move(c, joint, angle):
@@ -156,6 +157,7 @@ def check(c):
             raise ValueError(f"{c['name']}: the {side} hand can be {', '.join(HANDS)}, not {kind}")
         if kind != "mitten" and c["body"] == "blocks":
             raise ValueError(f"{c['name']}: only a drawn body has hands to choose from")
+    check_arms(c)
     if isinstance(c["hang_deg"], bool) or not isinstance(c["hang_deg"], (int, float)) or not 0 <= c["hang_deg"] <= 45:
         raise ValueError(f"{c['name']}: hang_deg is how far the arms hang out, from 0 to 45")
     if not isinstance(c["extras"], list) or set(c["extras"])-set(EXTRAS):
@@ -185,7 +187,7 @@ def check(c):
         raise ValueError(f"{c['name']}: moves go from "+", ".join(f"{lo} to {hi} for {k}" for k, (lo, hi) in MOVES.items()))
     if c["grip"] not in JOBS["offer"]["between_palms_mm"]:
         raise ValueError(f"{c['name']}: grip must be one of {', '.join(JOBS['offer']['between_palms_mm'])}")
-    known = set(UPPER) | set(EXTRAS) | {j for legs in LEGS.values() for j in legs}
+    known = {"wrist_turn"} | set(UPPER) | set(EXTRAS) | {j for legs in LEGS.values() for j in legs}
     if not isinstance(c["limits"], dict) or set(c["limits"])-known:
         raise ValueError(f"{c['name']}: limits are given per joint, such as limits.shoulder_roll=[-16,126]")
     if not isinstance(c["control"], dict) or not all(isinstance(v, (int, float, bool)) for v in c["control"].values()):
@@ -197,6 +199,38 @@ def check(c):
     if missing:
         raise ValueError(f"{c['name']}: no limits for {', '.join(sorted(missing))}")
     return c
+
+
+def check_arms(c):
+    """The arms and wrists of a drawn body. What does not go together says why."""
+    bad = lambda text: ValueError(f"{c['name']}: {text}")
+    for key in ("arms", "wrists"):
+        if not isinstance(c[key], dict) or set(c[key]) != {"right", "left"}:
+            raise bad(f"{key} is one word for both sides, or {key}.right and {key}.left")
+    for side in ("right", "left"):
+        arm, wrist = c["arms"][side], c["wrists"][side]
+        if arm not in ARMS["arms"]:
+            raise bad(f"the {side} arm can be {', '.join(ARMS['arms'])}, not {arm}")
+        angle = not isinstance(wrist, (bool, str)) and isinstance(wrist, (int, float))
+        if not angle and wrist not in ARMS["wrists"]:
+            raise bad(f"the {side} wrist can be {', '.join(ARMS['wrists'])} or an angle in deg at which it is set by hand, not {wrist}")
+        if (arm, wrist) != ("fork", "fixed") and c["body"] == "blocks":
+            raise bad("only a drawn body has arms and wrists to choose from. For blocks there is extras=[\"wrist\"], which bends across the forearm")
+        if arm == "fork" and wrist != "fixed":
+            raise bad(f"the fork arm keeps its hand where it is, because its elbow servo fills the forearm where a turning wrist has its bearings and its servo. Use arms.{side}=geared")
+        if arm == "fork":
+            continue
+        step = 360/ARMS["wrist"]["teeth"][1]
+        if angle and (wrist % step or abs(wrist) > ARMS["limits"]["wrist_turn"][1]):
+            raise bad(f"a wrist that is set by hand clicks every {step:g} deg, up to {ARMS['limits']['wrist_turn'][1]:g} deg to both sides, so the {side} one cannot be at {wrist:g}")
+        for j in ("shoulder_roll", "elbow"):
+            if servo_of(c, j) != "STS3032":
+                raise bad(f"the geared arm is drawn around two STS3032 side by side, so {j} cannot have {servo_of(c, j)} there")
+        if c["arm_mm"] != 110:
+            raise bad(f"the geared arm is drawn 110 mm long, not {c['arm_mm']:g}")
+        for j, (low, high) in ARMS["limits"].items():
+            if c["limits"][j][0] < low or c["limits"][j][1] > high:
+                raise bad(f"{j} of a geared arm turns from {low:g} to {high:g} deg, so its limits cannot be {c['limits'][j][0]:g} to {c['limits'][j][1]:g}")
 
 
 def joints_of(c):

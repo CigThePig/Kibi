@@ -72,8 +72,13 @@ def boxes(robot):
 def servo_model(robot, joint, case):
     """Motor constants of one driven joint at its output, in SI."""
     a = rb.actuator(robot.upper_spec, joint.servo)
+    gear = robot.dims.get("gears", {}).get(joint.name)
+    if gear:                                                    # a pair of gears behind the servo: seen from the joint it is quicker or stronger, and part of the torque is lost
+        k, share = gear["ratio"], gear["efficiency"]
+        a = dict(a, stall=a["stall"]*share/k, rated=a["rated"]*share/k, coulomb=a["coulomb"]/k, no_load_rpm=a["no_load_rpm"]*k, rotor_inertia=a["rotor_inertia"]/k**2, resolution_deg=a["resolution_deg"]*k)
     stall, coulomb, speed = a["stall"]*MM, a["coulomb"]*MM, a["no_load_rpm"]*math.pi/30
     play = case["lash_deg"]*a.get("lash_factor", 1.)+(robot.dims.get("front_gear_deg", SPUR_PLAY) if joint.name.endswith("_front") else 0.)
+    play = play*gear["ratio"]+gear["play_deg"] if gear else play
     return dict(stall=stall, rated=a["rated"]*MM, electric=stall+coulomb, slope=stall/speed, friction=coulomb*case["friction_factor"], rotor=a["rotor_inertia"]*case["rotor_factor"], volts=a["volts"],
                 play=math.radians(play), amps=a["stall_a"], lost=max(0., a.get("no_load_a", 0.)-coulomb/(stall+coulomb)*a["stall_a"]), step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
 
@@ -153,8 +158,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     put('<body name="torso" pos="0 0 0.145"><freejoint name="root"/>')
     body("torso")
     put('</body>')
-    link, tip = robot.tip
-    for link, m in ([(link, c["hand_load_g"]*1e-3)] if c["hand_load_g"] > 0 else [])+([(link.replace("right", s), c["cup_g"]/2*1e-3) for s, _ in rb.SIDES] if c["cup_g"] > 0 else []):
+    for link, tip, m in ([(*robot.palm("right"), c["hand_load_g"]*1e-3)] if c["hand_load_g"] > 0 else [])+([(*robot.palm(s), c["cup_g"]/2*1e-3) for s, _ in rb.SIDES] if c["cup_g"] > 0 else []):
         if planner:
             break
         text = "".join(out)

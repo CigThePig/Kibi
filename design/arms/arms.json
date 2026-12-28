@@ -1,0 +1,25 @@
+{
+  "note": "Every length of the geared arm that more than one part or tool has to agree on. Right side, mm. engine/character/geared.py draws the arm from it, body.py takes the joints from it and the study its loads. d counts along a gear axis from the point where the two axes meet.",
+  "arms": {"fork": "Forks that wrap around each servo, as drawn first. The hand is bolted on", "geared": "Both servos of the arm lie side by side in the upper arm and turn slim joints through bevel gears"},
+  "wrists": {"fixed": "Keeps the hand where it is. On a geared arm it clicks and can be set by hand in steps of 30 deg", "turn": "A small servo in the forearm turns the whole hand about the long axis of the forearm"},
+  "gear": {
+    "note": "One pair of equal bevel gears turns the shoulder, the same pair turns the elbow. The ring is less than half a circle, so it slips in from the side and comes off with three screws. ring_at: the middle of the ring, in deg from where the gears touch when the arm hangs straight.",
+    "module": 1.2, "teeth": 15, "face": 3.2, "pressure_deg": 20, "play": 0.1, "ring_base": 1.5, "ring_bore": 4.7, "pinion_base": 1.34, "screw_circle": 6.6, "ring_deg": 160, "ring_at": {"shoulder": 55, "elbow": 52}
+  },
+  "shoulder": {
+    "note": "reach: from the face of the pitch servo's horn to the point where pitch and roll axis meet. y: how far in front of the pitch axis the roll gears sit, so that the arm hangs evenly in front of and behind it.",
+    "reach": 11.4, "y": 2.9
+  },
+  "upper": {"note": "long: shoulder axis to elbow axis. Both servos lie side by side in between, one output up and one down. apart: between their output shafts.", "long": 58.5, "apart": 12.1, "wall": 1.4},
+  "bearing": {"note": "MR63ZZ, 3 x 6 x 2.5 mm. Two in the shoulder and two in the elbow.", "bore": 1.5, "outer": 3.0, "wide": 2.5, "inner_ring": 2.05, "mass_g": 0.35},
+  "wrist": {
+    "note": "Everything in the frame of the hand: z counts up from the lower end of the socket. behind: how far the axis of the wrist lies behind that of the elbow. motor: where the shaft of the wrist servo stands, seen from the axis of the wrist.",
+    "behind": 5.79, "motor": [-2.263, -11.02], "module": 0.75, "teeth": [18, 12], "pressure_deg": 25, "play": 0.1,
+    "cup": 6.6, "cup_top": 15.74, "gear_low": 22.94, "gear_high": 25.74, "motor_face": 21.34,
+    "bearing": {"note": "MR106ZZ, 6 x 10 x 3 mm, two on top of each other", "bore": 3.0, "outer": 5.0, "wide": 3.0, "inner_ring": 3.9, "mass_g": 0.72},
+    "stop_deg": 93, "plug": [0.0, 8.15], "screw_sunk": 1.62
+  },
+  "wrist_servo": {"note": "What the simulator needs to know about the FS0307 besides design/hands/parts.json. The maker gives a dead band of 4 us, which is 0.4 deg. lash_factor: its plastic gears are assumed to have twice the play of an STS3032.", "dead_band_us": 4, "lash_factor": 2},
+  "stage": {"note": "What one pair of gears does in the simulator, nominal values from uncertainty in requirements.json: play along the pitch line, and the share of the torque that gets through. Both assumed.", "play_mm": 0.12, "efficiency": 0.9},
+  "limits": {"shoulder_pitch": [-60, 110], "shoulder_roll": [-5, 110], "elbow": [0, 120], "wrist_turn": [-90, 90]}
+}

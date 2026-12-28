@@ -56,9 +56,9 @@ def arms(robot, rec):
     slack = np.maximum(np.r_[travel, 0.], np.r_[0., travel])
     f = frames(robot, dict(zip(names, q.T)))
     parts = {name: (link, shape(kind, half, at)) for link, name, kind, half, at in robot.shapes}
-    out = {}
+    out, arm = {}, ARM+("_hand",)*bool(robot.dims.get("reach"))      # the hand of a geared arm is a link of its own
     for group in ("head", "body"):
-        pairs = [(a, b) for a, b in robot.clear_of if a in parts and parts[a][0].endswith(ARM) and (b.split()[0] == "head") == (group == "head")]
+        pairs = [(a, b) for a, b in robot.clear_of if a in parts and parts[a][0].endswith(arm) and (b.split()[0] == "head") == (group == "head")]
         middle = {n: f[parts[n][0]][1]+f[parts[n][0]][0]@parts[n][1].centre for n in {n for pair in pairs for n in pair}}
         rough = np.stack([np.linalg.norm(middle[a]-middle[b], axis=1)-parts[a][1].reach-parts[b][1].reach for a, b in pairs])     # as if both were balls
         best = (math.inf, 0., "", 0.)
