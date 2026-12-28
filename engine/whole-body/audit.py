@@ -17,6 +17,7 @@ import host
 import mass
 import plant as pl
 import robot as rb
+import rods
 import trials
 
 PLAY = ("roll play",)
@@ -178,6 +179,11 @@ def standing(robot, table, text=None, seconds=2.5):
     lower = [n for n in rec["names"] if n not in robot.channels]
     seen = {n: float(rec["torque"][last][:, rec["names"].index(n)].mean()) for n in lower}
     hand = by_hand(robot, table, rec, last)
+    train = rods.Train(robot)
+    if train:                               # what moments by hand give is asked for at the joints, and a rod passes it on to the servo
+        k = np.flatnonzero(last)[-1]
+        q = np.array([float(rec["qpos"][k][rec["joints"][n]]) if n in rec["joints"] else 0. for n in train.names])
+        hand = dict(zip(train.names, train.torque(q[None], np.array([[hand[n] for n in train.names]]))[0]))
     apart = {n: abs(seen[n]-hand[n]) for n in lower}
     if not lower:
         return w, None                      # a stand has no servo that holds the body up

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
+import rods
 import upper
 from upper import DATA, dm
 
@@ -93,6 +94,16 @@ class Robot:
     @property
     def links(self):
         return ["torso"]+[j.child for j in self.joints]
+
+    @property
+    def hung(self):
+        """Cranks and rods, as {link: the joint whose servo turns them}. They have shapes and a place in every pose, but no joint: the pose of the leg alone says where they are.
+        Their few grams count on the link that carries their servo."""
+        return {f"{n}_{k}": n for n, r in (self.dims.get("rods") or {}).items() if "host" in r for k in ("crank", "rod")}
+
+    def host(self, link):
+        """The link that carries another one's weight: itself, but for a crank or a rod."""
+        return self.dims["rods"][self.hung[link]]["host"] if link in self.hung else link
 
 
 def actuator(spec, name):
@@ -224,11 +235,31 @@ def two(design, spec, picked):
 
 # --- poses -----------------------------------------------------------------
 
-def leg_pose(robot, sway=0., depth=0., pitch=0.):
+def foot_pose(robot, sway=0., depth=0., pitch=0., ahead=0., up=0.):
+    """Joint angles of one leg of ten, in deg by the name of the joint alone, that put its sole level at a place of its own: ahead of where it stands at rest and up from the floor,
+    in mm. sway, depth and pitch are those of the body. Arrays are allowed. A place the leg does not reach is refused."""
+    sway, depth, pitch, ahead, up = np.broadcast_arrays(*(np.asarray(v, float) for v in (sway, depth, pitch, ahead, up)))
+    d, half = robot.dims["d"], robot.dims["half"]
+    drop = (d["hip_roll_z"]-d["hip_pitch_z"])+(d["ankle_pitch_z"]-d["ankle_roll_z"])         # the two pieces that stay in line with the leg seen from the front
+    tall = d["hip_roll_z"]-d["ankle_roll_z"]-depth-up
+    down = np.hypot(sway, tall)-drop
+    far = np.hypot(down, ahead)
+    if (far > 2*half).any() or (down <= 0).any():
+        raise ValueError(f"The leg would have to be {far.max():.1f} mm from hip to ankle and is {2*half:.1f} mm long")
+    bend, lead, roll = np.degrees(np.arccos(far/(2*half))), np.degrees(np.arctan2(ahead, down)), np.degrees(np.arctan2(sway, tall))
+    return dict(hip_roll=roll, hip_pitch=bend+lead+pitch, knee=-2*bend, ankle_pitch=bend-lead, ankle_roll=-roll)
+
+
+def leg_pose(robot, sway=0., depth=0., pitch=0., feet=None):
     """Joint angles in deg for a level stance. sway is mm of hip travel for L10 and deg of lean to the right for L2.
 
     Arrays are allowed. L2 has no joint that could lean the torso forward, so a pitch request is refused.
+    feet moves the two feet on their own, only for legs of ten: {side: (mm ahead, mm up)}.
     """
+    if feet:
+        if robot.legs != "ten":
+            raise ValueError("Only legs with ten servos can place each foot on its own")
+        return {f"{side}_{k}": v for side, _ in SIDES for k, v in foot_pose(robot, sway, depth, pitch, *feet[side]).items()}
     sway, depth, pitch = np.broadcast_arrays(*(np.asarray(v, float) for v in (sway, depth, pitch)))
     d = robot.dims
     if robot.legs == "stand":
@@ -286,6 +317,11 @@ def frames(robot, angles, torso=(np.eye(3), np.zeros(3))):
     for j in robot.joints:
         r, p = out[j.parent]
         out[j.child] = (r@rotation(j.axis, j.hold if j.fixed else float(angles.get(j.name, j.hold))), p+r@np.array(j.at, float))
+    for name in dict.fromkeys(robot.hung.values()):
+        row = robot.dims["rods"][name]
+        r, p = out[row["host"]]
+        for k, (turn, at) in zip(("crank", "rod"), rods.hung(row, rods.Rod(row), [math.radians(float(angles.get(c[0], 0.))) for c in row["chain"]])):
+            out[f"{name}_{k}"] = r@turn, p+r@at
     return out
 
 

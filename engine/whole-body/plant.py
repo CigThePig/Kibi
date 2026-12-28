@@ -10,6 +10,7 @@ import mujoco
 import numpy as np
 
 import robot as rb
+import rods
 from upper import drive
 
 G, MM = 9.80665, 1e-3
@@ -79,8 +80,20 @@ def servo_model(robot, joint, case):
     stall, coulomb, speed = a["stall"]*MM, a["coulomb"]*MM, a["no_load_rpm"]*math.pi/30
     play = case["lash_deg"]*a.get("lash_factor", 1.)+(robot.dims.get("front_gear_deg", SPUR_PLAY) if joint.name.endswith("_front") else 0.)
     play = play*gear["ratio"]+gear["play_deg"] if gear else play
+    rod = (robot.dims.get("rods") or {}).get(joint.name)
+    if rod:                                                     # a crank and a rod behind the servo. Everything here stays at the servo, and the slope of the rod carries it to the joints
+        share = rod.get("efficiency", 1.)
+        a = dict(a, rated=a["rated"]*share)
+        stall *= share
+        play += rod.get("play_deg", 0.)*case["link_play_deg"]/CASE["link_play_deg"]         # balls and bearings wear like the pins of other bodies
     return dict(stall=stall, rated=a["rated"]*MM, electric=stall+coulomb, slope=stall/speed, friction=coulomb*case["friction_factor"], rotor=a["rotor_inertia"]*case["rotor_factor"], volts=a["volts"],
                 play=math.radians(play), amps=a["stall_a"], lost=max(0., a.get("no_load_a", 0.)-coulomb/(stall+coulomb)*a["stall_a"]), step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
+
+
+def reached(robot, name):
+    """The joints a servo moves: its own, or those at the end of its rod."""
+    rod = (robot.dims.get("rods") or {}).get(name)
+    return [name] if not rod else list(rod["joints"]) if rod["kind"] == "ratio" else [c[0] for c in rod["chain"]]
 
 
 def held(j):
@@ -187,9 +200,12 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
         for a, b in stray_pairs(robot):
             put(f'<pair geom1={quoteattr(a)} geom2={quoteattr(b)} condim="3" friction="0.4 0.4 0.005 0.0001 0.0001" solref="0.004 1"/>')
         put('</contact><tendon>')
-        for j in robot.driven:
+        train = rods.Train(robot)
+        slope = train.slope(np.radians([rb.rest(robot)[n] for n in train.names])) if train else None
+        for i, j in enumerate(robot.driven):
             half = servo_model(robot, j, c)["play"]/2
-            put(f'<fixed name="{j.name} gear" range="{-half-1e-6:.9g} {half+1e-6:.9g}" solreflimit="0.002 1" {HARD_L}><joint joint="{j.name} rotor" coef="1"/><joint joint="{j.name}" coef="-1"/></fixed>')
+            other = "".join(f'<joint joint="{n}" coef="{-slope[i, k]:.9g}"/>' for k, n in enumerate(train.names) if n in reached(robot, j.name)) if train else f'<joint joint="{j.name}" coef="-1"/>'
+            put(f'<fixed name="{j.name} gear" range="{-half-1e-6:.9g} {half+1e-6:.9g}" solreflimit="0.002 1" {HARD_L}><joint joint="{j.name} rotor" coef="1"/>{other}</fixed>')
         for j in robot.joints:
             if j.play:
                 half = math.radians(c["link_play_deg"])/2
@@ -250,9 +266,16 @@ class Plant:
         self.kp = robot.upper_spec["controller"]["duty_per_rad"]*self.case["servo_gain_factor"]
         zero = math.radians(self.case["zero_error_deg"])
         self.zero = np.array([zero if n not in robot.channels else 0. for n in self.names])
+        self.train = rods.Train(robot)
+        if self.train:                                  # a jig sets a joint to within this error, whatever sits between the joint and its servo
+            self.zero = self.train.slope(np.radians([rb.rest(robot)[n] for n in self.names]))@self.zero
+            self.cord = np.array([self.m.tendon(f"{n} gear").id for n in self.names])
+            self.half = pick("play")/2+1e-6
+            self.wraps = np.array([(i, self.names.index(n), int(self.m.tendon_adr[t])+1+k) for i, t in enumerate(self.cord) for k, n in enumerate(sorted(reached(robot, self.names[i]), key=self.names.index))]).T
         # A spring holds its joint on one side of the play for good. So a servo whose zero is set with the joint at 0 knows that half, as arm_command.Calibration
         # asks for. It is the play of a new arm: what wear adds later stays unknown.
-        self.zero -= [servo_model(robot, j, CASE)["play"]/2 if j.name in robot.dims.get("springs", {}) else 0. for j in robot.driven]
+        springs = robot.dims.get("springs", {})
+        self.zero -= [math.copysign(servo_model(robot, j, CASE)["play"]/2, springs[j.name]["zero"]) if j.name in springs else 0. for j in robot.driven]
         self.torso = self.m.body("torso").id
         self.sites = [self.m.site(f"{s}_foot").id for s, _ in rb.SIDES]
         self.foot_bodies = [self.m.body(f"{s}_foot").id for s, _ in rb.SIDES]
@@ -281,6 +304,9 @@ class Plant:
                 sign = -sign
                 self.d.qpos[self.lq[i]] = q
             self.d.qpos[self.rq[i]] = q
+        if self.train:
+            self.d.qpos[self.rq] = self.train.turn(self.d.qpos[self.lq])
+            self.pull()
         if joint_error:                                 # linked joints follow the disturbed ones
             now = {n: math.degrees(self.d.qpos[self.all_q[n]]) for n in self.all_q}
             for j in self.robot.joints:
@@ -295,6 +321,15 @@ class Plant:
         low = min(self.d.geom_xpos[g][2] for g in np.flatnonzero(self.sole >= 0))-.0005
         self.d.qpos[2] = -low
         mujoco.mj_forward(self.m, self.d)
+
+    def pull(self):
+        """Lay the rods where the joints are now. Between two steps a rod acts like a gear with the ratio it has at that moment."""
+        q = self.d.qpos[self.lq]
+        turn, slope = self.train.both(q)
+        off = turn-slope@q
+        i, k, at = self.wraps
+        self.m.wrap_prm[at] = -slope[i, k]
+        self.m.tendon_range[self.cord, 0], self.m.tendon_range[self.cord, 1] = off-self.half, off+self.half
 
     def push(self, force, point):
         """A force in N at a point fixed in the torso, given in the torso frame in m."""
@@ -316,6 +351,8 @@ class Plant:
         duty = np.clip(want, -self.cap, self.cap)
         force = self.electric*duty*self.volts/self.rating
         d.ctrl[:] = force
+        if self.train:
+            self.pull()
         mujoco.mj_step(m, d)
         # The motor's current follows its torque, and the bridge draws duty times that from the supply.
         drawn = lambda volts: float(np.maximum(duty*(self.electric*duty*volts/self.rating-self.slope*w)/self.electric*self.amps, 0).sum())+IDLE_A*len(self.names)

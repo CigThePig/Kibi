@@ -8,6 +8,7 @@ import numpy as np
 
 import mass as mass_mod
 import robot as rb
+import rods
 from upper import dm, drive, mv
 
 RATE = 100                      # commands per second
@@ -24,14 +25,15 @@ CHANNELS = ("sway", "depth", "pitch")
 class Motion:
     """A requested motion on a 1 ms grid: five upper joints in deg and three body channels."""
 
-    def __init__(self, name, time, upper=None, sway=None, depth=None, pitch=None, move=None, marks=None, rest=None):
+    def __init__(self, name, time, upper=None, sway=None, depth=None, pitch=None, move=None, marks=None, rest=None, feet=None):
         n = len(time)
         flat = lambda v: np.zeros(n) if v is None else np.asarray(v, float)
         self.name, self.time = name, time
         self.upper = np.tile(list((rest or mv.REST).values()), (n, 1)).astype(float) if upper is None else np.asarray(upper, float)
         self.sway, self.depth, self.pitch = flat(sway), flat(depth), flat(pitch)
         self.move, self.marks = move, marks or {}
-        for v in (self.upper, self.sway, self.depth, self.pitch):
+        self.feet = feet and {s: tuple(np.asarray(v, float) for v in feet[s]) for s, _ in rb.SIDES}       # {side: (mm ahead of rest, mm up)}, for feet that leave their place
+        for v in (self.upper, self.sway, self.depth, self.pitch, *(v for f in (self.feet or {}).values() for v in f)):
             if len(v) != n or not np.isfinite(v).all():
                 raise ValueError(f"{name}: a channel is short or not finite")
 
@@ -40,12 +42,12 @@ class Motion:
         return float(self.time[-1])
 
 
-def static_state(robot, table, sway, depth, upper=None, pitch=0.):
-    """Nominal pose resting on level feet: centre of mass over the floor, foot centres and link frames, in mm."""
+def static_state(robot, table, sway, depth, upper=None, pitch=0., feet=None):
+    """Nominal pose resting on level feet: centre of mass over the floor, foot centres and link frames, in mm, all seen from the right sole."""
     a = rb.rest_upper(robot)
     if upper is not None:
         a.update(zip(robot.channels, upper))
-    a = rb.complete(robot, {**a, **{k: float(v) for k, v in rb.leg_pose(robot, sway, depth, pitch).items()}})
+    a = rb.complete(robot, {**a, **{k: float(v) for k, v in rb.leg_pose(robot, sway, depth, pitch, feet).items()}})
     f = rb.frames(robot, a)
     r, p = f["right_foot"]
     level = {k: (r.T@m, r.T@(q-p)) for k, (m, q) in f.items()}         # seen from the right sole
@@ -91,12 +93,15 @@ def sway_for_share(robot, table, share, depth=0.):
     return hi
 
 
-def holding(robot, table, sway, depth, upper=None):
-    """Torque in N.m each lower servo must hand to its link to hold a pose, by moments about its axis."""
+def holding(robot, table, sway, depth, upper=None, feet=None, pitch=0., share=None):
+    """Torque in N.m each lower servo must hand to its link to hold a pose, by moments about its axis. A foot that is up in the air carries nothing.
+
+    share asks what happens when the right foot carries that part of the weight, whatever the pose alone would give.
+    """
     g = drive.G*1e-6                # g.mm to N.m
     if robot.legs == "stand":
         return {}
-    st = static_state(robot, table, sway, depth, upper)
+    st = static_state(robot, table, sway, depth, upper, pitch, feet)
     if robot.legs == "linked":
         # Virtual work: turning a servo raises or lowers the centre of mass while both feet stay flat.
         w = st["masses"].sum()
@@ -112,12 +117,15 @@ def holding(robot, table, sway, depth, upper=None):
         slope = lambda **k: (height(**k)-height(**{q: -v for q, v in k.items()}))/math.radians(2*e)
         return {"waist": g*w*slope(dw=e), "squat": g*w*slope(ds=e)}
     out = {}
-    share = np.clip(static_share(st), 0, 1)
+    given, share = share, np.clip(static_share(st) if share is None else share, 0, 1)
+    alone = given in (0., 1.) or bool(feet) and abs(feet["right"][1]-feet["left"][1]) > 1.          # less than that is taken up by play and by legs that give
+    if alone and given is None:
+        share = float(feet["right"][1] < feet["left"][1])
     index = {k: i for i, k in enumerate(robot.links)}
     order = [j for j in robot.joints]
     for side, load, foot in (("right", share, st["feet"][0]), ("left", 1-share, st["feet"][1])):
         chain = [j for j in order if j.child.startswith(f"{side}_") and j.name not in robot.channels]
-        push = np.array([foot[0], st["com"][1], foot[2]])
+        push = np.array([st["com"][0] if alone else foot[0], st["com"][1], foot[2]])         # on one foot the floor pushes right under the weight
         for k, j in enumerate(chain):
             at = st["frames"][j.child][1]
             axis = st["frames"][j.parent][0]@np.array(j.axis, float)
@@ -128,6 +136,9 @@ def holding(robot, table, sway, depth, upper=None):
             # A linked joint has no motor. By virtual work its torque reaches the motor that drives it, times the ratio.
             motor, ratio = j.follows or (j.name, 1.)
             out[motor] = out.get(motor, 0.)-ratio*float(axis@moment)*g
+            spring = robot.dims.get("springs", {}).get(j.name)
+            if spring:                                          # it pushes toward 0 with this much, so the motor has that much less to do
+                out[motor] += ratio*(spring["zero"]+spring["rate"]*st["angles"][j.name])*1e-3
     return out
 
 
@@ -158,7 +169,7 @@ class Plan:
         self.names = [j.name for j in robot.driven]
         look = np.minimum(ticks+round(c["preview_s"]*1e3), n-1)
         after = np.minimum(look+every, n-1)
-        pose = rb.leg_pose(robot, motion.sway, motion.depth, motion.pitch) if robot.legs in ("ten", "twelve") else rb.leg_pose(robot, motion.sway, motion.depth)
+        pose = rb.leg_pose(robot, motion.sway, motion.depth, motion.pitch, motion.feet) if robot.legs in ("ten", "twelve") else rb.leg_pose(robot, motion.sway, motion.depth)
         up = list(robot.channels)
         path = np.stack([motion.upper[:, up.index(k)] if k in up else np.broadcast_to(pose[k], n) for k in self.names], 1)
         self.path = path                                    # requested angle of every servo, deg
@@ -174,9 +185,10 @@ class Plan:
         legs = [k for k in self.names if k not in up]
         found, seen = [], {}
         for i in coarse:
-            key = (round(float(motion.sway[i]), 3), round(float(motion.depth[i]), 3), tuple(np.round(motion.upper[i], 1)))
+            stand = motion.feet and {s: tuple(round(float(v[i]), 3) for v in f) for s, f in motion.feet.items()}
+            key = (round(float(motion.sway[i]), 3), round(float(motion.depth[i]), 3), tuple(np.round(motion.upper[i], 1)), round(float(motion.pitch[i]), 2), *((stand or {}).values()))
             if key not in seen:
-                h = holding(robot, table, motion.sway[i], motion.depth[i], motion.upper[i])
+                h = holding(robot, table, motion.sway[i], motion.depth[i], motion.upper[i], stand, motion.pitch[i])
                 seen[key] = [h[k] for k in legs]
             found.append(seen[key])
         found = np.array(found)
@@ -200,12 +212,19 @@ class Plan:
             flip = np.array([s, 1, 1])                      # PR 2 plans a left shoulder as a mirrored right one
             hc, ha = moment(f"{side}_carrier")*flip, moment(f"{side}_arm")*flip
             hold[:, [f, d]] = -drive.gravity(q[:, f], q[:, d], np.tile(hc, (n, 1)), np.tile(ha, (n, 1)))
+        self.train = train = rods.Train(robot)
+        if train:                                           # from here on in servo angles and servo torques
+            hold = train.torque(q, hold)
+            self.bent = q                                   # joint angles asked for, for the corrections
+            q = train.turn(q)
+            rate = np.gradient(q, MS, axis=0)
         self.hold = hold
         upper = np.array([k in up for k in self.names])
         gravity = np.where(upper, ctl["gravity_lead"], c["leg_gravity_lead"])
         lead = ctl["speed_lead"]*slope*rate[look]+gravity*hold[look]+ctl["inertia_lead"]*rotor*(rate[after]-rate[look])/(every*MS)
         self.command = q[look]+lead/(kp*electric)
-        lash = np.radians([a["lash_deg"] for a in servos])
+        behind = robot.dims.get("rods") or {}               # play of a new rod, as drawn. It is felt at the servo, on top of that of its gears
+        lash = np.radians([a["lash_deg"]+behind.get(k, {}).get("play_deg", 0.) for k, a in zip(self.names, servos)])
         self.command += np.where(upper, 0., c["lash_lead"]*lash/2*np.tanh(hold[look]/5e-3))
         if robot.legs == "linked":
             self.lean = np.radians(motion.sway)             # torso direction asked for, about +Y
@@ -223,6 +242,9 @@ class Plan:
             self.counter = float(st["masses"].sum()*pivot/height)
         self.low = np.radians([j.limits[0] for j in robot.driven])
         self.high = np.radians([j.limits[1] for j in robot.driven])
+        if train:
+            self.stops = self.low, self.high
+            self.low, self.high = train.span(robot)
 
 
 class Balance:
@@ -282,4 +304,7 @@ class Balance:
                 out[self.at[f"{side}_ankle_roll"]] += c["sway_d"]*g[1]  # damps sideways swing
         else:
             out[self.at["waist"]] += want[1]
+        if self.p.train:
+            q = self.p.bent[min(k*(1000//RATE), len(self.p.bent)-1)]
+            return self.p.train.turn(np.clip(q+out, *self.p.stops))-self.p.train.turn(q)       # a correction ends at the stop of a joint, as it does without rods
         return out

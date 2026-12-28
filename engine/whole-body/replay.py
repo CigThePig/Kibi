@@ -8,13 +8,16 @@ import json
 import math
 from pathlib import Path
 import sys
+import warnings
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 import build_order
 import cad
 import plant as pl
 import robot as rb
+import rods
 import score
 import trials
 from upper import judge
@@ -83,6 +86,37 @@ def layout(robot):
         out.append(dict(name=j.name, parent=j.parent, child=j.child, at=[float(v) for v in j.at], axis=list(j.axis), upper=j.name in robot.channels, **(dict(hold=float(j.hold)) if j.fixed and j.hold else {})))
         if j.play:
             out.append(dict(name=f"{j.child} roll play", parent=j.child, child=j.child, at=[0, 0, 0], axis=[0, 1, 0], play=True))
+    for name in dict.fromkeys(robot.hung.values()):             # a crank and a rod turn with their joint by a rule of their own, which linkage() works out
+        row = robot.dims["rods"][name]
+        (crank, centre), (_, tip) = rods.hung(row, rods.Rod(row), [0.]*len(row["chain"]))
+        for piece, parent, at in (("crank", row["host"], centre), ("rod", f"{name}_crank", crank.T@(tip-centre))):
+            for k, axis in enumerate(TURNS[piece]):
+                out.append(dict(name=f"{name} {piece} {k}", parent=parent if k == 0 else f"{name}_{piece}", child=f"{name}_{piece}", at=[float(v) for v in at] if k == 0 else [0, 0, 0],
+                                axis=np.eye(3)["XYZ".index(axis)].tolist(), rod=[name, piece, k]))
+    return out
+
+
+TURNS = dict(crank="XYZZ", rod="XYZXYZ")        # the first three bring a piece to where it is with its joint at 0, the others move it
+
+
+def linkage(robot, angles):
+    """{joint: {piece: its turns in deg, a row for every sample}} for the cranks and rods, from the joint angles in deg, {joint: values}."""
+    out = {}
+    for name in dict.fromkeys(robot.hung.values()):
+        row = robot.dims["rods"][name]
+        solved = rods.Rod(row)
+        def pieces(q):
+            (crank, _), (rod, _) = rods.hung(row, solved, q)
+            return dict(crank=crank, rod=crank.T@rod)
+        q = np.radians(np.stack([np.asarray(angles[c[0]], float) for c in row["chain"]], 1))
+        base, now, out[name] = pieces([0.]*len(row["chain"])), [pieces(v) for v in q], {}
+        for k, still in base.items():
+            with warnings.catch_warnings():             # where X and Z turn about one line, any split between the two will do
+                warnings.simplefilter("ignore")
+                first = Rotation.from_matrix(still).as_euler("XYZ")
+            moved = Rotation.from_matrix([still.T@v[k] for v in now]).as_euler("XYZ")
+            moved = moved[:, 2:] if k == "crank" else moved
+            out[name][k] = np.degrees(np.c_[np.tile(first, (len(q), 1)), np.unwrap(moved, axis=0)])
     return out
 
 
@@ -127,7 +161,9 @@ def pack_run(robot, joints, path, table=None):
     q = t["qpos"][k]
     base = np.c_[q[:, :3]*1e3*50, q[:, 3:7]*30000]
     put("base", base/50, 50)
-    put("joints", np.stack([np.degrees(q[:, meta["joints"][j["name"]]]) if j["name"] in meta["joints"] else np.full(n, j.get("hold", 0.)) for j in joints], 1), 100)         # a fixed joint has no column, and its angle stands in the drawing
+    angle = {j["name"]: np.degrees(q[:, meta["joints"][j["name"]]]) if j["name"] in meta["joints"] else np.full(n, j.get("hold", 0.)) for j in joints if "rod" not in j}
+    moved = linkage(robot, angle)
+    put("joints", np.stack([moved[j["rod"][0]][j["rod"][1]][:, j["rod"][2]] if "rod" in j else angle[j["name"]] for j in joints], 1), 100)         # a fixed joint has no column, and its angle stands in the drawing
     put("asked", t["requested"][k], 100)
     put("torque", t["torque"][k]*1e3, 10)
     put("load", t["load"][k], 1000)
