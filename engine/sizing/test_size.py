@@ -181,7 +181,12 @@ class Certainty(unittest.TestCase):
         tries = [[], ["foot_mm=[56,40]"], ["height_mm=325", "look=slim"], ["servos.elbow=STS3215"], ["arm_mm=125"], ["grip=direct"]]
         for name in size.BOOK["configs"]:
             for change in tries:
-                c = size.load(name, change)
+                try:
+                    c = size.load(name, change)
+                except ValueError as e:                         # an arm that is drawn around one servo and one length says so
+                    self.assertIn("geared", size.load(name)["arms"].values())
+                    self.assertIn("geared arm is drawn", str(e))
+                    continue
                 r = size.study(c)
                 for rest in (3000, 3400, 3900, 4300):
                     for com in (.94, 1, 1.06):
@@ -194,7 +199,8 @@ class Certainty(unittest.TestCase):
             for joint, (low, high) in size.study(size.load(name))["turns"].items():
                 if max(-low, high) > 6:
                     with self.subTest(name, joint=joint):
-                        r = size.study(size.load(name, [f"limits.{joint}=[-1,1]"]))
+                        least = max(-1, size.load(name)["limits"][joint][0]) if "geared" in size.load(name)["arms"].values() else -1        # that arm may not be told to go further than it is drawn for
+                        r = size.study(size.load(name, [f"limits.{joint}=[{least:g},{max(1, least+1):g}]"]))
                         self.assertTrue(any(s.lower().startswith(joint.replace("_", " ")+" has to turn") for s in r["fails"]), r["fails"])
 
     def test_a_passing_verdict_never_claims_success(self):

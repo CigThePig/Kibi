@@ -123,7 +123,7 @@ def needs(c, runs):
     burst = BOOK["burst_ms"]
     return dict(trials=len(runs), servos=dict(mean=float(np.mean([r["amps"]["mean"] for r in runs])), busy=drawn("busy"), peak=drawn("peak"), surge=drawn("surge"), busy_in=label(top("busy")), peak_in=label(top("peak")), upright=float(max(upright, default=0.))),
                 loads=other, long_a=drawn("busy")*spare+typical, peak_a=drawn("peak")*spare+peak,
-                stalled_a=sum(n*size.SERVOS[s]["motor"]["stall_a"] for s, n in servos(c).items())+hands(c)[0]*hands(c)[1].get("jammed", 0)+wrists(c)*small_stall(),
+                stalled_a=sum(n*size.SERVOS[s]["motor"]["stall_a"] for s, n in servos(c).items())+hands(c)[0]*hands(c)[1].get("jammed", 0)+(wrists(c)*small_stall() if wrists(c) else 0),
                 buffer_uF=1e6*max(0., drawn("surge")-drawn("peak"))*burst["value"]*1e-3/burst["dip_v"], volts=rail(c))
 
 

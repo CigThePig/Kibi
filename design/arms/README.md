@@ -1,6 +1,6 @@
 # Arms
 
-A shoulder, an elbow and a turning wrist drawn for Kibi, with bought servos as motors and nothing else of the joint bought. **Nothing here has been printed, built or measured.** Every number is from the CAD, a data sheet, a sum or a simulation, and says which.
+A shoulder, an elbow and a turning wrist drawn for Kibi, with bought servos only as motors. Gears, frames and covers are printed, bearings, screws and spring wire are bought. **Nothing here has been printed, built or measured.** Every number is from the CAD, a data sheet, a sum or a simulation, and says which.
 
 ![The old arm and the new one at the same scale](pictures/compare.png)
 

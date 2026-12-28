@@ -114,7 +114,8 @@ def blocked():
 
 def dropped():
     b, out = bench.power_off(bench.OURS, keep=True)
-    return joints_only(b, "The power goes", f"The arm drops to the body in {out['down_s']:g} s. Nothing brakes it but friction, as with the old arm.", True, "harmless", [(0., "No power any more")])
+    old = bench.power_off(bench.FORK)
+    return joints_only(b, "The power goes", f"The arm drops to the body in {out['down_s']:g} s. Nothing brakes it but friction. The old arm takes {old['down_s']:g} s, and ours was not supposed to be faster.", False, "too fast", [(0., "No power any more")])
 
 
 JOBS = [("whole", ("greet", "A greeting", "The palm faces the person all the time. The old arm can wave too, but its palm looks where the shoulder leaves it.")),
