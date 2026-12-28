@@ -200,7 +200,7 @@ def shoulder(add, A):
     body = join(roof, cheek_f.intersect(soft), cheek_b.intersect(soft), cyl("x", 10.6, hx, hx+hub).intersect(box((-99, -99, -7.4), (99, 99, 99))), ring("x", 10.6, 9.4, hx-3, hx+.1),
                 cyl("y", G["ring_bore"]-.1, d(NEAR+.3), d(SEAT+.1)), cyl("y", B["inner_ring"], d(NEAR), d(NEAR+.4)), cyl("y", B["inner_ring"], d(back-.1), d(back+.3)))
     # A clip for the wires on the back plate. They are pushed in from the side, and pass the axis of the roll joint close to it.
-    clip = box((-8.3, d(back-thick)-3.1, 1.6), (-3.7, d(back-thick)+.3, 6.8)).cut(cyl("z", 1.4, 0, 9, (-5.8, -13.9)), box((-9, -14.9, 0), (-5.8, -12.9, 9)))
+    clip = box((-8.4, -16.3, 1.6), (-3.4, d(back-thick)+.3, 6.8)).cut(cyl("z", 1.4, 0, 9, (-5.8, -13.9)), box((-9, -14.9, 0), (-5.8, -12.9, 9)))
     body = join(body, clip)
     head, nut = 9.8, back-.9                                    # d of the seat of the screw's head and of the nut
     cuts = [cyl("y", PIN+.05, -99, 99), cyl("y", 3., d(head), 99), ybore(Bay.hexagon(5.7, 0, 9), d(nut-9))]
@@ -483,9 +483,9 @@ def lock(add, w):
     block = block.cut(box((mx+3.6, my-e[0]/2+1.6, ear-1), (m0+e[1]-1.6, my+e[0]/2-1.6, f-1.4)),
                       *[cyl("z", 1.05, 0, 40, p) for p in pegs], cyl("z", .85, top-8, 99, (mx, my)), box((mx-.75, my-9, top-1.2), (mx+.75, my-1.4, top+.1)))
     add("wrist block", "forearm", w(kit.solid(block)), module="arm frame", note="Fills the place of the wrist servo in an arm that has none")
-    # The tooth is one of the servo's gear. It hangs on a spring that runs half around the screw.
+    # One blunt tooth, because the tip of a real one would be a single line of the printer. It hangs on a spring that runs half around the screw.
     way = math.degrees(math.atan2(-my, -mx))
-    tooth = MOTOR.solid(top, W["gear_high"]).intersect(box((MOTOR.root-.3, -2.2, 0), (99, 2.2, 99)))
+    tooth = extrude([(MOTOR.root-.5, -1.1), (MOTOR.root-.06, -.98), (MOTOR.tip-.55, -.43), (MOTOR.tip-.55, .43), (MOTOR.root-.06, .98), (MOTOR.root-.5, 1.1)], "z", top, W["gear_high"])
     arc = ring("z", 5.45, 4.55, top, W["gear_high"]).cut(extrude([(0, 0), (99, -20), (99, -99), (-99, -99), (-99, 0), (-5, .01)], "z", 0, 99))
     base = join(cyl("z", 2.9, top, W["gear_high"]), box((-5.45, -.9, top), (0, .9, W["gear_high"])), box((4.55, -1.0, top), (MOTOR.root, 1.2, W["gear_high"])))
     key = box((-.65, -2.9, top-1.1), (.65, -1.5, top+.1)).rotate(kit.V(0, 0, 0), kit.V(0, 0, 1), -way)

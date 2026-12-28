@@ -425,7 +425,7 @@ def place(b, pose):
     return r@np.array(b.tip[1])+o
 
 
-def power_off(config, change=None):
+def power_off(config, change=None, keep=False):
     """The arm is stretched out level to the side when the power goes. How long until it hangs, and how fast the palm gets."""
     robot = ready(tuple(config)+STANDS)[0]
     b = Joints(config, robot=without(robot, **change) if change else None)
@@ -438,10 +438,11 @@ def power_off(config, change=None):
     speed = np.linalg.norm(np.gradient(palm, t, axis=0), axis=1)
     side = q[:, list(b.at).index("side")]
     down = next((float(a-t[0]) for a, v in zip(t, side) if v < 35), None)
-    return dict(test="power off", config=list(config), change=change or {}, down_s=None if down is None else round(down, 2), top_mm_s=round(float(speed.max())), ends_at_deg=round(float(side[-1]), 1))
+    out = dict(test="power off", config=list(config), change=change or {}, down_s=None if down is None else round(down, 2), top_mm_s=round(float(speed.max())), ends_at_deg=round(float(side[-1]), 1))
+    return (b, out) if keep else out
 
 
-def bad(kind):
+def bad(kind, keep=False):
     """One fault and what the command layer makes of it."""
     config = OURS
     if kind == "wrong zero":
@@ -483,7 +484,8 @@ def bad(kind):
         b.arm.ask("rest", now=t[-1])
     except Fault:
         refused = True
-    return dict(out, refuses_until_cleared=refused)
+    out["refuses_until_cleared"] = refused
+    return (b, out) if keep else out
 
 
 def elbow_of(b):

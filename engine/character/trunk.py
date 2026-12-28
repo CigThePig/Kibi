@@ -130,7 +130,8 @@ def leotard(add, L, P, top, deck, low_screw, low_stop):
             t = surface-s*sink
             add(f"torso shell {name} {'lower' if spot[1] < deck+4 else 'upper'} screw", "torso", join(cyl("y", .85, *sorted((t, t-s*8)), spot), cyl("y", 1.9, *sorted((t, t+s*1.3)), spot)), "supplier", "metal", density=7.85, module="torso shell", note="M2 x 8 self-tapping")
         if s < 0:
-            half = half.cut(*(cq.Solid.makeCylinder(1.7, 7, kit.V(*at)-kit.V(*way).normalized()*4, kit.V(*way)) for at, way in L.lead_holes))
+            holes = [cq.Solid.makeCylinder(1.7, 7, kit.V(*at)-kit.V(*way).normalized()*4, kit.V(*way)) for at, way in L.lead_holes]
+            half = half.cut(*holes) if holes else half           # a cut with nothing gives nothing back
         add(f"torso shell {name}", "torso", largest(half), colour="dark", module="torso shell", material="shell", note="Carries half of the ring that steadies each shoulder")
 
 
