@@ -5,6 +5,8 @@
     python engine/character/arm_report.py --held-out            the same for the gesture that nothing was tuned on
     python engine/character/arm_report.py --trials FILE...      take the standing, greeting and pushing trials from record.json files of engine/workbench.py --full
 
+    python engine/character/arm_report.py --spread              run the hard cases again a little lighter and heavier, because one count can hang on hundredths of a gram. 15 to 25 minutes
+
 arm_bench.py --write keeps the grip, play and faults in the same file, arm_reach.py --write the reach. Run this one after them.
 """
 import argparse
@@ -43,6 +45,20 @@ def trials(files):
                              nearby=[b["nearby"]["trials"]-len(b["nearby"]["failing"]), b["nearby"]["trials"]], failed_nearby=[r["label"] for r in b["nearby"]["failing"]],
                              quiet_mNs=min(v for v in b["push"]["quiet_after"].values()) if isinstance(b["push"]["quiet_after"], dict) else b["push"]["quiet_after"], falls_mNs=b["push"]["falls_at"], power=b["power"])
     return out
+
+
+def spread():
+    """How many hard cases every body passes at each of the nearby weights of design/trials.json. Gaps are left out, as in the other runs at nearby weights."""
+    exp = bench.ready(dict(config=[BODIES[0]]))[0].exp
+    hand, cup, factors = max(exp["trials"]["hello"]["right_hand_g"]), exp["trials"]["offer"]["cup_g"], exp["nearby"]["mass_factor"]
+    for b in BODIES[1:]:
+        bench.ready(dict(config=[b]))
+    todo = [(b, f, dict(build=dict(config=[b]), trial=t, label=f"{t}, {n}", case_name=n, gaps=False, case=dict(c, mass_factor=f*c.get("mass_factor", 1.), **load)))
+            for b in BODIES for f in factors for n, c in exp["cases"].items() if n != "nominal" for t, load in (("hello", dict(hand_load_g=hand)), ("offer", dict(cup_g=cup)))]
+    with bench.pool() as crew:
+        rows = bench.run([j for *_, j in todo], crew)
+    good = [all(v == "pass" for k, v in r["states"].items() if k not in ("head_gap_mm", "body_gap_mm")) for r in rows]
+    return {b: dict(factors=factors, passed=[sum(g for g, (b_, f_, _) in zip(good, todo) if (b_, f_) == (b, f)) for f in factors], of=sum(1 for b_, f_, _ in todo if (b_, f_) == (b, factors[0]))) for b in BODIES}
 
 
 def says(r, limits=arm_scenes.LIMITS):
@@ -102,11 +118,12 @@ def reach_table(rows):
     return "\n".join(out)
 
 
-def trial_table(rows):
+def trial_table(rows, near):
     rows = {k: rows[k] for k in [*BODIES, *(k for k in rows if k not in BODIES)] if k in rows}
     line = lambda what, f: f"| {what} | "+" | ".join(str(f(r)) for r in rows.values())+" |"
     return "\n".join(["| | "+" | ".join(f"`{k}`" for k in rows)+" |", "| --- |"+" --: |"*len(rows), line("Weight", lambda r: f"{r['mass_g']:.0f} g"), line("Required trials", lambda r: "{} of {}".format(*r["required"])),
-                      line("The same, 0.5 and 1% lighter and heavier", lambda r: "{} of {}".format(*r["nearby"])), line("Hard cases", lambda r: "{} of {}".format(*r["cases"])), line("Of the failed ones, it falls in", lambda r: sum(c["fell"] for c in r["failed_cases"])),
+                      line("The same, 0.5 and 1% lighter and heavier", lambda r: "{} of {}".format(*r["nearby"])), line("Hard cases", lambda r: "{} of {}".format(*r["cases"])),
+                      "| The same, 0.5 and 1% lighter and heavier | "+" | ".join(f"{min(near[k]['passed'])} to {max(near[k]['passed'])}" if k in near else "–" for k in rows)+" |", line("Of the failed ones, it falls in", lambda r: sum(c["fell"] for c in r["failed_cases"])),
                       line("Quiet again after a push up to, in its weakest direction", lambda r: f"{r['quiet_mNs']} mN·s"),
                       line("First push that knocks it over", lambda r: next((f"{v} mN·s" for v in sorted(v for v in r["falls_mNs"].values() if v)), "none up to 300"))])
 
@@ -180,7 +197,7 @@ def tables(kept):
     if "reach" in kept:
         out["reach"] = reach_table(kept["reach"])
     if "trials" in kept:
-        out["trials"] = trial_table(kept["trials"])
+        out["trials"] = trial_table(kept["trials"], kept.get("spread", {}))
         if {"reach", "scenes"} <= set(kept) and set(BODIES) <= set(kept["trials"]):
             out["overview"] = overview(kept)
     return out
@@ -196,6 +213,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--scenes", action="store_true")
     p.add_argument("--held-out", action="store_true")
+    p.add_argument("--spread", action="store_true")
     p.add_argument("--trials", nargs="+", metavar="FILE")
     a = p.parse_args(argv)
     kept = json.loads(KEPT.read_text(encoding="utf-8"))
@@ -203,11 +221,13 @@ def main(argv=None):
         kept["scenes"] = scenes([n for n in SCENES["scenes"] if n != "beckon"])
     if a.held_out:
         kept["held_out"] = scenes(["beckon"])
+    if a.spread:
+        kept["spread"] = spread()
     if a.trials:
         kept["trials"] = {**kept.get("trials", {}), **trials(a.trials)}
     text, missing = READ.read_text(encoding="utf-8"), []
     shown = tables(kept)
-    if a.scenes or a.held_out or a.trials:
+    if a.scenes or a.held_out or a.spread or a.trials:
         KEPT.write_text(json.dumps(kept, indent=1)+"\n", encoding="utf-8")
         READ.write_text(filled(text, shown), encoding="utf-8")
         for t in shown.values():

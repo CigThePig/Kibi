@@ -11,10 +11,10 @@
    "only_the_hand": true,
    "lift": 1.0,
    "kept": true,
-   "turn_off_deg": 2.6,
+   "turn_off_deg": 2.61,
    "fast": {
-    "slip_mm": 4.64,
-    "tilt_deg": 21.3,
+    "slip_mm": 4.7,
+    "tilt_deg": 21.6,
     "kept": false
    },
    "ok": true
@@ -60,7 +60,7 @@
    "prop": "rod",
    "friction": 0.3,
    "slip_mm": 100.0,
-   "tilt_deg": 89.7,
+   "tilt_deg": 89.9,
    "contacts": 0,
    "only_the_hand": true,
    "lift": 0.56,
@@ -68,7 +68,7 @@
    "turn_off_deg": 2.19,
    "fast": {
     "slip_mm": 100.0,
-    "tilt_deg": 89.4,
+    "tilt_deg": 90.0,
     "kept": false
    },
    "ok": false
@@ -78,7 +78,7 @@
    "prop": "ball",
    "friction": null,
    "slip_mm": 100.0,
-   "tilt_deg": 90.0,
+   "tilt_deg": 89.9,
    "contacts": 0,
    "only_the_hand": true,
    "lift": 0.0,
@@ -86,7 +86,7 @@
    "turn_off_deg": 2.19,
    "fast": {
     "slip_mm": 100.0,
-    "tilt_deg": 89.0,
+    "tilt_deg": 89.3,
     "kept": false
    },
    "ok": false
@@ -96,15 +96,15 @@
    "prop": "block",
    "friction": 0.3,
    "slip_mm": 100.0,
-   "tilt_deg": 89.9,
+   "tilt_deg": 89.6,
    "contacts": 0,
    "only_the_hand": true,
-   "lift": 0.55,
+   "lift": 0.54,
    "kept": false,
    "turn_off_deg": 2.19,
    "fast": {
     "slip_mm": 100.0,
-    "tilt_deg": 89.8,
+    "tilt_deg": 89.9,
     "kept": false
    },
    "ok": false
@@ -113,7 +113,7 @@
    "test": "fetch",
    "prop": "rod",
    "friction": null,
-   "slip_mm": 0.82,
+   "slip_mm": 0.81,
    "tilt_deg": 3.8,
    "contacts": 3,
    "only_the_hand": true,
@@ -208,7 +208,7 @@
    "test": "fetch",
    "prop": "thin_rod",
    "friction": 0.4,
-   "slip_mm": 0.55,
+   "slip_mm": 0.54,
    "tilt_deg": 0.5,
    "contacts": 3,
    "only_the_hand": true,
@@ -330,7 +330,7 @@
    "pose": "level to the front",
    "gives": {
     "front": {
-     "deg": 0.009,
+     "deg": 0.01,
      "mm": 0.03
     },
     "side": {
@@ -395,14 +395,14 @@
    "gives": {
     "front": {
      "deg": 0.506,
-     "mm": 0.92
+     "mm": 0.93
     },
     "side": {
      "deg": 0.003,
-     "mm": 0.19
+     "mm": 0.22
     },
     "elbow": {
-     "deg": 0.065,
+     "deg": 0.072,
      "mm": 0.93
     }
    }
@@ -579,12 +579,12 @@
    "pose": "hanging",
    "gives": {
     "front": {
-     "deg": 0.428,
+     "deg": 0.429,
      "mm": 0.74
     },
     "side": {
      "deg": 0.002,
-     "mm": 0.1
+     "mm": 0.13
     },
     "elbow": {
      "deg": 0.0,
@@ -851,7 +851,7 @@
    "case": "weak supply",
    "hz": 0.6,
    "off_mm": 5.15,
-   "most_mm": 8.98,
+   "most_mm": 8.99,
    "wander_mm": 4.29,
    "rms_deg": {
     "front": 2.23,
@@ -1348,7 +1348,7 @@
      "off_deg": -0.66
     },
     "side": {
-     "simulated": 22.0,
+     "simulated": 21.9,
      "on_paper": 22.5,
      "off_deg": -0.65
     },
@@ -1363,7 +1363,7 @@
      "off_deg": -1.6
     }
    },
-   "most_apart_mNm": 0.5
+   "most_apart_mNm": 0.6
   },
   {
    "test": "hold",
@@ -1633,7 +1633,7 @@
    },
    "down_s": 0.23,
    "top_mm_s": 916,
-   "ends_at_deg": 9.4
+   "ends_at_deg": 9.5
   },
   {
    "test": "power off",
@@ -1669,7 +1669,7 @@
    "noticed": true,
    "after_s": 0.2,
    "says": "elbow runs the wrong way. Its servo is off. It is either turned in the calibration or has lost its zero",
-   "peak_mNm": 19.8,
+   "peak_mNm": 19.9,
    "later_mNm": 0.0,
    "moved_deg": 9.8,
    "refuses_until_cleared": true
@@ -2212,9 +2212,9 @@
    },
    "numbers": {
     "joint_rms_deg": 0.334,
-    "wrist_rms_deg": 1.611,
+    "wrist_rms_deg": 1.61,
     "settle_s": 0.0,
-    "head_gap_mm": 9.317,
+    "head_gap_mm": 9.316,
     "body_gap_mm": 5.107,
     "closest": {
      "head": "right upper arm and head chin",
@@ -2247,7 +2247,7 @@
     "joint_rms_deg": 0.579,
     "settle_s": 0.0,
     "head_gap_mm": 16.003,
-    "body_gap_mm": 4.863,
+    "body_gap_mm": 4.862,
     "closest": {
      "head": "right upper arm and head chin",
      "body": "right upper arm band and torso belly"
@@ -2341,18 +2341,18 @@
    "numbers": {
     "joint_rms_deg": 0.62,
     "settle_s": 0.0,
-    "head_gap_mm": 16.705,
-    "body_gap_mm": 5.873,
+    "head_gap_mm": 16.706,
+    "body_gap_mm": 5.872,
     "closest": {
      "head": "left upper arm and head left lock",
-     "body": "right upper arm and torso"
+     "body": "left upper arm and torso"
     },
     "touched": [],
-    "lean_deg": 0.977,
+    "lean_deg": 0.975,
     "supply_a": 0.321,
     "rated_torque": 0.349,
     "rated_joint": "left_ankle_pitch",
-    "palm_off_mm": 1.647
+    "palm_off_mm": 1.646
    }
   },
   {
@@ -2376,7 +2376,7 @@
     "body_gap_mm": 5.64,
     "closest": {
      "head": "left upper arm and head chin",
-     "body": "right upper arm and torso"
+     "body": "left upper arm and torso"
     },
     "touched": [],
     "lean_deg": 0.0,
@@ -2437,7 +2437,7 @@
     "rated_torque": true
    },
    "numbers": {
-    "joint_rms_deg": 0.569,
+    "joint_rms_deg": 0.57,
     "settle_s": 0.0,
     "head_gap_mm": 16.001,
     "body_gap_mm": 4.863,
@@ -2473,7 +2473,7 @@
     "wrist_rms_deg": 1.633,
     "settle_s": 0.0,
     "head_gap_mm": 17.653,
-    "body_gap_mm": 4.946,
+    "body_gap_mm": 4.945,
     "closest": {
      "head": "right upper arm and head chin",
      "body": "right upper arm band and torso belly"
@@ -2507,7 +2507,7 @@
     "body_gap_mm": 5.64,
     "closest": {
      "head": "right upper arm and head chin",
-     "body": "right upper arm and torso"
+     "body": "left upper arm and torso"
     },
     "touched": [],
     "lean_deg": 0.0,
@@ -2534,8 +2534,8 @@
    "numbers": {
     "joint_rms_deg": 0.622,
     "settle_s": 0.0,
-    "head_gap_mm": 16.53,
-    "body_gap_mm": 5.874,
+    "head_gap_mm": 16.531,
+    "body_gap_mm": 5.873,
     "closest": {
      "head": "left upper arm and head left lock",
      "body": "right upper arm and torso"
@@ -2543,9 +2543,9 @@
     "touched": [],
     "lean_deg": 0.0,
     "supply_a": 0.126,
-    "rated_torque": 0.239,
-    "rated_joint": "left_front",
-    "palm_off_mm": 1.654
+    "rated_torque": 0.238,
+    "rated_joint": "right_front",
+    "palm_off_mm": 1.656
    }
   }
  ],
@@ -2635,7 +2635,7 @@
    },
    "numbers": {
     "joint_rms_deg": 0.495,
-    "wrist_rms_deg": 1.633,
+    "wrist_rms_deg": 1.634,
     "settle_s": 0.0,
     "head_gap_mm": 16.907,
     "body_gap_mm": 5.107,
@@ -2648,7 +2648,7 @@
     "supply_a": 0.242,
     "rated_torque": 0.256,
     "rated_joint": "right_hip_roll",
-    "palm_off_mm": 2.132
+    "palm_off_mm": 2.133
    }
   },
   {
@@ -2674,14 +2674,14 @@
     "body_gap_mm": 5.64,
     "closest": {
      "head": "right upper arm and head chin",
-     "body": "right upper arm and torso"
+     "body": "left upper arm and torso"
     },
     "touched": [],
     "lean_deg": 0.0,
     "supply_a": 0.126,
     "rated_torque": 0.173,
     "rated_joint": "right_side",
-    "palm_off_mm": 2.15
+    "palm_off_mm": 2.148
    }
   }
  ],
@@ -2694,7 +2694,7 @@
    ],
    "failed_required": [],
    "cases": [
-    25,
+    24,
     36
    ],
    "failed_cases": [
@@ -2734,6 +2734,17 @@
      "fell": false,
      "why": [
       "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "stiff servo",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "slip_mm"
      ]
     },
     {
@@ -2831,8 +2842,6 @@
      "case": "worst lively",
      "fell": false,
      "why": [
-      "rest_speed_mm_s",
-      "settle_s",
       "joint_settle_s"
      ]
     }
@@ -2857,13 +2866,13 @@
     "need": {
      "trials": 54,
      "servos": {
-      "mean": 0.3105856445100572,
-      "busy": 2.6522032896876335,
-      "peak": 3.662102611064911,
-      "surge": 3.680983781814575,
+      "mean": 0.32247003471409835,
+      "busy": 2.6559359962940214,
+      "peak": 3.662015950679779,
+      "surge": 3.6810805797576904,
       "busy_in": "offer, worst sideways, where it falls",
       "peak_in": "offer, worst sideways, where it falls",
-      "upright": 0.8432541197538376
+      "upright": 2.329455547332764
      },
      "loads": [
       [
@@ -2903,10 +2912,10 @@
        "guess"
       ]
      ],
-     "long_a": 4.020328186183616,
-     "peak_a": 7.164554189757064,
+     "long_a": 4.0249940694416,
+     "peak_a": 7.164445864275649,
      "stalled_a": 22.4,
-     "buffer_uF": 314.68617916106854,
+     "buffer_uF": 317.74381796518816,
      "volts": 6
     },
     "supplies": {
@@ -2951,7 +2960,7 @@
       ],
       "ok": false,
       "heat_w": 0.39,
-      "minutes": 47
+      "minutes": 46
      },
      "D36V50F6": {
       "rows": [
@@ -3037,7 +3046,7 @@
       ],
       "ok": false,
       "heat_w": 0.39,
-      "minutes": 47
+      "minutes": 46
      }
     },
     "named": null,
@@ -3712,7 +3721,7 @@
    ],
    "failed_required": [],
    "cases": [
-    25,
+    24,
     36
    ],
    "failed_cases": [
@@ -3750,6 +3759,20 @@
     },
     {
      "trial": "hello",
+     "case": "stiff servo",
+     "fell": false,
+     "why": [
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "slip_mm",
+      "rated_torque",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
      "case": "zeroed badly",
      "fell": false,
      "why": [
@@ -3772,6 +3795,7 @@
       "joint_rms_error_deg",
       "joint_settle_s",
       "head_gap_mm",
+      "hello_share_reached",
       "depth_home_mm",
       "wave_stroke_deg"
      ]
@@ -3848,12 +3872,10 @@
     }
    ],
    "nearby": [
-    71,
+    72,
     72
    ],
-   "failed_nearby": [
-    "stand, leaning forward, -1% weight"
-   ],
+   "failed_nearby": [],
    "quiet_mNs": 40,
    "falls_mNs": {
     "0": null,
@@ -3869,13 +3891,13 @@
     "need": {
      "trials": 54,
      "servos": {
-      "mean": 0.3064984977245331,
-      "busy": 2.66896519947052,
-      "peak": 3.799176640510559,
-      "surge": 3.8944625854492188,
+      "mean": 0.3209512609022635,
+      "busy": 2.670849464535713,
+      "peak": 3.7989082193374633,
+      "surge": 3.8936362266540527,
       "busy_in": "offer, worst sideways, where it falls",
       "peak_in": "hello, worst sideways, where it falls",
-      "upright": 0.8820879745483399
+      "upright": 2.223035941123962
      },
      "loads": [
       [
@@ -3915,10 +3937,10 @@
        "guess"
       ]
      ],
-     "long_a": 4.041280573412224,
-     "peak_a": 7.335896726564124,
+     "long_a": 4.043635904743716,
+     "peak_a": 7.3355612000977555,
      "stalled_a": 22.4,
-     "buffer_uF": 1588.0990823109973,
+     "buffer_uF": 1578.800121943158,
      "volts": 6
     },
     "supplies": {
@@ -3963,7 +3985,7 @@
       ],
       "ok": false,
       "heat_w": 0.39,
-      "minutes": 47
+      "minutes": 46
      },
      "D36V50F6": {
       "rows": [
@@ -4049,7 +4071,7 @@
       ],
       "ok": false,
       "heat_w": 0.39,
-      "minutes": 47
+      "minutes": 46
      }
     },
     "named": null,
@@ -4144,5 +4166,52 @@
     ]
    ]
   }
- ]
+ ],
+ "spread": {
+  "character": {
+   "factors": [
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    29,
+    28,
+    28,
+    28
+   ],
+   "of": 36
+  },
+  "expressive": {
+   "factors": [
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    27,
+    27,
+    26,
+    27
+   ],
+   "of": 36
+  },
+  "articulate": {
+   "factors": [
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    24,
+    25,
+    25,
+    24
+   ],
+   "of": 36
+  }
+ }
 }
