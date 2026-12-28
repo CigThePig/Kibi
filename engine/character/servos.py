@@ -31,6 +31,7 @@ for folder in ("whole-body", "sizing"):
 import mass                     # noqa: E402
 import plant as pl              # noqa: E402
 import robot as rb              # noqa: E402
+import rods                     # noqa: E402
 
 SLOW = 40.                      # deg/s in the sweep
 KEEP_OFF = 1.                   # deg between a test and the stop of the joint
@@ -96,7 +97,8 @@ class Bench:
             want = target.copy()
             want[move] = math.radians(path(max(t, 0.)))
             waiting.append(want)
-            _, duty, out, current, w = p.advance(waiting.pop(0))
+            told = waiting.pop(0)
+            _, duty, out, current, w = p.advance(p.train.turn(told) if p.train else told)       # the angle of the servo behind a rod is not that of the joint
             torque, amps = torque+out[k], max(amps, current)
             if i >= 0 and i % EVERY == EVERY-1:
                 rows.append((t, math.degrees(want[k]), math.degrees(p.d.qpos[p.lq[k]]), torque/EVERY*1e3, amps, math.degrees(p.d.qvel[p.rv[k]])))
@@ -135,7 +137,7 @@ def test(robot, table, joint, case=None):
     load = np.interp(going[:, 2], *(back[np.argsort(back[:, 2])][:, c] for c in (2, 3)))/2+going[:, 3]/2
     heavy = float(np.clip(going[int(np.argmax(np.abs(load[5:-5])))+5, 1], lo, hi))
     hold = b.run(joint, heavy, lambda t: heavy, 3.)
-    out = dict(joint=joint, servo=j.servo, does=next(v for k, v in PLAIN.items() if joint.endswith(k)), rated_mNm=round(rated, 1), stall_mNm=round(stall, 1), limits=list(j.limits), rest=round(rest, 1))
+    out = dict(joint=joint, servo=j.servo, does=next(v for k, v in PLAIN.items() if joint.endswith(k)), rated_mNm=round(rated, 1), stall_mNm=round(stall, 1), **({"leverage": [round(leverage(robot, joint, v), 2) for v in (lo, rest, hi)]} if (robot.dims.get("rods") or {}).get(joint) else {}), limits=list(j.limits), rest=round(rest, 1))
     late = np.abs(sweep[:, 1]-sweep[:, 2])
     out["sweep"] = dict(deg_s=round(slow, 1), rms_mNm=rms(sweep), peak_mNm=peak(sweep), lag_deg=round(float(late.max()), 2), share=round(rms(sweep)/rated, 3), ok=bool(rms(sweep) < rated and late.max() < FOLLOW))
     gone = step[:, 2]-step[0, 2]
@@ -151,7 +153,7 @@ def test(robot, table, joint, case=None):
         out["dash"].update(seconds=None, ok=None)
     held = float(np.abs(hold[100:, 3]).mean())
     out["hold"] = dict(at_deg=round(heavy, 1), torque_mNm=round(held, 1), share=round(held/rated, 3), sag_deg=round(float(np.abs(hold[100:, 2]-heavy).max()), 2), ok=held < rated)
-    out["spare"] = spare(robot, table, joint, heavy, held, rated)
+    out["spare"] = spare(robot, table, joint, heavy, *(v*leverage(robot, joint, heavy) for v in (held, rated)))
     out["verdict"] = "too much" if any(out[k]["ok"] is False for k in ("sweep", "step", "dash", "hold")) else judged(held/rated, SHARE["good"], SHARE["limit"])
     out["traces"] = {k: np.round(v[:, 1:5], 2)[::2].T.tolist() for k, v in (("sweep", sweep), ("step", step), ("dash", dash), ("hold", hold))}      # asked, reached, torque, current every 20 ms
     return out
@@ -180,6 +182,12 @@ def spare(robot, table, joint, angle, held, rated):
     axis = r@np.array(j.axis, float)
     arm = abs(float(np.cross(lever, (0, 0, -1.))@axis))
     return dict(grams=max(0, round((rated-held)/(pl.G*arm)*1e3)), lever_mm=round(arm, 1), at="foot" if end.endswith("foot") else "hand") if arm > 5 else None
+
+
+def leverage(robot, joint, angle):
+    """How many times the torque of a servo arrives at its joint."""
+    row = (robot.dims.get("rods") or {}).get(joint)
+    return abs(float(rods.Rod(row)([math.radians(angle)])[1][0])) if row else 1.
 
 
 def job(task):

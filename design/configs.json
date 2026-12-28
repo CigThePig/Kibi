@@ -24,7 +24,7 @@
     "arm_mm": 110,
     "arm_radius_mm": 10,
     "battery_g": 60, "battery_cells": 2, "supply": null,
-    "legs": "stand",
+    "legs": "stand", "leg_drive": "direct",
     "extras": [],
     "servos": {"neck": "STS3032", "shoulder": "STS3032", "elbow": "SC09"},
     "grip": "cradle",
@@ -79,6 +79,11 @@
       "like": "character", "hands": {"right": "one", "left": "one"}, "arms": {"right": "geared", "left": "geared"}, "wrists": {"right": "turn", "left": "turn"},
       "shoulder_span_mm": 89.6, "hang_deg": 16, "limits": {"shoulder_roll": [9, 110], "elbow": [0, 118]},
       "moves": {"wave_out_deg": 25, "wave_turn_deg": 26}, "control": {"ankle_p": 0.8, "ankle_d": 0.07, "ankle_i": 3.0}
+    },
+    "poised": {
+      "why": "An experiment: articulate on new hips, legs and ankles. The same ten servos stand beside the joints, where there is room, and pull on them with cranks and rods, so each knee and ankle turns on ball bearings and gives way less. The upper body, its control and its moves are those of articulate.",
+      "like": "articulate", "leg_drive": "rods", "control": {"ankle_p": 0.4, "ankle_d": 0.04, "ankle_i": 1.5},
+      "limits": {"hip_roll": [-15, 15], "hip_pitch": [-20, 65], "knee": [0, 85], "ankle_pitch": [-20, 43], "ankle_roll": [-15, 15]}
     }
   }
 }

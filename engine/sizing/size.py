@@ -35,6 +35,7 @@ BOOK = json.loads((DESIGN/"configs.json").read_text(encoding="utf-8"))
 TRIALS = json.loads((DESIGN/"trials.json").read_text(encoding="utf-8"))
 POWER = json.loads((DESIGN/"power.json").read_text(encoding="utf-8"))
 HANDS = tuple(json.loads((DESIGN/"hands"/"hands.json").read_text(encoding="utf-8"))["kinds"])        # what a drawn arm can end in
+RODS = json.loads((DESIGN/"legs"/"legs.json").read_text(encoding="utf-8"))                            # the legs of a drawn body that are moved by cranks and rods
 ARMS = json.loads((DESIGN/"arms"/"arms.json").read_text(encoding="utf-8"))                            # the arms of a drawn body, their wrists and how far they turn
 JOBS, GATES = TRIALS["trials"], TRIALS["gates"]         # the poses that every body has to take, and what counts as passing
 SERVOS = PARTS["servos"]
@@ -93,10 +94,16 @@ def load(name, changes=()):
     """One configuration as a full set of values. changes are texts like height_mm=325."""
     if name not in BOOK["configs"]:
         raise ValueError(f"No configuration called {name}. There are {', '.join(BOOK['configs'])}")
-    own = dict(BOOK["configs"][name])
-    if own.get("like", name) not in BOOK["configs"]:
-        raise ValueError(f"{name} is like {own['like']}, and there is no configuration called that")
-    c = merge(BOOK["base"], merge(BOOK["configs"][own.pop("like")], own) if "like" in own else own)               # one that is like another one only says what is different
+    own, seen = dict(BOOK["configs"][name]), [name]
+    while "like" in own:                                        # one that is like another one only says what is different
+        other = own.pop("like")
+        if other not in BOOK["configs"]:
+            raise ValueError(f"{seen[-1]} is like {other}, and there is no configuration called that")
+        if other in seen:
+            raise ValueError(f"{name} is like itself, by way of {', '.join(seen[1:]+[other])}")
+        seen.append(other)
+        own = merge(BOOK["configs"][other], own)
+    c = merge(BOOK["base"], own)
     for text in changes:
         key, sep, value = text.partition("=")
         if not sep:
@@ -158,6 +165,7 @@ def check(c):
         if kind != "mitten" and c["body"] == "blocks":
             raise ValueError(f"{c['name']}: only a drawn body has hands to choose from")
     check_arms(c)
+    check_legs(c)
     if isinstance(c["hang_deg"], bool) or not isinstance(c["hang_deg"], (int, float)) or not 0 <= c["hang_deg"] <= 45:
         raise ValueError(f"{c['name']}: hang_deg is how far the arms hang out, from 0 to 45")
     if not isinstance(c["extras"], list) or set(c["extras"])-set(EXTRAS):
@@ -203,6 +211,27 @@ def check(c):
     return c
 
 
+def check_legs(c):
+    """The way the servos of a drawn body move its legs. What does not go together says why."""
+    bad = lambda text: ValueError(f"{c['name']}: {text}")
+    if c["leg_drive"] not in ("direct", "rods"):
+        raise bad(f"leg_drive is direct, with a servo on every joint, or rods, not {c['leg_drive']}")
+    if c["leg_drive"] == "direct":
+        return
+    if c["body"] != "drawn" or c["legs"] != "ten":
+        raise bad("only a drawn body with legs=ten can have leg_drive=rods")
+    for j in LEGS["ten"]:
+        if servo_of(c, j) != "STS3032":
+            raise bad(f"the legs with rods are drawn around STS3032 servos, so {j} cannot have {servo_of(c, j)}")
+        low, high = RODS["limits"][j]
+        if c["limits"][j][0] < low or c["limits"][j][1] > high:
+            raise bad(f"{j} of a leg with rods turns from {low:g} to {high:g} deg, so its limits cannot be {c['limits'][j][0]:g} to {c['limits'][j][1]:g}")
+    if c["hip_spacing_mm"] != RODS["place"]["hip_spacing"]:
+        raise bad(f"the rods of the hips pass the battery box where the hips are {RODS['place']['hip_spacing']:g} mm apart, not {c['hip_spacing_mm']:g}")
+    if list(c["foot_mm"]) != RODS["foot"]["size"]:
+        raise bad(f"the shoe of a leg with rods is {RODS['foot']['size'][0]:g} x {RODS['foot']['size'][1]:g} mm")
+
+
 def check_arms(c):
     """The arms and wrists of a drawn body. What does not go together says why."""
     bad = lambda text: ValueError(f"{c['name']}: {text}")
@@ -242,6 +271,16 @@ def joints_of(c):
 def servo_of(c, joint):
     """The servo named for a joint, or the one of its group."""
     return c["servos"].get(joint) or c["servos"].get("legs" if joint in LEGS[c["legs"]] else SAME_AS.get(joint))
+
+
+def arrives(c, joint):
+    """How many times the torque of its servo a joint gets at least. A rod in between makes that more than one."""
+    return RODS["leverage"].get(joint, 1.) if c.get("leg_drive") == "rods" else 1.
+
+
+def share(c, joint):
+    """The share of its stall torque that a servo is allowed to give. Rods set a limit."""
+    return RODS["torque_share"].get(joint, 1.) if c.get("leg_drive") == "rods" else 1.
 
 
 def arm_pose(a, b, lateral, forward, down):
@@ -388,7 +427,7 @@ def demands(c, guess):
 
     def add(joint, pose, torque, brief=False):
         s = servo_of(c, joint)
-        limit = SERVOS[s]["stall"]*BRIEF if brief else SERVOS[s]["rated"]
+        limit = arrives(c, joint)*(min(BRIEF, share(c, joint))*SERVOS[s]["stall"] if brief else SERVOS[s]["rated"])
         out.append(Need(f"{joint.replace('_', ' ')} needs {{}} {pose}, and {s} should stay under {limit:.0f}", torque, limit, " mN·m", joint=joint, brief=brief))
 
     for joint in ("shoulder_pitch", "shoulder_roll"):
@@ -531,7 +570,7 @@ def unproven(r):
             out.append(f"{s} does not exist. Its numbers are a guess at what we could build")
         elif "rated" in SERVOS[s].get("guess", ()):
             out.append(f"The {SERVOS[s]['rated']:.0f} mN·m that {s} may hold for long is our guess. The maker states none")
-    hard = sorted({f["joint"].replace("_", " ") for f in r["loads"] if f["brief"] and f["high"] > SERVOS[servo_of(c, f["joint"])]["rated"]})
+    hard = sorted({f["joint"].replace("_", " ") for f in r["loads"] if f["brief"] and f["high"] > arrives(c, f["joint"])*SERVOS[servo_of(c, f["joint"])]["rated"]})
     if hard:
         out.append(f"Above its rated torque for a moment: {', '.join(hard)}. No bench test has shown that this is safe")
     return out

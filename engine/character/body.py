@@ -36,7 +36,7 @@ import extras                   # noqa: E402
 import geared                   # noqa: E402
 import kit                      # noqa: E402
 import layout                   # noqa: E402
-from layout import FIELDS, GROUPS, PALM, Layout, hand_groups, inputs, left_out, replaced     # noqa: E402
+from layout import FIELDS, GROUPS, PALM, Layout, drawer, hand_groups, inputs, left_out, replaced     # noqa: E402
 import recipe                   # noqa: E402
 import gaps                     # noqa: E402  from engine/shoulder, which kit puts on the path
 import robot as rb              # noqa: E402
@@ -102,6 +102,13 @@ def drawn(c):
                      Joint(p("knee"), p("thigh"), p("shin"), (0, 0, -L.half), (1, 0, 0), (-lim["knee"][1], -lim["knee"][0]), servo("knee")),
                      Joint(p("ankle_pitch"), p("shin"), p("ankle"), (0, 0, -L.half), (1, 0, 0), lim["ankle_pitch"], servo("ankle_pitch")),
                      Joint(p("ankle_roll"), p("ankle"), p("foot"), (0, 0, -L.ankle_drop), (0, 1, 0), lim["ankle_roll"], servo("ankle_roll"))]
+        if L.legs:
+            dims["rods"] = {**L.legs.rods("right"), **L.legs.rods("left")}
+            for side, _ in SIDES:                               # those of the hip roll hang on the torso, which has its origin at the shoulders
+                rod, at = dims["rods"][f"{side}_hip_roll"], next(j.at for j in rows if j.name == f"{side}_hip_roll")
+                rod["centre"] = [a+b for a, b in zip(rod["centre"], at)]
+                rod["chain"][0][2] = list(at)
+            torque_limits.update({f"{side}_{j}": L.legs.d["torque_share"][j] for side, _ in SIDES for j in layout.LEG_JOINTS})
         dims["d"] = dict(hip_roll_z=L.hip_roll, hip_pitch_z=L.hip_pitch, ankle_pitch_z=L.ankle_pitch, ankle_roll_z=L.ankle_roll, limits=dict(hip_roll=lim["hip_roll"]))
         dims.update(foot=dict(x=tuple(map(float, L.foot_x)), y=tuple(map(float, L.foot_y)), corner=16.), foot_centre_x=L.hip_x+sum(L.foot_x)/2)
     for side, s in SIDES:                                       # fingers, held closed: no trial moves them, and their outlines hold every pose they can take
@@ -153,16 +160,21 @@ def groups(robot):
     return [g for g in layout.groups(robot.dims["config"]) if g not in layout.GROUPS or g in GROUPS]
 
 
-def sources(group):
-    """Every file that a group is drawn with: draw.py, what it imports, what that imports and so on, and the data."""
-    file = "hands" if group.endswith(" hand") else "geared" if group.endswith(" arm") else GROUPS[group]
-    data = [DATA]+[ROOT/"design"/"hands"/"hands.json", ROOT/"design"/"arms"/"arms.json"]*(file in ("hands", "geared"))
-    return sorted([*recipe.sources(HERE/"draw.py", HERE/f"{file}.py", folders=(HERE, HERE.parent/"shoulder")), *(f.relative_to(ROOT).as_posix() for f in data)])
+def sources(group, rods=False):
+    """Every file that a group is drawn with: draw.py, what it imports, what that imports and so on, and the data. rods is for legs that are moved by cranks and rods."""
+    file, rods = drawer(group, rods), rods and group in ("leg", "torso")
+    data = [DATA]+[ROOT/"design"/"hands"/"hands.json", ROOT/"design"/"arms"/"arms.json"]*(file in ("hands", "geared"))+[ROOT/"design"/"legs"/"legs.json"]*rods
+    folders = (HERE, HERE.parent/"shoulder", *[HERE.parent/"whole-body"]*rods)
+    return sorted([*recipe.sources(HERE/"draw.py", HERE/f"{file}.py", *[HERE/"rodleg.py"]*rods, folders=folders), *(f.relative_to(ROOT).as_posix() for f in data)])
+
+
+def with_rods(robot):
+    return robot.dims["config"]["leg_drive"] == "rods"
 
 
 def made_from(robot, group):
     """All that a group of parts depends on, as text. Bodies for which this is the same share one drawing."""
-    return json.dumps(dict(group=group, inputs=wanted(robot.dims["config"], group), files=recipe.digests(sources(group)), tools=recipe.tools()), sort_keys=True)
+    return json.dumps(dict(group=group, inputs=wanted(robot.dims["config"], group), files=recipe.digests(sources(group, with_rods(robot))), tools=recipe.tools()), sort_keys=True)
 
 
 def key(robot, group):
@@ -269,7 +281,7 @@ def store(robot, folders, texts, cache):
         crew = {}
         for g in folders:
             (Path(work)/g).mkdir()
-            job = dict(group=g, inputs=wanted(robot.dims["config"], g), files=sources(g), made_from=texts[g], folder=str(Path(work)/g))
+            job = dict(group=g, inputs=wanted(robot.dims["config"], g), files=sources(g, with_rods(robot)), made_from=texts[g], folder=str(Path(work)/g))
             crew[g] = subprocess.Popen([sys.executable, str(HERE/"draw.py")], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8")
             crew[g].stdin.write(json.dumps(job))
             crew[g].stdin.close()
@@ -346,6 +358,7 @@ SLICES = {"head": [("head", 12, END), ("head chin", 1.6, 12), ("head neck", -END
           "hip": [("hip fork", -12.6, END), ("hip drive", -END, -12.6)], "thigh": [("thigh", -END, END)], "shin": [("shin", -END, END)], "ankle": [("ankle", -12, END), ("ankle rim", -14, -12), ("ankle front", -15.6, -14), ("ankle horn", -END, -15.6)],
           "foot": [("shoe", -END, -3), ("toe shoe", -3, END)]}
 GEARED = {"upper": [("upper arm", -17, 0), ("upper arm band", -43, -17), ("elbow drive", -END, -43)], "forearm": [("elbow bolt", -6, END), ("forearm", -END, -6)], "hand": [("hand", -END, 1)]}      # the same for a geared arm, whose hand is a link of its own. What turns inside it needs no outline
+RODDED = {"hip": [("hip yoke", -END, END)], "thigh": [("thigh", -END, END)], "shin": [("shin", -END, END)], "ankle": [("ankle", -END, END)]}      # and for legs with rods. Cranks and rods belong to the link with their servo, in every pose they take
 HALVES = 55., 55.                                               # upper arm and forearm in mm that these borders fit. The lowest one of each moves with the elbow and the hand
 APART = {"ears": "head", "bow": "head bow"}                      # modules of the head that stick out get outlines of their own
 UNDER = {"face": "head jaw", "hair front": "head lock", "hair back": "head hem"}     # so do the lowest bits of these parts, because raised shoulders pass between them
@@ -396,8 +409,9 @@ def shapes(robot):
     """
     ground, arm_mm, found, mine = robot.dims["sole_z"]+FLOOR, robot.dims["arm"], {}, {}
     turning = {j.child: j for j in robot.joints}
-    ours = {*APART.values(), *UNDER.values(), "head left lock", "head right lock", *(f"{side} {digit}" for side, _ in SIDES for digit in digits.DIGITS), *(own+n for k, rows in SLICES.items() for own in ("", "right ", "left ") for n, _, _ in rows)}
-    for part in outlines(robot):
+    slices = {**SLICES, **RODDED} if with_rods(robot) else SLICES
+    ours = {*APART.values(), *UNDER.values(), "head left lock", "head right lock", *(f"{side} {digit}" for side, _ in SIDES for digit in digits.DIGITS), *(own+n for k, rows in slices.items() for own in ("", "right ", "left ") for n, _, _ in rows)}
+    for part in swept(robot, outlines(robot)):
         if part["kind"] in ("cosmetic", "provisional") or part["link"].endswith("_carrier") and part["module"] != "added":
             continue
         side, _, piece = part["link"].rpartition("_")
@@ -424,7 +438,7 @@ def shapes(robot):
             rows = [(f"{APART[part['module']]} {part['name']}" if part["module"] == "ears" else APART[part["module"]], -END, END)]
         else:
             down = {"upper": arm_mm[0]-HALVES[0], "forearm": arm_mm[1]-HALVES[1]}.get(piece, 0.)*(not slim)
-            rows = [(own+n, *(h-down*(h < -30) for h in (lo, hi))) for n, lo, hi in ({**SLICES, **GEARED} if slim else SLICES)[piece]]
+            rows = [(own+n, *(h-down*(h < -30) for h in (lo, hi))) for n, lo, hi in ({**slices, **GEARED} if slim else slices)[piece]]
         for name, lo, hi in rows:
             lo = max(lo, ground) if piece == "foot" and name not in mine else lo
             q = sliced(*part["mesh"], lo, hi) if lo < hi else ()
@@ -455,6 +469,21 @@ def shapes(robot):
         spot = lambda n: tuple(x[None] for x in at_rest[where[n]])
         pairs += [(a, b) for a, b in more if gaps.measure(shape[a], shape[b], *spot(a), *spot(b))[0] > 0]
     return out, pairs
+
+
+def swept(robot, parts, looks=5):
+    """The same parts, with every crank and rod where it is in several poses of its joint, on the link that carries its servo."""
+    f = {}
+    for n in dict.fromkeys(robot.hung.values()):
+        for q in np.linspace(*robot.joint(n).limits, looks):
+            at = rb.frames(robot, {n: q})
+            R, p = at[robot.dims["rods"][n]["host"]]
+            for link in (f"{n}_crank", f"{n}_rod"):
+                f.setdefault(link, []).append((R.T@at[link][0], R.T@(at[link][1]-p)))
+    for part in parts:
+        v, faces = part["mesh"]
+        for turn, at in f.get(part["link"], [(None, None)]):
+            yield part if turn is None else dict(part, link=robot.host(part["link"]), mesh=(v@turn.T+at, faces))
 
 
 def hands_at(robot, turn):

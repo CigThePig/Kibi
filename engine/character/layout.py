@@ -45,7 +45,8 @@ def inputs(c, servo_of, mass_of, group=None):
         raise ValueError("eyes has to be screens or printed")
     left_out(c)
     servos = {j: servo_of(c, j) for j in (*JOINTS, *LEG_JOINTS*(c["legs"] == "ten"))}
-    out = dict(legs=c["legs"], servos=servos, servo_g={n: float(mass_of[n]["mass_g"]) for n in sorted(set(servos.values()))}, arm_mm=float(c["arm_mm"]), hip_spacing_mm=float(c["hip_spacing_mm"]), battery_g=float(c["battery_g"]))
+    rods = {"leg_drive": "rods"} if c["leg_drive"] == "rods" and group in (None, "torso", "leg") else {}         # only the pelvis and the legs know about rods, so every other group is shared with the bodies that have none
+    out = dict(legs=c["legs"], **rods, servos=servos, servo_g={n: float(mass_of[n]["mass_g"]) for n in sorted(set(servos.values()))}, arm_mm=float(c["arm_mm"]), hip_spacing_mm=float(c["hip_spacing_mm"]), battery_g=float(c["battery_g"]))
     if group in (None, "head"):
         out["eyes"] = c["eyes"]
     if group in (None, "torso"):                                # the wires of a geared arm leave the chest through a hole of their own
@@ -110,10 +111,15 @@ class Layout:
         self.hip_roll = self.hip_pitch+self.hip_drop
         self.ankle_drop = self.ankle_pitch-self.ankle_roll
         self.half = (self.hip_pitch-self.ankle_pitch)/2/math.cos(math.radians(p["rest_bend_deg"]))
-        self.deck = self.hip_roll+self.bay["hip_roll"].bottom+2.4
-        self.leg_opening = self.hip_roll-6.
+        roll_servo, self.legs = self.hip_roll, None              # height of its output
+        if "leg_drive" in c:                                     # legs with cranks and rods bring their own lengths, and their hip roll servo stands above its joint
+            G = self.legs = importlib.import_module("rodleg").Leg()
+            self.hip_drop, self.hip_pitch, self.hip_roll, self.ankle_pitch, self.ankle_roll, self.ankle_drop, self.half = G.drop, G.hip_pitch, G.hip_roll, G.ankle_pitch, G.ankle_roll, G.ankle_drop, G.half
+            roll_servo = self.hip_roll+G.servo_roll[1]
+        self.deck = roll_servo+self.bay["hip_roll"].bottom+2.4
+        self.leg_opening = roll_servo-6.
         self.neck_screw = P.near+P.j["pocket"]+P.j["wall"]+3+3.7
-        self.foot_x, self.foot_y = p["foot_x"], p["foot_y"]
+        self.foot_x, self.foot_y = (self.legs.d["foot"][k] for k in "xy") if self.legs else (p["foot_x"], p["foot_y"])
         self.battery_g = c["battery_g"]
         side = (max(self.battery_g, 1)/2.2*1000/2)**(1/3)        # 2.2 g per cm3
         self.battery = (min(1.05*side, 30.), 45., 0)
@@ -135,6 +141,11 @@ class Layout:
 # Which file draws which group of parts. Groups are drawn side by side, one process each, and a process loads only the file it needs.
 GROUPS = {"arm": "limbs", "leg": "limbs", "torso": "trunk", "head": "head", "fringe": "head", "hair": "head"}
 FIELDS = ("name", "link", "kind", "colour", "mass", "note", "group", "module", "material", "servo")
+
+
+def drawer(group, rods=False):
+    """The file that draws a group."""
+    return "hands" if group.endswith(" hand") else "geared" if group.endswith(" arm") else "rodleg" if group == "leg" and rods else GROUPS[group]
 
 
 def draw(inputs, group):
@@ -172,7 +183,7 @@ def draw(inputs, group):
         return out
     if group == "leg" and inputs["legs"] != "ten":
         return out
-    file = importlib.import_module(GROUPS[group])
+    file = importlib.import_module(drawer(group, L.legs is not None))
     {"arm": lambda: file.arm(limb, L), "leg": lambda: file.leg(limb, L), "torso": lambda: file.torso(middle, L), "head": lambda: file.head(middle, L), "fringe": lambda: file.front_piece(middle),
      "hair": lambda: file.hair(middle, L)}[group]()
     return out
