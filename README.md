@@ -8,6 +8,10 @@ Kibi is a small expressive humanoid, about **35 cm** tall, with a big head, a bl
 
 ![The drawn Kibi, the same with see-through shells, and pulled apart](design/character.png)
 
+**Kibi can have hands that move.** One small servo in each opens the fingers or points, and springs close them. So far that is a drawing and a simulation, and the mitten stays until a real hand has been held. [How they compare, and what to print first](design/hands/).
+
+![Kibi with mittens, waving with an open hand, pointing, and ready for a cup](design/hands/pictures/kibi.png)
+
 **Where things stand.** Nothing has been built or measured. Every number is an estimate or a simulation, and the design is still open: height, proportions, legs, and whether the joints use bought servos or drives of our own.
 
 **What comes next.** Measure the first servo, print one elbow around it, and then build the head and arms on a stand. The [plan](design/plan.md) has the steps and says what settles each open choice.
@@ -16,7 +20,7 @@ Kibi is a small expressive humanoid, about **35 cm** tall, with a big head, a bl
 
 Every version of Kibi is a few lines in [configs.json](design/configs.json): height, look, arm length, feet, legs and drives. One command takes an idea through sizing, a simple 3D model and simulated greetings, and compares it with others.
 
-**From a phone.** Open [Try an idea](https://github.com/CigThePig/Kibi/actions/workflows/try.yml), tap *Run workflow* and type something like `linked; linked height_mm=325 look=slim`. The comparison appears in the run's summary. The download holds a page where you can turn each Kibi around and play its trials. Type `character without=bow` or any other change to the drawn body, and it also holds the 3D page and the print files.
+**From a phone.** Open [Try an idea](https://github.com/CigThePig/Kibi/actions/workflows/try.yml), tap *Run workflow* and type something like `linked; linked height_mm=325 look=slim`. The comparison appears in the run's summary. The download holds a page where you can turn each Kibi around and play its trials. Type `character without=bow` or any other change to the drawn body, or `expressive` for the one with moving hands, and it also holds the 3D page and the print files.
 
 **On a computer.**
 
@@ -34,6 +38,6 @@ Each answer keeps three things apart: what was **shown to fail**, what is **in d
 
 | | |
 | --- | --- |
-| **[design/](design/)** | The Kibi we are working on. The [plan](design/plan.md), the [configurations](design/configs.json), the [drives](design/parts.json) and [what Kibi has to do](design/trials.json) |
+| **[design/](design/)** | The Kibi we are working on. The [plan](design/plan.md), the [configurations](design/configs.json), the [drives](design/parts.json), the [hands](design/hands/) and [what Kibi has to do](design/trials.json) |
 | **[engine/](engine/)** | The tools for any Kibi: sizing, CAD, physics, clearances, scoring, calibration and their tests |
 | **[reference/](reference/)** | What we learned. [Inspiration](reference/inspiration.md), [lessons](reference/lessons.md) and the [25 cm Kibi](reference/kibi-25cm/), kept as a benchmark |

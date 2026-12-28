@@ -44,6 +44,12 @@ def listing(config):
     if c["without"]:
         print("left out:", ", ".join(c["without"]))
     print("\nservos:", ", ".join(f"{n} {s}" for s, n in Counter(j.servo for j in robot.driven).items()))
+    if "hands" not in body.left_out(c):
+        import digits
+        import hand_command
+        for side, kind in c["hands"].items():
+            own = sum(r.mass for r in rows if r.module == "hands" and r.name.startswith(side))
+            print(f"{side} hand: {kind}, {own:.0f} g{', with a servo of its own' if digits.moves(kind) else ''}. {digits.SPEC['kinds'][kind]}. Can {', '.join(hand_command.Hand(kind, side).can)}")
     for k, v in c["servos"].items():
         print(f"   servos.{k}={v}")
 

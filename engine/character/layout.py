@@ -11,7 +11,7 @@ from bay import SPEC, Bay
 
 # What can be left out. The rest is the frame, without which nothing holds together.
 MODULES = {"bow": "Coral bow", "ears": "White discs over the ears", "hair": "Fringe with side locks, and the bob", "face": "Face mask", "eyes": "Two small screens or printed eyes",
-           "torso shell": "Black body in two halves", "arm shells": "White parts of the arms", "hands": "Mittens", "leg shells": "White parts of the legs and shoes",
+           "torso shell": "Black body in two halves", "arm shells": "White parts of the arms", "hands": "Hands", "leg shells": "White parts of the legs and shoes",
            "battery": "Battery in the pelvis", "electronics": "Boards, their trays and the wiring allowance"}
 NEEDS = {"bow": "hair", "ears": "hair"}                         # a module that has nothing to hold on to without another
 KINDS = {"neck": "yaw", "shoulder_pitch": "front", "shoulder_roll": "side"}      # joints with another name in the simulator than in a configuration
@@ -46,7 +46,21 @@ def inputs(c, servo_of, mass_of, group=None):
     out = dict(legs=c["legs"], servos=servos, servo_g={n: float(mass_of[n]["mass_g"]) for n in sorted(set(servos.values()))}, arm_mm=float(c["arm_mm"]), hip_spacing_mm=float(c["hip_spacing_mm"]), battery_g=float(c["battery_g"]))
     if group in (None, "head"):
         out["eyes"] = c["eyes"]
+    for side in ("right", "left"):                              # a hand is a group of its own on each side, so swapping one leaves the other drawing as it is
+        if group == f"{side} hand":
+            out["hand"] = c["hands"][side]
     return out
+
+
+def hand_groups(c):
+    """The groups that draw other hands than the mitten, which belongs to the arm."""
+    return {f"{side} hand": "hands" for side in ("right", "left") if c["hands"][side] != "mitten" and "hands" not in left_out(c)}
+
+
+def replaced(c):
+    """Parts of the arm that another hand brings along itself: the mitten, and the forearm shell, because a screwdriver has to reach through it."""
+    return {f"{g.removesuffix(' hand')} {n}" for g in hand_groups(c) for n in ("hand", "hand screw", "forearm shell", "forearm shell screw")}
+
 
 SOCKET = 17.                                                    # mm from the floor of the elbow servo's cradle to the lower end of the socket for the hand
 PALM = 18.96                                                    # and from there to the middle of the palm, where a cup is held
@@ -119,6 +133,13 @@ def draw(inputs, group):
     def middle(name, link, shape, *a, servo=None, **k):
         if inputs["legs"] == "ten" or "hip roll" not in name:
             put(name, link, shape, *a, servo=KINDS.get(servo, servo), **k)
+    if group.endswith(" hand"):
+        side = group.removesuffix(" hand")
+
+        def one(name, link, shape, *a, **k):
+            put(f"{side} {name}", f"{side}_{link}", shape if side == "right" else kit.mirrored(shape), *a, **k)
+        importlib.import_module("hands").draw(one, inputs["hand"], L)
+        return out
     if group == "leg" and inputs["legs"] != "ten":
         return out
     file = importlib.import_module(GROUPS[group])

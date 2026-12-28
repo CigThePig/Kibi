@@ -1,0 +1,58 @@
+{
+  "note": "Everything that shapes Kibi's hands besides the mitten, which stays in engine/character/limbs.py. Used by the drawing, the force calculation, the bench simulation and the trade study, so no number lives twice. Lengths in mm for a right hand, counted from the lower end of the socket in the forearm: x to the back of the hand, y to the thumb, z up the forearm. The fingers point down.",
+  "kinds": {
+    "mitten": "The closed hand of the first drawing. Nothing in it moves",
+    "one": "One small servo: opens every finger, or only the index to point. Springs close it",
+    "open": "No motor, one print: flat open hand for a wave and for presenting",
+    "relaxed": "No motor, one print: fingers a little bent, for standing about",
+    "point": "No motor, one print: index out, the others folded",
+    "cradle": "No motor: curled fingers and a soft palm that a handle or the edge of a tray rests in"
+  },
+  "interface": {
+    "note": "The one place for the joint between forearm and hand. The socket itself is drawn in limbs.py, and a test compares the two.",
+    "datum": "centre of the lower end of the square socket, 17 mm below the floor of the elbow servo's cradle and 36.04 mm below the elbow axis",
+    "socket": 8.2, "socket_deep": 12.0, "socket_block": 6.6, "peg": 7.9, "peg_long": 11.8, "screw_z": 5.0, "screw_pilot": 0.85, "screw": "M2 x 8 self-tapping, from the palm side",
+    "shell_end": -5.0, "shell_inside": [14.9, 11.5], "driver_hole": 2.3,
+    "palm_z": -18.96, "grasp": [-14.4, 0, -20.3]
+  },
+  "palm": {"x": [-7.4, 8.0], "y": [-13.2, 13.2], "top": -0.6, "neck_y": 10.6, "neck_z": -5.4, "low": -24.9, "wall": 1.2, "side": 1.1, "back": 1.6, "skin": 0.8},
+  "finger": {
+    "note": "Four fingers: the index on its own and three fused into one block. Each turns on a steel pin at the knuckle, and a bent wire makes its outer half follow, so it always closes along the same curve. tips says how much shorter each finger is than the middle one, from the index to the little finger.",
+    "knuckle": [-3.0, -28.7], "inner": 10.8, "outer": 7.3, "radius": [3.3, 3.1], "width": 6.3, "gap": 0.4, "tips": [0.5, 0, 0.5, 2.0],
+    "close_deg": 75.0, "wire_palm": [3.2, -50.0], "wire_tip": [2.6, 200.0], "wire_mm": 1.0, "pin_mm": 1.5
+  },
+  "spring": {"axis_x": -4.9, "rod_z": -2.4, "exit_z": -25.0, "hook": [-2.6, -4.4], "stretch_closed": 1.3, "count": {"index": 1, "group": 1}, "y": {"index": 8.4, "group": -7.0}},
+  "heel": {"note": "The soft ball of the thumb. Fingers push a rod against it, because they are too short to reach around one. It stands out this far so that a rod of 14 mm cannot slip out between it and the fingers, not even with the palm down and a friction of 0.3. With at 3 mm further back that took 0.5 on the bench.", "at": [-15.0, -10.0], "radius": 4.5},
+  "thumb": {"hinge": [-2.15, 14.2, -9.8], "long": 15.0, "radius": 3.0, "aside": 2.5, "rest_deg": 3.0, "open_deg": 38.0, "lever": 5.75, "lever_closed_deg": 19.0, "torque_closed": 0.8, "rate": 1.1},
+  "servo": {
+    "note": "Feetech FS0307. The maker gives the case and the weight as numbers. Everything in unsure was read off the maker's drawing with a ruler, so measure it on a real servo before printing.",
+    "case": [8.3, 17.3, 20.0], "shaft": 4.83, "ears": [7.4, 1.4, 3.87], "ear_at": 12.5, "boss": [3.4, 1.0], "spline": [1.95, 3.0], "horn_hub": [2.3, 1.75], "horn_arm": [3.0, 1.15], "horn_trim": 3.2, "mass_g": 4.4,
+    "unsure": ["ears", "ear_at", "shaft", "boss", "spline", "horn_hub", "horn_arm", "where the lead leaves the case"]
+  },
+  "with_moves": {
+    "note": "What moving hands do during the recorded moves of the page: (time in s, what they are asked for). A hand without a motor does nothing. The trials themselves keep every finger closed, because a few grams of finger make no difference to balance.",
+    "hello": {"right": [[2.3, "open"], [5.5, "relax"], [6.6, "closed"]]},
+    "offer": {},
+    "shift": {"right": [[0.6, "relax"], [4.0, "closed"]], "left": [[0.7, "relax"], [4.1, "closed"]]}
+  },
+  "gestures": {
+    "note": "What the one-servo hand can be asked for. spool is where its servo goes, in deg, and seconds is how long the way there takes from closed. Both start and end softly.",
+    "closed": {"spool": 0, "seconds": 0.45, "says": "Fingers closed. The springs hold it, without current once the servo has let go"},
+    "relax": {"spool": 24, "seconds": 0.6, "says": "Half open, as a hand hangs"},
+    "open": {"spool": 55, "seconds": 0.5, "says": "Flat, with the thumb out: waving, or showing the palm"},
+    "present": {"spool": 44, "seconds": 0.8, "says": "Almost flat, slowly: offering or asking"},
+    "point": {"spool": -55, "seconds": 0.45, "says": "Index out, the rest closed"}
+  },
+  "passive": {
+    "note": "Hands without a motor, printed in one piece. Knuckle and middle joint in deg for the index and for the other three, thumb in deg away from the hand and towards the palm.",
+    "back": 2.6,
+    "open": {"index": [4, 6], "group": [4, 8], "thumb": [42, 8]},
+    "relaxed": {"index": [20, 28], "group": [30, 42], "thumb": [14, 24]},
+    "point": {"index": [0, 4], "group": [75, 95], "thumb": [12, 52]},
+    "cradle": {"index": [66, 84], "group": [66, 84], "thumb": [12, 20], "heel": true}
+  },
+  "spool": {
+    "note": "Turns on the servo. At 0 the hand is closed. Forwards it opens every finger. Backwards it opens only the index, because the drum for the others waits at its stop.",
+    "axis": [1.85, -20.47], "drum": 4.2, "crank": 4.0, "eye": {"index": [1.85, 10.1, -25.7], "group": [3.2, 6.55, -25.7]}, "pull_arm": {"index": 2.49, "group": 2.69}, "pull_y": {"index": 9.5, "group": 5.4}, "string_y": {"index": 10.4, "group": 7.7, "thumb": 7.7}, "lost_deg": 7.0, "open_deg": 55.0, "point_deg": -55.0, "string_mm": 0.3
+  }
+}

@@ -31,7 +31,7 @@ def frames(robot, q):
     out = {"torso": (np.broadcast_to(np.eye(3), (n, 3, 3)), np.zeros((n, 3)))}
     for j in robot.joints:
         r, p = out[j.parent]
-        a = np.zeros(n) if j.fixed else q[j.name]
+        a = np.full(n, math.radians(j.hold)) if j.fixed else q[j.name]
         x, y, z = j.axis
         k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]], float)
         turn = np.eye(3)+np.sin(a)[:, None, None]*k+(1-np.cos(a))[:, None, None]*(k@k)

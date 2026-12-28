@@ -1,0 +1,1359 @@
+{
+ "note": "Written by engine/character/hand_study.py. Do not edit.",
+ "usd_cad": 1.4377,
+ "uncertainty": {
+  "prop_friction": [
+   0.3,
+   0.5,
+   0.8
+  ],
+  "tendon_friction": [
+   0.08,
+   0.15,
+   0.25
+  ],
+  "hinge_friction": [
+   0.15,
+   0.25,
+   0.4
+  ],
+  "spring_rate": [
+   0.8,
+   1.0,
+   1.2
+  ],
+  "spring_preload_mm": [
+   -0.5,
+   0.0,
+   0.5
+  ],
+  "print_mm": [
+   -0.15,
+   0.0,
+   0.15
+  ],
+  "servo_torque": [
+   0.8,
+   1.0,
+   1.0
+  ],
+  "servo_play_deg": [
+   1.0,
+   3.0,
+   6.0
+  ]
+ },
+ "candidates": {
+  "mitten": {
+   "family": "1 mitten",
+   "how": "drawn",
+   "says": "The closed hand of PR 5, for comparison",
+   "gestures": [
+    "closed"
+   ],
+   "numbers": {
+    "mass_g": 7.628,
+    "printed": 1,
+    "parts": 2,
+    "thickness_mm": 19.783,
+    "deepest_mm": 25.642,
+    "width_mm": 26.09,
+    "visible_length_mm": 28.5,
+    "tip_travel_mm": 0.0,
+    "amps_blocked": 0.0,
+    "amps_holding": 0.0,
+    "added_mass_g": 0.0,
+    "hours": 1,
+    "first_cad": 0.9,
+    "parts_cad": 0.9
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 0.0,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 19.783,
+     "wants": "at most 19.6",
+     "ok": false
+    },
+    "width_mm": {
+     "has": 26.09,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 28.5,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 0.0,
+     "wants": "at least 15",
+     "ok": false
+    }
+   },
+   "failed": [
+    "thickness_mm",
+    "tip_travel_mm"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "the hand to compare with: cannot move"
+  },
+  "open": {
+   "family": "2 no motor, swapped by hand",
+   "how": "drawn",
+   "says": "One print, flat open hand",
+   "gestures": [
+    "open",
+    "present"
+   ],
+   "numbers": {
+    "mass_g": 10.94,
+    "printed": 1,
+    "parts": 2,
+    "thickness_mm": 10.0,
+    "deepest_mm": 10.966,
+    "width_mm": 40.136,
+    "visible_length_mm": 44.714,
+    "tip_travel_mm": 0.0,
+    "amps_blocked": 0.0,
+    "amps_holding": 0.0,
+    "added_mass_g": 3.312,
+    "hours": 1,
+    "first_cad": 0.9,
+    "parts_cad": 0.9
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 3.312,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 10.0,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 40.136,
+     "wants": "at most 34",
+     "ok": false
+    },
+    "visible_length_mm": {
+     "has": 44.714,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 0.0,
+     "wants": "at least 15",
+     "ok": false
+    }
+   },
+   "failed": [
+    "width_mm",
+    "tip_travel_mm"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "ruled out by width_mm, tip_travel_mm"
+  },
+  "relaxed": {
+   "family": "2 no motor, swapped by hand",
+   "how": "drawn",
+   "says": "One print, fingers a little bent",
+   "gestures": [
+    "relax"
+   ],
+   "numbers": {
+    "mass_g": 10.914,
+    "printed": 1,
+    "parts": 2,
+    "thickness_mm": 10.0,
+    "deepest_mm": 21.037,
+    "width_mm": 33.822,
+    "visible_length_mm": 41.498,
+    "tip_travel_mm": 0.0,
+    "amps_blocked": 0.0,
+    "amps_holding": 0.0,
+    "added_mass_g": 3.287,
+    "hours": 1,
+    "first_cad": 0.9,
+    "parts_cad": 0.9
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 3.287,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 10.0,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 33.822,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 41.498,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 0.0,
+     "wants": "at least 15",
+     "ok": false
+    }
+   },
+   "failed": [
+    "tip_travel_mm"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "cannot move, passes every other gate"
+  },
+  "point": {
+   "family": "2 no motor, swapped by hand",
+   "how": "drawn",
+   "says": "One print, index out",
+   "gestures": [
+    "point"
+   ],
+   "numbers": {
+    "mass_g": 10.859,
+    "printed": 1,
+    "parts": 2,
+    "thickness_mm": 10.0,
+    "deepest_mm": 20.399,
+    "width_mm": 33.318,
+    "visible_length_mm": 44.383,
+    "tip_travel_mm": 0.0,
+    "amps_blocked": 0.0,
+    "amps_holding": 0.0,
+    "added_mass_g": 3.231,
+    "hours": 1,
+    "first_cad": 0.9,
+    "parts_cad": 0.9
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 3.231,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 10.0,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 33.318,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.383,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 0.0,
+     "wants": "at least 15",
+     "ok": false
+    }
+   },
+   "failed": [
+    "tip_travel_mm"
+   ],
+   "open": [],
+   "best_of_its_kind": true,
+   "verdict": "cannot move, passes every other gate"
+  },
+  "cradle": {
+   "family": "2 no motor, swapped by hand",
+   "how": "drawn",
+   "says": "One print and a soft palm that a tray edge rests in",
+   "gestures": [
+    "cradle"
+   ],
+   "numbers": {
+    "mass_g": 13.608,
+    "printed": 2,
+    "parts": 4,
+    "thickness_mm": 10.8,
+    "deepest_mm": 22.208,
+    "width_mm": 33.318,
+    "visible_length_mm": 31.192,
+    "tip_travel_mm": 0.0,
+    "amps_blocked": 0.0,
+    "amps_holding": 0.0,
+    "added_mass_g": 5.98,
+    "hours": 1.5,
+    "first_cad": 2.3,
+    "parts_cad": 2.3
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 5.98,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 10.8,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 33.318,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 31.192,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 0.0,
+     "wants": "at least 15",
+     "ok": false
+    }
+   },
+   "failed": [
+    "tip_travel_mm"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "cannot move, passes every other gate"
+  },
+  "one": {
+   "family": "3 one servo",
+   "how": "drawn",
+   "says": "Springs close, one FS0307 opens. Rigid fingers on steel pins",
+   "gestures": [
+    "closed",
+    "relax",
+    "open",
+    "present",
+    "point"
+   ],
+   "numbers": {
+    "mass_g": 22.643,
+    "printed": 12,
+    "parts": 30,
+    "thickness_mm": 16.2,
+    "deepest_mm": 28.0,
+    "width_mm": 33.505,
+    "visible_length_mm": 44.898,
+    "tip_travel_mm": 25.346,
+    "travel_spare_deg": 5.0,
+    "hold_share": 0.549,
+    "hold_worst": 0.863,
+    "pull_worst": 1.121,
+    "retain": 3.034,
+    "retain_worst": 1.489,
+    "touch_n": 0.222,
+    "open_by_hand_n": 0.471,
+    "close_s": 0.083,
+    "spring_mNm": 2.265,
+    "one_failure": "harmless: a finger falls shut or stays shut with the push of its spring",
+    "holds_without_power": "yes, with the springs",
+    "amps_blocked": 0.5,
+    "amps_holding": 0.087,
+    "added_mass_g": 15.015,
+    "hours": 5,
+    "first_cad": 63.9,
+    "parts_cad": 25.1
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 15.015,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 16.2,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 33.505,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.898,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 25.346,
+     "wants": "at least 15",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.549,
+     "wants": "at most 0.7",
+     "ok": true
+    },
+    "hold_share, worst mix": {
+     "has": 0.863,
+     "wants": "at most 1.0",
+     "ok": true
+    },
+    "travel_spare_deg": {
+     "has": 5.0,
+     "wants": "at least 5",
+     "ok": true
+    },
+    "retain_safety": {
+     "has": 3.034,
+     "wants": "at least 2.0",
+     "ok": true
+    },
+    "retain_safety, worst mix": {
+     "has": 1.489,
+     "wants": "at least 1.0",
+     "ok": true
+    },
+    "touch_force_n": {
+     "has": 0.222,
+     "wants": "at most 3.0",
+     "ok": true
+    },
+    "manual_open_n": {
+     "has": 0.471,
+     "wants": "at most 5.0",
+     "ok": true
+    },
+    "close_time_s": {
+     "has": 0.083,
+     "wants": "at most 0.5",
+     "ok": true
+    },
+    "one_failure": {
+     "has": "harmless: a finger falls shut or stays shut with the push of its spring",
+     "wants": "harmless",
+     "ok": true
+    }
+   },
+   "failed": [],
+   "open": [],
+   "best_of_its_kind": true,
+   "verdict": "moves and passes every gate"
+  },
+  "one, stronger servo": {
+   "family": "3 one servo",
+   "how": "sums",
+   "says": "The same with a KST X06: steel gears, twice the torque",
+   "gestures": [
+    "closed",
+    "relax",
+    "open",
+    "present",
+    "point"
+   ],
+   "numbers": {
+    "mass_g": 24.243,
+    "printed": 12,
+    "parts": 30,
+    "thickness_mm": 14.9,
+    "deepest_mm": 28.0,
+    "width_mm": 33.505,
+    "visible_length_mm": 44.898,
+    "tip_travel_mm": 25.346,
+    "travel_spare_deg": 5.0,
+    "hold_share": 0.269,
+    "hold_worst": 0.423,
+    "pull_worst": 0.549,
+    "retain": 3.034,
+    "retain_worst": 1.489,
+    "touch_n": 0.222,
+    "open_by_hand_n": 0.471,
+    "close_s": 0.073,
+    "spring_mNm": 2.265,
+    "one_failure": "harmless: a finger falls shut or stays shut with the push of its spring",
+    "holds_without_power": "yes, with the springs",
+    "amps_blocked": 0.58,
+    "amps_holding": null,
+    "added_mass_g": 16.615,
+    "hours": 5,
+    "first_cad": 114.3,
+    "parts_cad": 75.5
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 16.615,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 14.9,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 33.505,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.898,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 25.346,
+     "wants": "at least 15",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.269,
+     "wants": "at most 0.7",
+     "ok": true
+    },
+    "hold_share, worst mix": {
+     "has": 0.423,
+     "wants": "at most 1.0",
+     "ok": true
+    },
+    "travel_spare_deg": {
+     "has": 5.0,
+     "wants": "at least 5",
+     "ok": true
+    },
+    "retain_safety": {
+     "has": 3.034,
+     "wants": "at least 2.0",
+     "ok": true
+    },
+    "retain_safety, worst mix": {
+     "has": 1.489,
+     "wants": "at least 1.0",
+     "ok": true
+    },
+    "touch_force_n": {
+     "has": 0.222,
+     "wants": "at most 3.0",
+     "ok": true
+    },
+    "manual_open_n": {
+     "has": 0.471,
+     "wants": "at most 5.0",
+     "ok": true
+    },
+    "close_time_s": {
+     "has": 0.073,
+     "wants": "at most 0.5",
+     "ok": true
+    },
+    "one_failure": {
+     "has": "harmless: a finger falls shut or stays shut with the push of its spring",
+     "wants": "harmless",
+     "ok": true
+    }
+   },
+   "failed": [],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "moves and passes every gate"
+  },
+  "one, servo closes": {
+   "family": "3 one servo",
+   "how": "sums",
+   "says": "Weak springs open, the servo pulls all fingers shut, as in most tendon hands",
+   "gestures": [
+    "closed",
+    "relax",
+    "open",
+    "present"
+   ],
+   "numbers": {
+    "mass_g": 22.643,
+    "printed": 12,
+    "parts": 30,
+    "thickness_mm": 16.2,
+    "deepest_mm": 28.0,
+    "width_mm": 33.505,
+    "visible_length_mm": 44.898,
+    "tip_travel_mm": 25.346,
+    "travel_spare_deg": 5.0,
+    "hold_share": 0.69,
+    "hold_worst": 1.108,
+    "pull_worst": null,
+    "retain": null,
+    "retain_worst": null,
+    "touch_n": 1.937,
+    "open_by_hand_n": null,
+    "close_s": 0.083,
+    "one_failure": "a servo or controller that hangs keeps squeezing, and may keep hold of somebody",
+    "holds_without_power": "no: opens, or stays wherever the gears stop it",
+    "amps_blocked": 0.5,
+    "amps_holding": 0.087,
+    "added_mass_g": 15.015,
+    "hours": 5,
+    "first_cad": 63.9,
+    "parts_cad": 25.1
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 15.015,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 16.2,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 33.505,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.898,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 25.346,
+     "wants": "at least 15",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.69,
+     "wants": "at most 0.7",
+     "ok": true
+    },
+    "hold_share, worst mix": {
+     "has": 1.108,
+     "wants": "at most 1.0",
+     "ok": false
+    },
+    "travel_spare_deg": {
+     "has": 5.0,
+     "wants": "at least 5",
+     "ok": true
+    },
+    "retain_safety": {
+     "has": null,
+     "wants": "at least 2.0",
+     "ok": null
+    },
+    "retain_safety, worst mix": {
+     "has": null,
+     "wants": "at least 1.0",
+     "ok": null
+    },
+    "touch_force_n": {
+     "has": 1.937,
+     "wants": "at most 3.0",
+     "ok": true
+    },
+    "manual_open_n": {
+     "has": null,
+     "wants": "at most 5.0",
+     "ok": null
+    },
+    "close_time_s": {
+     "has": 0.083,
+     "wants": "at most 0.5",
+     "ok": true
+    },
+    "one_failure": {
+     "has": "a servo or controller that hangs keeps squeezing, and may keep hold of somebody",
+     "wants": "harmless",
+     "ok": false
+    }
+   },
+   "failed": [
+    "hold_share, worst mix",
+    "one_failure"
+   ],
+   "open": [
+    "retain_safety",
+    "retain_safety, worst mix",
+    "manual_open_n"
+   ],
+   "best_of_its_kind": false,
+   "verdict": "ruled out by hold_share, worst mix, one_failure"
+  },
+  "one, bending joints": {
+   "family": "3 one servo",
+   "how": "sums",
+   "says": "TPU strips instead of pins and wires",
+   "gestures": [
+    "closed",
+    "relax",
+    "open",
+    "present",
+    "point"
+   ],
+   "numbers": {
+    "mass_g": 22.643,
+    "printed": 12,
+    "parts": 30,
+    "thickness_mm": 16.2,
+    "deepest_mm": 28.0,
+    "width_mm": 33.505,
+    "visible_length_mm": 44.898,
+    "tip_travel_mm": 25.346,
+    "travel_spare_deg": 5.0,
+    "hold_share": 2.509,
+    "hold_worst": 6.193,
+    "pull_worst": 8.046,
+    "retain": 3.034,
+    "retain_worst": 1.489,
+    "touch_n": 0.222,
+    "open_by_hand_n": 0.471,
+    "close_s": 0.083,
+    "spring_mNm": 2.265,
+    "one_failure": "harmless: a finger falls shut or stays shut with the push of its spring",
+    "holds_without_power": "yes, with the springs",
+    "amps_blocked": 0.5,
+    "amps_holding": 0.087,
+    "added_mass_g": 15.015,
+    "hours": 5,
+    "first_cad": 63.9,
+    "parts_cad": 25.1
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 15.015,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 16.2,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 33.505,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.898,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 25.346,
+     "wants": "at least 15",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 2.509,
+     "wants": "at most 0.7",
+     "ok": false
+    },
+    "hold_share, worst mix": {
+     "has": 6.193,
+     "wants": "at most 1.0",
+     "ok": false
+    },
+    "travel_spare_deg": {
+     "has": 5.0,
+     "wants": "at least 5",
+     "ok": true
+    },
+    "retain_safety": {
+     "has": 3.034,
+     "wants": "at least 2.0",
+     "ok": true
+    },
+    "retain_safety, worst mix": {
+     "has": 1.489,
+     "wants": "at least 1.0",
+     "ok": true
+    },
+    "touch_force_n": {
+     "has": 0.222,
+     "wants": "at most 3.0",
+     "ok": true
+    },
+    "manual_open_n": {
+     "has": 0.471,
+     "wants": "at most 5.0",
+     "ok": true
+    },
+    "close_time_s": {
+     "has": 0.083,
+     "wants": "at most 0.5",
+     "ok": true
+    },
+    "one_failure": {
+     "has": "harmless: a finger falls shut or stays shut with the push of its spring",
+     "wants": "harmless",
+     "ok": true
+    }
+   },
+   "failed": [
+    "hold_share",
+    "hold_share, worst mix"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "ruled out by hold_share, hold_share, worst mix"
+  },
+  "one, servo in the forearm": {
+   "family": "3 one servo",
+   "how": "bound",
+   "says": "The servo beside the socket and a string through the wrist",
+   "gestures": [
+    "closed",
+    "relax",
+    "open",
+    "present",
+    "point"
+   ],
+   "numbers": {
+    "mass_g": 22.643,
+    "printed": 12,
+    "parts": 30,
+    "thickness_mm": 16.2,
+    "deepest_mm": 28.0,
+    "width_mm": 33.505,
+    "visible_length_mm": 44.898,
+    "tip_travel_mm": 25.346,
+    "travel_spare_deg": 5.0,
+    "hold_share": 0.549,
+    "hold_worst": 0.863,
+    "pull_worst": 1.121,
+    "retain": 3.034,
+    "retain_worst": 1.489,
+    "touch_n": 0.222,
+    "open_by_hand_n": 0.471,
+    "close_s": 0.083,
+    "spring_mNm": 2.265,
+    "one_failure": "harmless: a finger falls shut or stays shut with the push of its spring",
+    "holds_without_power": "yes, with the springs",
+    "misfit": "the servo is 8.3 mm thick and the forearm has 5 to 6.7 mm beside the socket",
+    "amps_blocked": 0.5,
+    "amps_holding": 0.087,
+    "added_mass_g": 15.015,
+    "hours": 5,
+    "first_cad": 63.9,
+    "parts_cad": 25.1
+   },
+   "gates": {
+    "socket": {
+     "has": "changed",
+     "wants": "unchanged",
+     "ok": false
+    },
+    "added_mass_g": {
+     "has": 15.015,
+     "wants": "at most 20",
+     "ok": true
+    },
+    "thickness_mm": {
+     "has": 16.2,
+     "wants": "at most 19.6",
+     "ok": true
+    },
+    "width_mm": {
+     "has": 33.505,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.898,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 25.346,
+     "wants": "at least 15",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.549,
+     "wants": "at most 0.7",
+     "ok": true
+    },
+    "hold_share, worst mix": {
+     "has": 0.863,
+     "wants": "at most 1.0",
+     "ok": true
+    },
+    "travel_spare_deg": {
+     "has": 5.0,
+     "wants": "at least 5",
+     "ok": true
+    },
+    "retain_safety": {
+     "has": 3.034,
+     "wants": "at least 2.0",
+     "ok": true
+    },
+    "retain_safety, worst mix": {
+     "has": 1.489,
+     "wants": "at least 1.0",
+     "ok": true
+    },
+    "touch_force_n": {
+     "has": 0.222,
+     "wants": "at most 3.0",
+     "ok": true
+    },
+    "manual_open_n": {
+     "has": 0.471,
+     "wants": "at most 5.0",
+     "ok": true
+    },
+    "close_time_s": {
+     "has": 0.083,
+     "wants": "at most 0.5",
+     "ok": true
+    },
+    "one_failure": {
+     "has": "harmless: a finger falls shut or stays shut with the push of its spring",
+     "wants": "harmless",
+     "ok": true
+    }
+   },
+   "failed": [
+    "socket",
+    "does not fit"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "ruled out by socket, does not fit"
+  },
+  "two": {
+   "family": "4 two servos",
+   "how": "bound",
+   "says": "Index and the rest each with an FS0307, both in the palm",
+   "gestures": [
+    "closed",
+    "relax",
+    "open",
+    "present",
+    "point",
+    "thumb up",
+    "count to one, three, four"
+   ],
+   "numbers": {
+    "mass_g": 28.643,
+    "printed": 12,
+    "parts": 30,
+    "thickness_mm": 22.8,
+    "deepest_mm": 28.0,
+    "width_mm": 33.505,
+    "visible_length_mm": 44.898,
+    "tip_travel_mm": 25.346,
+    "travel_spare_deg": 5.0,
+    "hold_share": 0.549,
+    "hold_worst": 0.863,
+    "pull_worst": 1.121,
+    "retain": 3.034,
+    "retain_worst": 1.489,
+    "touch_n": 0.222,
+    "open_by_hand_n": 0.471,
+    "close_s": 0.083,
+    "spring_mNm": 2.265,
+    "one_failure": "harmless: a finger falls shut or stays shut with the push of its spring",
+    "holds_without_power": "yes, with the springs",
+    "amps_blocked": 1.0,
+    "amps_holding": 0.174,
+    "added_mass_g": 21.015,
+    "hours": 7,
+    "first_cad": 79.6,
+    "parts_cad": 40.8
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 21.015,
+     "wants": "at most 20",
+     "ok": false
+    },
+    "thickness_mm": {
+     "has": 22.8,
+     "wants": "at most 19.6",
+     "ok": false
+    },
+    "width_mm": {
+     "has": 33.505,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.898,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 25.346,
+     "wants": "at least 15",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.549,
+     "wants": "at most 0.7",
+     "ok": true
+    },
+    "hold_share, worst mix": {
+     "has": 0.863,
+     "wants": "at most 1.0",
+     "ok": true
+    },
+    "travel_spare_deg": {
+     "has": 5.0,
+     "wants": "at least 5",
+     "ok": true
+    },
+    "retain_safety": {
+     "has": 3.034,
+     "wants": "at least 2.0",
+     "ok": true
+    },
+    "retain_safety, worst mix": {
+     "has": 1.489,
+     "wants": "at least 1.0",
+     "ok": true
+    },
+    "touch_force_n": {
+     "has": 0.222,
+     "wants": "at most 3.0",
+     "ok": true
+    },
+    "manual_open_n": {
+     "has": 0.471,
+     "wants": "at most 5.0",
+     "ok": true
+    },
+    "close_time_s": {
+     "has": 0.083,
+     "wants": "at most 0.5",
+     "ok": true
+    },
+    "one_failure": {
+     "has": "harmless: a finger falls shut or stays shut with the push of its spring",
+     "wants": "harmless",
+     "ok": true
+    }
+   },
+   "failed": [
+    "added_mass_g",
+    "thickness_mm"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "ruled out by added_mass_g, thickness_mm"
+  },
+  "two, stronger servos": {
+   "family": "4 two servos",
+   "how": "bound",
+   "says": "The same with two KST X06, which are thinner",
+   "gestures": [
+    "closed",
+    "relax",
+    "open",
+    "present",
+    "point",
+    "thumb up",
+    "count to one, three, four"
+   ],
+   "numbers": {
+    "mass_g": 31.843,
+    "printed": 12,
+    "parts": 30,
+    "thickness_mm": 20.2,
+    "deepest_mm": 28.0,
+    "width_mm": 33.505,
+    "visible_length_mm": 44.898,
+    "tip_travel_mm": 25.346,
+    "travel_spare_deg": 5.0,
+    "hold_share": 0.269,
+    "hold_worst": 0.423,
+    "pull_worst": 0.549,
+    "retain": 3.034,
+    "retain_worst": 1.489,
+    "touch_n": 0.222,
+    "open_by_hand_n": 0.471,
+    "close_s": 0.073,
+    "spring_mNm": 2.265,
+    "one_failure": "harmless: a finger falls shut or stays shut with the push of its spring",
+    "holds_without_power": "yes, with the springs",
+    "amps_blocked": 1.16,
+    "amps_holding": null,
+    "added_mass_g": 24.215,
+    "hours": 7,
+    "first_cad": 180.4,
+    "parts_cad": 141.6
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 24.215,
+     "wants": "at most 20",
+     "ok": false
+    },
+    "thickness_mm": {
+     "has": 20.2,
+     "wants": "at most 19.6",
+     "ok": false
+    },
+    "width_mm": {
+     "has": 33.505,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.898,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 25.346,
+     "wants": "at least 15",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.269,
+     "wants": "at most 0.7",
+     "ok": true
+    },
+    "hold_share, worst mix": {
+     "has": 0.423,
+     "wants": "at most 1.0",
+     "ok": true
+    },
+    "travel_spare_deg": {
+     "has": 5.0,
+     "wants": "at least 5",
+     "ok": true
+    },
+    "retain_safety": {
+     "has": 3.034,
+     "wants": "at least 2.0",
+     "ok": true
+    },
+    "retain_safety, worst mix": {
+     "has": 1.489,
+     "wants": "at least 1.0",
+     "ok": true
+    },
+    "touch_force_n": {
+     "has": 0.222,
+     "wants": "at most 3.0",
+     "ok": true
+    },
+    "manual_open_n": {
+     "has": 0.471,
+     "wants": "at most 5.0",
+     "ok": true
+    },
+    "close_time_s": {
+     "has": 0.073,
+     "wants": "at most 0.5",
+     "ok": true
+    },
+    "one_failure": {
+     "has": "harmless: a finger falls shut or stays shut with the push of its spring",
+     "wants": "harmless",
+     "ok": true
+    }
+   },
+   "failed": [
+    "added_mass_g",
+    "thickness_mm"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "ruled out by added_mass_g, thickness_mm"
+  },
+  "five": {
+   "family": "5 every finger by itself",
+   "how": "bound",
+   "says": "Four fingers and a thumb, each with the smallest servo that has a data sheet",
+   "gestures": [
+    "closed",
+    "relax",
+    "open",
+    "present",
+    "point",
+    "thumb up",
+    "every count from one to five",
+    "finger wave"
+   ],
+   "numbers": {
+    "mass_g": 46.643,
+    "printed": 12,
+    "parts": 30,
+    "thickness_mm": 22.8,
+    "deepest_mm": 28.0,
+    "width_mm": 33.505,
+    "visible_length_mm": 44.898,
+    "tip_travel_mm": 25.346,
+    "travel_spare_deg": 5.0,
+    "hold_share": 0.549,
+    "hold_worst": 0.863,
+    "pull_worst": 1.121,
+    "retain": 3.034,
+    "retain_worst": 1.489,
+    "touch_n": 0.222,
+    "open_by_hand_n": 0.471,
+    "close_s": 0.083,
+    "spring_mNm": 2.265,
+    "one_failure": "harmless: a finger falls shut or stays shut with the push of its spring",
+    "holds_without_power": "yes, with the springs",
+    "misfit": "the servos alone fill 14 cm3, and the whole palm has 10",
+    "amps_blocked": 2.5,
+    "amps_holding": 0.435,
+    "added_mass_g": 39.015,
+    "hours": 13,
+    "first_cad": 126.9,
+    "parts_cad": 88.1
+   },
+   "gates": {
+    "socket": {
+     "has": "unchanged",
+     "wants": "unchanged",
+     "ok": true
+    },
+    "added_mass_g": {
+     "has": 39.015,
+     "wants": "at most 20",
+     "ok": false
+    },
+    "thickness_mm": {
+     "has": 22.8,
+     "wants": "at most 19.6",
+     "ok": false
+    },
+    "width_mm": {
+     "has": 33.505,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "visible_length_mm": {
+     "has": 44.898,
+     "wants": "at most 45",
+     "ok": true
+    },
+    "tip_travel_mm": {
+     "has": 25.346,
+     "wants": "at least 15",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.549,
+     "wants": "at most 0.7",
+     "ok": true
+    },
+    "hold_share, worst mix": {
+     "has": 0.863,
+     "wants": "at most 1.0",
+     "ok": true
+    },
+    "travel_spare_deg": {
+     "has": 5.0,
+     "wants": "at least 5",
+     "ok": true
+    },
+    "retain_safety": {
+     "has": 3.034,
+     "wants": "at least 2.0",
+     "ok": true
+    },
+    "retain_safety, worst mix": {
+     "has": 1.489,
+     "wants": "at least 1.0",
+     "ok": true
+    },
+    "touch_force_n": {
+     "has": 0.222,
+     "wants": "at most 3.0",
+     "ok": true
+    },
+    "manual_open_n": {
+     "has": 0.471,
+     "wants": "at most 5.0",
+     "ok": true
+    },
+    "close_time_s": {
+     "has": 0.083,
+     "wants": "at most 0.5",
+     "ok": true
+    },
+    "one_failure": {
+     "has": "harmless: a finger falls shut or stays shut with the push of its spring",
+     "wants": "harmless",
+     "ok": true
+    }
+   },
+   "failed": [
+    "added_mass_g",
+    "thickness_mm",
+    "does not fit"
+   ],
+   "open": [],
+   "best_of_its_kind": false,
+   "verdict": "ruled out by added_mass_g, thickness_mm, does not fit"
+  }
+ }
+}

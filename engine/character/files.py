@@ -29,11 +29,13 @@ import trimesh
 import body                     # noqa: E402  puts the other folders on the path
 import kit
 import cad
+import digits
 import exports
 import fitting
 import mass
 import plant as pl
 import robot as rb
+import tendons
 from bay import SPEC
 from extras import tidy
 
@@ -192,6 +194,8 @@ def shopping(rows):
         screw = re.match(r"(?:(\d+) x )?(M[\d.]+ x \d+)(.*)", r.note)
         if r.servo:
             more(f"{r.note} servo", 1)
+        elif r.colour == "servo":                               # of a hand: not on the bus of the others, so it is listed by itself
+            more(f"{r.note.split(',')[0]}, small servo for a hand", 1, "Driven by pulses. Its horn and the screw for it come with it")
         elif screw:
             kind = "self-tapping" if "self-tapping" in screw[3] else "countersunk" if "countersunk" in screw[3] else "button head" if "button" in screw[3] else "machine screw"
             more(f"Screw {screw[2]}, {kind}", int(screw[1] or 1))
@@ -285,7 +289,7 @@ def mjcf(robot, table, meshes):
         children.setdefault(j.parent, []).append(j)
     case = pl.settings()
     motors, rest = [], rb.complete(robot, rb.rest(robot))
-    order = []
+    order, asked, rigs, turns = [], [], hand_rigs(robot), {j[0]: j[4] for j in digits.joints("one")}
 
     def link(name):
         m, p, i = inertial(table, name)
@@ -296,14 +300,22 @@ def mjcf(robot, table, meshes):
             out.extend(f'<geom name="{name} {k}" type="sphere" size=".0005" pos="{fmt(p, 1e-3)}" density="0" contype="1" conaffinity="0" group="3"/>' for k, p in enumerate(soles(robot, name)))
         if name == "torso":
             out.append(f'<site name="imu" pos="0 0 {robot.dims["imu_z"]*1e-3:.6g}" size=".002"/>')
+        side, _, piece = name.partition("_")
+        if side in rigs:
+            out.extend(rigs[side].sites(piece))
         for j in children.get(name, []):
             out.append(f'<body name="{j.child}" pos="{fmt(j.at, 1e-3)}">')
-            if not j.fixed:
+            side, _, own = j.name.partition("_")
+            if own in turns:                                    # part of a hand
+                out.append(rigs[side].joint(own, turns[own], j.limits))
+                order.append(math.radians(rest[j.name]))
+            elif not j.fixed:
                 s = pl.servo_model(robot, j, case)
                 out.append(f'<joint name="{j.name}" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" armature="{s["rotor"]:.6g}" damping="{s["slope"]:.6g}" frictionloss="{s["friction"]:.6g}"/>')
                 kp = s["electric"]*robot.upper_spec["controller"]["duty_per_rad"]
                 motors.append(f'<position name="{j.name}" joint="{j.name}" kp="{kp:.6g}" ctrlrange="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" forcerange="{-s["electric"]:.6g} {s["electric"]:.6g}"/>')
                 order.append(math.radians(rest[j.name]))
+                asked.append(order[-1])
             link(j.child)
             out.append('</body>')
 
@@ -314,9 +326,18 @@ def mjcf(robot, table, meshes):
     # Nothing of the robot or the floor meets by its class, only what is listed here, as in the trials. Something you put next to them, such as a cup, meets all of it.
     file, mu = {"floor": "floor", **{name: n for rows in touch.values() for n, name in rows}}, case["floor_friction"]
     stand = [f'<pair geom1="floor" geom2="{side}_foot {k}" condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001"/>' for side, _ in rb.SIDES for k in range(8)]
-    out += ['</body>', '</worldbody>', '<contact>', *stand, *(f'<pair geom1="{file[a]}" geom2="{file[b]}" condim="3" friction="0.4 0.4 0.005 0.0001 0.0001"/>' for a, b in robot.clear_of), '</contact>', '<actuator>', *motors, '</actuator>', '<sensor><gyro name="gyro" site="imu"/><accelerometer name="accel" site="imu"/></sensor>',
-            f'<keyframe><key name="rest" qpos="0 0 {height*1e-3:.6g} 1 0 0 0 {fmt(order)}" ctrl="{fmt(order)}"/></keyframe>', '</mujoco>']
+    for r in rigs.values():                                     # a closed hand is at 0
+        motors, asked = [*motors, r.servo_xml()], [*asked, 0.]
+    springs = ['<tendon>', *(x for r in rigs.values() for x in r.tendons()), '</tendon>', '<equality>', *(x for r in rigs.values() for x in r.wires()), '</equality>']*bool(rigs)
+    out += ['</body>', '</worldbody>', *springs, '<contact>', *stand, *(f'<pair geom1="{file[a]}" geom2="{file[b]}" condim="3" friction="0.4 0.4 0.005 0.0001 0.0001"/>' for a, b in robot.clear_of), '</contact>', '<actuator>', *motors, '</actuator>', '<sensor><gyro name="gyro" site="imu"/><accelerometer name="accel" site="imu"/></sensor>',
+            f'<keyframe><key name="rest" qpos="0 0 {height*1e-3:.6g} 1 0 0 0 {fmt(order)}" ctrl="{fmt(asked)}"/></keyframe>', '</mujoco>']
     return "\n".join(out)+"\n"
+
+
+def hand_rigs(robot):
+    """Strings, springs and servo of every hand whose fingers move, for the simulator file. Its finger joints are made a little lazier than they are, so that they stay calm at its longer step."""
+    top = robot.dims["tip"][1][2]-digits.SPEC["interface"]["palm_z"]
+    return {side: tendons.Rig(side, frame=top, added=1e-6) for side, _ in rb.SIDES if any(j.name == f"{side}_spool" for j in robot.joints)}
 
 
 def urdf(robot, table, meshes):
@@ -333,7 +354,14 @@ def urdf(robot, table, meshes):
         out.append('</link>')
     for j in robot.joints:
         out.append(f'<joint name="{j.name}" type="{"fixed" if j.fixed else "revolute"}"><parent link="{j.parent}"/><child link="{j.child}"/><origin xyz="{fmt(j.at, 1e-3)}"/>')
-        if not j.fixed:
+        side, _, own = j.name.partition("_")
+        if own in {n[0] for n in digits.joints("one")}:         # a finger. URDF knows neither springs nor strings, so this is only its shape and its travel
+            word, _, which = own.partition("_")
+            out.append(f'<axis xyz="{fmt(j.axis)}"/><limit lower="{math.radians(j.limits[0]):.6g}" upper="{math.radians(j.limits[1]):.6g}" effort="0.02" velocity="10"/>')
+            if which in ("middle", "wire"):                     # follows the knuckle, on the straight line between its two ends. The real one bends by up to 5 deg from that
+                knuckle = robot.joint(f"{side}_{word}_knuckle").limits[1]
+                out.append(f'<mimic joint="{side}_{word}_knuckle" multiplier="{j.limits[1]/knuckle:.6g}" offset="0"/>')
+        elif not j.fixed:
             s = pl.servo_model(robot, j, pl.settings())
             out.append(f'<axis xyz="{fmt(j.axis)}"/><limit lower="{math.radians(j.limits[0]):.6g}" upper="{math.radians(j.limits[1]):.6g}" effort="{s["stall"]:.6g}" velocity="{s["speed"]:.6g}"/><dynamics damping="{s["slope"]:.6g}" friction="{s["friction"]:.6g}"/>')
         out.append('</joint>')
@@ -342,7 +370,7 @@ def urdf(robot, table, meshes):
 
 def simulators(robot, table, rows, folder):
     """Write both files, load them again, and let the MuJoCo one stand for 3 s."""
-    folder = Path(folder)
+    folder, robot = Path(folder), body.free_hands(robot)        # here fingers turn, with outlines of their own
     shutil.rmtree(folder, ignore_errors=True)
     (folder/"meshes").mkdir(parents=True)
     meshes = link_meshes(robot, rows, folder/"meshes")
@@ -356,10 +384,27 @@ def simulators(robot, table, rows, folder):
         mujoco.mj_step(m, d)
     up = float(d.body("torso").xmat[8])
     weight = float(m.body_subtreemass[1])*1e3
+    fingers = opened(m, d, robot)
     u = mujoco.MjModel.from_xml_path(str(folder/"Kibi.urdf"))
     moving = sum(not j.fixed for j in robot.joints)
-    return dict(mass_g=round(weight, 1), stands=bool(up > math.cos(math.radians(5))) if robot.legs != "stand" else None, lean_deg=round(math.degrees(math.acos(min(up, 1.))), 2), moved_mm=round(float(np.linalg.norm(d.qpos[:3]-start))*1e3, 2),
-                ok=bool(abs(weight-table["total_g"]) < .01 and u.njnt == moving and m.njnt == moving+1 and (up > math.cos(math.radians(5)))))
+    return dict(**({"hands": fingers} if fingers else {}), mass_g=round(weight, 1), stands=bool(up > math.cos(math.radians(5))) if robot.legs != "stand" else None, lean_deg=round(math.degrees(math.acos(min(up, 1.))), 2), moved_mm=round(float(np.linalg.norm(d.qpos[:3]-start))*1e3, 2),
+                ok=bool(abs(weight-table["total_g"]) < .01 and u.njnt == moving and m.njnt == moving+1 and (up > math.cos(math.radians(5))) and all(v["ok"] for v in fingers.values())))
+
+
+def opened(m, d, robot):
+    """Ask every moving hand of the simulator file to open, and compare where its fingers go with what the drawing says: {side: result}."""
+    out = {}
+    for side in hand_rigs(robot):
+        d.ctrl[m.actuator(f"{side}_spool").id] = math.radians(digits.OPEN)
+    if any(j.name.endswith("_spool") for j in robot.joints):
+        for _ in range(1200):
+            mujoco.mj_step(m, d)
+    for side in hand_rigs(robot):
+        got = {n: math.degrees(float(d.joint(f"{side}_{n}").qpos[0])) for n, *_ in digits.joints("one")}
+        want = digits.angles(got["spool"])
+        off = max(abs(got[n]-want[n]) for n in got)
+        out[side] = dict(spool_deg=round(got["spool"], 1), index_deg=round(got["index_knuckle"], 1), off_deg=round(off, 1), ok=bool(got["spool"] > digits.OPEN-3 and off < 4))
+    return out
 
 
 # --- all together --------------------------------------------------------------

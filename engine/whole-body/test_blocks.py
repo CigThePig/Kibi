@@ -27,7 +27,7 @@ import workbench
 
 size = blocks.size
 NAMES = list(size.BOOK["configs"])
-DRAWN = [n for n in NAMES if size.BOOK["configs"][n].get("body") == "drawn"]
+DRAWN = [n for n in NAMES if size.load(n)["body"] == "drawn"]
 
 
 def ready(*words):

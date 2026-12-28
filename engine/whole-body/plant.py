@@ -78,6 +78,12 @@ def servo_model(robot, joint, case):
                 play=math.radians(play), amps=a["stall_a"], lost=max(0., a.get("no_load_a", 0.)-coulomb/(stall+coulomb)*a["stall_a"]), step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
 
 
+def held(j):
+    """How a part that is bolted on at an angle is turned, for the body tag of a model."""
+    a = math.radians(j.hold)/2
+    return f' quat="{math.cos(a):.12g} {" ".join(f"{math.sin(a)*x:.12g}" for x in j.axis)}"' if j.fixed and j.hold else ""
+
+
 def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     """The whole model as text, so it can be read, diffed and saved. planner drops the floor, play and rotors."""
     c = settings(case)
@@ -128,7 +134,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
         if link == "torso":
             put(f'<site name="imu" pos="0 0 {robot.dims.get("imu_z", -46.)*MM:.9g}" size="0.001"/>')
         for j in children.get(link, []):
-            put(f'<body name="{j.child}" pos="{fmt(j.at, MM)}">')
+            put(f'<body name="{j.child}" pos="{fmt(j.at, MM)}"{held(j)}>')
             if j.fixed:
                 body(j.child)
                 put('</body>')

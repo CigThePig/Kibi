@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kibi's hand on the virtual bench</title>
+<style>
+:root{color-scheme:light dark;--stage:light-dark(#1f8f8a,#0f4a4b);--floor:light-dark(#187a76,#0b3a3b);--bg:light-dark(#ffffff,#13211f);--ink:light-dark(#17201f,#eef5f3);--soft:light-dark(#54625f,#a9bab6);--line:light-dark(#d9e2e0,#2c403d);--hold:light-dark(#edf2f1,#22332f);--accent:light-dark(#b8433f,#f0938c);--good:light-dark(#1b6f56,#6fd0ae)}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 ui-rounded,system-ui,sans-serif;overflow:hidden}
+main{height:100%;display:grid;grid-template:minmax(0,52fr) minmax(0,48fr)/minmax(0,1fr)}
+#stage{display:grid;grid-template-rows:minmax(0,1fr) auto;position:relative;background:var(--stage);overflow:hidden;user-select:none;-webkit-user-select:none}
+#view{position:relative;touch-action:none}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}canvas:active{cursor:grabbing}
+header{position:absolute;left:18px;right:18px;top:14px;color:#fff;pointer-events:none}h1{margin:0;font-size:clamp(22px,4vw,34px);line-height:1.1}header p{margin:6px 0 0;font-weight:700;max-width:34ch}@media(max-width:520px){header p{max-width:15ch;line-height:1.3}#bar button{padding:0 10px;font-size:14px}}
+#bar{padding:8px 14px;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;color:#fff;background:var(--floor)}
+#bar input{flex:1 1 120px;accent-color:#fff;height:32px;margin:0}#time{font-weight:700;min-width:4.5em;text-align:end}
+button{font:inherit;font-weight:700;color:inherit;min-height:44px;border:0;border-radius:12px;background:var(--hold);padding:0 14px;cursor:pointer}
+#bar button{background:rgba(255,255,255,.16);color:#fff}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#panel{overflow-y:auto;padding:14px 18px 28px}
+#list{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin:0 0 14px}
+#list button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;text-align:start;align-items:center;line-height:1.25;padding:8px 12px}#list button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.no{color:var(--accent)}.yes{color:var(--good)}#list button[aria-pressed=true] :is(.no,.yes){color:inherit}
+h2{margin:0 0 4px;font-size:20px}p{margin:0 0 10px;max-width:62ch}.soft{color:var(--soft);font-size:14px}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;margin:0 0 12px;max-width:420px}dt{color:var(--soft)}dd{margin:0;font-weight:800;text-align:end}
+@media(min-width:860px){main{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(360px,430px)}#panel{padding:22px 24px 32px}}
+</style>
+</head>
+<body>
+<main>
+<div id="stage"><div id="view"><canvas id="gl" aria-label="3D model of Kibi's right hand. Drag to turn, pinch or scroll to come closer."></canvas><header><h1>Kibi's hand</h1><p id="mark"></p></header></div>
+<div id="bar"><button id="play">Play</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Time"><span id="time"></span><button id="covers">Covers on</button><button id="side">From the palm</button></div></div>
+<div id="panel"><h2 id="title"></h2><p id="says"></p><dl><dt>Servo is asked for</dt><dd id="asked"></dd><dt>Servo pulls with</dt><dd id="torque"></dd><dt>Fingers push with</dt><dd id="push"></dd></dl>
+<div id="list"></div><p class="soft">Every movement was worked out by a physics simulation from the drawn parts, their weights, the springs and the strings. The things it holds are loose from start to end. Friction and springs are guesses. Nothing here has been built or measured.</p></div>
+</main>
+<script>
+{
+"use strict";
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id),RAD=Math.PI/180,cam={az:-58,el:14,d:330,t:[0,0,-58]},calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let scene=null,at=0,playing=false,last=0,far=330,cover=1,V,I,W=1,H=1,pixel=1,view;
+async function unpack(text,T){const raw=Uint8Array.from(atob(text),c=>c.charCodeAt(0));if(!("DecompressionStream" in self))throw Error("This browser is too old to show the model. Please update it.");return new T(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())}
+const mul=(a,b)=>[0,1,2].flatMap(i=>[0,1,2].map(j=>a[3*i]*b[j]+a[3*i+1]*b[3+j]+a[3*i+2]*b[6+j])),spin=(m,v)=>[0,1,2].map(i=>m[3*i]*v[0]+m[3*i+1]*v[1]+m[3*i+2]*v[2]),plus=(a,b)=>a.map((v,i)=>v+b[i]),less=(a,b)=>a.map((v,i)=>v-b[i]);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},ONE=[1,0,0,0,1,0,0,0,1];
+function turned(a,d){const t=d*RAD,c=Math.cos(t),s=Math.sin(t),q=1-c,[x,y,z]=a;return[c+x*x*q,x*y*q-z*s,x*z*q+y*s,y*x*q+z*s,c+y*y*q,y*z*q-x*s,z*x*q-y*s,z*y*q+x*s,c+z*z*q]}
+// The bench keeps the hand still and turns gravity. People expect the opposite, so here down is always down.
+function upright(g){const a=unit(g),b=[0,0,-1],c=dot(a,b),v=cross(a,b),s=Math.hypot(...v);return s<1e-6?c>0?ONE:turned([0,1,0],180):turned(unit(v),Math.atan2(s,c)/RAD)}
+const J=D.joints.length;
+function now(){const s=scene,f=Math.max(0,Math.min(s.samples-1,at/s.step)),i=Math.floor(f),j=Math.min(s.samples-1,i+1),u=f-i,g=c=>s.x[c*s.samples+i]*(1-u)+s.x[c*s.samples+j]*u;return{g,i:Math.round(f)}}
+function state(){
+  const{g,i}=now(),n=(a,b,k)=>Array.from({length:b-a},(_,q)=>g(a+q)/k),angle=n(0,J,100),carry=n(J,J+3,100),down=n(J+3,J+6,3e4),R=upright(down),F={forearm:[ONE,plus(carry,[0,0,-D.top])]};let c=J+6,prop=null;
+  D.joints.forEach((j,k)=>{const[m,p]=F[j.parent];F[j.child]=[mul(m,turned(j.axis,angle[k])),plus(p,spin(m,j.at))]});
+  if(scene.prop){prop=[n(c+3,c+12,3e4),plus(n(c,c+3,100),carry)];c+=12}
+  const strings=D.strings.map(()=>{const p=n(c,c+3*D.points,100);c+=3*D.points;return Array.from({length:D.points},(_,q)=>plus(p.slice(3*q,3*q+3),carry))}).filter(p=>Math.hypot(...less(p[0],p[D.points-1]))>.01);
+  const boxes=scene.boxes.map(([lo,hi])=>{const d=n(c,c+3,100);c+=3;return[plus(lo,d),plus(hi,d)]});
+  for(const k in F)F[k]=[mul(R,F[k][0]),spin(R,F[k][1])];
+  return{F,R,i,prop:prop&&[mul(R,prop[0]),spin(R,prop[1])],strings:strings.map(s=>s.map(p=>spin(R,p))),boxes}}
+const canvas=$("gl"),gl=canvas.getContext("webgl2",{antialias:true,alpha:false});let prog,U={},vao,free,loose,fixed;
+const VS=`#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 h; uniform mat4 cam; uniform mat3 rot; uniform vec3 pos; uniform float flip,grow,unit; out vec3 vn; out vec3 vp;
+void main(){vec3 s=vec3(flip,1.,1.),q=rot*(p*unit*s)+pos;vn=rot*(n*s);vec4 c=cam*vec4(q,1.);if(grow>0.){vec4 e=cam*vec4(q+rot*(h*s),1.);vec2 d=e.xy/e.w-c.xy/c.w;float l=length(d);if(l>1e-6)c.xy+=d/l*min(l*c.w*4.,grow*c.w);c.z+=.0006*c.w;}vp=q;gl_Position=c;}`;
+const FS=`#version 300 es
+precision highp float; in vec3 vn; in vec3 vp; uniform vec4 ink; uniform vec3 eye,sun; uniform float flat_; out vec4 o;
+void main(){if(flat_>.5){o=vec4(ink.rgb*ink.a,ink.a);return;}vec3 n=normalize(vn),v=normalize(eye-vp);if(dot(n,v)<0.)n=-n;float d=dot(n,sun);float s=mix(.66,.85,smoothstep(-.14,-.04,d));s=mix(s,1.,smoothstep(.22,.34,d));o=vec4((ink.rgb*s+vec3(.1)*smoothstep(.955,.975,dot(n,normalize(sun+v))))*ink.a,ink.a);}`;
+function start(){
+  if(!gl)throw Error("This browser cannot draw the model, because WebGL 2 is off.");
+  const make=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x};
+  prog=gl.createProgram();gl.attachShader(prog,make(gl.VERTEX_SHADER,VS));gl.attachShader(prog,make(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);for(const n of["cam","rot","pos","flip","grow","unit","ink","eye","sun","flat_"])U[n]=gl.getUniformLocation(prog,n);
+  vao=gl.createVertexArray();gl.bindVertexArray(vao);fixed=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,fixed);gl.bufferData(gl.ARRAY_BUFFER,V,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);
+  free=gl.createVertexArray();gl.bindVertexArray(free);loose=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,loose);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12)}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+// Things without a drawing: strings as thin tubes, props and supports.
+function tube(line,r,out){const m=6;let prev=null;line.forEach((p,i)=>{const d=unit(less(line[Math.min(i+1,line.length-1)],line[Math.max(i-1,0)])),u=unit(cross(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0])),v=cross(d,u),ring=Array.from({length:m},(_,k)=>{const a=k/m*2*Math.PI,n=plus(u.map(x=>x*Math.cos(a)),v.map(x=>x*Math.sin(a)));return[plus(p,n.map(x=>x*r)),n]});
+  if(prev)for(let k=0;k<m;k++){const l=(k+1)%m;for(const[q,n]of[prev[k],prev[l],ring[l],prev[k],ring[l],ring[k]])out.push(...q,...n)}prev=ring})}
+function brick(lo,hi,out){for(let a=0;a<3;a++)for(const s of[0,1]){const b=(a+1)%3,c=(a+2)%3,n=[0,0,0];n[a]=s?1:-1;const at=(x,y)=>{const p=[0,0,0];p[a]=s?hi[a]:lo[a];p[b]=x?hi[b]:lo[b];p[c]=y?hi[c]:lo[c];return p};for(const[x,y]of s?[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]:[[0,0],[1,1],[1,0],[0,0],[0,1],[1,1]])out.push(...at(x,y),...n)}}
+function solid(p){const out=[],[a,b,c]=p.size;
+  if(p.shape==="cylinder"){const m=36,r=a/2,l=b/2;for(let k=0;k<m;k++){const[x,y]=[k,k+1].map(q=>[Math.cos(q/m*2*Math.PI),Math.sin(q/m*2*Math.PI)]),v=(e,s,n)=>out.push(e[0]*r,s*l,e[1]*r,...n),n=e=>[e[0],0,e[1]];
+    for(const[e,s]of[[x,-1],[x,1],[y,1],[x,-1],[y,1],[y,-1]])v(e,s,n(e));for(const s of[-1,1]){out.push(0,s*l,0,0,s,0);v(s>0?y:x,s,[0,s,0]);v(s>0?x:y,s,[0,s,0])}}
+    // A stripe, so that one can see it roll.
+    brick([r-.4,-l+.4,-.7],[r+.25,l-.4,.7],out)}
+  else if(p.shape==="sphere"){const m=28,r=a/2,q=(i,k)=>{const t=i/14*Math.PI,f=k/m*2*Math.PI;return[Math.sin(t)*Math.cos(f),Math.sin(t)*Math.sin(f),Math.cos(t)]};for(let i=0;i<14;i++)for(let k=0;k<m;k++)for(const[u,v]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const n=q(i+u,k+v);out.push(...n.map(x=>x*r),...n)}}
+  else brick([-a/2,-c/2,-b/2],[a/2,c/2,b/2],out);
+  return out}
+function camera(){
+  const a=cam.az*RAD,e=cam.el*RAD,dir=[Math.sin(a)*Math.cos(e),Math.cos(a)*Math.cos(e),Math.sin(e)],eye=cam.t.map((v,i)=>v+dir[i]*cam.d),f=dir.map(v=>-v),r=[-Math.cos(a),Math.sin(a),0],u=cross(r,f),z=1/Math.tan(12.5*RAD),n=cam.d*.08,far=cam.d*4+400,asp=W/H,sx=asp>.86?z/asp:z/.86,sy=sx*asp,A=(far+n)/(n-far),B=2*far*n/(n-far),m=[];
+  for(let c=0;c<3;c++)m.push(r[c]*sx,u[c]*sy,-A*f[c],f[c]);m.push(-dot(r,eye)*sx,-dot(u,eye)*sy,A*dot(f,eye)+B,-dot(f,eye));view={m,eye,r,u,f}}
+let asked=0;const draw=()=>{asked||=requestAnimationFrame(()=>{asked=0;paint()})},HIDES=/hand palm|hand back$|shell$/;
+function paint(){
+  if(!prog||!scene)return;camera();const s=state();
+  gl.viewport(0,0,canvas.width,canvas.height);const ground=getComputedStyle($("stage")).backgroundColor.match(/[\d.]+/g).slice(0,3).map(v=>v/255);gl.clearColor(...ground,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(prog);gl.uniformMatrix4fv(U.cam,false,view.m);gl.uniform3fv(U.eye,view.eye);gl.uniform3fv(U.sun,unit(view.u.map((v,i)=>.62*v-.55*view.r[i]-.62*view.f[i])));
+  const free_=(data,R,p,ink)=>{gl.bindVertexArray(free);gl.bindBuffer(gl.ARRAY_BUFFER,loose);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.disable(gl.CULL_FACE);gl.uniformMatrix3fv(U.rot,true,R);gl.uniform3fv(U.pos,p);gl.uniform1f(U.flip,1);gl.uniform1f(U.unit,1);gl.uniform1f(U.grow,0);gl.uniform1f(U.flat_,0);gl.uniform4fv(U.ink,ink);gl.vertexAttrib3f(2,0,0,0);gl.drawArrays(gl.TRIANGLES,0,data.length/6)};
+  const one=(x,ink,flat,grow)=>{const[m,p]=s.F[x.link],r=D.mesh.rows[x.mesh],o=r[0]*18;gl.uniformMatrix3fv(U.rot,true,m);gl.uniform3fv(U.pos,p);gl.uniform1f(U.flip,x.flip);gl.uniform4fv(U.ink,ink);gl.uniform1f(U.flat_,flat);gl.uniform1f(U.grow,grow);gl.frontFace((x.flip>0)===(grow===0)?gl.CCW:gl.CW);
+    gl.vertexAttribPointer(0,3,gl.SHORT,false,18,o);gl.vertexAttribPointer(1,3,gl.SHORT,true,18,o+6);gl.vertexAttribPointer(2,3,gl.SHORT,true,18,o+12);gl.uniform1f(U.unit,r[4]||.01);gl.drawElements(gl.TRIANGLES,r[3],gl.UNSIGNED_INT,r[2]*4)};
+  const hue=x=>rgb(D.colours[x.colour]||"#999999"),veil=x=>cover===1&&HIDES.test(x.name),there=D.parts.filter(x=>!(cover===2&&HIDES.test(x.name))),meshes=f=>{gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,fixed);gl.enable(gl.CULL_FACE);f()};
+  gl.disable(gl.BLEND);meshes(()=>{for(const x of there)if(!veil(x))one(x,[...hue(x),1],0,0);for(const x of there)if(!veil(x)&&x.big)one(x,[.09,.1,.11,1],1,2/H)});
+  if(cover){const t=[];for(const p of s.strings)tube(p,.28,t);free_(t,ONE,[0,0,0],[.85,.15,.2,1])}
+  if(s.prop)free_(solid(scene.prop),...s.prop,[.96,.62,.2,1]);
+  gl.enable(gl.BLEND);const b=[];for(const[lo,hi]of s.boxes)brick(lo,hi,b);if(b.length){gl.depthMask(false);free_(b,s.R,[0,0,0],[.75,.9,.95,.35]);gl.depthMask(true)}
+  if(cover===1){gl.depthMask(false);meshes(()=>{for(const x of there)if(veil(x))one(x,[...hue(x),.2],0,0)});gl.depthMask(true)}}
+function clock(){
+  const s=scene,i=Math.min(s.samples-1,Math.round(at/s.step)),[push,torque,on]=s.notes[i],m=[...s.marks].reverse().find(m=>m[0]<=at+1e-6);
+  $("seek").value=1000*at/length_();$("time").textContent=at.toFixed(1)+" s";$("mark").textContent=m?m[1]:"";$("push").textContent=push.toFixed(2)+" N";$("asked").textContent=on?`${Math.round(s.asked[i])}°`:"nothing, it is off";$("torque").textContent=on?`${Math.abs(torque).toFixed(0)} mN·m, ${Math.round(Math.abs(torque)/D.rated*100)}% of rated`:"nothing";draw()}
+const length_=()=>(scene.samples-1)*scene.step;
+// Looks at the middle of all the places that the palm goes to.
+function aim(){const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],keep=at;for(let k=0;k<scene.samples;k+=5){at=k*scene.step;const[m,p]=state().F.forearm;plus(spin(m,[-4,0,D.top-22]),p).forEach((v,a)=>{lo[a]=Math.min(lo[a],v);hi[a]=Math.max(hi[a],v)})}at=keep;cam.t=lo.map((v,a)=>(v+hi[a])/2);far=250+2.4*Math.hypot(...less(hi,lo));cam.d=far}
+function choose(i,go){scene=D.scenes[i];at=0;aim();[...$("list").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));$("title").textContent=scene.title+(scene.ok?"":": fails");$("title").className=scene.ok?"":"no";$("says").textContent=scene.says;clock();play(go)}
+function play(v){playing=v;$("play").textContent=v?"Pause":"Play";if(v){last=performance.now();if(at>=length_()-.01)at=0;requestAnimationFrame(tick)}}
+function tick(t){if(!playing)return;at+=Math.max(0,Math.min(.1,(t-last)/1000));last=t;if(at>=length_()){at=length_();clock();return play(false)}clock();requestAnimationFrame(tick)}
+function size(){const b=$("view").getBoundingClientRect();pixel=Math.min(2.5,devicePixelRatio||1);W=b.width;H=b.height;canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);paint()}
+function touch(){
+  const on=new Map();let span=0;canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);on.set(e.pointerId,[e.offsetX,e.offsetY]);span=0});
+  canvas.addEventListener("pointermove",e=>{const p=on.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];on.set(e.pointerId,[e.offsetX,e.offsetY]);if(on.size===1){cam.az+=dx*.45;cam.el=Math.max(-60,Math.min(85,cam.el+dy*.4))}else{const a=[...on.values()],s=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(span&&s)cam.d=Math.max(120,Math.min(900,cam.d*span/s));span=s}draw()});
+  const up=e=>{on.delete(e.pointerId);span=0};canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);canvas.addEventListener("wheel",e=>{e.preventDefault();cam.d=Math.max(120,Math.min(900,cam.d*Math.exp(e.deltaY*.001)));draw()},{passive:false});
+  const TURNS=[["From the palm",-90],["From the thumb",0],["From the back",90],["Corner",-58]];let k=3;const next=()=>{$("side").textContent=TURNS[(k+1)%4][0]};next();$("side").onclick=()=>{k=(k+1)%4;Object.assign(cam,{az:TURNS[k][1],el:k===3?14:2,d:far});next();draw()};
+  $("covers").onclick=()=>{cover=(cover+1)%3;covers();draw()};$("play").onclick=()=>play(!playing);$("seek").oninput=e=>{play(false);at=e.target.value/1000*length_();clock()}}
+const covers=()=>{$("covers").textContent=["Covers on","Covers see-through","Covers off"][cover]};
+(async()=>{
+  try{
+    V=await unpack(D.mesh.v,Int16Array);I=await unpack(D.mesh.i,Uint32Array);
+    for(const m of D.scenes){const d=await unpack(m.data,Int16Array),n=m.samples,x=new Int16Array(d.length);for(let c=0;c<m.columns;c++){let s=0;for(let i=0;i<n;i++){s=(s+d[c*n+i])<<16>>16;x[c*n+i]=s}}m.x=x}
+    $("list").innerHTML=D.scenes.map((s,i)=>`<button data-i="${i}"><span></span><b class="${s.ok?"yes":"no"}">${s.tag}</b></button>`).join("");[...$("list").children].forEach((b,i)=>{b.firstChild.textContent=D.scenes[i].title;b.onclick=()=>choose(i,true)});
+    start();touch();covers();choose(0,!calm);new ResizeObserver(size).observe($("view"));size();
+    self.hand={data:D,choose,seek(t){play(false);at=t;clock();paint()},state,where:()=>({at,playing,cover}),pixels(){paint();const p=new Uint8Array(4*canvas.width*canvas.height);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,p);let n=0;for(let i=0;i<p.length;i+=4)if(Math.abs(p[i]-p[0])+Math.abs(p[i+1]-p[1])+Math.abs(p[i+2]-p[2])>30)n++;return 4*n/p.length}};
+    document.body.dataset.ready="1";
+  }catch(e){$("mark").textContent=e.message;document.body.dataset.ready="failed"}
+})();
+}
+</script>
+</body>
+</html>

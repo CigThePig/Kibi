@@ -34,6 +34,7 @@ PARTS = json.loads((DESIGN/"parts.json").read_text(encoding="utf-8"))
 BOOK = json.loads((DESIGN/"configs.json").read_text(encoding="utf-8"))
 TRIALS = json.loads((DESIGN/"trials.json").read_text(encoding="utf-8"))
 POWER = json.loads((DESIGN/"power.json").read_text(encoding="utf-8"))
+HANDS = tuple(json.loads((DESIGN/"hands"/"hands.json").read_text(encoding="utf-8"))["kinds"])        # what a drawn arm can end in
 JOBS, GATES = TRIALS["trials"], TRIALS["gates"]         # the poses that every body has to take, and what counts as passing
 SERVOS = PARTS["servos"]
 G = 9.80665e-3                          # mN.m per g.mm
@@ -91,7 +92,10 @@ def load(name, changes=()):
     """One configuration as a full set of values. changes are texts like height_mm=325."""
     if name not in BOOK["configs"]:
         raise ValueError(f"No configuration called {name}. There are {', '.join(BOOK['configs'])}")
-    c = merge(BOOK["base"], BOOK["configs"][name])
+    own = dict(BOOK["configs"][name])
+    if own.get("like", name) not in BOOK["configs"]:
+        raise ValueError(f"{name} is like {own['like']}, and there is no configuration called that")
+    c = merge(BOOK["base"], merge(BOOK["configs"][own.pop("like")], own) if "like" in own else own)               # one that is like another one only says what is different
     for text in changes:
         key, sep, value = text.partition("=")
         if not sep:
@@ -103,8 +107,10 @@ def load(name, changes=()):
         if key == "without" and isinstance(value, str):
             value = [v.strip() for v in value.split(",") if v.strip()]
         *path, last = key.split(".")
-        if (path and path not in (["servos"], ["limits"], ["control"], ["moves"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits", "control", "moves"):
+        if (path and path not in (["servos"], ["limits"], ["control"], ["moves"], ["hands"])) or (not path and last not in BOOK["base"]) or last in ("servos", "limits", "control", "moves"):
             raise ValueError(f"Unknown setting {key}")
+        if key == "hands" and isinstance(value, str):
+            value = dict.fromkeys(("right", "left"), value)     # one word for both sides
         (c[path[0]] if path else c)[last] = value
     c["name"] = ", ".join([name, *changes])
     return check(c)
@@ -143,6 +149,13 @@ def check(c):
         raise ValueError(f"{c['name']}: without is a list of module names, and add is a list of parts")
     if c["body"] == "blocks" and (c["without"] or c["add"]):
         raise ValueError(f"{c['name']}: only a drawn body has modules to leave out or parts to add")
+    if not isinstance(c["hands"], dict) or set(c["hands"]) != {"right", "left"}:
+        raise ValueError(f"{c['name']}: hands is one word for both sides, or hands.right and hands.left")
+    for side, kind in c["hands"].items():
+        if kind not in HANDS:
+            raise ValueError(f"{c['name']}: the {side} hand can be {', '.join(HANDS)}, not {kind}")
+        if kind != "mitten" and c["body"] == "blocks":
+            raise ValueError(f"{c['name']}: only a drawn body has hands to choose from")
     if isinstance(c["hang_deg"], bool) or not isinstance(c["hang_deg"], (int, float)) or not 0 <= c["hang_deg"] <= 45:
         raise ValueError(f"{c['name']}: hang_deg is how far the arms hang out, from 0 to 45")
     if not isinstance(c["extras"], list) or set(c["extras"])-set(EXTRAS):

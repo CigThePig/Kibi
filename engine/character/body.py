@@ -6,6 +6,8 @@ A part belongs to a module. Leaving a module out in design/configs.json takes it
 simulation and in the print files. Parts of your own go into the add list of a configuration.
 """
 from concurrent.futures import ProcessPoolExecutor
+import copy
+from dataclasses import replace
 import hashlib
 import json
 from multiprocessing import get_context
@@ -28,9 +30,10 @@ for folder in ("whole-body", "sizing"):
 from bay import DATA, SPEC      # noqa: E402
 import blocks                   # noqa: E402
 import cad                      # noqa: E402
+import digits                   # noqa: E402
 import extras                   # noqa: E402
 import kit                      # noqa: E402
-from layout import FIELDS, GROUPS, Layout, inputs, left_out     # noqa: E402
+from layout import FIELDS, GROUPS, PALM, Layout, hand_groups, inputs, left_out, replaced     # noqa: E402
 import recipe                   # noqa: E402
 import gaps                     # noqa: E402  from engine/shoulder, which kit puts on the path
 import robot as rb              # noqa: E402
@@ -87,6 +90,11 @@ def drawn(c):
                      Joint(p("ankle_roll"), p("ankle"), p("foot"), (0, 0, -L.ankle_drop), (0, 1, 0), lim["ankle_roll"], servo("ankle_roll"))]
         dims["d"] = dict(hip_roll_z=L.hip_roll, hip_pitch_z=L.hip_pitch, ankle_pitch_z=L.ankle_pitch, ankle_roll_z=L.ankle_roll, limits=dict(hip_roll=lim["hip_roll"]))
         dims.update(foot=dict(x=tuple(map(float, L.foot_x)), y=tuple(map(float, L.foot_y)), corner=16.), foot_centre_x=L.hip_x+sum(L.foot_x)/2)
+    for side, s in SIDES:                                       # fingers, held closed: no trial moves them, and their outlines hold every pose they can take
+        for name, parent, child, at, axis, turns, closed in digits.joints(c["hands"][side] if f"{side} hand" in hand_groups(c) else "mitten"):
+            at = (at[0], at[1], at[2]+PALM-L.fore) if parent == "forearm" else at
+            at, axis = (at, axis) if s > 0 else digits.mirrored(at, axis)
+            rows.append(Joint(f"{side}_{name}", f"{side}_{parent}", f"{side}_{child}", at, axis, turns, fixed=True, hold=closed))
     used = {j.servo for j in rows if j.servo}
     actuators = {k: dict(size.SERVOS[k]["motor"], stall=v["stall"], rated=v["rated"], no_load_rpm=v["rpm"], mass=v["mass_g"], case=v["size_mm"]) for k, v in size.SERVOS.items() if k in used}
     r = Robot(c["legs"], {j.name: j.servo for j in rows if j.servo}, dict(imu=size.PARTS["imu"], control=blocks.control(c), config=c), dict(controller=size.PARTS["controller"], actuators=actuators, arm=dict(length=c["arm_mm"])),
@@ -101,9 +109,16 @@ def drawn(c):
 
 # --- parts -------------------------------------------------------------------
 
+def groups(robot):
+    """The groups of parts that this body is drawn in: those of every body, and one for each hand that is not a mitten."""
+    return [*GROUPS, *hand_groups(robot.dims["config"])]
+
+
 def sources(group):
     """Every file that a group is drawn with: draw.py, what it imports, what that imports and so on, and the data."""
-    return sorted([*recipe.sources(HERE/"draw.py", HERE/f"{GROUPS[group]}.py", folders=(HERE, HERE.parent/"shoulder")), DATA.relative_to(ROOT).as_posix()])
+    file = "hands" if group.endswith(" hand") else GROUPS[group]
+    data = [DATA]+[ROOT/"design"/"hands"/"hands.json"]*(file == "hands")
+    return sorted([*recipe.sources(HERE/"draw.py", HERE/f"{file}.py", folders=(HERE, HERE.parent/"shoulder")), *(f.relative_to(ROOT).as_posix() for f in data)])
 
 
 def made_from(robot, group):
@@ -119,7 +134,7 @@ def key(robot, group):
 def fingerprint(robot):
     """One value for the whole drawn body, with what is left out and what is added."""
     c = robot.dims["config"]
-    text = json.dumps([[key(robot, g) for g in GROUPS], sorted(left_out(c)), c["add"], [c["stand_mm"], c["stand_g"]]*(c["legs"] == "stand")], sort_keys=True).encode()+(HERE/"extras.py").read_bytes()
+    text = json.dumps([[key(robot, g) for g in groups(robot)], sorted(left_out(c)), c["add"], [c["stand_mm"], c["stand_g"]]*(c["legs"] == "stand")], sort_keys=True).encode()+(HERE/"extras.py").read_bytes()
     for extra in c["add"]:
         if extra.get("file"):
             text += (blocks.size.DESIGN/extra["file"]).read_bytes()
@@ -138,7 +153,7 @@ def sound(folder, text):
 def drawn_groups(robot, cache=None):
     """The folder of every group, drawn now if this is the first time or if the saved one is damaged."""
     cache = cache or CACHE
-    texts = {g: made_from(robot, g) for g in GROUPS}
+    texts = {g: made_from(robot, g) for g in groups(robot)}
     folders = {g: cache/f"{g}-{hashlib.sha256(t.encode()).hexdigest()[:20]}" for g, t in texts.items()}
     for f in folders.values():
         try:
@@ -153,12 +168,12 @@ def drawn_groups(robot, cache=None):
 
 def saved(robot, cache=None):
     """What the configuration keeps of every saved group: (folder, number, facts, mesh)."""
-    without = left_out(robot.dims["config"])
-    for folder in drawn_groups(robot, cache).values():
+    without, gone = left_out(robot.dims["config"]), replaced(robot.dims["config"])
+    for group, folder in drawn_groups(robot, cache).items():
         rows = json.loads((folder/"parts.json").read_text(encoding="utf-8"))["parts"]
         with np.load(folder/"mesh.npz") as file:
             for i, row in enumerate(rows):
-                if row["module"] not in without:
+                if row["module"] not in without and not (group == "arm" and row["name"] in gone):
                     yield folder, i, row, (file[f"p{i}"], file[f"f{i}"])
 
 
@@ -339,12 +354,22 @@ def shapes(robot):
     share space at rest already, that pair is left to fitting.py as well.
     """
     ground, arm_mm, found, mine = robot.dims["sole_z"]+FLOOR, robot.dims["arm"], {}, {}
-    ours = {*APART.values(), *UNDER.values(), "head left lock", "head right lock", *(own+n for k, rows in SLICES.items() for own in ("", "right ", "left ") for n, _, _ in rows)}
+    turning = {j.child: j for j in robot.joints}
+    ours = {*APART.values(), *UNDER.values(), "head left lock", "head right lock", *(f"{side} {digit}" for side, _ in SIDES for digit in digits.DIGITS), *(own+n for k, rows in SLICES.items() for own in ("", "right ", "left ") for n, _, _ in rows)}
     for part in outlines(robot):
         if part["kind"] in ("cosmetic", "provisional") or part["link"].endswith("_carrier") and part["module"] != "added":
             continue
         side, _, piece = part["link"].rpartition("_")
         own = f"{side} " if side else ""
+        if piece in digits.LINKS:                               # belongs to the outline of its digit, in every pose that this can take, or to that of the palm
+            word = next((d for d, links in digits.DIGITS.items() if piece in links), "hand")
+            for pose in digits.everywhere(word):
+                q, link = part["mesh"][0], part["link"]
+                while link != f"{side}_forearm":
+                    j = turning[link]
+                    q, link = q@rb.rotation(j.axis, pose.get(j.name.removeprefix(own.strip()+"_"), j.hold)).T+np.array(j.at, float), j.parent
+                found.setdefault((link, own+word), []).append(q)
+            continue
         if part["module"] == "added":
             region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("carrier", "upper", "forearm") else "shoe" if piece == "foot" else "leg")
             name = f"{region} {part['name']}"
@@ -385,6 +410,32 @@ def shapes(robot):
         spot = lambda n: tuple(x[None] for x in at_rest[where[n]])
         pairs += [(a, b) for a, b in more if gaps.measure(shape[a], shape[b], *spot(a), *spot(b))[0] > 0]
     return out, pairs
+
+
+def hands_at(robot, turn):
+    """The same body with every moving hand bolted on in another pose: turn is the angle of its spool in deg."""
+    now = digits.angles(turn)
+    out = copy.copy(robot)
+    out.joints = [replace(j, hold=now[j.name.partition("_")[2]]) if j.child.rpartition("_")[2] in digits.LINKS else j for j in robot.joints]
+    return out
+
+
+def free_hands(robot):
+    """The same body with fingers that turn, for whatever follows them through a gesture. Every piece of a finger has an outline of its own here instead of one around all the digit can do, and is kept from the same things."""
+    mine = {j.child for j in robot.joints if j.child.rpartition("_")[2] in digits.LINKS}
+    if not mine:
+        return robot
+    out = copy.copy(robot)
+    out.joints = [replace(j, fixed=False) if j.child in mine else j for j in robot.joints]
+    held, rows = {f"{side} {digit}": [f"{side} {link}" for link in links] for side, _ in SIDES for digit, links in digits.DIGITS.items() if f"{side}_{links[0]}" in mine}, {}
+    for part in outlines(robot):
+        if part["link"] in mine and part["kind"] == "designed" and not part["link"].endswith(digits.INSIDE):
+            rows.setdefault(part["link"], []).append(part["mesh"][0])
+    out.shapes = [s for s in robot.shapes if s[1] not in held]+[(link, link.replace("_", " "), "hull", hull(np.concatenate(q), FACES[""]), (0., 0., 0.)) for link, q in rows.items()]
+    shaped = {name for _, name, *_ in out.shapes}
+    now = lambda name: [n for n in held[name] if n in shaped] if name in held else [name]          # what a digit must not touch, none of its pieces may
+    out.clear_of = [(a, b) for p in robot.clear_of for a in now(p[0]) for b in now(p[1])]
+    return out
 
 
 def joints_between(robot, a, b):

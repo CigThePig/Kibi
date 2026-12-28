@@ -1,0 +1,30 @@
+{
+  "note": "The hands that were compared, for engine/character/hand_study.py, which writes study.json. drawn means that the hand exists as CAD here and its size and weight are measured on it. sums means that its forces come from the same mechanism with other parts. bound means a lower bound: what the parts alone take, so the real one can only be worse. built_from lists the servo and how many. Every number under inputs that nobody states carries a range [low, nominal, high].",
+  "candidates": {
+    "mitten": {"family": "1 mitten", "how": "drawn", "says": "The closed hand of PR 5, for comparison", "servos": 0, "gestures": ["closed"]},
+    "open": {"family": "2 no motor, swapped by hand", "how": "drawn", "says": "One print, flat open hand", "servos": 0, "gestures": ["open", "present"]},
+    "relaxed": {"family": "2 no motor, swapped by hand", "how": "drawn", "says": "One print, fingers a little bent", "servos": 0, "gestures": ["relax"]},
+    "point": {"family": "2 no motor, swapped by hand", "how": "drawn", "says": "One print, index out", "servos": 0, "gestures": ["point"]},
+    "cradle": {"family": "2 no motor, swapped by hand", "how": "drawn", "says": "One print and a soft palm that a tray edge rests in", "servos": 0, "gestures": ["cradle"]},
+    "one": {"family": "3 one servo", "how": "drawn", "says": "Springs close, one FS0307 opens. Rigid fingers on steel pins", "servos": 1, "servo": "FS0307", "closes": "springs", "joints": "pins", "gestures": ["closed", "relax", "open", "present", "point"]},
+    "one, stronger servo": {"family": "3 one servo", "how": "sums", "says": "The same with a KST X06: steel gears, twice the torque", "servos": 1, "servo": "X06", "closes": "springs", "joints": "pins", "gestures": ["closed", "relax", "open", "present", "point"]},
+    "one, servo closes": {"family": "3 one servo", "how": "sums", "says": "Weak springs open, the servo pulls all fingers shut, as in most tendon hands", "servos": 1, "servo": "FS0307", "closes": "servo", "joints": "pins", "gestures": ["closed", "relax", "open", "present"],
+      "inputs": {"opening_torque": [0.8, 1.2, 1.8], "from": "N mm at each digit, ours: enough to lift a finger of 1 g and beat the rubbing of its hinge"}},
+    "one, bending joints": {"family": "3 one servo", "how": "sums", "says": "TPU strips instead of pins and wires", "servos": 1, "servo": "FS0307", "closes": "springs", "joints": "flexures", "gestures": ["closed", "relax", "open", "present", "point"],
+      "inputs": {"modulus_mpa": [20, 26, 45], "strip_mm": [6.3, 0.8, 3.0], "from": "stiffness of TPU 95A: assumed, data sheets differ and creep is not in it. strip is width, thickness and free length. 0.8 mm is the thinnest print allowed here"}},
+    "one, servo in the forearm": {"family": "3 one servo", "how": "bound", "says": "The servo beside the socket and a string through the wrist", "servos": 1, "servo": "FS0307", "closes": "springs", "joints": "pins", "beside_socket": true, "gestures": ["closed", "relax", "open", "present", "point"]},
+    "two": {"family": "4 two servos", "how": "bound", "says": "Index and the rest each with an FS0307, both in the palm", "servos": 2, "servo": "FS0307", "closes": "springs", "joints": "pins", "gestures": ["closed", "relax", "open", "present", "point", "thumb up", "count to one, three, four"]},
+    "two, stronger servos": {"family": "4 two servos", "how": "bound", "says": "The same with two KST X06, which are thinner", "servos": 2, "servo": "X06", "closes": "springs", "joints": "pins", "gestures": ["closed", "relax", "open", "present", "point", "thumb up", "count to one, three, four"]},
+    "five": {"family": "5 every finger by itself", "how": "bound", "says": "Four fingers and a thumb, each with the smallest servo that has a data sheet", "servos": 5, "servo": "FS0307", "closes": "springs", "joints": "pins", "gestures": ["closed", "relax", "open", "present", "point", "thumb up", "every count from one to five", "finger wave"]}
+  },
+  "bounds": {
+    "note": "For hands that were not drawn. Taken from the drawn one-servo hand, so they leave out whatever a longer drive train adds.",
+    "around_servos_mm": 6.2, "around_from": "palm to back without the servos: skin 0.8, two walls of 1.2 and 1.6, room for strings and springs 2.6",
+    "drive_g": 1.6, "drive_from": "spool, drum, horn screw and lead for each further servo",
+    "forearm_room_mm": [5.0, 6.7], "forearm_from": "clear width beside the socket block inside the forearm shell, measured on the drawing"
+  },
+  "work": {
+    "note": "Hours to print, clean and assemble one hand, all ours, for somebody with a small printer who has done it once.",
+    "open": 1, "relaxed": 1, "point": 1, "cradle": 1.5, "mitten": 1, "servo_hand": 5, "each_further_servo": 2
+  }
+}

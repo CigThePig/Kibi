@@ -22,7 +22,9 @@ from scipy.spatial import cKDTree
 import body                     # puts the other folders on the path
 import bench
 import cad
+import digits
 import files
+import hand_command
 import mass
 import plant as pl
 import robot as rb
@@ -40,6 +42,7 @@ MOVES = (("hello, 20 g", "Greeting", "Shifts its weight, turns its head, dips an
          ("shift", "Shift weight", "Leans over one foot, then over the other."), ("bend", "Dip", "Bends its knees and comes back up."))
 FRAME = {"servos": "Servos and their horns, bearings and screws", "arm frame": "Shoulder blocks, upper arms and forearms", "leg frame": "Hip forks, thighs, shins, ankles and soles", "torso frame": "Chest and pelvis",
          "neck": "Cup that joins head and chest", "head frame": "Carries the eyes, the face and the hair", "added": "Your own parts", "stand": "Stand until there are legs"}
+OPENS = {"hello, 20 g": ("hello, 0 g", "Greeting", "Shifts its weight, turns its head, dips and waves with an open hand.")}        # with fingers that move, it waves with an empty hand
 NAMES = {"yaw": "Head turn", "front": "Shoulder, front", "side": "Shoulder, side", "elbow": "Elbow", "hip_roll": "Hip, side", "hip_pitch": "Hip, front", "knee": "Knee", "ankle_pitch": "Ankle, front", "ankle_roll": "Ankle, side"}
 
 
@@ -112,13 +115,40 @@ def recorded(task):
         return dict(title=title, status="fail", why=r["metrics"].get("within_reach") or "the simulation broke off")
     k = slice(None, None, round(STEP_S/float(rec["time"][1]-rec["time"][0])))
     q = rec["qpos"][k]
-    names = [j.name for j in robot.joints if not j.fixed]
+    names = [j.name for j in robot.driven]
     joints = np.stack([np.degrees(q[:, rec["joints"][n]]) for n in names], 1)
     table = np.concatenate([q[:, :3]*1e3*20, q[:, 3:7]*30000, joints*100, rec["torque"][k]*1e3*10], 1)
     events = robot.exp["trials"][job["trial"]].get("events", [])
     worst = np.sqrt((rec["torque"]**2).mean(0))*1e3
     return dict(title=title, says=says, status=r["status"], samples=len(q), step=STEP_S, columns=table.shape[1], data=pack16(table), events=events, rms=[round(float(v), 1) for v in worst], lean=round(float(r["metrics"]["tilt_error_deg"]), 1),
-                amps=round(float(r["metrics"]["supply_a"]), 1))
+                amps=round(float(r["metrics"]["supply_a"]), 1), fingers=fingers(robot.dims["config"], job["trial"], len(q)))
+
+
+def fingers(c, trial, samples):
+    """Angle of the servo in every moving hand over a trial, every 40 ms, as the command layer would send it."""
+    out = {}
+    for side, kind in moving(c).items():
+        plan, hand = list(digits.SPEC["with_moves"].get(trial, {}).get(side, [])), hand_command.Hand(kind, side)
+        out[side] = []
+        for i in range(samples):
+            while plan and i*STEP_S >= plan[0][0]:
+                hand.ask(plan.pop(0)[1], now=i*STEP_S)
+            out[side].append(round(hand.at(i*STEP_S).spool_deg, 1))
+    return out
+
+
+def moving(c):
+    """{side: kind} of the hands whose fingers move."""
+    return {} if "hands" in body.left_out(c) else {s: k for s, k in c["hands"].items() if digits.moves(k)}
+
+
+def hands(robot):
+    """For every moving hand: its joints, their angles over the travel of its one servo, and what it can be asked for."""
+    free, steps = body.free_hands(robot), list(range(int(digits.POINT), int(digits.OPEN)+1))
+    table = [digits.angles(t) for t in steps]
+    row = lambda j: dict(name=j.name, parent=j.parent, child=j.child, at=[round(float(v), 4) for v in j.at], axis=list(map(float, j.axis)), limits=list(map(float, j.limits)))
+    return {side: dict(kind=kind, first=steps[0], joints=[dict(row(j), over=[round(t[j.name.partition("_")[2]], 1) for t in table]) for j in free.joints if j.child.partition("_")[0] == side and j.child.partition("_")[2] in digits.LINKS],
+                       gestures=[dict(name=k, **{n: v[n] for n in ("spool", "seconds", "says")}) for k, v in digits.GESTURES.items()]) for side, kind in moving(robot.dims["config"]).items()}
 
 
 def pack16(table):
@@ -165,6 +195,8 @@ def everything(config, out):
     table = mass.table(robot)
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as crew:
         todo = [m for m in MOVES if robot.legs != "stand" or m[0] not in ("shift", "bend")]
+        if "right" in moving(robot.dims["config"]):
+            todo = [OPENS.get(m[0], m) for m in todo]
         moves = [crew.submit(recorded, (config, *m)) for m in todo]
         tests = [crew.submit(servos.job, (config, j, {})) for j in servos.distinct(robot, table)]
         parts, mesh = geometry(robot, rows)
@@ -174,11 +206,13 @@ def everything(config, out):
     order = [m for m in MODULES if m in seen]+[m for m in FRAME if m in seen and m not in MODULES]
     driven = {j.name: rb.actuator(robot.upper_spec, j.servo)["rated"] for j in robot.driven}
     joints = [dict(name=j.name, label=named(j.name)[0], side=named(j.name)[1], parent=j.parent, child=j.child, at=[round(float(v), 4) for v in j.at], axis=list(map(float, j.axis)), limits=list(map(float, j.limits)), servo=j.servo or "",
-                   rated=driven.get(j.name, 0)) for j in robot.joints if not j.fixed]
-    fixed = [dict(parent=j.parent, child=j.child, at=[float(v) for v in j.at]) for j in robot.joints if j.fixed]
+                   rated=driven.get(j.name, 0)) for j in robot.driven]
+    own = hands(robot)
+    turning = {j["name"] for h in own.values() for j in h["joints"]}
+    fixed = [dict(parent=j.parent, child=j.child, at=[float(v) for v in j.at]) for j in robot.joints if j.fixed and j.name not in turning]
     f = robot.dims["foot"]
     data = dict(name=c["name"], grams=round(table["total_g"]), tall=c["height_mm"], shoulder=robot.dims["heights"]["shoulder"], servo_count=len(robot.driven), colours=cad.sd.COLOURS,
-                modules=[dict(name=m, says=MODULES.get(m) or FRAME.get(m, ""), leaves=m in MODULES or m == "added", needs=NEEDS.get(m, "")) for m in order], joints=joints, fixed=fixed, tip=[robot.tip[0], list(robot.tip[1])],
+                modules=[dict(name=m, says=MODULES.get(m) or FRAME.get(m, ""), leaves=m in MODULES or m == "added", needs=NEEDS.get(m, "")) for m in order], joints=joints, fixed=fixed, hands=own, tip=[robot.tip[0], list(robot.tip[1])],
                 sole=dict(x=list(map(float, f["x"])), y=list(map(float, f["y"])), z=float(robot.dims["sole_z"])), parts=parts, mesh=mesh, poses=poses(robot), moves=[m for m in moves if "data" in m], cannot=[m for m in moves if "data" not in m], tests=tests)
     data["check"] = second_opinion(robot, table, data["poses"])
     text = json.dumps(data, separators=(",", ":"), default=float).replace("<", "\\u003c")

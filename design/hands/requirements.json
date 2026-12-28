@@ -1,0 +1,56 @@
+{
+  "note": "What a hand for Kibi has to do, and how it is tested. Written on 2026-12-27, before any candidate was tuned. All limits are provisional: they come from the drawn robot, its trials and data sheets, not from a printed part. Lengths in mm, masses in g, forces in N, angles in deg, times in s. A candidate that fails a gate is reported as failed. If a limit turns out to be wrong, change it here in a commit of its own and say why.",
+  "tasks": {
+    "note": "In order of importance. Expression comes first.",
+    "expression": ["relaxed hand with a natural outline", "open palm for a wave", "soft opening and closing", "presenting palm", "gentle closing grip and a release that is not abrupt", "pointing", "small pinch, if it is useful"],
+    "manipulation": {"1": "Keep a prop that is already in the hand", "2": "Close around a prop on a support and keep it when the support goes", "3": "Lift and carry it with nothing but contact", "4": "Set it down on purpose", "5": "Take a prop from a table and hand it over. Deferred: Kibi has no sensing for it"}
+  },
+  "gates": {
+    "socket": {"value": "unchanged", "why": "Hands swap on the 8.2 mm socket and M2 screw that are already drawn. The forearm frame may not change."},
+    "added_mass_g": {"max": 20, "why": "Per hand, on top of the mitten. PR 5 passes its greeting with 20 g at one palm, so an empty hand stays within a load that was already simulated."},
+    "thickness_mm": {"max": 19.6, "why": "Palm to back. The mitten is 19.6 mm. The concept art shows about 13.5 mm."},
+    "width_mm": {"max": 34, "why": "Across the fingers with the thumb at rest. Scaled from the concept art."},
+    "visible_length_mm": {"max": 45, "why": "From the forearm shell to the open fingertips. The concept art shows 38 to 41 mm, and 10 percent more still reads as the same character."},
+    "tip_travel_mm": {"min": 15, "why": "How far an index fingertip moves between open and closed. At 1.5 m that is about half a degree, roughly the size of the full moon, so nobody misses it."},
+    "hold_share": {"max": 0.7, "worst": 1.0, "why": "Torque to hold any pose, as a share of the RATED torque of the servo and never of its stall torque. The first limit is for nominal values, the second for the worst mix of the uncertainties."},
+    "travel_spare_deg": {"min": 5, "why": "Left over at each end of the travel that the MAKER states. Travel that only a shop or a test elsewhere found does not count."},
+    "retain_safety": {"min": 2.0, "worst": 1.0, "why": "Friction that is there over friction that is needed, for a dry rod of 14 mm and 10 g held level."},
+    "touch_force_n": {"max": 3.0, "why": "Steady push of one fingertip against something in its way. About the weight of 300 g, so one finger of an adult opens the hand. Not a safety rating."},
+    "manual_open_n": {"max": 5.0, "why": "Pull at the fingertips that opens a hand without power."},
+    "close_time_s": {"max": 0.5, "why": "Fastest open to closed. A slower move can always be asked for, and a finger wave needs about one a second."},
+    "one_failure": {"value": "stays harmless", "why": "A broken tendon or spring may cost the finger it belongs to. It may not raise the force, block the rest or keep hold of somebody."},
+    "thinnest_mm": {"min": 0.8, "why": "Two lines of a 0.4 mm nozzle, as for the rest of Kibi."},
+    "pin_mm": {"min": 1.5, "why": "Thinner pins have to be pressed into walls that a 0.4 mm nozzle cannot print."},
+    "hinge_gap_mm": {"nominal": 0.2, "why": "Radial. Prints vary by 0.1 to 0.15 mm, so a hinge still turns and does not rattle more than 0.35 mm."},
+    "clearance_mm": {"moving": 0.2, "running": 0.05, "why": "The same as in engine/character/fitting.py. Nothing is widened for a hand."},
+    "required_trials": {"value": "none lost", "why": "Against the mitten, on the same trials, seeds and settings."},
+    "supply": {"value": "D36V50F6 stays enough", "why": "The example supply of the power budget. No supply is chosen, and supply=null keeps working."}
+  },
+  "uncertainty": {
+    "note": "Low, nominal and high. Every candidate is computed over the same ranges.",
+    "prop_friction": {"range": [0.3, 0.5, 0.8], "from": "assumed: dry printed plastic at the low end, a TPU pad in the middle and above"},
+    "tendon_friction": {"range": [0.08, 0.15, 0.25], "from": "assumed. A patent gives 0.04 to 0.08 for UHMWPE on slick surfaces and 0.1 to 0.22 on steel. No figure for printed plastic was found"},
+    "hinge_friction": {"range": [0.15, 0.25, 0.4], "from": "assumed, steel pin in a printed hole"},
+    "spring_rate": {"range": [0.8, 1.0, 1.2], "from": "assumed share of the catalogue rate. Makers usually promise 10 percent"},
+    "spring_preload_mm": {"range": [-0.5, 0.0, 0.5], "from": "assumed length error of a line tied by hand"},
+    "print_mm": {"range": [-0.15, 0.0, 0.15], "from": "assumed for a small desktop printer, on every tendon radius"},
+    "servo_torque": {"range": [0.8, 1.0, 1.0], "from": "share of the rated torque at 4.8 to 5.4 V instead of 6 V, scaled from the stall torques of the maker"},
+    "servo_play_deg": {"range": [1.0, 3.0, 6.0], "from": "assumed for a plastic gear train"}
+  },
+  "props": {
+    "note": "Used while tuning. All dry and light, with nothing hot, sharp or breakable.",
+    "rod": {"shape": "cylinder", "size": [14, 60], "mass_g": 10, "use": "flag, wand or bunch of flowers"},
+    "handle": {"shape": "cylinder", "size": [10, 45], "mass_g": 8, "use": "one end of a tray or cradle that both hands hold 150 mm apart"},
+    "ball": {"shape": "sphere", "size": [24], "mass_g": 3, "use": "foam ball"}
+  },
+  "bench": {
+    "note": "How a simulated prop counts as held. It is a free body the whole time. Before the grip a support may carry it, and that is written into the trace.",
+    "hold_s": 3.0, "slip_mm": 3.0, "tilt_deg": 20, "contacts": 2, "lift_mm": 40, "lift_s": 1.0, "released_s": 1.0, "obstruction_n": 3.0
+  },
+  "held_out": {
+    "note": "Frozen before tuning and run once with the final design. Reported as it comes out.",
+    "block": {"shape": "box", "size": [18, 18, 30], "mass_g": 12, "prop_friction": 0.3, "offset_mm": [0, 3, -2], "test": "2, 3 and 4"},
+    "thin_rod": {"shape": "cylinder", "size": [9, 60], "mass_g": 6, "prop_friction": 0.4, "turned_deg": 15, "test": "2 and 3"},
+    "fast_wave": {"open_close_hz": 2.0, "elbow_swing_deg": 30, "elbow_hz": 1.0, "test": "every finger joint stays inside its stops and within 25 percent of its travel of where it was asked to be"}
+  }
+}
