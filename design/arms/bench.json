@@ -4213,5 +4213,123 @@
    ],
    "of": 36
   }
+ },
+ "supplied": {
+  "character": {
+   "supply": "D36V50F6",
+   "cells": 3,
+   "case": {
+    "supply_v": 5.841,
+    "source_ohm": 0.1,
+    "limit_a": 6.22
+   },
+   "factors": [
+    1.0,
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    18,
+    18,
+    18,
+    17,
+    18
+   ],
+   "of": [
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "failed": [
+    {
+     "trial": "push 40 mN.s toward 270 deg",
+     "weight": 1.005,
+     "over": {
+      "settle_s": 1.0159999999999998
+     }
+    }
+   ]
+  },
+  "expressive": {
+   "supply": "D36V50F6",
+   "cells": 3,
+   "case": {
+    "supply_v": 5.741,
+    "source_ohm": 0.1,
+    "limit_a": 5.22
+   },
+   "factors": [
+    1.0,
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "of": [
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "failed": []
+  },
+  "articulate": {
+   "supply": "D36V50F6",
+   "cells": 3,
+   "case": {
+    "supply_v": 5.741,
+    "source_ohm": 0.1,
+    "limit_a": 5.22
+   },
+   "factors": [
+    1.0,
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    17,
+    18,
+    17,
+    18,
+    18
+   ],
+   "of": [
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "failed": [
+    {
+     "trial": "stand, leaning back",
+     "weight": 1.0,
+     "over": {
+      "settle_s": 1.088
+     }
+    },
+    {
+     "trial": "stand, leaning back",
+     "weight": 0.995,
+     "over": {
+      "settle_s": 1.428
+     }
+    }
+   ]
+  }
  }
 }

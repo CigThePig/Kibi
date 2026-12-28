@@ -47,10 +47,11 @@ Sizes, weights and prices come from the CAD and the shops, range and direction f
 
 The old arms fail three scenes because they have no wrist. The other two they miss by little: they hang at 24° where 17° is the limit, and they point 9° past the mark where 8° is.
 
-**Two limits it misses.** Both were set before the first drawing, and both stay as they were.
+**Three limits it misses.** All were set before the first drawing, and all stay as they were.
 
 - **Hard cases: 24 of 36, and 26 were wanted.** `character` passes 28 and `expressive` 27. The new body falls in 5 of them, `expressive` in 4, with servos that are too soft or with everything at its worst at once. One count can hang on hundredths of a gram, so every body also ran them a little lighter and heavier: 28 to 29, 26 to 27, and 24 to 25 for the new one. **So the new arms cost Kibi about two hard cases.** They do not help it to stand.
 - **Without power the arm drops a little faster than the old one,** 0.22 s to the bottom instead of 0.24. It should not have been faster. Nothing holds it but the friction in the servos, as in the old arm.
+- **On the example supply with a nearly empty battery it passes 17 of the 18 required trials,** where the old bodies pass all. After leaning back by 1° it is quiet after 1.09 s, and 1.0 s is the limit. It does not fall. A little lighter and heavier it passes 71 of 72. The supply itself gives enough current. So Kibi leaning back is what to look at first when a real supply is chosen.
 
 ## What the new arm can do that the old one cannot
 
@@ -259,6 +260,8 @@ So the new arm moves as well as the old one, no better. The springs do what they
 | Hard cases | 28 of 36 | 27 of 36 | 24 of 36 | 24 of 36 |
 | The same, 0.5 and 1% lighter and heavier | 28 to 29 | 26 to 27 | 24 to 25 | – |
 | Of the failed ones, it falls in | 3 | 4 | 5 | 4 |
+| Required trials on the supply D36V50F6, battery nearly empty | 18 of 18 | 18 of 18 | 17 of 18 | – |
+| The same, 0.5 and 1% lighter and heavier | 71 of 72 | 72 of 72 | 71 of 72 | – |
 | Quiet again after a push up to, in its weakest direction | 40 mN·s | 120 mN·s | 60 mN·s | 40 mN·s |
 | First push that knocks it over | 300 mN·s | none up to 300 | 300 mN·s | 300 mN·s |
 <!-- trials: end -->
@@ -319,11 +322,11 @@ flowchart LR
 | At power-on | The wrist cannot say where it is. It gets no pulse before the first request, and then the one for its middle. Turn the hand there by hand first, or it jumps |
 | Torque limits | Set in each servo before the first move: 200 mN·m at the shoulder forward, 180 outward, 180 at the elbow. With PETG gears 138. They stay in the servo if the controller hangs |
 | Losing the controller | Bus servos keep their last angle at that limit. The wrist lets go when its pulses stop |
-| Supply | A line of 6 V like today. The [overview](#on-one-page) has the currents with our reserve. The example supply D36V50F6 with three cells is still enough: 6.2 A for long and 7.8 A at most, where 4.0 and 7.2 A are needed. All 18 required trials pass on it in simulation. `supply=null` stays: no supply is chosen |
+| Supply | A line of 6 V like today. The [overview](#on-one-page) has the currents with our reserve. The example supply D36V50F6 with three cells still gives enough current: 6.2 A for long and 7.8 A at most, where 4.0 and 7.2 A are needed. With a nearly empty battery one of the 18 required trials gets quiet too late on it, as [said above](#on-one-page). `supply=null` stays: no supply is chosen |
 
 ## What changed outside the arms
 
-- **Firmer ankles for `articulate`.** The balance controller's slow part went from 2 to 3 (`ankle_i` in [configs.json](../configs.json)). With the value of `expressive` an earlier drawing of the new body passed 17 of 18 required trials: leaning back by 1°, it stood still after 1.4 s instead of 1.0 s. We tried 1.5, 2, 2.5, 3 and 4 at seven weights each, with the required trials only, and took the value in the middle of those that pass. The final drawing passes them with the old value too, as the last column of the trials shows. So this is a small margin, and no reason to call the new body steadier. The bodies with the old arms keep their value.
+- **Firmer ankles for `articulate`.** The balance controller's slow part went from 2 to 3 (`ankle_i` in [configs.json](../configs.json)). With the value of `expressive` an earlier drawing of the new body passed 17 of 18 required trials: leaning back by 1°, it stood still after 1.4 s instead of 1.0 s. We tried 1.5, 2, 2.5, 3 and 4 at seven weights each, with the required trials only, and took the value in the middle of those that pass. The final drawing passes them with the old value too, as the last column of the trials shows. So this is a small margin, and no reason to call the new body steadier. The value was not tuned again for the trials on a real supply, where one still fails. The bodies with the old arms keep their value.
 - **Hanging at 16° and not at 15°,** because of the finger and the shin above.
 - **A finger and the ankle of the same side** may now meet in poses where hip, knee and arm all go to their ends. They stand in the list of pairs that whatever moves Kibi has to keep apart, in [trials.json](../trials.json). No move of a trial comes near.
 - **Nothing in `character` and `expressive`.** Compared with a run of the revision before: the same 199 and 255 parts, every print file and simulator file identical byte for byte, and every trial with the same result to the last digit.
@@ -349,7 +352,7 @@ python engine/character/arm_reach.py                         # where the palm ge
 python engine/character/arm_access.py                        # a screwdriver on every screw, and does every screw hold?
 python engine/character/arm_leads.py                         # every wire through every pose
 python engine/character/arm_study.py                         # the comparison. Compares with study.json
-python engine/character/arm_report.py                        # are the tables above what the files say? --spread runs the hard cases at four more weights
+python engine/character/arm_report.py                        # are the tables above what the files say? --spread runs the hard cases at four more weights, --supply the required trials on a real supply
 python engine/tests.py test_arms                             # planted faults: a reversed joint, a missing gear, a glued rod and more
 ```
 
