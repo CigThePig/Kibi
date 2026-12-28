@@ -23,6 +23,12 @@
     "bearing": {"note": "MR106ZZ, 6 x 10 x 3 mm, two on top of each other", "bore": 3.0, "outer": 5.0, "wide": 3.0, "inner_ring": 3.9, "mass_g": 0.72},
     "stop_deg": 93, "plug": [0.0, 8.15], "screw_sunk": 1.62
   },
+  "leads": {
+    "note": "Where the wires cross a joint, right side: from a hole or clip in one part to one in the next, each as [part, place, way out]. torso counts from the middle of Kibi at shoulder height, carrier and upper from the point where both shoulder axes meet, forearm from the axis of the elbow. long: free wire in between. thick: the bundle. engine/character/arm_leads.py checks length, bends and room. The loop at the wrist is lead() in geared.py.",
+    "front": {"says": "From a hole in the back shell to a clip on the yoke", "from": ["torso", [19.78, -21.79, 4.82], [1.51, -3.88, 1.45]], "to": ["carrier", [-5.79, -13.9, 7.42], [-0.02, -1.8, 1.96]], "long": 47.5, "wires": 5, "thick": 2.6},
+    "side": {"says": "From the clip, across the axis, to the groove behind the servos", "from": ["carrier", [-2.6, -14.78, -0.09], [1.4, -0.54, 0.11]], "to": ["upper", [6.05, -14.88, -8.87], [-1.25, -0.76, 0.63]], "long": 14, "wires": 5, "thick": 2.6},
+    "elbow": {"says": "From the lower end of the groove to the hole in the deck of the forearm", "from": ["upper", [6.05, -15.04, -49.15], [1.14, -0.4, -1.21]], "to": ["forearm", [8.3, -6.77, -6.58], [-1.32, -1.4, 0.15]], "long": 43, "wires": 4, "thick": 2.4}
+  },
   "wrist_servo": {"note": "What the simulator needs to know about the FS0307 besides design/hands/parts.json. The maker gives a dead band of 4 us, which is 0.4 deg. lash_factor: its plastic gears are assumed to have twice the play of an STS3032.", "dead_band_us": 4, "lash_factor": 2},
   "stage": {"note": "What one pair of gears does in the simulator, nominal values from uncertainty in requirements.json: play along the pitch line, and the share of the torque that gets through. Both assumed.", "play_mm": 0.12, "efficiency": 0.9},
   "limits": {"shoulder_pitch": [-60, 110], "shoulder_roll": [-5, 110], "elbow": [0, 120], "wrist_turn": [-90, 90]}

@@ -199,6 +199,9 @@ def shoulder(add, A):
     soft = cq.Workplane(obj=box((-99, d(back-thick), -99), (99, d(front), 12.2))).edges("|X and >Z").fillet(3.).val()
     body = join(roof, cheek_f.intersect(soft), cheek_b.intersect(soft), cyl("x", 10.6, hx, hx+hub).intersect(box((-99, -99, -7.4), (99, 99, 99))), ring("x", 10.6, 9.4, hx-3, hx+.1),
                 cyl("y", G["ring_bore"]-.1, d(NEAR+.3), d(SEAT+.1)), cyl("y", B["inner_ring"], d(NEAR), d(NEAR+.4)), cyl("y", B["inner_ring"], d(back-.1), d(back+.3)))
+    # A clip for the wires on the back plate. They are pushed in from the side, and pass the axis of the roll joint close to it.
+    clip = box((-8.3, d(back-thick)-3.1, 1.6), (-3.7, d(back-thick)+.3, 6.8)).cut(cyl("z", 1.4, 0, 9, (-5.8, -13.9)), box((-9, -14.9, 0), (-5.8, -12.9, 9)))
+    body = join(body, clip)
     head, nut = 9.8, back-.9                                    # d of the seat of the screw's head and of the nut
     cuts = [cyl("y", PIN+.05, -99, 99), cyl("y", 3., d(head), 99), ybore(Bay.hexagon(5.7, 0, 9), d(nut-9))]
     turned = lambda s: at_shoulder(s, a)
@@ -362,7 +365,7 @@ def forearm(add, A, wrist):
     pegs = [(m0-ears[2]/2, my), (m1+ears[2]/2, my)]
     cuts += [w(cyl("z", .85, ear_top-1, ear_top+5.6, p)) for p in pegs]
     cuts.append(w(cyl("x", .85, m0-ears[2]-3, m0-.1, SHELL_SPOT)))
-    lead_ = w(box((7.8, -2.5, 9), (10.6, 2.5, deck[1]+1)))       # way of the leads through the deck
+    lead_ = w(box((7.8, -2.5, 9), (10.6, 2.5, 27.2)))            # way of the leads through the deck, past the gears
     frame = largest(body.cut(*cuts, lead_))
     add("forearm frame", "forearm", frame, module="arm frame", note="Turns on the elbow axle and carries the ring gear, the bearings of the wrist and its servo")
     add("elbow ring gear", "forearm", seat(ring_gear()), module="arm frame", material="gear", note="The same part as in the shoulder. The pinion of the elbow servo turns it, and the forearm with it")

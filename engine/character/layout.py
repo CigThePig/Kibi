@@ -4,7 +4,9 @@ Nothing in here, in draw.py or in the files that draw parts may look anywhere bu
 used again for every body with the same inputs, so whatever else it depended on would end up in the wrong body. draw.py watches over this.
 """
 import importlib
+import json
 import math
+from pathlib import Path
 
 import kit
 from bay import SPEC, Bay
@@ -46,6 +48,9 @@ def inputs(c, servo_of, mass_of, group=None):
     out = dict(legs=c["legs"], servos=servos, servo_g={n: float(mass_of[n]["mass_g"]) for n in sorted(set(servos.values()))}, arm_mm=float(c["arm_mm"]), hip_spacing_mm=float(c["hip_spacing_mm"]), battery_g=float(c["battery_g"]))
     if group in (None, "head"):
         out["eyes"] = c["eyes"]
+    if group in (None, "torso"):                                # the wires of a geared arm leave the chest through a hole of their own
+        at, way = json.loads((Path(__file__).parents[2]/"design"/"arms"/"arms.json").read_text(encoding="utf-8"))["leads"]["front"]["from"][1:]
+        out["lead_holes"] = [[[s*v[0], *v[1:]] for v in (at, way)] for side, s in (("right", 1), ("left", -1)) if c["arms"][side] == "geared"]
     for side in ("right", "left"):                              # a hand is a group of its own on each side, so swapping one leaves the other drawing as it is
         if group == f"{side} hand":
             out.update(hand=c["hands"][side], arm=c["arms"][side])
@@ -119,6 +124,10 @@ class Layout:
     @property
     def eyes(self):
         return self.c["eyes"]                                   # only the drawing of the head is told about them
+
+    @property
+    def lead_holes(self):
+        return self.c["lead_holes"]                             # and only that of the torso about these
 
 
 # --- drawing -----------------------------------------------------------------
