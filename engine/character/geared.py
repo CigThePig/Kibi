@@ -32,6 +32,7 @@ MOTOR = gears.Spur(W["module"], W["teeth"][0], W["pressure_deg"], W["play"])
 ROTOR = gears.Spur(W["module"], W["teeth"][1], W["pressure_deg"], W["play"])
 RATIO = W["teeth"][0]/W["teeth"][1]                             # the hand turns this much further than its servo
 PIN = 1.5                                                       # radius of the M3 screws that the joints turn on
+BENT = 118.                                                     # deg that the elbow bends in every body with these arms
 
 
 WRIST_SERVO = "FS0307"
@@ -289,6 +290,10 @@ def upper(add, A):
     r, wire, k = C["mean"]/2, C["wire"]/2, math.radians(C["elbow_leg_deg"])
     hooks = [("y", d(-C["from"]), e0+.6, (0, -r)), ("x", X-C["from"], X+c1-.3, (a+r*math.sin(k), low+r*math.cos(k)))]
     cuts += [cyl(axis, wire+.1, min(p, q)-(axis == "y"), max(p, q)+(axis == "x"), c) for axis, p, q, c in hooks]
+    # A nick in the inner ear lets a screwdriver of 3 mm past to the last screw of the elbow ring, with the elbow bent as far as it goes.
+    r, k, bend = G["screw_circle"], math.radians(G["ring_at"]["elbow"]), math.radians(BENT)
+    y, z = r*math.sin(k), r*math.cos(k)                         # the middle screw of the three, seen from the elbow axis with the arm straight
+    cuts.append(cyl("x", 1.7, -99, X-SEAT-CHEEK-.1, (a+y*math.cos(bend)-z*math.sin(bend), low+y*math.sin(bend)+z*math.cos(bend))))
     for y, z in bolts:
         cuts += [cyl("x", .85, m-7, m+1, (y, z)), cyl("x", 1.1, m, 99, (y, z)), cyl("x", 2.05, m+3., 99, (y, z))]
     # keep the ear and the sleeve that the rooms above would cut

@@ -96,7 +96,25 @@ def trial_table(rows):
     line = lambda what, f: f"| {what} | "+" | ".join(str(f(r)) for r in rows.values())+" |"
     return "\n".join(["| | "+" | ".join(f"`{k}`" for k in rows)+" |", "| --- |"+" --: |"*len(rows), line("Weight", lambda r: f"{r['mass_g']:.0f} g"), line("Required trials", lambda r: "{} of {}".format(*r["required"])),
                       line("The same, 0.5 and 1% lighter and heavier", lambda r: "{} of {}".format(*r["nearby"])), line("Hard cases", lambda r: "{} of {}".format(*r["cases"])), line("Of the failed ones, it falls in", lambda r: sum(c["fell"] for c in r["failed_cases"])),
-                      line("Quiet again after a push up to", lambda r: f"{r['quiet_mNs']} mN·s")])
+                      line("Quiet again after a push up to, in its weakest direction", lambda r: f"{r['quiet_mNs']} mN·s"),
+                      line("First push that knocks it over", lambda r: next((f"{v} mN·s" for v in sorted(v for v in r["falls_mNs"].values() if v)), "none up to 300"))])
+
+
+ARM_OF = dict(character="character", expressive="expressive", articulate="geared, turning wrist")          # their names in study.json
+
+
+def overview(kept):
+    """The two present bodies and the new one on one page: size, weight, price, range, trials and current."""
+    study = json.loads((DESIGN/"study.json").read_text(encoding="utf-8"))["arms"]
+    n = {k: study[v]["numbers"] for k, v in ARM_OF.items()}
+    t, reach, done = kept["trials"], {r["config"]: r for r in kept["reach"]}, lambda k: [r for r in kept["scenes"] if r["config"] == [k]]
+    rows = [("Shoulder, front to back", lambda k: f"{n[k]['shoulder_deep_mm']:.0f} mm"), ("Elbow, width", lambda k: f"{n[k]['elbow_wide_mm']:.0f} mm"), ("Forearm", lambda k: " × ".join(f"{v:.0f}" for v in n[k]["forearm_mm"])+" mm"),
+            ("Arm hangs out by", lambda k: f"{n[k]['hang_deg']:.0f}°"), ("Joints that move, each arm", lambda k: "4, with the wrist" if k == "articulate" else "3"), ("Weight of one arm with its hand", lambda k: f"{n[k]['arm_g']:.0f} g"),
+            ("Whole Kibi", lambda k: f"{t[k]['mass_g']:.0f} g"), ("Parts for one arm, without the hand", lambda k: f"CA${n[k]['cad_one']:.0f}"), ("Parts for both arms", lambda k: f"CA${n[k]['cad_pair']:.0f}"),
+            ("Shoulder holds the arm level with, of rated (worst mix)", lambda k: f"{n[k]['hold_share']:.0%} ({n[k]['hold_share_worst']:.0%})"), ("Space the palm gets to", lambda k: f"{reach[k]['litres']:.1f} l"),
+            ("Ways the palm can face there", lambda k: f"{reach[k]['ways']:.0f}%"), ("Scenes passed", lambda k: f"{sum(r['ok'] for r in done(k))} of {len(done(k))}"), ("Required trials", lambda k: "{} of {}".format(*t[k]["required"])),
+            ("Hard cases", lambda k: "{} of {}".format(*t[k]["cases"])), ("Current for seconds / at most, with reserve", lambda k: f"{t[k]['power']['need']['long_a']:.1f} / {t[k]['power']['need']['peak_a']:.1f} A"), ("Everything blocked at once", lambda k: f"{t[k]['power']['need']['stalled_a']:.0f} A")]
+    return "\n".join(["| | "+" | ".join(f"`{k}`" for k in BODIES)+" |", "| --- |"+" --: |"*len(BODIES), *(f"| {what} | "+" | ".join(f(k) for k in BODIES)+" |" for what, f in rows)])
 
 
 def fault_table(rows):
@@ -123,6 +141,8 @@ def tables(kept):
         out["reach"] = reach_table(kept["reach"])
     if "trials" in kept:
         out["trials"] = trial_table(kept["trials"])
+        if {"reach", "scenes"} <= set(kept) and set(BODIES) <= set(kept["trials"]):
+            out["overview"] = overview(kept)
     return out
 
 
@@ -153,7 +173,7 @@ def main(argv=None):
         for t in shown.values():
             print(t+"\n")
         return
-    missing = [k for k in ("scenes", "held", "grip", "faults", "reach", "trials") if k not in shown or f"<!-- {k}: begin -->" not in text]
+    missing = [k for k in ("overview", "scenes", "held", "grip", "faults", "reach", "trials") if k not in shown or f"<!-- {k}: begin -->" not in text]
     if missing or filled(text, shown) != text:
         raise SystemExit("The tables in design/arms/README.md do not say what bench.json says"+(f". Missing: {', '.join(missing)}" if missing else ". Run this again with --trials or --scenes, or see what changed"))
     print("The tables in the README say what bench.json says.")

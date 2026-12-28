@@ -211,14 +211,17 @@ class Grip:
                     n = next(n for n in names if n != "prop")
                     push[n] = push.get(n, 0.)+float(f[0])
         at = {n.removeprefix("right_"): round(math.degrees(d.qpos[a]), 2) for n, a in zip(self.names, self.lq) if n.startswith("right_")and n.split("_")[1] in ("front", "side", "elbow", "turn")}
-        self.rows.append(dict(t=round(d.time, 4), prop=(r.T@(d.xpos[self.prop]-o)*1e3).tolist(), turn=(r.T@d.xmat[self.prop].reshape(3, 3)).ravel().tolist(), world=((d.xpos[self.prop]-[0, 0, .145])*1e3).tolist(),
+        k = self.m.body_dofadr[self.prop] if self.prop else 0
+        lift = float(d.qfrc_constraint[k+2]/(self.m.body_mass[self.prop]*9.81)) if self.prop else 0.         # what contacts carry of the prop, as a share of its weight
+        self.rows.append(dict(lift=lift, t=round(d.time, 4), prop=(r.T@(d.xpos[self.prop]-o)*1e3).tolist(), turn=(r.T@d.xmat[self.prop].reshape(3, 3)).ravel().tolist(), world=((d.xpos[self.prop]-[0, 0, .145])*1e3).tolist(),
                               wturn=d.xmat[self.prop].tolist(), push=push, arm=at, asked=round(self.arm.deg("turn", d.time), 2), hand=[round(math.degrees(d.qpos[self.m.joint(self.rig.name(k)).qposadr[0]]), 2) for k, *_ in digits.joints("one")]))
 
 
 def stays(rows, first, limit=SLIP):
     """How far a prop slipped and tilted in the hand between two moments, by the rule of hand_bench.py with the limit of the arm."""
     h = hb.held(rows, first)
-    return dict({k: h[k] for k in ("slip_mm", "tilt_deg", "contacts", "only_the_hand")}, kept=bool("fell" not in h and h["contacts"] >= 1 and h["only_the_hand"] and h["tilt_deg"] <= hb.B["tilt_deg"] and h["slip_mm"] <= limit))
+    lift = float(np.mean([r["lift"] for r in rows]))            # without weight nothing can fall, so then nothing is proved
+    return dict({k: h[k] for k in ("slip_mm", "tilt_deg", "contacts", "only_the_hand")}, lift=round(lift, 2), kept=bool(abs(lift-1) < .15 and "fell" not in h and h["contacts"] >= 1 and h["only_the_hand"] and h["tilt_deg"] <= hb.B["tilt_deg"] and h["slip_mm"] <= limit))
 
 
 def carry(name="rod", friction=None, speed=1., case=None, **k):

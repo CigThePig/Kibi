@@ -1,7 +1,7 @@
 """What a program may ask of Kibi's arms, whatever arm is on the shoulder. The partner of hand_command.py, by the same rules. No packages needed.
 
-    arms = Arms({"right": "geared", "left": "fork"}, {"right": "turn", "left": "fixed"}, hang=16)
-    arms.wake("right", {"front": 1, "side": 15, "elbow": 12}, now)      # what the servos report when the power comes on
+    arms = Arms({"right": "geared", "left": "fork"}, {"right": "turn", "left": "fixed"}, hang=24)
+    arms.wake("right", {"front": 1, "side": 23, "elbow": 12}, now)      # what the servos report when the power comes on
     arms.ask("right", "present", now)                   # a pose of design/arms/scenes.json, or a dict such as {"elbow": 80, "turn": 90}
     arms.at("right", t)                                 # what each servo is told at that moment: angle of the joint, of the servo, and its bus position or pulse
     arms.feel("right", {"front": 3.1, ...}, t)          # what the servos report, 20 to 50 times a second. This is how faults are found
