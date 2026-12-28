@@ -1,0 +1,26 @@
+{
+  "read_on": "2026-12-28",
+  "note": "What an arm is made of besides printed parts. Prices in US dollars before tax and shipping, turned into Canadian dollars with usd_cad in design/parts.json. pack is the smallest number that is usually sold. from says who states the price: shop, or ours for a guess. STS3032 and SC09 are in design/parts.json, the FS0307 in design/hands/parts.json. Nothing was bought or measured. Put figures that you measured under measured.",
+  "bought": {
+    "MR63ZZ": {"what": "ball bearing 3 x 6 x 2.5 mm", "usd": 25, "pack": 20, "from": "shop", "radial_n": 230, "static_n": 70, "links": ["https://www.lily-bearing.com/products/mr63zz/", "https://bearingscanada.com/products/3x6-shielded-3x6x2-5-miniature-bearing"], "measured": {}},
+    "MR106ZZ": {"what": "ball bearing 6 x 10 x 3 mm", "usd": 11.5, "pack": 10, "from": "ours, single ones cost US$4.29", "radial_n": 545, "static_n": 218, "links": ["https://www.nsk.com/engineering/mr106zz1mc5-apn.html", "https://www.zoro.com/ezo-ball-bearing-02362in-dia-49-lb-shielded-smr106zzp6mc3srl/i/G2402325"], "measured": {}},
+    "Brass tube": {"what": "brass tube 4 x 3.2 mm, 300 mm", "usd": 4, "pack": 10, "from": "ours", "measured": {}},
+    "Screw M1.4": {"what": "the screw that comes with the wrist servo", "usd": 0, "pack": 1, "from": "maker", "measured": {}},
+    "Screw M2": {"what": "M2 screws, one box of assorted lengths", "usd": 9, "pack": 100, "box": true, "from": "ours", "measured": {}},
+    "Screw M3": {"what": "M3 screws, one box of assorted lengths", "usd": 6, "pack": 50, "box": true, "from": "ours", "measured": {}},
+    "Nut M3": {"what": "thin M3 nuts", "usd": 3, "pack": 50, "from": "ours", "measured": {}},
+    "Washer M3": {"what": "M3 washers", "usd": 2, "pack": 50, "from": "ours", "measured": {}},
+    "Brass spacer": {"what": "brass spacer 3 x 5 x 3 mm", "usd": 4, "pack": 10, "from": "ours", "measured": {}},
+    "torsion spring": {"what": "spring wire of 0.45 mm, 5 m. The springs are wound on a rod by hand. Four take 1.4 m", "usd": 6, "pack": 10, "box": true, "from": "ours. Stock springs of this size have other angles between their ends", "measured": {}},
+    "gears": {"what": "gears of one arm in PA12 from a print service, up to seven small parts in one order", "usd": 25, "pack": 1, "from": "ours. Services ask for a least order, so both arms cost hardly more than one", "both": 32, "measured": {}},
+    "leads": {"what": "silicone leads, plugs and shrink tube", "usd": 6, "pack": 2, "from": "ours", "measured": {}},
+    "fuse and capacitor": {"what": "0.75 A fuse, 0.47 ohm and 470 uF for each wrist servo, as for a hand", "usd": 2.5, "pack": 1, "from": "ours", "measured": {}}
+  },
+  "plastic_usd_per_g": 0.03,
+  "strength": {
+    "note": "Bending strength for the teeth, MPa: low, nominal, high.",
+    "PA12": {"mpa": [35, 55, 68], "from": "HP states 65 to 70 MPa in bending and 48 in tension, across layers too. The low end is ours, because repeated load breaks a tooth earlier", "links": ["https://proto3000.com/wp-content/uploads/2021/07/Proto3000_HP-PA12-material-datasheet-1.pdf"]},
+    "PETG": {"mpa": [20, 30, 45], "from": "requirements.json, printed at home across the layers"},
+    "string": {"n": [70, 110, 150], "from": "assumed for 0.4 mm braided polyethylene at a knot"}
+  }
+}

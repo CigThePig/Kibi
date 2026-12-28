@@ -28,11 +28,14 @@ for folder in ("whole-body", "sizing"):
     if str(HERE.parent/folder) not in sys.path:
         sys.path.append(str(HERE.parent/folder))
 from bay import DATA, SPEC      # noqa: E402
+import arm_command              # noqa: E402
 import blocks                   # noqa: E402
 import cad                      # noqa: E402
 import digits                   # noqa: E402
 import extras                   # noqa: E402
+import geared                   # noqa: E402
 import kit                      # noqa: E402
+import layout                   # noqa: E402
 from layout import FIELDS, GROUPS, PALM, Layout, hand_groups, inputs, left_out, replaced     # noqa: E402
 import recipe                   # noqa: E402
 import gaps                     # noqa: E402  from engine/shoulder, which kit puts on the path
@@ -64,9 +67,20 @@ def drawn(c):
     servo = lambda j: size.servo_of(c, j)
     z = lambda h: h-L.shoulder
     rows = [Joint("yaw", "torso", "head", (0, 0, z(L.chin)), (0, 0, 1), lim["neck"], servo("neck"))]
-    channels, rest = ["yaw"], [0.]
+    channels, rest, palms, reach, gears, springs, torque_limits = ["yaw"], [0.], {}, {}, {}, {}, {}
     for side, s in SIDES:
         p = lambda k: f"{side}_{k}"
+        if c["arms"][side] == "geared":
+            more = geared_arm(c, L, side, s, lim, servo)
+            rows += more["rows"]
+            channels += more["channels"]
+            rest += more["rest"]
+            palms[side], reach[side] = more["palm"], more["reach"]
+            gears.update(more["gears"])
+            springs.update(more["springs"])
+            torque_limits.update({p(j): arm_command.permille(j)/1000 for j in ("front", "side", "elbow")})
+            continue
+        palms[side] = f"{side}_forearm", (0., 0., -L.fore)
         rows += [Joint(p("front"), "torso", p("carrier"), (s*L.shoulder_x, 0, 0), (1, 0, 0), lim["shoulder_pitch"], servo("shoulder_pitch")),
                  Joint(p("side"), p("carrier"), p("upper"), (0, 0, 0), (0, -s, 0), lim["shoulder_roll"], servo("shoulder_roll")),
                  Joint(p("elbow"), p("upper"), p("forearm"), (0, 0, -L.arm), (1, 0, 0), lim["elbow"], servo("elbow"))]
@@ -74,8 +88,8 @@ def drawn(c):
         rest += [0., float(c["hang_deg"]), 10.]
     _, sizes = size.body(c)
     heights = dict(crown=c["height_mm"], chin=L.chin, shoulder=L.shoulder, hip=L.hip_pitch, knee=(L.hip_pitch+L.ankle_pitch)/2, ankle=L.ankle_pitch, thigh=L.half)
-    dims = dict(id=c["name"], config=c, heights=heights, sizes=sizes, span=2*L.shoulder_x, arm=(L.arm, L.fore), rest_upper=dict(zip(channels, rest)), front_gear_deg=0., imu_z=z(L.deck)+4, push_z=.3*z(L.hip_pitch),
-                tip=("right_forearm", (0., 0., -L.fore)), half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
+    dims = dict(id=c["name"], config=c, heights=heights, sizes=sizes, span=sum(abs(j.at[0]) for j in rows if j.name.endswith("_front")), arm=(L.arm, L.fore), rest_upper=dict(zip(channels, rest)), front_gear_deg=0., imu_z=z(L.deck)+4, push_z=.3*z(L.hip_pitch),
+                tip=palms["right"], palms=palms, reach=reach, gears=gears, springs=springs, torque_limits=torque_limits, half=L.half, flex=size.REST_BEND, sole_z=-L.ankle_roll, leg_x=L.hip_x, drawn=True, inputs=wanted(c))
     if c["legs"] == "stand":
         l, w = c["stand_mm"]                                    # length and width, as for a foot and as sizing and blocks.py read it
         rows += [Joint(f"{side}_stand", "torso", f"{side}_foot", (0, 0, -L.shoulder), (0, 1, 0), (0, 0), fixed=True) for side, _ in SIDES]
@@ -92,11 +106,12 @@ def drawn(c):
         dims.update(foot=dict(x=tuple(map(float, L.foot_x)), y=tuple(map(float, L.foot_y)), corner=16.), foot_centre_x=L.hip_x+sum(L.foot_x)/2)
     for side, s in SIDES:                                       # fingers, held closed: no trial moves them, and their outlines hold every pose they can take
         for name, parent, child, at, axis, turns, closed in digits.joints(c["hands"][side] if f"{side} hand" in hand_groups(c) else "mitten"):
-            at = (at[0], at[1], at[2]+PALM-L.fore) if parent == "forearm" else at
+            if parent == "forearm":
+                parent, at = ("hand", at) if side in reach else (parent, (at[0], at[1], at[2]+PALM-L.fore))
             at, axis = (at, axis) if s > 0 else digits.mirrored(at, axis)
             rows.append(Joint(f"{side}_{name}", f"{side}_{parent}", f"{side}_{child}", at, axis, turns, fixed=True, hold=closed))
     used = {j.servo for j in rows if j.servo}
-    actuators = {k: dict(size.SERVOS[k]["motor"], stall=v["stall"], rated=v["rated"], no_load_rpm=v["rpm"], mass=v["mass_g"], case=v["size_mm"]) for k, v in size.SERVOS.items() if k in used}
+    actuators = {k: dict(v["motor"], stall=v["stall"], rated=v["rated"], no_load_rpm=v["rpm"], mass=v["mass_g"], case=v["size_mm"]) for k, v in {**size.SERVOS, geared.WRIST_SERVO: geared.wrist_servo()}.items() if k in used}
     r = Robot(c["legs"], {j.name: j.servo for j in rows if j.servo}, dict(imu=size.PARTS["imu"], control=blocks.control(c), config=c), dict(controller=size.PARTS["controller"], actuators=actuators, arm=dict(length=c["arm_mm"])),
               rows, {}, dims, channels=tuple(channels), volts=min(v["volts"] for v in actuators.values()), exp=blocks.trials_for(c))
     place = {"torso": np.zeros(3)}
@@ -107,17 +122,41 @@ def drawn(c):
     return r
 
 
+def geared_arm(c, L, side, s, lim, servo):
+    """Joints of one geared arm, where its palm is, and what its gears and springs do to a servo. All of it from the lengths that geared.py draws with."""
+    A, W, p = geared.Arm(horn_x=L.horn_x), geared.W, lambda k: f"{side}_{k}"
+    (hx, hy, hz), (mx, my) = A.hand, W["motor"]
+    wrist = c["wrists"][side]
+    rows = [Joint(p("front"), "torso", p("carrier"), (s*A.shoulder_x, 0, 0), (1, 0, 0), lim["shoulder_pitch"], servo("shoulder_pitch")),
+            Joint(p("side"), p("carrier"), p("upper"), (0, 0, 0), (0, -s, 0), lim["shoulder_roll"], servo("shoulder_roll")),
+            Joint(p("rollgear"), p("upper"), p("rollgear"), (0, A.a, 0), (0, 0, s), lim["shoulder_roll"], None, (p("side"), 1.)),
+            Joint(p("elbow"), p("upper"), p("forearm"), (s*A.elbow[0], *A.elbow[1:]), (1, 0, 0), lim["elbow"], servo("elbow")),
+            Joint(p("elbowgear"), p("upper"), p("elbowgear"), (s*A.apart, *A.elbow[1:]), (0, 0, s), lim["elbow"], None, (p("elbow"), 1.))]
+    channels, rest = [p("front"), p("side"), p("elbow")], [0., float(c["hang_deg"]), 10.]
+    gears = {p("side"): geared.stage("shoulder"), p("elbow"): geared.stage("elbow")}
+    if wrist == "turn":
+        k = 1/geared.RATIO
+        rows += [Joint(p("turn"), p("forearm"), p("hand"), (s*hx, hy, hz), (0, 0, -s), lim["wrist_turn"], geared.WRIST_SERVO),
+                 Joint(p("wristgear"), p("forearm"), p("wristgear"), (s*(hx+mx), hy+my, hz), (0, 0, s), tuple(k*v for v in lim["wrist_turn"]), None, (p("turn"), k))]
+        channels.append(p("turn"))
+        rest.append(0.)
+        gears[p("turn")] = geared.stage("wrist")
+    else:
+        rows.append(Joint(p("turn"), p("forearm"), p("hand"), (s*hx, hy, hz), (0, 0, -s), lim["wrist_turn"], fixed=True, hold=0. if wrist == "fixed" else float(wrist)))
+    return dict(rows=rows, channels=channels, rest=rest, gears=gears, springs={p("side"): geared.spring("shoulder"), p("elbow"): geared.spring("elbow")}, palm=(p("hand"), A.tip), reach=dict(long=A.long, out=A.mid, front=A.a, below=-hz-A.tip[2], back=-hy, shoulder=A.shoulder_x))
+
+
 # --- parts -------------------------------------------------------------------
 
 def groups(robot):
-    """The groups of parts that this body is drawn in: those of every body, and one for each hand that is not a mitten."""
-    return [*GROUPS, *hand_groups(robot.dims["config"])]
+    """The groups of parts that this body is drawn in: those of every body, and one for each geared arm and each hand that is not a mitten."""
+    return [g for g in layout.groups(robot.dims["config"]) if g not in layout.GROUPS or g in GROUPS]
 
 
 def sources(group):
     """Every file that a group is drawn with: draw.py, what it imports, what that imports and so on, and the data."""
-    file = "hands" if group.endswith(" hand") else GROUPS[group]
-    data = [DATA]+[ROOT/"design"/"hands"/"hands.json"]*(file == "hands")
+    file = "hands" if group.endswith(" hand") else "geared" if group.endswith(" arm") else GROUPS[group]
+    data = [DATA]+[ROOT/"design"/"hands"/"hands.json", ROOT/"design"/"arms"/"arms.json"]*(file in ("hands", "geared"))
     return sorted([*recipe.sources(HERE/"draw.py", HERE/f"{file}.py", folders=(HERE, HERE.parent/"shoulder")), *(f.relative_to(ROOT).as_posix() for f in data)])
 
 
@@ -168,12 +207,13 @@ def drawn_groups(robot, cache=None):
 
 def saved(robot, cache=None):
     """What the configuration keeps of every saved group: (folder, number, facts, mesh)."""
-    without, gone = left_out(robot.dims["config"]), replaced(robot.dims["config"])
+    c = robot.dims["config"]
+    without = left_out(c)
     for group, folder in drawn_groups(robot, cache).items():
         rows = json.loads((folder/"parts.json").read_text(encoding="utf-8"))["parts"]
         with np.load(folder/"mesh.npz") as file:
             for i, row in enumerate(rows):
-                if row["module"] not in without and not (group == "arm" and row["name"] in gone):
+                if row["module"] not in without and not replaced(c, group, row["name"]):
                     yield folder, i, row, (file[f"p{i}"], file[f"f{i}"])
 
 
@@ -305,6 +345,7 @@ SLICES = {"head": [("head", 12, END), ("head chin", 1.6, 12), ("head neck", -END
           "forearm": [("elbow bolt", -5, END), ("forearm", -41, -5), ("hand", -END, -41)],
           "hip": [("hip fork", -12.6, END), ("hip drive", -END, -12.6)], "thigh": [("thigh", -END, END)], "shin": [("shin", -END, END)], "ankle": [("ankle", -12, END), ("ankle rim", -14, -12), ("ankle front", -15.6, -14), ("ankle horn", -END, -15.6)],
           "foot": [("shoe", -END, -3), ("toe shoe", -3, END)]}
+GEARED = {"upper": [("upper arm", -17, 0), ("upper arm band", -43, -17), ("elbow drive", -END, -43)], "forearm": [("elbow bolt", -6, END), ("forearm", -END, -6)], "hand": [("hand", -END, 1)]}      # the same for a geared arm, whose hand is a link of its own. What turns inside it needs no outline
 HALVES = 55., 55.                                               # upper arm and forearm in mm that these borders fit. The lowest one of each moves with the elbow and the hand
 APART = {"ears": "head", "bow": "head bow"}                      # modules of the head that stick out get outlines of their own
 UNDER = {"face": "head jaw", "hair front": "head lock", "hair back": "head hem"}     # so do the lowest bits of these parts, because raised shoulders pass between them
@@ -361,25 +402,29 @@ def shapes(robot):
             continue
         side, _, piece = part["link"].rpartition("_")
         own = f"{side} " if side else ""
+        slim = side in robot.dims["reach"]                      # a geared arm
+        if slim and piece in geared.INSIDE and part["module"] != "added":
+            continue
+        palm = robot.dims["palms"][side][0] if side in robot.dims["palms"] else None
         if piece in digits.LINKS:                               # belongs to the outline of its digit, in every pose that this can take, or to that of the palm
             word = next((d for d, links in digits.DIGITS.items() if piece in links), "hand")
             for pose in digits.everywhere(word):
                 q, link = part["mesh"][0], part["link"]
-                while link != f"{side}_forearm":
+                while link != palm:
                     j = turning[link]
                     q, link = q@rb.rotation(j.axis, pose.get(j.name.removeprefix(own.strip()+"_"), j.hold)).T+np.array(j.at, float), j.parent
                 found.setdefault((link, own+word), []).append(q)
             continue
         if part["module"] == "added":
-            region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("carrier", "upper", "forearm") else "shoe" if piece == "foot" else "leg")
+            region = {"head": "head", "torso": "torso"}.get(piece) or own+("arm" if piece in ("carrier", "upper", "forearm", "hand", *geared.INSIDE) else "shoe" if piece == "foot" else "leg")
             name = f"{region} {part['name']}"
             name += " (added)"*(name in ours)
             rows, mine[name] = [(name, -END, END)], part["mesh"][0][:, 2].min()
         elif part["module"] in APART:
             rows = [(f"{APART[part['module']]} {part['name']}" if part["module"] == "ears" else APART[part["module"]], -END, END)]
         else:
-            down = {"upper": arm_mm[0]-HALVES[0], "forearm": arm_mm[1]-HALVES[1]}.get(piece, 0.)
-            rows = [(own+n, *(h-down*(h < -30) for h in (lo, hi))) for n, lo, hi in SLICES[piece]]
+            down = {"upper": arm_mm[0]-HALVES[0], "forearm": arm_mm[1]-HALVES[1]}.get(piece, 0.)*(not slim)
+            rows = [(own+n, *(h-down*(h < -30) for h in (lo, hi))) for n, lo, hi in ({**SLICES, **GEARED} if slim else SLICES)[piece]]
         for name, lo, hi in rows:
             lo = max(lo, ground) if piece == "foot" and name not in mine else lo
             q = sliced(*part["mesh"], lo, hi) if lo < hi else ()
@@ -394,7 +439,7 @@ def shapes(robot):
     for (link, name), rows in found.items():
         out.append((link, name, "hull", hull(np.concatenate(rows), FACES.get(name, FACES[""])), (0., 0., 0.)))
         where[name] = link
-    arm = lambda n: where[n].endswith(("_carrier", "_upper", "_forearm"))
+    arm = lambda n: where[n].endswith(("_carrier", "_upper", "_forearm", "_hand", *(f"_{n}" for n in geared.INSIDE)))
     leg = lambda n: "_" in where[n] and not arm(n)
     of = lambda n, side: where[n].startswith(side)
     pairs = [("floor", n) for n in where if not where[n].endswith("_foot")]

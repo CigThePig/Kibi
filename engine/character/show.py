@@ -43,7 +43,7 @@ MOVES = (("hello, 20 g", "Greeting", "Shifts its weight, turns its head, dips an
 FRAME = {"servos": "Servos and their horns, bearings and screws", "arm frame": "Shoulder blocks, upper arms and forearms", "leg frame": "Hip forks, thighs, shins, ankles and soles", "torso frame": "Chest and pelvis",
          "neck": "Cup that joins head and chest", "head frame": "Carries the eyes, the face and the hair", "added": "Your own parts", "stand": "Stand until there are legs"}
 OPENS = {"hello, 20 g": ("hello, 0 g", "Greeting", "Shifts its weight, turns its head, dips and waves with an open hand.")}        # with fingers that move, it waves with an empty hand
-NAMES = {"yaw": "Head turn", "front": "Shoulder, front", "side": "Shoulder, side", "elbow": "Elbow", "hip_roll": "Hip, side", "hip_pitch": "Hip, front", "knee": "Knee", "ankle_pitch": "Ankle, front", "ankle_roll": "Ankle, side"}
+NAMES = {"yaw": "Head turn", "front": "Shoulder, front", "side": "Shoulder, side", "elbow": "Elbow", "turn": "Wrist, turn", "hip_roll": "Hip, side", "hip_pitch": "Hip, front", "knee": "Knee", "ankle_pitch": "Ankle, front", "ankle_roll": "Ankle, side"}
 
 
 def named(joint):
@@ -185,7 +185,7 @@ def second_opinion(robot, table, poses):
         p.d.qpos[3:7] = 1, 0, 0, 0
         p.d.qvel[:] = 0
         mujoco.mj_forward(p.m, p.d)
-        out[name] = {n: round(abs(float(p.d.qfrc_bias[p.m.joint(n).dofadr[0]]))*1e3, 2) for n in p.names}
+        out[name] = {n: round(abs(float((p.d.qfrc_bias-p.d.qfrc_passive)[p.m.joint(n).dofadr[0]]))*1e3, 2) for n in p.names}
     return out
 
 
@@ -204,15 +204,17 @@ def everything(config, out):
     c = robot.dims["config"]
     seen = list(dict.fromkeys(r.module for r in rows))
     order = [m for m in MODULES if m in seen]+[m for m in FRAME if m in seen and m not in MODULES]
-    driven = {j.name: rb.actuator(robot.upper_spec, j.servo)["rated"] for j in robot.driven}
+    rated = lambda j: pl.servo_model(robot, j, pl.settings())["rated"]*1e3 if j.name in robot.dims["gears"] else rb.actuator(robot.upper_spec, j.servo)["rated"]        # gears change what arrives at the joint
+    driven = {j.name: rated(j) for j in robot.driven}
     joints = [dict(name=j.name, label=named(j.name)[0], side=named(j.name)[1], parent=j.parent, child=j.child, at=[round(float(v), 4) for v in j.at], axis=list(map(float, j.axis)), limits=list(map(float, j.limits)), servo=j.servo or "",
-                   rated=driven.get(j.name, 0)) for j in robot.driven]
+                   rated=driven.get(j.name, 0), **({"spring": [round(robot.dims["springs"][j.name][k], 5) for k in ("zero", "rate")]} if j.name in robot.dims["springs"] else {})) for j in robot.driven]
     own = hands(robot)
     turning = {j["name"] for h in own.values() for j in h["joints"]}
-    fixed = [dict(parent=j.parent, child=j.child, at=[float(v) for v in j.at]) for j in robot.joints if j.fixed and j.name not in turning]
+    fixed = [dict(parent=j.parent, child=j.child, at=[float(v) for v in j.at], **(dict(axis=list(map(float, j.axis)), held=j.hold) if j.hold else {})) for j in robot.joints if j.fixed and j.name not in turning]
+    gears = [dict(name=j.name, parent=j.parent, child=j.child, at=[round(float(v), 4) for v in j.at], axis=list(map(float, j.axis)), limits=list(map(float, j.limits)), follows=j.follows[0], ratio=j.follows[1]) for j in robot.joints if j.follows]
     f = robot.dims["foot"]
     data = dict(name=c["name"], grams=round(table["total_g"]), tall=c["height_mm"], shoulder=robot.dims["heights"]["shoulder"], servo_count=len(robot.driven), colours=cad.sd.COLOURS,
-                modules=[dict(name=m, says=MODULES.get(m) or FRAME.get(m, ""), leaves=m in MODULES or m == "added", needs=NEEDS.get(m, "")) for m in order], joints=joints, fixed=fixed, hands=own, tip=[robot.tip[0], list(robot.tip[1])],
+                modules=[dict(name=m, says=MODULES.get(m) or FRAME.get(m, ""), leaves=m in MODULES or m == "added", needs=NEEDS.get(m, "")) for m in order], joints=joints, gears=gears, fixed=fixed, hands=own, tips={s: [robot.palm(s)[0], list(map(float, robot.palm(s)[1]))] for s in ("right", "left")},
                 sole=dict(x=list(map(float, f["x"])), y=list(map(float, f["y"])), z=float(robot.dims["sole_z"])), parts=parts, mesh=mesh, poses=poses(robot), moves=[m for m in moves if "data" in m], cannot=[m for m in moves if "data" not in m], tests=tests)
     data["check"] = second_opinion(robot, table, data["poses"])
     text = json.dumps(data, separators=(",", ":"), default=float).replace("<", "\\u003c")

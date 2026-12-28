@@ -1,0 +1,53 @@
+{
+  "note": "What the arms can be asked for, by engine/character/arm_command.py and by the scenes of engine/character/arm_scenes.py. Angles in deg in the frames of requirements.json, times in s, the same numbers for both sides. An arm that does not turn its wrist leaves the wrist out.",
+  "poses": {
+    "rest": {"front": 0, "side": "hang", "elbow": 10, "turn": 0, "says": "Hangs next to the body"},
+    "greet": {"front": 90, "side": 90, "elbow": 80, "turn": 26, "says": "Forearm up, palm to the person at the left front"},
+    "present": {"front": 40, "side": 10, "elbow": 50, "turn": 90, "says": "Forearm level, palm up. The arm reaches forward, because a side angle rolls the palm less the further the upper arm is raised"},
+    "cover": {"front": 40, "side": 10, "elbow": 50, "turn": -82, "says": "Forearm level, palm down"},
+    "shake": {"front": 40, "side": 10, "elbow": 50, "turn": 0, "says": "Forearm level, thumb up"}
+  },
+  "scenes": {
+    "rest": {
+      "says": "Arms hang close to the body, hands relaxed", "end_s": 3.0, "who": ["right", "left"],
+      "arm": {"front": [[0.3, 0]], "side": [[0.3, "hang"]], "elbow": [[0.3, 10]], "turn": [[0.3, 0]]},
+      "hand": [[0.3, "relax"]]
+    },
+    "greet": {
+      "says": "Lift, show the palm, wave from the elbow, settle", "end_s": 7.5, "who": ["right"],
+      "yaw": [[0.2, 0], [0.7, 26], [5.2, 26], [6.0, 0]],
+      "arm": {"front": [[0.5, 0], [1.6, 90], [4.6, 90], [5.8, 0]], "side": [[0.5, "hang"], [1.6, 90], [4.6, 90], [5.8, "hang"]],
+              "elbow": [[0.5, 10], [1.6, 80], [1.8, 80], [2.2, 50], [2.6, 80], [3.0, 50], [3.4, 80], [3.8, 50], [4.2, 80], [4.6, 80], [5.8, 10]],
+              "turn": [[0.5, 0], [1.6, 26], [4.6, 26], [5.8, 0]]},
+      "hand": [[0.3, "open"], [4.8, "relax"]],
+      "held": {"palm": "person", "person_deg": 26, "from_to": [[1.7, 4.5]]}
+    },
+    "point": {
+      "says": "The index goes to three targets, low, middle and high", "end_s": 7.5, "who": ["right"], "elbow": 60,
+      "targets_mm": [[60, 400, -80], [40, 400, 40], [20, 400, 160]], "at_s": [[0.6, 1.6, 2.2], [2.2, 3.1, 3.7], [3.7, 4.6, 5.2]], "home_s": [5.2, 6.4],
+      "hand": [[0.3, "point"], [5.4, "relax"]],
+      "held": {"aim": true}
+    },
+    "present": {
+      "says": "Forearm level. Only the wrist turns the palm up, down and back", "end_s": 7.5, "who": ["right"],
+      "arm": {"front": [[0.4, 0], [1.4, 40], [5.4, 40], [6.4, 0]], "side": [[0.4, "hang"], [1.4, 10], [5.4, 10], [6.4, "hang"]], "elbow": [[0.4, 10], [1.4, 50], [5.4, 50], [6.4, 10]],
+              "turn": [[1.7, 0], [2.4, 90], [3.2, 90], [4.4, -82], [4.7, -82], [5.4, 0]]},
+      "hand": [[1.4, "present"], [4.6, "relax"]],
+      "held": {"palm": "up", "from_to": [[2.6, 3.1]], "still": [1.7, 5.3]}
+    },
+    "fetch": {
+      "says": "A rod is held near the chest, taken out, laid down, and the hand goes away", "end_s": 8.0, "who": ["right"],
+      "arm": {"front": [[0.4, 0], [1.4, 15], [1.8, 15], [2.7, 62], [3.2, 60], [4.6, 60], [5.1, 62], [5.7, 40], [6.3, 10], [7.3, 0]], "side": [[0.4, "hang"], [1.4, 15], [6.3, 15], [7.3, "hang"]],
+              "elbow": [[0.4, 10], [1.4, 110], [1.8, 110], [2.7, 48], [3.2, 30], [4.6, 30], [5.1, 48], [5.7, 95], [6.3, 110], [7.3, 10]], "turn": [[1.8, 0], [2.7, -80], [5.7, -80], [6.5, 0]]},
+      "hand": [[0.0, "grasp"], [3.6, "release"], [6.4, "relax"]]
+    },
+    "offer": {
+      "says": "Both arms carry a cup out and back", "end_s": 7.5, "who": ["right", "left"], "trial": "offer", "hand": [[0.0, "closed"]]
+    }
+  },
+  "drive": {
+    "note": "How fast and how strong the command layer lets each joint move. deg/s and mN.m at the joint. torque_mNm goes into the servo's own torque limit. Both ours. The limit also costs speed, and fastest is what a joint still follows with it in the simulation. With PETG gears and 138 mN.m that is 140, 100 and 160. late_s: how long a sound servo may run behind, nearly twice as long as in the simulation.",
+    "fastest": {"front": 240, "side": 180, "elbow": 240, "turn": 400}, "torque_mNm": {"front": 200, "side": 180, "elbow": 180, "turn": 35},
+    "silent_s": 0.3, "late_s": 0.06, "blocked_deg": 6, "blocked_s": 0.3, "wrong_way_deg": 4, "outside_deg": 3, "blocked_a": 0.35, "blocked_wrist_s": 0.5, "retreat_deg": 3
+  }
+}

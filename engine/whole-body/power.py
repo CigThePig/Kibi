@@ -85,8 +85,19 @@ def hands(c):
     return sum(map(digits.moves, c["hands"].values())), digits.currents()
 
 
+def wrists(c):
+    """How many wrists have a servo of their own. The trials turn them, so their current is among that of the servos."""
+    return list(c["wrists"].values()).count("turn") if c["body"] == "drawn" else 0
+
+
 def servos(c):
     return Counter({s: n for s, n in Counter(size.servo_of(c, j) for j, (n, _) in size.joints_of(c).items() for _ in range(n)).items()})
+
+
+def small_stall():
+    """What a blocked servo of a hand or a wrist takes in A."""
+    import geared
+    return geared.wrist_servo()["motor"]["stall_a"]
 
 
 def rail(c):
@@ -112,7 +123,7 @@ def needs(c, runs):
     burst = BOOK["burst_ms"]
     return dict(trials=len(runs), servos=dict(mean=float(np.mean([r["amps"]["mean"] for r in runs])), busy=drawn("busy"), peak=drawn("peak"), surge=drawn("surge"), busy_in=label(top("busy")), peak_in=label(top("peak")), upright=float(max(upright, default=0.))),
                 loads=other, long_a=drawn("busy")*spare+typical, peak_a=drawn("peak")*spare+peak,
-                stalled_a=sum(n*size.SERVOS[s]["motor"]["stall_a"] for s, n in servos(c).items())+hands(c)[0]*hands(c)[1].get("jammed", 0),
+                stalled_a=sum(n*size.SERVOS[s]["motor"]["stall_a"] for s, n in servos(c).items())+hands(c)[0]*hands(c)[1].get("jammed", 0)+(wrists(c)*small_stall() if wrists(c) else 0),
                 buffer_uF=1e6*max(0., drawn("surge")-drawn("peak"))*burst["value"]*1e-3/burst["dip_v"], volts=rail(c))
 
 
@@ -217,7 +228,7 @@ def tell(c, found):
     if not found["need"]:
         return print(f"{c['name']}: {says(found)}")
     n, s = found["need"], found["need"]["servos"]
-    print(f"{c['name']}: {sum(servos(c).values())} servos ({', '.join(f'{k} {v}' for v, k in servos(c).items())}) on one {n['volts']:g} V line, {c['battery_cells']} cells in a row, {pack_g(c):g} g\n")
+    print(f"{c['name']}: {sum(servos(c).values())} servos ({', '.join(f'{k} {v}' for v, k in servos(c).items())}){f' and {wrists(c)} small ones in the wrists' if wrists(c) else ''} on one {n['volts']:g} V line, {c['battery_cells']} cells in a row, {pack_g(c):g} g\n")
     print(f"{'':46} {'for seconds':>12} {'at most':>9}   where from")
     print(f"{'servos, in ' + str(n['trials']) + ' trials':46} {s['busy']:10.2f} A {s['peak']:7.2f} A   simulated: {s['busy_in']}; {s['peak_in']}")
     spare = BOOK["servo_spare"]["value"]-1

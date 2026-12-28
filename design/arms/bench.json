@@ -1,0 +1,4346 @@
+{
+ "note": "Simulated, nothing here was measured. joints is written by engine/character/arm_bench.py --write",
+ "joints": [
+  {
+   "test": "carry",
+   "prop": "rod",
+   "friction": null,
+   "slip_mm": 1.55,
+   "tilt_deg": 6.9,
+   "contacts": 3,
+   "only_the_hand": true,
+   "lift": 1.0,
+   "kept": true,
+   "turn_off_deg": 2.61,
+   "fast": {
+    "slip_mm": 4.7,
+    "tilt_deg": 21.6,
+    "kept": false
+   },
+   "ok": true
+  },
+  {
+   "test": "carry",
+   "prop": "handle",
+   "friction": null,
+   "slip_mm": 0.75,
+   "tilt_deg": 1.5,
+   "contacts": 3,
+   "only_the_hand": true,
+   "lift": 1.0,
+   "kept": true,
+   "turn_off_deg": 2.37,
+   "fast": {
+    "slip_mm": 1.26,
+    "tilt_deg": 5.0,
+    "kept": true
+   },
+   "ok": true
+  },
+  {
+   "test": "carry",
+   "prop": "thin_rod",
+   "friction": 0.4,
+   "slip_mm": 0.86,
+   "tilt_deg": 0.1,
+   "contacts": 3,
+   "only_the_hand": true,
+   "lift": 1.0,
+   "kept": true,
+   "turn_off_deg": 2.32,
+   "fast": {
+    "slip_mm": 1.03,
+    "tilt_deg": 3.9,
+    "kept": true
+   },
+   "ok": true
+  },
+  {
+   "test": "carry",
+   "prop": "rod",
+   "friction": 0.3,
+   "slip_mm": 100.0,
+   "tilt_deg": 89.9,
+   "contacts": 0,
+   "only_the_hand": true,
+   "lift": 0.56,
+   "kept": false,
+   "turn_off_deg": 2.19,
+   "fast": {
+    "slip_mm": 100.0,
+    "tilt_deg": 90.0,
+    "kept": false
+   },
+   "ok": false
+  },
+  {
+   "test": "carry",
+   "prop": "ball",
+   "friction": null,
+   "slip_mm": 100.0,
+   "tilt_deg": 89.9,
+   "contacts": 0,
+   "only_the_hand": true,
+   "lift": 0.0,
+   "kept": false,
+   "turn_off_deg": 2.19,
+   "fast": {
+    "slip_mm": 100.0,
+    "tilt_deg": 89.3,
+    "kept": false
+   },
+   "ok": false
+  },
+  {
+   "test": "carry",
+   "prop": "block",
+   "friction": 0.3,
+   "slip_mm": 100.0,
+   "tilt_deg": 89.6,
+   "contacts": 0,
+   "only_the_hand": true,
+   "lift": 0.54,
+   "kept": false,
+   "turn_off_deg": 2.19,
+   "fast": {
+    "slip_mm": 100.0,
+    "tilt_deg": 89.9,
+    "kept": false
+   },
+   "ok": false
+  },
+  {
+   "test": "fetch",
+   "prop": "rod",
+   "friction": null,
+   "slip_mm": 0.81,
+   "tilt_deg": 3.8,
+   "contacts": 3,
+   "only_the_hand": true,
+   "lift": 1.0,
+   "kept": true,
+   "released": true,
+   "on_the_posts": true,
+   "placed_mm": 2.8,
+   "posts": [
+    [
+     [
+      50.77,
+      108.23,
+      -62.33
+     ],
+     [
+      9.0,
+      2.0,
+      10.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      53.12,
+      118.46,
+      -50.83
+     ],
+     [
+      1.2,
+      2.0,
+      3.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      48.42,
+      97.99,
+      -50.83
+     ],
+     [
+      1.2,
+      2.0,
+      3.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      105.3,
+      95.72,
+      -64.84
+     ],
+     [
+      9.0,
+      2.0,
+      10.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      107.65,
+      105.95,
+      -53.34
+     ],
+     [
+      1.2,
+      2.0,
+      3.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      102.95,
+      85.49,
+      -53.34
+     ],
+     [
+      1.2,
+      2.0,
+      3.0
+     ],
+     1.3454
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "test": "fetch",
+   "prop": "thin_rod",
+   "friction": 0.4,
+   "slip_mm": 0.54,
+   "tilt_deg": 0.5,
+   "contacts": 3,
+   "only_the_hand": true,
+   "lift": 1.0,
+   "kept": true,
+   "released": true,
+   "on_the_posts": true,
+   "placed_mm": 2.5,
+   "posts": [
+    [
+     [
+      50.24,
+      105.44,
+      -57.38
+     ],
+     [
+      9.0,
+      2.0,
+      10.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      52.03,
+      113.24,
+      -45.88
+     ],
+     [
+      1.2,
+      2.0,
+      3.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      48.46,
+      97.64,
+      -45.88
+     ],
+     [
+      1.2,
+      2.0,
+      3.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      104.77,
+      92.93,
+      -59.88
+     ],
+     [
+      9.0,
+      2.0,
+      10.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      106.56,
+      100.73,
+      -48.38
+     ],
+     [
+      1.2,
+      2.0,
+      3.0
+     ],
+     1.3454
+    ],
+    [
+     [
+      102.98,
+      85.14,
+      -48.38
+     ],
+     [
+      1.2,
+      2.0,
+      3.0
+     ],
+     1.3454
+    ]
+   ],
+   "ok": true
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "pose": "hanging",
+   "gives": {
+    "front": {
+     "deg": 0.508,
+     "mm": 0.86
+    },
+    "side": {
+     "deg": 0.0,
+     "mm": 0.01
+    },
+    "elbow": {
+     "deg": 0.003,
+     "mm": 0.84
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "pose": "level to the front",
+   "gives": {
+    "front": {
+     "deg": 0.01,
+     "mm": 0.03
+    },
+    "side": {
+     "deg": 0.0,
+     "mm": 0.0
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.01
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "pose": "level to the side",
+   "gives": {
+    "side": {
+     "deg": 0.0,
+     "mm": 0.0
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.0
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "pose": "forearm up",
+   "gives": {
+    "front": {
+     "deg": 0.017,
+     "mm": 0.02
+    },
+    "side": {
+     "deg": 0.004,
+     "mm": 0.01
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.0
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false
+   },
+   "pose": "hanging",
+   "gives": {
+    "front": {
+     "deg": 0.506,
+     "mm": 0.93
+    },
+    "side": {
+     "deg": 0.003,
+     "mm": 0.22
+    },
+    "elbow": {
+     "deg": 0.072,
+     "mm": 0.93
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false
+   },
+   "pose": "level to the front",
+   "gives": {
+    "front": {
+     "deg": 0.012,
+     "mm": 0.02
+    },
+    "side": {
+     "deg": 1.42,
+     "mm": 2.73
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.01
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false
+   },
+   "pose": "level to the side",
+   "gives": {
+    "side": {
+     "deg": 0.001,
+     "mm": 0.0
+    },
+    "elbow": {
+     "deg": 0.693,
+     "mm": 0.63
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false
+   },
+   "pose": "forearm up",
+   "gives": {
+    "front": {
+     "deg": 0.017,
+     "mm": 0.03
+    },
+    "side": {
+     "deg": 0.012,
+     "mm": 0.01
+    },
+    "elbow": {
+     "deg": 0.004,
+     "mm": 0.01
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "play_mm": 0.25
+   },
+   "pose": "hanging",
+   "gives": {
+    "front": {
+     "deg": 0.508,
+     "mm": 0.86
+    },
+    "side": {
+     "deg": 0.0,
+     "mm": 0.01
+    },
+    "elbow": {
+     "deg": 0.003,
+     "mm": 0.87
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "play_mm": 0.25
+   },
+   "pose": "level to the front",
+   "gives": {
+    "front": {
+     "deg": 0.01,
+     "mm": 0.03
+    },
+    "side": {
+     "deg": 0.0,
+     "mm": 0.0
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.01
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "play_mm": 0.25
+   },
+   "pose": "level to the side",
+   "gives": {
+    "side": {
+     "deg": 0.0,
+     "mm": 0.0
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.0
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "play_mm": 0.25
+   },
+   "pose": "forearm up",
+   "gives": {
+    "front": {
+     "deg": 0.017,
+     "mm": 0.02
+    },
+    "side": {
+     "deg": 0.004,
+     "mm": 0.01
+    },
+    "elbow": {
+     "deg": 0.007,
+     "mm": 0.01
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false,
+    "play_mm": 0.25
+   },
+   "pose": "hanging",
+   "gives": {
+    "front": {
+     "deg": 0.429,
+     "mm": 0.74
+    },
+    "side": {
+     "deg": 0.002,
+     "mm": 0.13
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.75
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false,
+    "play_mm": 0.25
+   },
+   "pose": "level to the front",
+   "gives": {
+    "front": {
+     "deg": 0.007,
+     "mm": 0.01
+    },
+    "side": {
+     "deg": 2.396,
+     "mm": 4.61
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.02
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false,
+    "play_mm": 0.25
+   },
+   "pose": "level to the side",
+   "gives": {
+    "side": {
+     "deg": 0.001,
+     "mm": 0.0
+    },
+    "elbow": {
+     "deg": 1.168,
+     "mm": 1.06
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false,
+    "play_mm": 0.25
+   },
+   "pose": "forearm up",
+   "gives": {
+    "front": {
+     "deg": 0.018,
+     "mm": 0.03
+    },
+    "side": {
+     "deg": 0.0,
+     "mm": 0.01
+    },
+    "elbow": {
+     "deg": 0.004,
+     "mm": 0.01
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "pose": "hanging",
+   "gives": {
+    "front": {
+     "deg": 0.0,
+     "mm": 0.02
+    },
+    "side": {
+     "deg": 0.015,
+     "mm": 0.03
+    },
+    "elbow": {
+     "deg": 0.001,
+     "mm": 0.0
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "pose": "level to the front",
+   "gives": {
+    "front": {
+     "deg": 0.006,
+     "mm": 0.01
+    },
+    "side": {
+     "deg": 0.525,
+     "mm": 1.01
+    },
+    "elbow": {
+     "deg": 0.0,
+     "mm": 0.01
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "pose": "level to the side",
+   "gives": {
+    "side": {
+     "deg": 0.007,
+     "mm": 0.01
+    },
+    "elbow": {
+     "deg": 0.254,
+     "mm": 0.24
+    }
+   }
+  },
+  {
+   "test": "play",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "pose": "forearm up",
+   "gives": {
+    "front": {
+     "deg": 0.012,
+     "mm": 0.02
+    },
+    "side": {
+     "deg": 0.009,
+     "mm": 0.02
+    },
+    "elbow": {
+     "deg": 0.005,
+     "mm": 0.01
+    }
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "case": null,
+   "hz": 0.6,
+   "off_mm": 4.46,
+   "most_mm": 7.75,
+   "wander_mm": 3.75,
+   "rms_deg": {
+    "front": 1.93,
+    "side": 1.35,
+    "elbow": 2.03,
+    "turn": 1.81
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false
+   },
+   "case": null,
+   "hz": 0.6,
+   "off_mm": 5.09,
+   "most_mm": 8.82,
+   "wander_mm": 3.79,
+   "rms_deg": {
+    "front": 1.94,
+    "side": 1.69,
+    "elbow": 2.21,
+    "turn": 1.81
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "play_mm": 0.25
+   },
+   "case": null,
+   "hz": 0.6,
+   "off_mm": 4.46,
+   "most_mm": 7.75,
+   "wander_mm": 3.75,
+   "rms_deg": {
+    "front": 1.93,
+    "side": 1.35,
+    "elbow": 2.03,
+    "turn": 2.64
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "efficiency": 0.8
+   },
+   "case": null,
+   "hz": 0.6,
+   "off_mm": 4.56,
+   "most_mm": 7.96,
+   "wander_mm": 3.8,
+   "rms_deg": {
+    "front": 1.93,
+    "side": 1.41,
+    "elbow": 2.08,
+    "turn": 1.81
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "case": null,
+   "hz": 0.6,
+   "off_mm": 4.44,
+   "most_mm": 7.74,
+   "wander_mm": 3.68,
+   "rms_deg": {
+    "front": 1.94,
+    "side": 1.35,
+    "elbow": 2.02
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "case": "weak supply",
+   "hz": 0.6,
+   "off_mm": 5.15,
+   "most_mm": 8.99,
+   "wander_mm": 4.29,
+   "rms_deg": {
+    "front": 2.23,
+    "side": 1.56,
+    "elbow": 2.32,
+    "turn": 1.81
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "case": "worn",
+   "hz": 0.6,
+   "off_mm": 5.48,
+   "most_mm": 9.29,
+   "wander_mm": 3.84,
+   "rms_deg": {
+    "front": 2.27,
+    "side": 1.61,
+    "elbow": 2.2,
+    "turn": 3.31
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "case": "soft servo",
+   "hz": 0.6,
+   "off_mm": 7.75,
+   "most_mm": 13.8,
+   "wander_mm": 6.29,
+   "rms_deg": {
+    "front": 3.33,
+    "side": 2.36,
+    "elbow": 3.41,
+    "turn": 1.81
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "case": "weak supply",
+   "hz": 0.6,
+   "off_mm": 5.08,
+   "most_mm": 8.87,
+   "wander_mm": 4.2,
+   "rms_deg": {
+    "front": 2.23,
+    "side": 1.54,
+    "elbow": 2.3
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "case": "worn",
+   "hz": 0.6,
+   "off_mm": 5.43,
+   "most_mm": 9.24,
+   "wander_mm": 3.77,
+   "rms_deg": {
+    "front": 2.27,
+    "side": 1.6,
+    "elbow": 2.21
+   }
+  },
+  {
+   "test": "circle",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "case": "soft servo",
+   "hz": 0.6,
+   "off_mm": 7.5,
+   "most_mm": 13.33,
+   "wander_mm": 6.15,
+   "rms_deg": {
+    "front": 3.33,
+    "side": 2.27,
+    "elbow": 3.34
+   }
+  },
+  {
+   "test": "steps",
+   "config": [
+    "articulate"
+   ],
+   "seconds": 0.3,
+   "joints": {
+    "front": {
+     "takes_s": 0.47,
+     "behind_deg": 7.7,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.86
+    },
+    "side": {
+     "takes_s": 0.57,
+     "behind_deg": 6.1,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 1.01
+    },
+    "elbow": {
+     "takes_s": 0.59,
+     "behind_deg": 7.3,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.65
+    },
+    "turn": {
+     "takes_s": 0.56,
+     "behind_deg": 10.2,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.7
+    }
+   }
+  },
+  {
+   "test": "steps",
+   "config": [
+    "articulate"
+   ],
+   "seconds": 0.6,
+   "joints": {
+    "front": {
+     "takes_s": 0.6,
+     "behind_deg": 6.2,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 1.04
+    },
+    "side": {
+     "takes_s": 0.6,
+     "behind_deg": 5.9,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 1.05
+    },
+    "elbow": {
+     "takes_s": 0.6,
+     "behind_deg": 6.9,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.66
+    },
+    "turn": {
+     "takes_s": 0.6,
+     "behind_deg": 9.7,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.75
+    }
+   }
+  },
+  {
+   "test": "steps",
+   "config": [
+    "articulate"
+   ],
+   "seconds": 1.2,
+   "joints": {
+    "front": {
+     "takes_s": 1.2,
+     "behind_deg": 3.8,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 1.19
+    },
+    "side": {
+     "takes_s": 1.2,
+     "behind_deg": 3.7,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 1.25
+    },
+    "elbow": {
+     "takes_s": 1.2,
+     "behind_deg": 3.8,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.8
+    },
+    "turn": {
+     "takes_s": 1.2,
+     "behind_deg": 5.9,
+     "over_deg": 0.0,
+     "quiet_s": 0.06,
+     "there_and_back_differ_deg": 0.85
+    }
+   }
+  },
+  {
+   "test": "steps",
+   "config": [
+    "expressive"
+   ],
+   "seconds": 0.3,
+   "joints": {
+    "front": {
+     "takes_s": 0.47,
+     "behind_deg": 7.8,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.82
+    },
+    "side": {
+     "takes_s": 0.57,
+     "behind_deg": 6.1,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.93
+    },
+    "elbow": {
+     "takes_s": 0.59,
+     "behind_deg": 7.0,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.48
+    }
+   }
+  },
+  {
+   "test": "steps",
+   "config": [
+    "expressive"
+   ],
+   "seconds": 0.6,
+   "joints": {
+    "front": {
+     "takes_s": 0.6,
+     "behind_deg": 6.2,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 1.0
+    },
+    "side": {
+     "takes_s": 0.6,
+     "behind_deg": 5.8,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.95
+    },
+    "elbow": {
+     "takes_s": 0.6,
+     "behind_deg": 6.8,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.49
+    }
+   }
+  },
+  {
+   "test": "steps",
+   "config": [
+    "expressive"
+   ],
+   "seconds": 1.2,
+   "joints": {
+    "front": {
+     "takes_s": 1.2,
+     "behind_deg": 3.9,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 1.16
+    },
+    "side": {
+     "takes_s": 1.2,
+     "behind_deg": 3.7,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 1.11
+    },
+    "elbow": {
+     "takes_s": 1.2,
+     "behind_deg": 3.8,
+     "over_deg": 0.0,
+     "quiet_s": 0.0,
+     "there_and_back_differ_deg": 0.6
+    }
+   }
+  },
+  {
+   "test": "hold",
+   "config": [
+    "articulate"
+   ],
+   "pose": "hanging",
+   "load_g": 0,
+   "joints": {
+    "front": {
+     "simulated": -0.2,
+     "on_paper": -0.2,
+     "off_deg": 0.25
+    },
+    "side": {
+     "simulated": 29.1,
+     "on_paper": 30.0,
+     "off_deg": -0.78
+    },
+    "elbow": {
+     "simulated": 4.3,
+     "on_paper": 4.4,
+     "off_deg": -0.39
+    },
+    "turn": {
+     "simulated": 0.1,
+     "on_paper": 0.2,
+     "off_deg": -1.51
+    }
+   },
+   "most_apart_mNm": 0.9
+  },
+  {
+   "test": "hold",
+   "config": [
+    "articulate"
+   ],
+   "pose": "hanging",
+   "load_g": 20,
+   "joints": {
+    "front": {
+     "simulated": 0.5,
+     "on_paper": 1.0,
+     "off_deg": -0.25
+    },
+    "side": {
+     "simulated": 39.1,
+     "on_paper": 40.3,
+     "off_deg": -1.02
+    },
+    "elbow": {
+     "simulated": 4.7,
+     "on_paper": 4.9,
+     "off_deg": -0.39
+    },
+    "turn": {
+     "simulated": 0.1,
+     "on_paper": 0.2,
+     "off_deg": -1.51
+    }
+   },
+   "most_apart_mNm": 1.2
+  },
+  {
+   "test": "hold",
+   "config": [
+    "articulate"
+   ],
+   "pose": "level to the front",
+   "load_g": 0,
+   "joints": {
+    "front": {
+     "simulated": 47.0,
+     "on_paper": 47.3,
+     "off_deg": -1.29
+    },
+    "side": {
+     "simulated": 2.7,
+     "on_paper": 1.9,
+     "off_deg": -0.28
+    },
+    "elbow": {
+     "simulated": 17.5,
+     "on_paper": 17.8,
+     "off_deg": -0.58
+    },
+    "turn": {
+     "simulated": 0.7,
+     "on_paper": 0.7,
+     "off_deg": -1.64
+    }
+   },
+   "most_apart_mNm": 0.8
+  },
+  {
+   "test": "hold",
+   "config": [
+    "articulate"
+   ],
+   "pose": "level to the front",
+   "load_g": 20,
+   "joints": {
+    "front": {
+     "simulated": 66.2,
+     "on_paper": 66.4,
+     "off_deg": -1.87
+    },
+    "side": {
+     "simulated": 3.2,
+     "on_paper": 1.9,
+     "off_deg": -0.28
+    },
+    "elbow": {
+     "simulated": 27.7,
+     "on_paper": 27.9,
+     "off_deg": -0.66
+    },
+    "turn": {
+     "simulated": 0.7,
+     "on_paper": 0.7,
+     "off_deg": -1.64
+    }
+   },
+   "most_apart_mNm": 1.3
+  },
+  {
+   "test": "hold",
+   "config": [
+    "articulate"
+   ],
+   "pose": "level to the side",
+   "load_g": 0,
+   "joints": {
+    "front": {
+     "simulated": -0.8,
+     "on_paper": -0.7,
+     "off_deg": 0.25
+    },
+    "side": {
+     "simulated": 57.6,
+     "on_paper": 58.1,
+     "off_deg": -1.49
+    },
+    "elbow": {
+     "simulated": 4.7,
+     "on_paper": 4.8,
+     "off_deg": -0.41
+    },
+    "turn": {
+     "simulated": 0.1,
+     "on_paper": 0.1,
+     "off_deg": -1.49
+    }
+   },
+   "most_apart_mNm": 0.5
+  },
+  {
+   "test": "hold",
+   "config": [
+    "articulate"
+   ],
+   "pose": "level to the side",
+   "load_g": 20,
+   "joints": {
+    "front": {
+     "simulated": -0.0,
+     "on_paper": 0.2,
+     "off_deg": 0.23
+    },
+    "side": {
+     "simulated": 79.4,
+     "on_paper": 79.8,
+     "off_deg": -2.2
+    },
+    "elbow": {
+     "simulated": 4.8,
+     "on_paper": 4.8,
+     "off_deg": -0.42
+    },
+    "turn": {
+     "simulated": 0.1,
+     "on_paper": 0.1,
+     "off_deg": -1.49
+    }
+   },
+   "most_apart_mNm": 0.4
+  },
+  {
+   "test": "hold",
+   "config": [
+    "articulate"
+   ],
+   "pose": "forearm up",
+   "load_g": 0,
+   "joints": {
+    "front": {
+     "simulated": 23.5,
+     "on_paper": 24.0,
+     "off_deg": -0.66
+    },
+    "side": {
+     "simulated": 21.9,
+     "on_paper": 22.5,
+     "off_deg": -0.65
+    },
+    "elbow": {
+     "simulated": 17.8,
+     "on_paper": 17.4,
+     "off_deg": -0.59
+    },
+    "turn": {
+     "simulated": 0.5,
+     "on_paper": 0.5,
+     "off_deg": -1.6
+    }
+   },
+   "most_apart_mNm": 0.6
+  },
+  {
+   "test": "hold",
+   "config": [
+    "articulate"
+   ],
+   "pose": "forearm up",
+   "load_g": 20,
+   "joints": {
+    "front": {
+     "simulated": 35.7,
+     "on_paper": 36.4,
+     "off_deg": -1.01
+    },
+    "side": {
+     "simulated": 26.5,
+     "on_paper": 27.1,
+     "off_deg": -0.72
+    },
+    "elbow": {
+     "simulated": 25.1,
+     "on_paper": 25.0,
+     "off_deg": -0.66
+    },
+    "turn": {
+     "simulated": 0.5,
+     "on_paper": 0.5,
+     "off_deg": -1.61
+    }
+   },
+   "most_apart_mNm": 0.7
+  },
+  {
+   "test": "hold",
+   "config": [
+    "expressive"
+   ],
+   "pose": "hanging",
+   "load_g": 0,
+   "joints": {
+    "front": {
+     "simulated": 1.8,
+     "on_paper": 1.9,
+     "off_deg": -0.27
+    },
+    "side": {
+     "simulated": 22.0,
+     "on_paper": 22.7,
+     "off_deg": -0.62
+    },
+    "elbow": {
+     "simulated": 2.2,
+     "on_paper": 2.1,
+     "off_deg": -0.26
+    }
+   },
+   "most_apart_mNm": 0.7
+  },
+  {
+   "test": "hold",
+   "config": [
+    "expressive"
+   ],
+   "pose": "hanging",
+   "load_g": 20,
+   "joints": {
+    "front": {
+     "simulated": 3.3,
+     "on_paper": 3.8,
+     "off_deg": -0.29
+    },
+    "side": {
+     "simulated": 30.6,
+     "on_paper": 31.7,
+     "off_deg": -0.87
+    },
+    "elbow": {
+     "simulated": 3.6,
+     "on_paper": 3.8,
+     "off_deg": -0.27
+    }
+   },
+   "most_apart_mNm": 1.1
+  },
+  {
+   "test": "hold",
+   "config": [
+    "expressive"
+   ],
+   "pose": "level to the front",
+   "load_g": 0,
+   "joints": {
+    "front": {
+     "simulated": 47.7,
+     "on_paper": 47.9,
+     "off_deg": -1.29
+    },
+    "side": {
+     "simulated": 0.6,
+     "on_paper": 0.0,
+     "off_deg": -0.24
+    },
+    "elbow": {
+     "simulated": 13.9,
+     "on_paper": 14.0,
+     "off_deg": -0.4
+    }
+   },
+   "most_apart_mNm": 0.6
+  },
+  {
+   "test": "hold",
+   "config": [
+    "expressive"
+   ],
+   "pose": "level to the front",
+   "load_g": 20,
+   "joints": {
+    "front": {
+     "simulated": 66.9,
+     "on_paper": 67.4,
+     "off_deg": -1.89
+    },
+    "side": {
+     "simulated": 1.0,
+     "on_paper": 0.0,
+     "off_deg": -0.25
+    },
+    "elbow": {
+     "simulated": 24.4,
+     "on_paper": 24.7,
+     "off_deg": -0.68
+    }
+   },
+   "most_apart_mNm": 1.0
+  },
+  {
+   "test": "hold",
+   "config": [
+    "expressive"
+   ],
+   "pose": "level to the side",
+   "load_g": 0,
+   "joints": {
+    "front": {
+     "simulated": 1.6,
+     "on_paper": 1.4,
+     "off_deg": -0.26
+    },
+    "side": {
+     "simulated": 52.0,
+     "on_paper": 51.9,
+     "off_deg": -1.4
+    },
+    "elbow": {
+     "simulated": -0.0,
+     "on_paper": 0.0,
+     "off_deg": 0.23
+    }
+   },
+   "most_apart_mNm": 0.2
+  },
+  {
+   "test": "hold",
+   "config": [
+    "expressive"
+   ],
+   "pose": "level to the side",
+   "load_g": 20,
+   "joints": {
+    "front": {
+     "simulated": 2.8,
+     "on_paper": 2.9,
+     "off_deg": -0.27
+    },
+    "side": {
+     "simulated": 73.1,
+     "on_paper": 73.4,
+     "off_deg": -2.06
+    },
+    "elbow": {
+     "simulated": 0.0,
+     "on_paper": 0.0,
+     "off_deg": -0.15
+    }
+   },
+   "most_apart_mNm": 0.3
+  },
+  {
+   "test": "hold",
+   "config": [
+    "expressive"
+   ],
+   "pose": "forearm up",
+   "load_g": 0,
+   "joints": {
+    "front": {
+     "simulated": 23.5,
+     "on_paper": 22.7,
+     "off_deg": -0.6
+    },
+    "side": {
+     "simulated": 13.6,
+     "on_paper": 13.9,
+     "off_deg": -0.41
+    },
+    "elbow": {
+     "simulated": 10.3,
+     "on_paper": 9.8,
+     "off_deg": -0.34
+    }
+   },
+   "most_apart_mNm": 0.8
+  },
+  {
+   "test": "hold",
+   "config": [
+    "expressive"
+   ],
+   "pose": "forearm up",
+   "load_g": 20,
+   "joints": {
+    "front": {
+     "simulated": 34.5,
+     "on_paper": 34.5,
+     "off_deg": -0.92
+    },
+    "side": {
+     "simulated": 16.4,
+     "on_paper": 16.7,
+     "off_deg": -0.46
+    },
+    "elbow": {
+     "simulated": 17.4,
+     "on_paper": 17.1,
+     "off_deg": -0.47
+    }
+   },
+   "most_apart_mNm": 0.3
+  },
+  {
+   "test": "gesture",
+   "says": "opens, points and relaxes while the wrist turns 270 deg",
+   "turn_off_deg": 2.16,
+   "other_joints_deg": 0.16,
+   "palm_from_up_deg": 7.6,
+   "fingers_differ_deg": 0.4,
+   "ok": true
+  },
+  {
+   "test": "power off",
+   "config": [
+    "articulate"
+   ],
+   "change": {},
+   "down_s": 0.22,
+   "top_mm_s": 959,
+   "ends_at_deg": 9.0
+  },
+  {
+   "test": "power off",
+   "config": [
+    "articulate"
+   ],
+   "change": {
+    "springs": false
+   },
+   "down_s": 0.23,
+   "top_mm_s": 916,
+   "ends_at_deg": 9.5
+  },
+  {
+   "test": "power off",
+   "config": [
+    "expressive"
+   ],
+   "change": {},
+   "down_s": 0.24,
+   "top_mm_s": 832,
+   "ends_at_deg": 17.0
+  },
+  {
+   "test": "fault",
+   "fault": "wrong zero",
+   "noticed": true,
+   "says": "The right side reports 130 deg and can only be between 9 and 110. Its zero is wrong, or its horn sits on another tooth. Calibrate it before it moves",
+   "moved_deg": 0.0
+  },
+  {
+   "test": "fault",
+   "fault": "blocked elbow",
+   "noticed": true,
+   "after_s": 0.82,
+   "says": "elbow is 49 deg from where it should be. Something holds it, or a gear slips",
+   "push_mNm": 167.4,
+   "knock_deg_s": 232,
+   "knock_when_off": false,
+   "later_mNm": 14.5,
+   "moved_deg": 50.6,
+   "refuses_until_cleared": true
+  },
+  {
+   "test": "fault",
+   "fault": "servo runs backward",
+   "noticed": true,
+   "after_s": 0.2,
+   "says": "elbow runs the wrong way. Its servo is off. It is either turned in the calibration or has lost its zero",
+   "push_mNm": 135.1,
+   "knock_deg_s": 242,
+   "knock_when_off": false,
+   "later_mNm": 0.0,
+   "moved_deg": 9.9,
+   "refuses_until_cleared": true
+  },
+  {
+   "test": "fault",
+   "fault": "elbow falls silent",
+   "noticed": true,
+   "after_s": 0.3,
+   "says": "elbow has not answered for 0.3 s",
+   "push_mNm": 7.5,
+   "knock_deg_s": 0,
+   "knock_when_off": false,
+   "later_mNm": 7.5,
+   "moved_deg": 14.1,
+   "refuses_until_cleared": true
+  },
+  {
+   "test": "fault",
+   "fault": "blocked wrist",
+   "noticed": true,
+   "after_s": 0.8,
+   "says": "the wrist is blocked. Its pulses are off",
+   "push_mNm": 36.9,
+   "knock_deg_s": 220,
+   "knock_when_off": false,
+   "later_mNm": 0.2,
+   "moved_deg": 21.8,
+   "refuses_until_cleared": true
+  }
+ ],
+ "reach": [
+  {
+   "config": "character",
+   "poses": 4992,
+   "free_share": 84.9,
+   "litres": 1.56,
+   "front_litres": 0.67,
+   "faces": {
+    "up": 0.0,
+    "down": 14.4,
+    "person": 13.8,
+    "middle": 0.0
+   },
+   "faces_in_front": {
+    "up": 0.0,
+    "down": 14.3,
+    "person": 0.0,
+    "middle": 0.0
+   },
+   "all_four": 0.0,
+   "ways": 5.3,
+   "ways_in_front": 5.0
+  },
+  {
+   "config": "expressive",
+   "poses": 4992,
+   "free_share": 80.9,
+   "litres": 1.5,
+   "front_litres": 0.65,
+   "faces": {
+    "up": 0.0,
+    "down": 14.9,
+    "person": 13.3,
+    "middle": 0.0
+   },
+   "faces_in_front": {
+    "up": 0.0,
+    "down": 14.8,
+    "person": 0.0,
+    "middle": 0.0
+   },
+   "all_four": 0.0,
+   "ways": 5.3,
+   "ways_in_front": 5.0
+  },
+  {
+   "config": "articulate",
+   "poses": 74256,
+   "free_share": 90.8,
+   "litres": 1.98,
+   "front_litres": 0.84,
+   "faces": {
+    "up": 17.0,
+    "down": 33.6,
+    "person": 32.4,
+    "middle": 55.5
+   },
+   "faces_in_front": {
+    "up": 27.6,
+    "down": 55.2,
+    "person": 19.0,
+    "middle": 75.2
+   },
+   "all_four": 0.0,
+   "ways": 26.7,
+   "ways_in_front": 27.7
+  }
+ ],
+ "scenes": [
+  {
+   "scene": "rest",
+   "config": [
+    "character"
+   ],
+   "ok": false,
+   "gates": {
+    "hang_deg": false,
+    "body_gap_mm": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.327,
+    "settle_s": 0.0,
+    "head_gap_mm": 20.284,
+    "body_gap_mm": 0.805,
+    "closest": {
+     "head": "left upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.376,
+    "supply_a": 0.162,
+    "rated_torque": 0.274,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 0.946,
+    "hang_deg": 23.671
+   }
+  },
+  {
+   "scene": "greet",
+   "config": [
+    "character"
+   ],
+   "ok": false,
+   "gates": {
+    "joint_rms_deg": true,
+    "wrist_rms_deg": null,
+    "head_gap_mm": true,
+    "palm_turn_deg": false,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true,
+    "can": false
+   },
+   "numbers": {
+    "joint_rms_deg": 0.369,
+    "settle_s": 0.0,
+    "head_gap_mm": 1.625,
+    "body_gap_mm": 0.805,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.459,
+    "supply_a": 0.219,
+    "rated_torque": 0.272,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 2.428,
+    "palm_turn_deg": 25.817
+   },
+   "lacks": "The right arm (fork, wrist fixed) cannot take this pose: it has no wrist that turns. It can take rest"
+  },
+  {
+   "scene": "point",
+   "config": [
+    "character"
+   ],
+   "ok": false,
+   "gates": {
+    "aim_deg": false,
+    "joint_rms_deg": true,
+    "body_gap_mm": false,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.521,
+    "settle_s": 0.0,
+    "head_gap_mm": 5.794,
+    "body_gap_mm": -0.019,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right elbow drive and torso hips"
+    },
+    "touched": [],
+    "lean_deg": 0.512,
+    "supply_a": 0.178,
+    "rated_torque": 0.263,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.805,
+    "aim_deg": 9.248
+   }
+  },
+  {
+   "scene": "present",
+   "config": [
+    "character"
+   ],
+   "ok": false,
+   "gates": {
+    "palm_turn_deg": false,
+    "wrist_rms_deg": null,
+    "other_joint_deg": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true,
+    "can": false
+   },
+   "numbers": {
+    "joint_rms_deg": 0.44,
+    "settle_s": 0.0,
+    "head_gap_mm": 9.691,
+    "body_gap_mm": -0.061,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right elbow drive and torso hips"
+    },
+    "touched": [],
+    "lean_deg": 0.493,
+    "supply_a": 0.175,
+    "rated_torque": 0.263,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.89,
+    "palm_turn_deg": 103.05,
+    "other_joint_deg": 0.23
+   },
+   "lacks": "The right arm (fork, wrist fixed) cannot take this pose: its side turns from 17 to 110 deg and would have to go to 10. It can take rest"
+  },
+  {
+   "scene": "fetch",
+   "config": [
+    "character"
+   ],
+   "ok": false,
+   "gates": {
+    "nothing_touched": false,
+    "rated_torque": true,
+    "stands": true,
+    "can": false
+   },
+   "numbers": {
+    "joint_rms_deg": 0.385,
+    "settle_s": 0.0,
+    "head_gap_mm": 5.209,
+    "body_gap_mm": -0.342,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right elbow drive and torso hips"
+    },
+    "touched": [
+     "torso hips and right forearm"
+    ],
+    "lean_deg": 0.537,
+    "supply_a": 0.191,
+    "rated_torque": 0.263,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.906
+   },
+   "lacks": "The right arm (fork, wrist fixed) cannot take this pose: its side turns from 17 to 110 deg and would have to go to 15. It can take rest"
+  },
+  {
+   "scene": "offer",
+   "config": [
+    "character"
+   ],
+   "ok": true,
+   "gates": {
+    "palm_off_mm": true,
+    "joint_rms_deg": true,
+    "body_gap_mm": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.571,
+    "settle_s": 0.0,
+    "head_gap_mm": 5.769,
+    "body_gap_mm": 1.061,
+    "closest": {
+     "head": "left upper arm and head left lock",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 1.315,
+    "supply_a": 0.265,
+    "rated_torque": 0.286,
+    "rated_joint": "left_ankle_pitch",
+    "palm_off_mm": 1.664
+   }
+  },
+  {
+   "scene": "rest",
+   "config": [
+    "expressive"
+   ],
+   "ok": false,
+   "gates": {
+    "hang_deg": false,
+    "body_gap_mm": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.357,
+    "settle_s": 0.0,
+    "head_gap_mm": 20.264,
+    "body_gap_mm": 0.786,
+    "closest": {
+     "head": "left upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.407,
+    "supply_a": 0.163,
+    "rated_torque": 0.261,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 0.996,
+    "hang_deg": 23.642
+   }
+  },
+  {
+   "scene": "greet",
+   "config": [
+    "expressive"
+   ],
+   "ok": false,
+   "gates": {
+    "joint_rms_deg": true,
+    "wrist_rms_deg": null,
+    "head_gap_mm": true,
+    "palm_turn_deg": false,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true,
+    "can": false
+   },
+   "numbers": {
+    "joint_rms_deg": 0.386,
+    "settle_s": 0.0,
+    "head_gap_mm": 1.352,
+    "body_gap_mm": 0.786,
+    "closest": {
+     "head": "right thumb and head right ear",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.429,
+    "supply_a": 0.24,
+    "rated_torque": 0.256,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 2.592,
+    "palm_turn_deg": 25.647
+   },
+   "lacks": "The right arm (fork, wrist fixed) cannot take this pose: it has no wrist that turns. It can take rest"
+  },
+  {
+   "scene": "point",
+   "config": [
+    "expressive"
+   ],
+   "ok": false,
+   "gates": {
+    "aim_deg": false,
+    "joint_rms_deg": true,
+    "body_gap_mm": false,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.555,
+    "settle_s": 0.0,
+    "head_gap_mm": 5.794,
+    "body_gap_mm": -0.028,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right elbow drive and torso hips"
+    },
+    "touched": [],
+    "lean_deg": 0.508,
+    "supply_a": 0.205,
+    "rated_torque": 0.254,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.88,
+    "aim_deg": 9.247
+   }
+  },
+  {
+   "scene": "present",
+   "config": [
+    "expressive"
+   ],
+   "ok": false,
+   "gates": {
+    "palm_turn_deg": false,
+    "wrist_rms_deg": null,
+    "other_joint_deg": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true,
+    "can": false
+   },
+   "numbers": {
+    "joint_rms_deg": 0.484,
+    "settle_s": 0.0,
+    "head_gap_mm": 9.709,
+    "body_gap_mm": -0.084,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right elbow drive and torso hips"
+    },
+    "touched": [],
+    "lean_deg": 0.507,
+    "supply_a": 0.189,
+    "rated_torque": 0.253,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.977,
+    "palm_turn_deg": 103.06,
+    "other_joint_deg": 0.222
+   },
+   "lacks": "The right arm (fork, wrist fixed) cannot take this pose: its side turns from 17 to 110 deg and would have to go to 10. It can take rest"
+  },
+  {
+   "scene": "fetch",
+   "config": [
+    "expressive"
+   ],
+   "ok": false,
+   "gates": {
+    "nothing_touched": false,
+    "rated_torque": true,
+    "stands": true,
+    "can": false
+   },
+   "numbers": {
+    "joint_rms_deg": 0.416,
+    "settle_s": 0.0,
+    "head_gap_mm": 5.204,
+    "body_gap_mm": -0.395,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right elbow drive and torso hips"
+    },
+    "touched": [
+     "torso hips and right forearm"
+    ],
+    "lean_deg": 0.519,
+    "supply_a": 0.222,
+    "rated_torque": 0.254,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 2.123
+   },
+   "lacks": "The right arm (fork, wrist fixed) cannot take this pose: its side turns from 17 to 110 deg and would have to go to 15. It can take rest"
+  },
+  {
+   "scene": "offer",
+   "config": [
+    "expressive"
+   ],
+   "ok": true,
+   "gates": {
+    "palm_off_mm": true,
+    "joint_rms_deg": true,
+    "body_gap_mm": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.609,
+    "settle_s": 0.0,
+    "head_gap_mm": 5.766,
+    "body_gap_mm": 1.006,
+    "closest": {
+     "head": "left upper arm and head left lock",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 1.237,
+    "supply_a": 0.318,
+    "rated_torque": 0.351,
+    "rated_joint": "left_ankle_pitch",
+    "palm_off_mm": 1.77
+   }
+  },
+  {
+   "scene": "rest",
+   "config": [
+    "articulate"
+   ],
+   "ok": true,
+   "gates": {
+    "hang_deg": true,
+    "body_gap_mm": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.35,
+    "settle_s": 0.0,
+    "head_gap_mm": 22.0,
+    "body_gap_mm": 5.107,
+    "closest": {
+     "head": "left upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.415,
+    "supply_a": 0.191,
+    "rated_torque": 0.262,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.147,
+    "hang_deg": 15.724
+   }
+  },
+  {
+   "scene": "greet",
+   "config": [
+    "articulate"
+   ],
+   "ok": true,
+   "gates": {
+    "joint_rms_deg": true,
+    "wrist_rms_deg": true,
+    "head_gap_mm": true,
+    "palm_turn_deg": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.334,
+    "wrist_rms_deg": 1.61,
+    "settle_s": 0.0,
+    "head_gap_mm": 9.316,
+    "body_gap_mm": 5.107,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.466,
+    "supply_a": 0.281,
+    "rated_torque": 0.256,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 2.324,
+    "palm_turn_deg": 16.807
+   }
+  },
+  {
+   "scene": "point",
+   "config": [
+    "articulate"
+   ],
+   "ok": true,
+   "gates": {
+    "aim_deg": true,
+    "joint_rms_deg": true,
+    "body_gap_mm": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.579,
+    "settle_s": 0.0,
+    "head_gap_mm": 16.003,
+    "body_gap_mm": 4.862,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm band and torso belly"
+    },
+    "touched": [],
+    "lean_deg": 0.503,
+    "supply_a": 0.229,
+    "rated_torque": 0.254,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.83,
+    "aim_deg": 4.646
+   }
+  },
+  {
+   "scene": "present",
+   "config": [
+    "articulate"
+   ],
+   "ok": true,
+   "gates": {
+    "palm_turn_deg": true,
+    "wrist_rms_deg": true,
+    "other_joint_deg": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.506,
+    "wrist_rms_deg": 1.632,
+    "settle_s": 0.0,
+    "head_gap_mm": 17.655,
+    "body_gap_mm": 4.944,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm band and torso belly"
+    },
+    "touched": [],
+    "lean_deg": 0.515,
+    "supply_a": 0.218,
+    "rated_torque": 0.253,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.85,
+    "palm_turn_deg": 7.819,
+    "other_joint_deg": 0.243
+   }
+  },
+  {
+   "scene": "fetch",
+   "config": [
+    "articulate"
+   ],
+   "ok": true,
+   "gates": {
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.43,
+    "wrist_rms_deg": 1.56,
+    "settle_s": 0.0,
+    "head_gap_mm": 15.467,
+    "body_gap_mm": 5.107,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.539,
+    "supply_a": 0.241,
+    "rated_torque": 0.254,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 2.087
+   }
+  },
+  {
+   "scene": "offer",
+   "config": [
+    "articulate"
+   ],
+   "ok": true,
+   "gates": {
+    "palm_off_mm": true,
+    "joint_rms_deg": true,
+    "body_gap_mm": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.62,
+    "settle_s": 0.0,
+    "head_gap_mm": 16.706,
+    "body_gap_mm": 5.872,
+    "closest": {
+     "head": "left upper arm and head left lock",
+     "body": "left upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.975,
+    "supply_a": 0.321,
+    "rated_torque": 0.349,
+    "rated_joint": "left_ankle_pitch",
+    "palm_off_mm": 1.646
+   }
+  },
+  {
+   "scene": "rest",
+   "config": [
+    "articulate",
+    "legs=stand"
+   ],
+   "ok": true,
+   "gates": {
+    "hang_deg": true,
+    "body_gap_mm": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.354,
+    "settle_s": 0.0,
+    "head_gap_mm": 22.532,
+    "body_gap_mm": 5.64,
+    "closest": {
+     "head": "left upper arm and head chin",
+     "body": "left upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.0,
+    "supply_a": 0.074,
+    "rated_torque": 0.169,
+    "rated_joint": "left_side",
+    "palm_off_mm": 0.906,
+    "hang_deg": 15.724
+   }
+  },
+  {
+   "scene": "greet",
+   "config": [
+    "articulate",
+    "legs=stand"
+   ],
+   "ok": true,
+   "gates": {
+    "joint_rms_deg": true,
+    "wrist_rms_deg": true,
+    "head_gap_mm": true,
+    "palm_turn_deg": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.334,
+    "wrist_rms_deg": 1.611,
+    "settle_s": 0.0,
+    "head_gap_mm": 9.249,
+    "body_gap_mm": 5.379,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "left upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.0,
+    "supply_a": 0.174,
+    "rated_torque": 0.167,
+    "rated_joint": "left_side",
+    "palm_off_mm": 2.347,
+    "palm_turn_deg": 16.813
+   }
+  },
+  {
+   "scene": "point",
+   "config": [
+    "articulate",
+    "legs=stand"
+   ],
+   "ok": true,
+   "gates": {
+    "aim_deg": true,
+    "joint_rms_deg": true,
+    "body_gap_mm": true,
+    "nothing_touched": true,
+    "rated_torque": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.57,
+    "settle_s": 0.0,
+    "head_gap_mm": 16.001,
+    "body_gap_mm": 4.863,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm band and torso belly"
+    },
+    "touched": [],
+    "lean_deg": 0.0,
+    "supply_a": 0.091,
+    "rated_torque": 0.21,
+    "rated_joint": "right_front",
+    "palm_off_mm": 1.865,
+    "aim_deg": 4.646
+   }
+  },
+  {
+   "scene": "present",
+   "config": [
+    "articulate",
+    "legs=stand"
+   ],
+   "ok": true,
+   "gates": {
+    "palm_turn_deg": true,
+    "wrist_rms_deg": true,
+    "other_joint_deg": true,
+    "nothing_touched": true,
+    "rated_torque": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.495,
+    "wrist_rms_deg": 1.633,
+    "settle_s": 0.0,
+    "head_gap_mm": 17.653,
+    "body_gap_mm": 4.945,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm band and torso belly"
+    },
+    "touched": [],
+    "lean_deg": 0.0,
+    "supply_a": 0.097,
+    "rated_torque": 0.208,
+    "rated_joint": "right_front",
+    "palm_off_mm": 1.877,
+    "palm_turn_deg": 7.821,
+    "other_joint_deg": 0.241
+   }
+  },
+  {
+   "scene": "fetch",
+   "config": [
+    "articulate",
+    "legs=stand"
+   ],
+   "ok": true,
+   "gates": {
+    "nothing_touched": true,
+    "rated_torque": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.423,
+    "wrist_rms_deg": 1.563,
+    "settle_s": 0.0,
+    "head_gap_mm": 15.465,
+    "body_gap_mm": 5.64,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "left upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.0,
+    "supply_a": 0.105,
+    "rated_torque": 0.222,
+    "rated_joint": "right_front",
+    "palm_off_mm": 2.077
+   }
+  },
+  {
+   "scene": "offer",
+   "config": [
+    "articulate",
+    "legs=stand"
+   ],
+   "ok": true,
+   "gates": {
+    "palm_off_mm": true,
+    "joint_rms_deg": true,
+    "body_gap_mm": true,
+    "nothing_touched": true,
+    "rated_torque": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.622,
+    "settle_s": 0.0,
+    "head_gap_mm": 16.531,
+    "body_gap_mm": 5.873,
+    "closest": {
+     "head": "left upper arm and head left lock",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.0,
+    "supply_a": 0.126,
+    "rated_torque": 0.238,
+    "rated_joint": "right_front",
+    "palm_off_mm": 1.656
+   }
+  }
+ ],
+ "held_out": [
+  {
+   "scene": "beckon",
+   "config": [
+    "character"
+   ],
+   "ok": false,
+   "gates": {
+    "joint_rms_deg": true,
+    "wrist_rms_deg": null,
+    "head_gap_mm": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true,
+    "can": false
+   },
+   "numbers": {
+    "joint_rms_deg": 0.442,
+    "settle_s": 0.0,
+    "head_gap_mm": 10.004,
+    "body_gap_mm": 0.805,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.491,
+    "supply_a": 0.183,
+    "rated_torque": 0.266,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 1.917
+   },
+   "lacks": "The right arm (fork, wrist fixed) cannot take this pose: it has no wrist that turns. It can take rest"
+  },
+  {
+   "scene": "beckon",
+   "config": [
+    "expressive"
+   ],
+   "ok": false,
+   "gates": {
+    "joint_rms_deg": true,
+    "wrist_rms_deg": null,
+    "head_gap_mm": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true,
+    "can": false
+   },
+   "numbers": {
+    "joint_rms_deg": 0.474,
+    "settle_s": 0.0,
+    "head_gap_mm": 9.981,
+    "body_gap_mm": 0.786,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.491,
+    "supply_a": 0.2,
+    "rated_torque": 0.255,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 2.011
+   },
+   "lacks": "The right arm (fork, wrist fixed) cannot take this pose: it has no wrist that turns. It can take rest"
+  },
+  {
+   "scene": "beckon",
+   "config": [
+    "articulate"
+   ],
+   "ok": true,
+   "gates": {
+    "joint_rms_deg": true,
+    "wrist_rms_deg": true,
+    "head_gap_mm": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true,
+    "stands": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.495,
+    "wrist_rms_deg": 1.634,
+    "settle_s": 0.0,
+    "head_gap_mm": 16.907,
+    "body_gap_mm": 5.107,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "right upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.474,
+    "supply_a": 0.242,
+    "rated_torque": 0.256,
+    "rated_joint": "right_hip_roll",
+    "palm_off_mm": 2.133
+   }
+  },
+  {
+   "scene": "beckon",
+   "config": [
+    "articulate",
+    "legs=stand"
+   ],
+   "ok": true,
+   "gates": {
+    "joint_rms_deg": true,
+    "wrist_rms_deg": true,
+    "head_gap_mm": true,
+    "settle_s": true,
+    "nothing_touched": true,
+    "rated_torque": true
+   },
+   "numbers": {
+    "joint_rms_deg": 0.485,
+    "wrist_rms_deg": 1.635,
+    "settle_s": 0.0,
+    "head_gap_mm": 16.903,
+    "body_gap_mm": 5.64,
+    "closest": {
+     "head": "right upper arm and head chin",
+     "body": "left upper arm and torso"
+    },
+    "touched": [],
+    "lean_deg": 0.0,
+    "supply_a": 0.126,
+    "rated_torque": 0.173,
+    "rated_joint": "right_side",
+    "palm_off_mm": 2.148
+   }
+  }
+ ],
+ "trials": {
+  "articulate": {
+   "mass_g": 1128.4,
+   "required": [
+    18,
+    18
+   ],
+   "failed_required": [],
+   "cases": [
+    24,
+    36
+   ],
+   "failed_cases": [
+    {
+     "trial": "hello",
+     "case": "worn",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worn",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "soft servo",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "joint_settle_s",
+      "depth_home_mm"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "stiff servo",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "slip_mm",
+      "rated_torque",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "zeroed badly",
+     "fell": false,
+     "why": [
+      "hello_share_reached",
+      "share_home"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst forward",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "saturated_share",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "hello_share_reached",
+      "depth_home_mm",
+      "wave_stroke_deg"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst forward",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "body_gap_mm",
+      "cup_error_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "slip_mm",
+      "saturated_share",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "depth_home_mm",
+      "wave_stroke_deg"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "saturated_share",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "body_gap_mm",
+      "cup_error_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst lively",
+     "fell": false,
+     "why": [
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst lively",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    }
+   ],
+   "nearby": [
+    72,
+    72
+   ],
+   "failed_nearby": [],
+   "quiet_mNs": 60,
+   "falls_mNs": {
+    "0": null,
+    "45": null,
+    "90": null,
+    "135": null,
+    "180": null,
+    "225": null,
+    "270": 300,
+    "315": null
+   },
+   "power": {
+    "need": {
+     "trials": 54,
+     "servos": {
+      "mean": 0.30221384625743936,
+      "busy": 1.8818168781101703,
+      "peak": 3.662015950679779,
+      "surge": 3.6810805797576904,
+      "busy_in": "hello, worst sideways, where it falls",
+      "peak_in": "offer, worst sideways, where it falls",
+      "upright": 2.5638707196712494
+     },
+     "loads": [
+      [
+       "controller",
+       0.1,
+       0.5,
+       "guess, maker"
+      ],
+      [
+       "screens",
+       0.096,
+       0.14,
+       "maker"
+      ],
+      [
+       "motion sensor",
+       0.001,
+       0.001,
+       "guess"
+      ],
+      [
+       "servo bus board",
+       0.01,
+       0.02,
+       "guess"
+      ],
+      [
+       "2 servos in the hands: open, and blocked",
+       0.174,
+       1.0,
+       "calculated, maker"
+      ],
+      [
+       "room for a small computer in the backpack",
+       0.32407407407407407,
+       0.9259259259259258,
+       "guess"
+      ]
+     ],
+     "long_a": 3.057345171711787,
+     "peak_a": 7.164445864275649,
+     "stalled_a": 22.4,
+     "buffer_uF": 317.74381796518816,
+     "volts": 6
+    },
+    "supplies": {
+     "D30V30F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "2.9 A (maker, less our 20% for the heat)",
+        "3.1 A",
+        false
+       ],
+       [
+        "highest current over 50 ms",
+        "3.6 A (maker)",
+        "7.2 A",
+        false
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.8 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6 to 45 V",
+        "6.2 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.3 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.39,
+      "minutes": 47
+     },
+     "D36V50F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "6.0 A (maker, less our 20% for the heat)",
+        "3.1 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "7.5 A (maker)",
+        "7.2 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.3 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6.5 to 50 V",
+        "6.2 to 8.4 V",
+        false
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.3 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.32,
+      "minutes": 48
+     },
+     "D42V110F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "10.8 A (guess, less our 20% for the heat)",
+        "3.1 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "13.5 A (guess)",
+        "7.2 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.4 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6 to 60 V",
+        "6.2 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.3 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.39,
+      "minutes": 47
+     }
+    },
+    "named": null,
+    "enough": [],
+    "missing": [],
+    "ok": null
+   }
+  },
+  "character": {
+   "mass_g": 1101.4,
+   "required": [
+    18,
+    18
+   ],
+   "failed_required": [],
+   "cases": [
+    28,
+    36
+   ],
+   "failed_cases": [
+    {
+     "trial": "hello",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "zeroed badly",
+     "fell": false,
+     "why": [
+      "hello_share_reached",
+      "share_home"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst forward",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "head_gap_mm",
+      "depth_home_mm"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst forward",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "rated_torque",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "raise_shortfall_deg",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "depth_home_mm"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "saturated_share",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "body_gap_mm",
+      "cup_error_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst lively",
+     "fell": false,
+     "why": [
+      "rest_speed_mm_s",
+      "settle_s"
+     ]
+    }
+   ],
+   "nearby": [
+    70,
+    72
+   ],
+   "failed_nearby": [
+    "push 40 mN.s toward 270 deg, -1% weight",
+    "push 40 mN.s toward 270 deg, -0.5% weight"
+   ],
+   "quiet_mNs": 40,
+   "falls_mNs": {
+    "0": null,
+    "45": null,
+    "90": null,
+    "135": null,
+    "180": null,
+    "225": null,
+    "270": 300,
+    "315": null
+   },
+   "power": {
+    "need": {
+     "trials": 54,
+     "servos": {
+      "mean": 0.25940327208351205,
+      "busy": 2.3869429315030577,
+      "peak": 3.61927494764328,
+      "surge": 3.6566154956817627,
+      "busy_in": "offer, worst sideways, where it falls",
+      "peak_in": "offer, worst sideways, where it falls",
+      "upright": 1.5463276100158692
+     },
+     "loads": [
+      [
+       "controller",
+       0.1,
+       0.5,
+       "guess, maker"
+      ],
+      [
+       "screens",
+       0.096,
+       0.14,
+       "maker"
+      ],
+      [
+       "motion sensor",
+       0.001,
+       0.001,
+       "guess"
+      ],
+      [
+       "servo bus board",
+       0.01,
+       0.02,
+       "guess"
+      ],
+      [
+       "room for a small computer in the backpack",
+       0.32407407407407407,
+       0.9259259259259258,
+       "guess"
+      ]
+     ],
+     "long_a": 3.514752738452896,
+     "peak_a": 6.111019610480026,
+     "stalled_a": 20.4,
+     "buffer_uF": 622.342467308042,
+     "volts": 6
+    },
+    "supplies": {
+     "D30V30F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "2.9 A (maker, less our 20% for the heat)",
+        "3.5 A",
+        false
+       ],
+       [
+        "highest current over 50 ms",
+        "3.6 A (maker)",
+        "6.1 A",
+        false
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.9 V (calculated)",
+        "4.8 V",
+        true
+       ],
+       [
+        "battery inside its input range",
+        "6 to 45 V",
+        "6.3 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "7 C, 6.2 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.3,
+      "minutes": 60
+     },
+     "D36V50F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "6.0 A (maker, less our 20% for the heat)",
+        "3.5 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "7.5 A (maker)",
+        "6.1 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.5 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6.5 to 50 V",
+        "6.3 to 8.4 V",
+        false
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "7 C, 6.1 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.25,
+      "minutes": 61
+     },
+     "D42V110F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "10.8 A (guess, less our 20% for the heat)",
+        "3.5 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "13.5 A (guess)",
+        "6.1 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.6 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6 to 60 V",
+        "6.3 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "7 C, 6.2 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.3,
+      "minutes": 60
+     }
+    },
+    "named": null,
+    "enough": [],
+    "missing": [],
+    "ok": null
+   }
+  },
+  "expressive": {
+   "mass_g": 1131.4,
+   "required": [
+    18,
+    18
+   ],
+   "failed_required": [],
+   "cases": [
+    27,
+    36
+   ],
+   "failed_cases": [
+    {
+     "trial": "hello",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "tilt_error_deg"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "stiff servo",
+     "fell": false,
+     "why": [
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "slip_mm",
+      "rated_torque",
+      "head_gap_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "zeroed badly",
+     "fell": false,
+     "why": [
+      "hello_share_reached",
+      "share_home"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst forward",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "head_gap_mm",
+      "depth_home_mm",
+      "wave_stroke_deg"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst forward",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "body_gap_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "head_gap_mm",
+      "depth_home_mm",
+      "wave_stroke_deg"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "saturated_share",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "body_gap_mm",
+      "cup_error_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst lively",
+     "fell": false,
+     "why": [
+      "head_gap_mm"
+     ]
+    }
+   ],
+   "nearby": [
+    71,
+    72
+   ],
+   "failed_nearby": [
+    "push 40 mN.s toward 270 deg, +0.5% weight"
+   ],
+   "quiet_mNs": 120,
+   "falls_mNs": {
+    "0": null,
+    "45": null,
+    "90": null,
+    "135": null,
+    "180": null,
+    "225": null,
+    "270": null,
+    "315": null
+   },
+   "power": {
+    "need": {
+     "trials": 54,
+     "servos": {
+      "mean": 0.2880195028803967,
+      "busy": 2.116869263291359,
+      "peak": 3.9692927241325378,
+      "surge": 4.148868560791016,
+      "busy_in": "offer, worst sideways, where it falls",
+      "peak_in": "hello, worst sideways, where it falls",
+      "upright": 2.7626877212524414
+     },
+     "loads": [
+      [
+       "controller",
+       0.1,
+       0.5,
+       "guess, maker"
+      ],
+      [
+       "screens",
+       0.096,
+       0.14,
+       "maker"
+      ],
+      [
+       "motion sensor",
+       0.001,
+       0.001,
+       "guess"
+      ],
+      [
+       "servo bus board",
+       0.01,
+       0.02,
+       "guess"
+      ],
+      [
+       "2 servos in the hands: open, and blocked",
+       0.174,
+       1.0,
+       "calculated, maker"
+      ],
+      [
+       "room for a small computer in the backpack",
+       0.32407407407407407,
+       0.9259259259259258,
+       "guess"
+      ]
+     ],
+     "long_a": 3.351160653188273,
+     "peak_a": 7.5485418310915975,
+     "stalled_a": 21.4,
+     "buffer_uF": 2992.9306109746312,
+     "volts": 6
+    },
+    "supplies": {
+     "D30V30F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "2.9 A (maker, less our 20% for the heat)",
+        "3.4 A",
+        false
+       ],
+       [
+        "highest current over 50 ms",
+        "3.6 A (maker)",
+        "7.5 A",
+        false
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.7 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6 to 45 V",
+        "6.2 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.8 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.38,
+      "minutes": 48
+     },
+     "D36V50F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "6.0 A (maker, less our 20% for the heat)",
+        "3.4 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "7.5 A (maker)",
+        "7.5 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.2 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6.5 to 50 V",
+        "6.2 to 8.4 V",
+        false
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.7 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.31,
+      "minutes": 48
+     },
+     "D42V110F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "10.8 A (guess, less our 20% for the heat)",
+        "3.4 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "13.5 A (guess)",
+        "7.5 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.3 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6 to 60 V",
+        "6.2 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.8 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.38,
+      "minutes": 48
+     }
+    },
+    "named": null,
+    "enough": [],
+    "missing": [],
+    "ok": null
+   }
+  },
+  "articulate, control.ankle_i=2": {
+   "mass_g": 1128.4,
+   "required": [
+    18,
+    18
+   ],
+   "failed_required": [],
+   "cases": [
+    24,
+    36
+   ],
+   "failed_cases": [
+    {
+     "trial": "hello",
+     "case": "worn",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worn",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "tilt_error_deg"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "stiff servo",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "slip_mm",
+      "rated_torque",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "zeroed badly",
+     "fell": false,
+     "why": [
+      "hello_share_reached",
+      "share_home"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst forward",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "saturated_share",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "head_gap_mm",
+      "hello_share_reached",
+      "depth_home_mm",
+      "wave_stroke_deg"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst forward",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "body_gap_mm",
+      "cup_error_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "saturated_share",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "depth_home_mm",
+      "wave_stroke_deg"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "saturated_share",
+      "rated_torque",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "body_gap_mm",
+      "cup_error_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst lively",
+     "fell": false,
+     "why": [
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst lively",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    }
+   ],
+   "nearby": [
+    72,
+    72
+   ],
+   "failed_nearby": [],
+   "quiet_mNs": 40,
+   "falls_mNs": {
+    "0": null,
+    "45": null,
+    "90": null,
+    "135": null,
+    "180": null,
+    "225": null,
+    "270": 300,
+    "315": null
+   },
+   "power": {
+    "need": {
+     "trials": 54,
+     "servos": {
+      "mean": 0.29869438266312637,
+      "busy": 1.9472282464504242,
+      "peak": 3.6574176359176636,
+      "surge": 3.675382137298584,
+      "busy_in": "hello, worst sideways, where it falls",
+      "peak_in": "hello, worst forward, where it falls",
+      "upright": 2.425018974542618
+     },
+     "loads": [
+      [
+       "controller",
+       0.1,
+       0.5,
+       "guess, maker"
+      ],
+      [
+       "screens",
+       0.096,
+       0.14,
+       "maker"
+      ],
+      [
+       "motion sensor",
+       0.001,
+       0.001,
+       "guess"
+      ],
+      [
+       "servo bus board",
+       0.01,
+       0.02,
+       "guess"
+      ],
+      [
+       "2 servos in the hands: open, and blocked",
+       0.174,
+       1.0,
+       "calculated, maker"
+      ],
+      [
+       "room for a small computer in the backpack",
+       0.32407407407407407,
+       0.9259259259259258,
+       "guess"
+      ]
+     ],
+     "long_a": 3.1391093821371046,
+     "peak_a": 7.158697970823004,
+     "stalled_a": 22.4,
+     "buffer_uF": 299.4083563486738,
+     "volts": 6
+    },
+    "supplies": {
+     "D30V30F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "2.9 A (maker, less our 20% for the heat)",
+        "3.1 A",
+        false
+       ],
+       [
+        "highest current over 50 ms",
+        "3.6 A (maker)",
+        "7.2 A",
+        false
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.8 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6 to 45 V",
+        "6.2 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.3 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.38,
+      "minutes": 47
+     },
+     "D36V50F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "6.0 A (maker, less our 20% for the heat)",
+        "3.1 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "7.5 A (maker)",
+        "7.2 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.3 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6.5 to 50 V",
+        "6.2 to 8.4 V",
+        false
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.2 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.32,
+      "minutes": 48
+     },
+     "D42V110F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "10.8 A (guess, less our 20% for the heat)",
+        "3.1 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "13.5 A (guess)",
+        "7.2 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.4 V (calculated)",
+        "4.8 V",
+        false
+       ],
+       [
+        "battery inside its input range",
+        "6 to 60 V",
+        "6.2 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "9 C, 7.3 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.38,
+      "minutes": 47
+     }
+    },
+    "named": null,
+    "enough": [],
+    "missing": [],
+    "ok": null
+   }
+  }
+ },
+ "ends": [
+  {
+   "joint": "front",
+   "asked": [
+    -60,
+    110
+   ],
+   "free": [
+    -109.1,
+    116.8
+   ],
+   "meets": [
+    [
+     "hair back",
+     "right upper arm inner half"
+    ],
+    [
+     "hair front",
+     "right upper arm inner half"
+    ]
+   ]
+  },
+  {
+   "joint": "side",
+   "asked": [
+    9,
+    110
+   ],
+   "free": [
+    7.5,
+    121.3
+   ],
+   "meets": [
+    [
+     "right forearm shell",
+     "right hip fork"
+    ],
+    [
+     "right shoulder roll pinion",
+     "right shoulder yoke"
+    ]
+   ]
+  },
+  {
+   "joint": "elbow",
+   "asked": [
+    0,
+    118
+   ],
+   "free": [
+    -2.2,
+    120.7
+   ],
+   "meets": [
+    [
+     "right forearm frame",
+     "right upper arm outer half"
+    ],
+    [
+     "right elbow pinion",
+     "right forearm frame"
+    ]
+   ]
+  },
+  {
+   "joint": "turn",
+   "asked": [
+    -90,
+    90
+   ],
+   "free": [
+    -93.1,
+    93.1
+   ],
+   "meets": [
+    [
+     "right forearm frame",
+     "right wrist rotor"
+    ],
+    [
+     "right forearm frame",
+     "right wrist rotor"
+    ]
+   ]
+  }
+ ],
+ "spread": {
+  "character": {
+   "factors": [
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    29,
+    28,
+    28,
+    28
+   ],
+   "of": 36
+  },
+  "expressive": {
+   "factors": [
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    27,
+    27,
+    26,
+    27
+   ],
+   "of": 36
+  },
+  "articulate": {
+   "factors": [
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    24,
+    25,
+    24,
+    24
+   ],
+   "of": 36
+  }
+ },
+ "supplied": {
+  "character": {
+   "supply": "D36V50F6",
+   "cells": 3,
+   "case": {
+    "supply_v": 5.841,
+    "source_ohm": 0.1,
+    "limit_a": 6.22
+   },
+   "factors": [
+    1.0,
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    18,
+    18,
+    18,
+    17,
+    18
+   ],
+   "of": [
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "failed": [
+    {
+     "trial": "push 40 mN.s toward 270 deg",
+     "weight": 1.005,
+     "over": {
+      "settle_s": 1.0159999999999998
+     }
+    }
+   ]
+  },
+  "expressive": {
+   "supply": "D36V50F6",
+   "cells": 3,
+   "case": {
+    "supply_v": 5.741,
+    "source_ohm": 0.1,
+    "limit_a": 5.22
+   },
+   "factors": [
+    1.0,
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "of": [
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "failed": []
+  },
+  "articulate": {
+   "supply": "D36V50F6",
+   "cells": 3,
+   "case": {
+    "supply_v": 5.741,
+    "source_ohm": 0.1,
+    "limit_a": 5.22
+   },
+   "factors": [
+    1.0,
+    0.99,
+    0.995,
+    1.005,
+    1.01
+   ],
+   "passed": [
+    17,
+    18,
+    17,
+    18,
+    18
+   ],
+   "of": [
+    18,
+    18,
+    18,
+    18,
+    18
+   ],
+   "failed": [
+    {
+     "trial": "stand, leaning back",
+     "weight": 1.0,
+     "over": {
+      "settle_s": 1.088
+     }
+    },
+    {
+     "trial": "stand, leaning back",
+     "weight": 0.995,
+     "over": {
+      "settle_s": 1.428
+     }
+    }
+   ]
+  }
+ }
+}

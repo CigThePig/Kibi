@@ -172,6 +172,7 @@ The character wears mittens. Since 27 December 2026 five more hands plug into th
 | Drives | Feetech servos, XL330, or [our own](../reference/inspiration.md#our-own-joint-drives) | the three Feetech servos | Bench test, step 2 |
 | Shoulder | drive at the joint, or in the torso | at the joint | Loaded wave on the bust, step 3 |
 | Elbow | SC09, or a stronger STS3032 | STS3032, if its price is fine with you | Play and stiffness on the bench, step 2 |
+| Arm | today's servo joints, or [geared joints with a turning wrist](arms/) | today's arm on Kibi, and one geared elbow on a test stand | [Four steps on the bench](arms/first-build.md), the first one without a motor |
 | Neck | turn, or turn and nod | turn, with room left for a nod | Whether people read the offer, step 3 |
 | Hands | [six that plug into the same socket](hands/) | the mitten on Kibi, and the moving hand `one` on a test stand | [Five steps on the bench](hands/first-build.md), then people who see it wave, step 3 |
 | Holding the cup | in a cradle, or straight between the palms | cradle | How far the new shoulder turns inward, step 3 |
@@ -226,6 +227,8 @@ Stay below each servo's rated torque for long holds and below 60% of its stall t
 - **Done when** each servo has measured numbers in `parts.json`, or is ruled out. Then run all bodies again.
 - **Look for:** under 1° of free play at a shoulder. The simulated 25 cm shoulder passed with 1° and failed with 1.5°.
 
+**Side branch: two printed gears.** The geared arm stands or falls with the play of its printed gears. [Its first step](arms/first-build.md#step-1-gears-by-hand) finds out by hand for about CA$80, without a motor, while the servos travel. The same STS3032 then goes into its elbow.
+
 **Side branch: our own drive.** Ask for the price of one size 5 strain-wave gear and draw the smallest drive you can around it on paper. Go on only if it comes out clearly smaller than the 29 × 29 × 42 mm we guessed, or gives an arm that looks better, and you are happy with the price of six. Then build one and put it on the same lever test. The first bust doesn't wait for it.
 
 ### 3. Build the bust
@@ -234,6 +237,7 @@ Start from the drawn character on a stand: `python engine/character.py build leg
 
 - **Shoulder.** Measure how far it turns inward. With less than 16°, Kibi needs the cradle.
 - **Wave.** The arm has to come to rest within 1.5° in 0.4 s after a wave with 20 g in the hand.
+- **Arm.** The [geared arm](arms/) goes onto the bust when its elbow, its wrist and then its shoulder have passed [their own bench tests](arms/first-build.md). Until then build the arm of `character`. Both take the same hands, so the order of the hand tests does not change. Start with one side: `arms.right=geared wrists.right=turn` works next to an old left arm.
 - **Hands.** Put a hand on the arm only after it passed its [own bench test](hands/first-build.md). Then ask whether an open hand reads better than a mitten.
 - **Cup test.** Run the [six-second offer](../reference/inspiration.md#the-six-second-offer) without sound for five people. Ask each what Kibi wants. Handing over the cup is a separate test.
 - **Done when** four of the five describe an offer without a hint.
@@ -275,6 +279,7 @@ Leave polished shells, a custom circuit board and paint until then.
 | People don't read the offer | Try the nod and slower timing before adding arm joints |
 | No legs pass the trials | Try bigger feet, then 325 mm, then a wider stance |
 | A measurement and the simulation disagree | Fix the model first, and run the benchmark, before choosing anything with it |
+| Printed gears wobble, squeak or break | Try PA12 gears once. Then build the elbow with a string, or stay with today's arm and leave out the turning wrist |
 | Kibi gets heavier than its estimate | Weigh every part, update the numbers and look at the knees first |
 | Power dips when several servos move | Compare the measured current with the [power table](#power), then name a larger supply |
 

@@ -60,16 +60,48 @@ def palm(a, b, lateral, forward, down):
     return np.degrees(front), np.degrees(side), np.degrees(bend)
 
 
+def palm_bent(arm, lateral, forward, down):
+    """The same for a geared arm, whose elbow and wrist do not lie on one line with the shoulder. arm is what body.py says about its reach.
+
+    The elbow is out and front of the line that hangs straight down from the shoulder, and the palm is back from the elbow. The sums still have an exact answer."""
+    lateral, forward, down = np.broadcast_arrays(*(np.asarray(v, float) for v in (lateral, forward, down)))
+    out, front, back, long, below = (arm[k] for k in ("out", "front", "back", "long", "below"))
+    a, b = math.hypot(front, long), math.hypot(back, below)
+    k = (lateral**2+forward**2+down**2-out**2-a*a-b*b)/(2*a*b)
+    if np.abs(k).max() > 1:
+        raise OutOfReach(f"the palm would have to be {np.sqrt(lateral**2+forward**2+down**2).max():.0f} mm from the shoulder and the arm is {math.hypot(a+b, out):.0f} mm long")
+    bend = np.arccos(k)+math.atan2(front, long)+math.atan2(back, below)         # the arm is longest when it is bent this far, because of both offsets. Less than that is not used here
+    fore = front-back*np.cos(bend)+below*np.sin(bend)          # palm in the frame of the upper arm
+    hangs = long+back*np.sin(bend)+below*np.cos(bend)
+    wide = np.hypot(out, hangs)
+    if hangs.min() <= 0 or (np.abs(lateral) > wide).any():
+        raise OutOfReach("the palm would have to be too close to the shoulder")
+    side = np.arcsin(lateral/wide)-np.arctan2(out, hangs)
+    deep = hangs*np.cos(side)-out*np.sin(side)
+    turn = np.arctan2(forward, down)-np.arctan2(fore, deep)
+    return np.degrees(turn), np.degrees(side), np.degrees(bend)
+
+
+def put(robot, side, lateral, forward, down):
+    """Joint angles that put the palm of one arm at a point, seen from its own shoulder."""
+    reach = robot.dims.get("reach", {}).get(side)
+    return palm_bent(reach, lateral, forward, down) if reach else palm(*robot.dims["arm"], lateral, forward, down)
+
+
+def shoulder(robot, side):
+    """How far out a shoulder joint is."""
+    return abs(robot.joint(f"{side}_front").at[0]) if robot.dims.get("reach") else robot.dims["span"]/2
+
+
 def offering(robot, e):
     """Both palms carry the cup out and back, and the head turns to the person first."""
     t = grid(e["end_s"])
     rest = rb.rest_upper(robot)
     out, speed = mv.minimum_jerk(e["reach"], t)
-    lateral = e["between_palms_mm"]/2-robot.dims["span"]/2
-    front, side, bend = palm(*robot.dims["arm"], lateral, e["near_mm"]+out*(e["far_mm"]-e["near_mm"]), e["down_mm"])
     path = {c: np.full(len(t), float(rest[c])) for c in robot.channels}
     path["yaw"] = mv.minimum_jerk(e["yaw"], t)[0]
     for s, _ in rb.SIDES:
+        front, side, bend = put(robot, s, e["between_palms_mm"]/2-shoulder(robot, s), e["near_mm"]+out*(e["far_mm"]-e["near_mm"]), e["down_mm"])
         path.update({f"{s}_front": front, f"{s}_side": side, f"{s}_elbow": bend})
     for j in robot.joints:                                  # a command beyond a stop would only be clipped later
         if j.name in path and (path[j.name].min() < j.limits[0]-1e-9 or path[j.name].max() > j.limits[1]+1e-9):
@@ -192,7 +224,7 @@ def run(robot, table, move, case=None, control=None, push=None, tilt=(0., 0.), j
         square += out*out
         peak = np.maximum(peak, abs(out))
         fast = np.maximum(fast, abs(w))
-        sat += abs(want) >= 1
+        sat += abs(want) >= p.cap
         amps_fine[i], whole[i] = amps, amps+float(p.lost@np.abs(w))
         electric += amps*p.volts*step
         mechanical += float(np.maximum(out*w, 0).sum())*step

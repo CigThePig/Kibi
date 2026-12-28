@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"whole-body"))
 import bench
 import body
 import digits
+import geared
 import host
 import mass
 import moving
@@ -89,7 +90,9 @@ def moved_by(robot, joint):
 
 
 def linked(a, b):
-    """The bent wire of a finger and what it runs in: its own finger and the palm. A wire lies in its holes, so these touch. They still must not share space."""
+    """The bent wire of a finger and what it runs in: its own finger and the palm. A wire lies in its holes, so these touch, as gears and ball bearings do. They still must not share space."""
+    if geared.meant(a, b):
+        return True
     a, b = sorted((a, b), key=lambda n: not n.endswith(" wire"))
     own = a.removesuffix("wire")
     return a.endswith((" index wire", " fingers wire")) and (b.startswith(own) or b == f"{a.split()[0]} hand palm")
@@ -100,7 +103,7 @@ def bought(a, b):
     a, b = sorted((a, b), key=lambda n: not n.endswith(" servo"))
     if a.endswith(" hand servo"):
         return b in (a.replace("hand servo", "spool horn"), a.replace("hand servo", "spool screw"))
-    return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screws", "fork screws")
+    return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screw", "horn screws", "fork screws", "pinion screws")
 
 
 def summed(found, when=lambda t: t):
@@ -143,8 +146,8 @@ def sweep(rows, robot, joint, base=None, only=None, with_other=False):
 
 
 def turning(robot):
-    """What to turn, as (joint, with the other hip). Left and right are looked at on their own, since parts can be added to one side only."""
-    names = [j.name for j in robot.joints if not j.fixed]
+    """What to turn, as (joint, with the other hip). Left and right are looked at on their own, since parts can be added to one side only. Gears turn along with their joint."""
+    names = [j.name for j in robot.joints if not j.fixed and not j.follows]
     return [(n, False) for n in names]+[(HIPS[0], True)]*(HIPS[0] in names)
 
 
@@ -183,7 +186,7 @@ def along(robot, trial, rows=None, simulated=False, case=None, neighbours=True):
 def poses(robot, count=POSES):
     """Poses of the whole body with every joint somewhere else, always the same ones. In every other pose each joint is at one of its stops or in the
     middle, since most things meet at the end of a travel. In half of all poses the hips tilt together."""
-    joints = [j for j in robot.joints if not j.fixed]
+    joints = [j for j in robot.joints if not j.fixed and not j.follows]
     primes = [n for n in range(2, 200) if all(n % k for k in range(2, n))][:len(joints)]
     for n in range(20, 20+count):
         pose = {}

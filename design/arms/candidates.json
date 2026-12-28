@@ -1,0 +1,55 @@
+{
+  "note": "The joints and arms that were compared, for engine/character/arm_study.py, which writes study.json. drawn: exists as CAD here, and size, weight and loads are measured on it. sums: worked out from its lengths and from the drawn arm nearest to it. bound: the least it can take, so the real one can only be worse. Numbers that nobody states are ours.",
+  "joints": {
+    "shoulder": {
+      "fork": {"how": "drawn", "body": "expressive", "drive": "direct", "says": "Two STS3032 at right angles, each inside a fork. What Kibi has now"},
+      "one-sided fork": {"how": "sums", "near": "expressive", "drive": "direct", "says": "The same without the plate behind the servo, so everything hangs on the servo's own output bearing", "deep_from": "horn_out+1.7", "added_g": -4.5, "open": ["the maker states no side load for the output of an STS3032"]},
+      "bevel gimbal": {"how": "drawn", "body": "articulate", "drive": "bevel", "closed_by": "spring", "says": "The roll servo lies along the upper arm and turns a slim yoke through two bevel gears. Two ball bearings carry the arm. A light spring keeps the teeth on one side"},
+      "bevel gimbal, no spring": {"how": "sums", "near": "articulate", "drive": "bevel", "added_g": -0.7, "says": "The same without the spring"},
+      "bevel gimbal, carrying spring": {"how": "sums", "near": "articulate", "drive": "bevel", "carry_mNm": 25, "added_g": 2.5, "says": "The same with a stronger spring that pushes the arm up and carries part of its weight", "deep_from": "drawn+2"},
+      "differential": {"how": "bound", "near": "articulate", "drive": "differential", "says": "Both servos in the chest turn two bevel gears, and the arm moves with their sum and difference", "chest_servos": 2, "added_g": -20.6},
+      "strings": {"how": "bound", "near": "articulate", "drive": "string", "drum_mm": 7.0, "says": "The roll servo in the chest pulls two strings over the pitch axis", "chest_servos": 2, "added_g": -20.6}
+    },
+    "elbow": {
+      "fork": {"how": "drawn", "body": "expressive", "drive": "direct", "says": "An STS3032 across the elbow, inside a fork. What Kibi has now"},
+      "bevel hinge": {"how": "drawn", "body": "articulate", "drive": "bevel", "closed_by": "spring", "says": "The elbow servo lies along the upper arm and turns a slim hinge on two ball bearings through two bevel gears. A light spring keeps the teeth on one side"},
+      "bevel hinge, no spring": {"how": "sums", "near": "articulate", "drive": "bevel", "added_g": -0.6, "says": "The same without the spring"},
+      "bevel hinge, SC09": {"how": "sums", "near": "articulate", "drive": "bevel", "closed_by": "spring", "servo": "SC09", "added_g": -7.4, "says": "The same with the cheaper servo"},
+      "string and spring": {"how": "sums", "near": "articulate", "drive": "string", "closed_by": "spring", "drum_mm": 7.9, "added_g": -1.5, "wide_mm": 20.4, "says": "A drum on the same servo pulls the forearm up with one string over two ball bearings. The spring brings it back"},
+      "rods": {"how": "bound", "near": "expressive", "drive": "rods", "crank_deg": 118, "wide_mm": 38.4, "says": "Servo across the upper arm, with a crank and a rod to the forearm"}
+    },
+    "wrist": {
+      "fixed": {"how": "drawn", "body": "expressive", "drive": "none", "says": "The hand is screwed on. What Kibi has now"},
+      "clicks": {"how": "drawn", "body": "articulate set", "drive": "none", "says": "Two ball bearings and a pawl that clicks every 30 deg. Turned by hand"},
+      "servo and spur gears": {"how": "drawn", "body": "articulate", "drive": "spur", "says": "An FS0307 beside the axis turns the hand 1.5 times as far as itself. Two ball bearings carry the hand"},
+      "gearmotor in the axis": {"how": "bound", "near": "articulate", "drive": "direct", "servo": "6 mm gearmotor", "says": "A 6 mm planetary gearmotor in line with the hand, a driver chip and a sensor for the angle", "long_mm": 21, "added_g": 0.6},
+      "bus servo": {"how": "bound", "near": "articulate", "drive": "spur", "servo": "SC09", "added_g": 8.8, "says": "An SC09 in place of the FS0307. It reports its angle"},
+      "servo above the elbow": {"how": "bound", "near": "articulate", "drive": "string", "drum_mm": 4.5, "says": "The wrist servo in the upper arm and strings through the elbow axis", "added_g": 1.0}
+    }
+  },
+  "servos": {
+    "6 mm gearmotor": {"name": "Pololu 2359, 700:1", "rated": 22, "stall": 88.3, "rpm": 90, "mass_g": 1.3, "usd": 24.9, "stall_a": 0.37, "note": "The shop recommends at most a quarter of the stall torque for longer. The price includes a DRV8838 driver. A sensor for the angle comes on top", "links": ["https://www.pololu.com/product/2359", "https://www.pololu.com/product/2990"]}
+  },
+  "arms": {
+    "character": {"config": ["character"], "says": "Fork arm and closed mitten"},
+    "expressive": {"config": ["expressive"], "says": "Fork arm and moving hand"},
+    "revised fork": {"near": "expressive", "shoulder": "one-sided fork", "elbow": "fork", "wrist": "fixed", "says": "The fork arm with one-sided joints, moving hand"},
+    "geared, wrist set by hand": {"config": ["articulate", "wrists=fixed", "moves.wave_turn_deg=0"], "says": "Bevel gimbal, bevel hinge, clicking wrist, moving hand"},
+    "geared, turning wrist": {"config": ["articulate"], "says": "Bevel gimbal, bevel hinge, turning wrist, moving hand"},
+    "geared, string elbow": {"near": "geared, turning wrist", "shoulder": "bevel gimbal", "elbow": "string and spring", "wrist": "servo and spur gears", "says": "The same with the string elbow"},
+    "geared, SC09 elbow": {"near": "geared, turning wrist", "shoulder": "bevel gimbal", "elbow": "bevel hinge, SC09", "wrist": "servo and spur gears", "says": "The same with an SC09 at the elbow"}
+  },
+  "sources": {
+    "note": "Where the ideas come from. Read on 2026-12-28. taken: the principle that is used here, drawn anew. No file of anybody was copied.",
+    "rows": [
+      {"name": "ToddlerBot, Stanford 2025", "link": "https://arxiv.org/pdf/2502.00893", "scale": "0.56 m, 3.4 kg", "shows": "Built and run. Printed spur and bevel gears of 1:1 move the axes of bought servos to where a slim body needs them", "taken": "A 1:1 bevel pair between a servo along the limb and a slim joint", "licence": "open source, own drawings", "doubt": "Says minimal backlash and gives no figure"},
+      {"name": "ALOHA-class and Forte arms, 2025", "link": "https://arxiv.org/pdf/2507.15693", "scale": "arm of 0.6 m and 0.63 kg payload", "shows": "Built. Cable capstans at the shoulder, a belt at the elbow, because capstans everywhere cost weight and parts", "taken": "The string elbow as a second option", "licence": "paper", "doubt": "Steel cable, ten times our size"},
+      {"name": "Whitney and Hodgins, Disney Research 2014", "link": "https://la.disneyresearch.com/wp-content/uploads/A-Passively-Safe-and-Gravity-Counterbalanced-Anthropomorphic-Robot-Arm-Paper.pdf", "scale": "human size", "shows": "Built. A differential shoulder with both drives in the body and springs that carry the arm", "taken": "Differential and spring as options, and why they need room in the chest", "licence": "patent US 9,314,934", "doubt": "Both drives sit in the body, and Kibi's chest is full"},
+      {"name": "Elbow bevel drive, US 10,702,347", "link": "https://patents.google.com/patent/US10702347B2/en", "scale": "instrument arm", "shows": "A bevel set at the elbow, driven from the upper arm", "taken": "Nothing beyond the common bevel hinge", "licence": "patent", "doubt": "Before anything is sold, somebody has to read the claims"},
+      {"name": "Powered wrist, University of Utah 2024", "link": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11456584/", "scale": "human prosthesis, 360 g", "shows": "Built and measured. 180 deg of turning with the drive inside the forearm", "taken": "The range, and turning the whole hand on two bearings near the hand", "licence": "open access", "doubt": "80 times our weight"},
+      {"name": "PA12 from HP printers", "link": "https://proto3000.com/wp-content/uploads/2021/07/Proto3000_HP-PA12-material-datasheet-1.pdf", "scale": "test bars", "shows": "48 MPa in tension and 65 to 70 in bending, also across the layers", "taken": "Material of the gears", "licence": "data sheet", "doubt": "Teeth of module 1 were not tested by anybody we found"},
+      {"name": "Laser-sintered nylon gears, Pandian and others", "link": "https://core.ac.uk/download/344930136.pdf", "scale": "spur gears on a test rig", "shows": "Measured, by its summary: sintered nylon 12 teeth outlast moulded nylon 66 when bent again and again", "taken": "Print the gears in nylon powder, not at home", "licence": "paper", "doubt": "We only saw the summary in a search. The file did not open"},
+      {"name": "Pololu 700:1 gearmotor", "link": "https://www.pololu.com/product/2359", "scale": "6 x 21 mm, 1.3 g", "shows": "Shop data: 90 rpm, 88 mN.m stalled, at most a quarter of that for longer", "taken": "An option for the wrist", "licence": "shop", "doubt": "Play not stated"}
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "note": "What an arm for Kibi has to do, and how it is tested. Written on 2026-12-28, before any candidate was drawn or tuned. Everything here comes from the drawn robot, its trials, data sheets and arithmetic. Nothing was measured on a real part. Lengths in mm, masses in g, torques in mN.m, angles in deg, times in s. A candidate that fails a gate is reported as failed. If a limit turns out to be wrong, change it here in a commit of its own and say why.",
+  "frames": {
+    "zero": "Arm straight down, palm to the body, thumb forward. Right side. The left side is its mirror image, and the same numbers mean the same gesture there.",
+    "front": "Whole arm about +X. Positive swings it forward and up.",
+    "side": "Upper arm away from the body. Positive is outward.",
+    "elbow": "Positive bends the forearm forward and up.",
+    "wrist": "The whole hand about the long axis of the forearm. Positive is supination: the thumb turns outward, so a palm that faced the body faces forward, and with the forearm level it faces up. Negative is pronation: palm to the back, or down. This is not the block model's extras=wrist, which bends across the forearm."
+  },
+  "baseline": {
+    "note": "Measured on the CAD of the present arms on 2026-12-28 at aab48a9, right side. hold is the torque that carries the arm stretched out level with nothing in the hand.",
+    "character": {"arm_g": 101.1, "shoulder_deep_mm": 42.3, "elbow_wide_mm": 42.4, "forearm_wide_mm": 34.8, "hold_shoulder": 37.9, "hold_elbow": 6.9, "inertia_shoulder_kgmm2": 258.8, "inertia_elbow_kgmm2": 24.0, "hang_deg": 24},
+    "expressive": {"arm_g": 116.0, "shoulder_deep_mm": 42.3, "elbow_wide_mm": 42.4, "forearm_wide_mm": 34.8, "hold_shoulder": 53.6, "hold_elbow": 14.5, "inertia_shoulder_kgmm2": 434.3, "inertia_elbow_kgmm2": 68.8, "hang_deg": 24}
+  },
+  "gates": {
+    "range_front_deg": {"min": -60, "max": 110, "why": "What the present arm can do. It may not get less."},
+    "range_side_deg": {"min": 17, "max": 110, "why": "What the present arm can do. Further in is what we are after, see goals."},
+    "range_elbow_deg": {"min": 0, "max": 115, "why": "What the present arm can do. The wave bends it to 105."},
+    "range_wrist_deg": {"min": -80, "max": 80, "why": "Palm up and palm down both need 90 with the forearm level. 80 is 1.5 percent short of the full height of a flat palm and still reads as level. Less than that and the gesture has to come from the shoulder."},
+    "hang_deg": {"max": 17, "why": "The concept art hangs its arms 17 deg out. Today it is 24, because the elbow servo meets the hips. Real parts keep 0.5 mm from the body there."},
+    "shoulder_deep_mm": {"max": 34, "why": "Front to back over the turning parts of the shoulder. The concept art shows 26 and the present fork 42.3. This is half of the way."},
+    "elbow_wide_mm": {"max": 34, "why": "Across the elbow. Again half of the way from 42.4 to the 26 of the concept art."},
+    "forearm_mm": {"max": [34.8, 27.6], "why": "Width and depth of the present forearm shell. A turning wrist may not make the arm thicker."},
+    "span_mm": {"max": 90, "why": "Between the shoulder joints. The concept art gives 84.3. Wider shoulders change the character, so a few mm have to be earned."},
+    "palm_mm": {"value": [110, 1], "why": "Shoulder to palm. Every trial and the hips are drawn around it."},
+    "arm_g": {"max": 131, "why": "One arm with the moving hand, measured the same way as the baseline. 15 g on top of today's 116 g. PR 6 added 15 g per hand and lost one hard case."},
+    "hold_share": {"max": 0.6, "worst": 1.0, "why": "Torque that holds the worst pose with 20 g in the palm, through every gear and against every spring, as a share of the RATED torque. Never of stall. The second limit is for the worst mix of the uncertainties."},
+    "play_deg": {"max": 1.0, "worst": 1.5, "why": "At the output of a shoulder joint or the elbow, servo and gears together, with whatever takes up play doing its work. The 25 cm shoulder passed with 1 deg and failed with 1.5."},
+    "wrist_play_deg": {"max": 8, "why": "The wrist turns a palm that is 13 mm across from its axis, so 8 deg moves its edge 1.8 mm. That is what 1 deg does at the shoulder."},
+    "tooth_share": {"max": 0.5, "worst": 1.0, "why": "Bending stress in a tooth or load in a string at the torque limit that the drive is set to, as a share of what breaks it."},
+    "clearance_mm": {"moving": 0.2, "running": 0.05, "why": "The same as in engine/character/fitting.py. Nothing is widened for an arm. Gears in mesh are the one contact that is meant, and only within their own pair."},
+    "wire": {"bend_mm": 3, "stretch": 0, "why": "Radius of the tightest bend of a 1 mm silicone lead, three times its thickness. At no angle may the way between two clamps be longer than the wire."},
+    "hand": {"value": "unchanged", "why": "Socket, screw and plug of design/hands/hands.json. Every hand fits every arm, and the first hand to print stays what it is."},
+    "thinnest_mm": {"min": 0.8, "why": "Two lines of a 0.4 mm nozzle, as for the rest of Kibi."},
+    "access": {"value": "every screw", "why": "A straight driver of 3 mm reaches each screw at some angle of the joints once the shells are off."},
+    "power_loss": {"value": "comes down softly", "why": "Without power an arm may sink. It may not drop faster than the present one or spring up."},
+    "controls": {"value": "unchanged", "why": "character and expressive keep their parts, weights and trial results."},
+    "required_trials": {"value": "18 of 18", "why": "Both controls pass them."},
+    "hard_cases": {"min": 26, "of": 36, "why": "The controls pass 28 and 27. One case more or less is rounding, so two below the better one is the line."},
+    "supply": {"value": "D36V50F6 stays enough", "why": "The example supply of the power budget. No supply is chosen, and supply=null keeps working."}
+  },
+  "goals": {
+    "note": "Wanted, and not a reason to fail.",
+    "side_inward_deg": -10, "elbow_deg": 125, "wrist_deg": [-90, 90], "shoulder_deep_mm": 28, "elbow_wide_mm": 28, "hang_deg": 12, "palms_mm": 90
+  },
+  "uncertainty": {
+    "note": "Low, nominal and high. Every candidate is computed over the same ranges.",
+    "gear_play_mm": {"range": [0.05, 0.12, 0.25], "from": "assumed play along the pitch circle of a printed gear pair after its distance was set by hand. No source with a measured figure for module 1 was found"},
+    "gear_efficiency": {"range": [0.8, 0.9, 0.96], "from": "assumed for one plastic bevel or spur stage with grease"},
+    "servo_play_deg": {"range": [0.3, 0.5, 1.5], "from": "the lash of the trials: 0.5 as new, 1.5 worn"},
+    "servo_torque": {"range": [0.8, 1.0, 1.0], "from": "share of the rated torque that is there on a warm day"},
+    "mass": {"range": [0.95, 1.0, 1.1], "from": "drawn parts are weighed as solid plastic, leads and glue are not drawn"},
+    "spring_rate": {"range": [0.8, 1.0, 1.2], "from": "assumed share of the catalogue rate"},
+    "string_stiffness_n_per_mm": {"range": [40, 80, 160], "from": "assumed for 60 mm of 0.4 mm braided polyethylene with its knots, which give most"},
+    "string_friction": {"range": [0.08, 0.15, 0.25], "from": "as in design/hands/requirements.json"},
+    "bearing_friction": {"range": [0.002, 0.005, 0.25], "from": "small ball bearing, and a printed hole on steel at the high end"},
+    "wire_torque": {"range": [0.2, 0.8, 2.0], "from": "assumed mN.m at the end of the travel, three or four thin silicone leads twisted over 20 mm"},
+    "tooth_strength_mpa": {"range": [20, 30, 45], "from": "assumed bending strength across the layers of printed PETG or PLA. Moulded POM would have about 60"}
+  },
+  "props": {
+    "note": "From design/hands/requirements.json, where the hand kept them. The ball and the block are the ones it lost.",
+    "use": ["rod 14", "rod 9", "handle"], "expect_failure": ["ball", "block"]
+  },
+  "scenes": {
+    "note": "Angles of the right arm unless it says both. Each runs in the simulator with real motors, play and gravity, and is scored on where joints and palm really were. palm says which way the palm faces and up to how many deg it may be off: at the held moments.",
+    "gates": {"joint_rms_deg": 3.0, "wrist_rms_deg": 6.0, "palm_off_mm": 8, "palm_turn_deg": 12, "settle_s": 0.4, "head_gap_mm": 1.0, "body_gap_mm": 0.5, "other_joint_deg": 1.5},
+    "rest": {"says": "Arms hang close to the body, hands relaxed", "hands": "relax", "score": ["hang_deg", "body_gap_mm", "settle_s"]},
+    "greet": {"says": "Lift, show the palm, wave from the elbow, settle. The wrist turns and the fingers open on their own", "palm": {"to": "person", "off_deg": 25}, "score": ["joint_rms_deg", "wrist_rms_deg", "head_gap_mm", "palm_turn_deg", "settle_s"]},
+    "point": {"says": "The index goes to targets at three heights in front of Kibi", "targets_mm": [[60, 400, -80], [40, 400, 40], [20, 400, 160]], "from": "shoulder: outward, forward, up. The line from palm to fingertip has to pass within 8 deg of the target", "aim_deg": 8, "score": ["aim_deg", "joint_rms_deg", "body_gap_mm"]},
+    "present": {"says": "Forearm level, palm to the middle, then up, then back. Only the wrist moves", "palm": {"to": "up", "off_deg": 12}, "score": ["palm_turn_deg", "wrist_rms_deg", "other_joint_deg"]},
+    "carry": {"says": "A 14 mm rod held by the real fingers while the forearm is level and the wrist turns through its range in steps, on a bench of its own with a loose rod", "score": ["kept", "slip_mm"], "slip_mm": 4},
+    "fetch": {"says": "The rod held near the chest, taken out and laid on a fixture, hand opens and goes away", "score": ["kept", "released", "placed_mm"], "placed_mm": 10},
+    "offer": {"says": "Both arms carry the usual cup proxy out and back, at 150 mm between the palms as today and at the narrowest distance that real parts allow", "score": ["palm_off_mm", "joint_rms_deg", "body_gap_mm"]},
+    "held_out": {"says": "Beckon: forearm up in front of the body, palm up, and the elbow and the fingers call twice while the wrist turns from 80 to 20. Not looked at until everything is fixed", "front": 35, "side": 25, "elbow": [70, 105], "beats": 2, "wrist": [80, 20], "score": ["joint_rms_deg", "wrist_rms_deg", "head_gap_mm", "settle_s"]}
+  }
+}

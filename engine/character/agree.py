@@ -76,13 +76,16 @@ def compare(folder, cad_file=True):
     # The parts against the configuration.
     c, size = record["config"], body.blocks.size
     asked = Counter(size.servo_of(c, j) for j, (n, _) in size.joints_of(c).items() for _ in range(n))
-    if asked != Counter(r["note"] for r in parts.values() if r["module"] == "servos" and r["part"].endswith(" servo")):
+    if asked != Counter(r["note"] for r in parts.values() if r["module"] == "servos" and r["part"].endswith(" servo") and not r["part"].endswith(" wrist servo")):
         say(f"the configuration asks for {dict(asked)}, and parts.csv has other servos")
     if asked != Counter({r["what"].removesuffix(" servo"): int(r["count"]) for r in table(folder/"shopping.csv") if r["what"].endswith(" servo")}):
         say("shopping.csv buys other servos than the configuration asks for")
     small = sum(digits.moves(k) for k in c["hands"].values())*("hands" not in body.left_out(c))
     if small != sum(int(r["count"]) for r in table(folder/"shopping.csv") if r["what"].endswith("small servo for a hand")) or small != sum(r["part"].endswith(" hand servo") for r in parts.values()):
         say(f"the configuration asks for {small} hands with a servo, and parts.csv or shopping.csv has another number")
+    wrists = list(c["wrists"].values()).count("turn")
+    if wrists != sum(int(r["count"]) for r in table(folder/"shopping.csv") if r["what"].endswith("small servo for a wrist")) or wrists != sum(r["part"].endswith(" wrist servo") for r in parts.values()):
+        say(f"the configuration asks for {wrists} wrists with a servo, and parts.csv or shopping.csv has another number")
     for m in c["without"]:
         if any(r["module"] == m for r in parts.values()):
             say(f"{m} was left out and is still in parts.csv")
@@ -118,7 +121,7 @@ def compare(folder, cad_file=True):
                 say(f"{name}: {v:.0f} mm3 in Kibi.step and {volume[name]:.0f} in its print file")
 
     # The page.
-    data = page(folder/"Character.html")
+    data, robot = page(folder/"Character.html"), body.drawn(c)
     shown = {p["name"]: p for p in data["parts"]}
     same("the page", shown, parts)
     for name in set(shown) & set(parts):
@@ -132,10 +135,15 @@ def compare(folder, cad_file=True):
     for r in parts.values():
         link[r["link"]] += float(r["grams"])
     count = Counter(r["link"] for r in parts.values())
+    gears = data.get("gears", [])
+    same("the gears on the page", {g["name"] for g in gears}, {j.name for j in robot.joints if j.follows}, "the drawing")
+    for g in gears:                                             # a gear on the page and in the drawing follows the same joint at the same ratio
+        j = robot.joint(g["name"])
+        if j.follows != (g["follows"], g["ratio"]):
+            say(f"{g['name']} follows {g['follows']} at {g['ratio']:g} on the page, and {j.follows} in the drawing")
     centre = {k: np.average([p["at"] for p in shown.values() if p["link"] == k], axis=0, weights=[p["grams"]+1e-9 for p in shown.values() if p["link"] == k]) for k in link if any(p["link"] == k for p in shown.values())}
-    robot = body.drawn(c)
     trial = pl.Plant(robot, mass.table(robot)).m
-    joints = {j["name"]: tuple(j["limits"]) for j in data["joints"]}
+    joints = {j["name"]: tuple(j["limits"]) for j in [*data["joints"], *gears]}
     fingers = {j["name"]: tuple(j["limits"]) for h in data.get("hands", {}).values() for j in h["joints"]}
     everything = {**joints, **fingers}
     for name, (links, turns) in {"Kibi.xml": links_of_mujoco(mujoco.MjModel.from_xml_path(str(folder/"sim"/"Kibi.xml"))), "Kibi.urdf": links_of_urdf(folder/"sim"/"Kibi.urdf"), "the body of the trials": links_of_mujoco(trial)}.items():

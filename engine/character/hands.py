@@ -406,8 +406,19 @@ def hull_x2(a, b, ra, rb, x0, x1):
     return join(extrude(pts, "x", x0, x1), cyl("x", ra, x0, x1, a), cyl("x", rb, x0, x1, b))
 
 
-def draw(add, kind, L):
-    """One right hand on a forearm of the given layout. The parts of its palm come in the frame of the forearm, those that turn in the frame of their own link."""
+def draw(add, kind, L, arm="fork"):
+    """One right hand on a forearm of the given layout. The parts of its palm come in the frame of the forearm, those that turn in the frame of their own link.
+
+    On a geared arm the palm hangs on the turning socket, whose frame is that of the hand. The arm has its own shell, and the lead takes a way that lets the hand turn."""
+    if arm == "geared":
+        import geared
+        def own(name, link, shape, *a, **k):
+            if name not in ("hand plug", "hand lead"):
+                add(name, "hand" if link == "forearm" else link, geared.sunk_screw() if name == "hand screw" else shape, *a, **k)
+        one(own) if kind == "one" else passive(own, kind)
+        if kind == "one":
+            geared.hand_lead(add)
+        return
     from limbs import forearm_shell
     b = L.bay["elbow"]
     floor = -b.far-b.j["pocket"]-b.j["wall"]

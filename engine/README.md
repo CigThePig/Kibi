@@ -30,6 +30,7 @@ python engine/benchmark.py                   # does the 25 cm study still come o
 | Search head shape against timing while the arm is up | [optimize.py](head-turn/optimize.py) | a straight arm of up to 150 mm, with the head sizes of a 35 cm body |
 | Draw a whole body with real parts, take modules off, swap servos, test each servo, and write print, CAD and simulator files | [character.py](character.py), explained in [character](character/) | the character with ten-servo legs or on a stand, with STS3032 and SC09 servos |
 | Compare hands, put one on a virtual bench with strings, springs and loose props, and play it back | [hand_study.py](character/hand_study.py), [hand_bench.py](character/hand_bench.py), [hand_page.py](character/hand_page.py), explained in [hands](../design/hands/) | the hands of the character |
+| Compare arm joints, put a geared arm with a turning wrist on a virtual bench, play scenes on the whole body, check its screws and wires, and see where its palm gets to | [arm_study.py](character/arm_study.py), [arm_bench.py](character/arm_bench.py), [arm_scenes.py](character/arm_scenes.py), [arm_access.py](character/arm_access.py), [arm_leads.py](character/arm_leads.py), [arm_reach.py](character/arm_reach.py), [arm_page.py](character/arm_page.py), explained in [arms](../design/arms/) | the arms of the character |
 | Draw real leg parts, check their fit, and write print files and a parts list | [cad.py](whole-body/cad.py), [clearances.py](whole-body/clearances.py), [exports.py](whole-body/exports.py) | the 25 cm legs, for now |
 
 A body with `"body": "drawn"` in [configs.json](../design/configs.json) goes through the same sizing, trials and scoring as the bodies made of blocks.
@@ -66,6 +67,13 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | A hand seems to hold something that is glued, still supported, or only touched by the palm, or a run that broke off counts | `test_hands` Bench |
 | A hand that never moves or never touches passes, because it is compared with where it is and not with where it was asked to be | `test_hands` Bench |
 | Strings, springs or stops are missing, and the hand still looks fine | `test_hands` Sums, Bench and Exports |
+| A wrist turns about the wrong axis, a gear turns the wrong way, or the palm is not where the command layer thinks | `test_arms` Axes and Gears |
+| A gear ratio, the losses of a gear or a spring is left out, and the motor looks stronger than it is | `test_arms` Gears |
+| An arm that was swapped leaves parts, weight or current behind, or a wrist servo is missing from one of the files | `test_arms` Choice and Exports |
+| A screw that no screwdriver reaches or that holds on to nothing, or a wire that is too short for one pose or rubs | `test_arms` Fit, [arm_access.py](character/arm_access.py), [arm_leads.py](character/arm_leads.py) |
+| A post or a stop is drawn but not joined to its part, so it silently disappears | `test_arms` Fit |
+| A rod seems to be carried while the wrist turns, but it has no weight or is glued | `test_arms` Rod |
+| A result in the text is better than the one in the file, or the gesture nobody tuned on disappears | `test_arms` Results, [arm_report.py](character/arm_report.py) |
 | A supply is too small and nobody says so, or it is sized for parts that were left out or by a trial that broke off | `test_power` |
 | A body fails and the command still ends as if all was well | `test_blocks` Workbench |
 | The same trial ends differently in another process, or a pass that hangs on half a percent of weight looks like a margin | `test_blocks` Repeats and Workbench |
@@ -77,7 +85,7 @@ Run one group with `python engine/tests.py Certainty`.
 | Workflow | On a pull request | Longer, by hand or with a label |
 | --- | --- | --- |
 | [tests](../.github/workflows/tests.yml) | every test | |
-| [character](../.github/workflows/character.yml) | the character as drawn, once changed and once with moving hands: files, pages in a browser, fit, required trials, power | `full-character`: every hard case, and the trials on a real supply. Also after a merge |
+| [character](../.github/workflows/character.yml) | the character as drawn, once changed, once with moving hands and once with geared arms: files, pages in a browser, fit, required trials, power | `full-character`: every hard case, and the trials on a real supply. Also after a merge |
 | [try](../.github/workflows/try.yml) | three bodies made of blocks | any idea you type in |
 | [benchmark](../.github/workflows/benchmark.yml) | a part of the 25 cm study | `full-search`: all of it |
 

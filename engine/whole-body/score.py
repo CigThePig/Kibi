@@ -17,6 +17,7 @@ GATES = {"stand": COMMON, "push": COMMON, "shift": COMMON+("share_reached", "sha
          "offer": COMMON+("joint_rms_error_deg", "joint_settle_s", "head_gap_mm", "body_gap_mm", "cup_error_mm", "head_turn_deg")}
 LEGS_ONLY = ("hello_share_reached", "share_home", "depth_reached", "depth_home_mm")
 WAVE = dict(joint="right_side", high=120, low=98, during_s=(2.9, 5.2))        # the greeting of the 25 cm benchmark
+WRIST = .5                      # a degree at a wrist that turns the hand counts as half a degree at the shoulder, because it hardly moves the hand. design/arms/requirements.json allows it 6 where an arm joint has 3
 LEAST = ("share_reached", "hello_share_reached", "depth_reached", "wave_stroke_deg", "head_turn_deg", "head_gap_mm", "body_gap_mm")      # at least the limit
 
 
@@ -117,7 +118,10 @@ def arms(out, rec, move, trial, robot, table, exp, gaps):
     m = move.move
     names = rec["names"]
     q = np.stack([np.interp(m.time, rec["time"], rec["q"][:, names.index(c)].astype(float)) for c in robot.channels], 1)
-    rows = [judge.response(m, c, q[:, i], m.path[:, i]) for i, c in enumerate(robot.channels)]
+    weight = [WRIST if c.endswith("_turn") else 1. for c in robot.channels]
+    rows = [judge.response(m, c, m.path[:, i]+w*(q[:, i]-m.path[:, i]) if w != 1 else q[:, i], m.path[:, i]) for i, (c, w) in enumerate(zip(robot.channels, weight))]
+    if min(weight) < 1:
+        out["wrist_rms_error_deg"] = max(r["rms_error_deg"]/w for r, w in zip(rows, weight) if w < 1)
     out["raise_shortfall_deg"] = max(r["peak_shortfall_deg"] for r in rows)
     out["joint_rms_error_deg"] = max(r["rms_error_deg"] for r in rows)
     settles = [r["settle_s"] for r in rows]
@@ -152,12 +156,11 @@ def arms(out, rec, move, trial, robot, table, exp, gaps):
 
 def palms_off(robot, q, m):
     """Largest distance of either palm from where the request puts it, seen from the torso, in mm."""
-    link, tip = robot.tip
     most = 0.
     for i in range(0, len(m.time), 20):
         a, b = (rb.frames(robot, dict(zip(robot.channels, v))) for v in (q[i], m.path[i]))
         for s, _ in rb.SIDES:
-            k = link.replace("right", s)
+            k, tip = robot.palm(s)
             most = max(most, float(np.linalg.norm((a[k][0]-b[k][0])@np.array(tip)+a[k][1]-b[k][1])))
     return most
 

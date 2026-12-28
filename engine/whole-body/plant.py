@@ -72,8 +72,13 @@ def boxes(robot):
 def servo_model(robot, joint, case):
     """Motor constants of one driven joint at its output, in SI."""
     a = rb.actuator(robot.upper_spec, joint.servo)
+    gear = robot.dims.get("gears", {}).get(joint.name)
+    if gear:                                                    # a pair of gears behind the servo: seen from the joint it is quicker or stronger, and part of the torque is lost
+        k, share = gear["ratio"], gear["efficiency"]
+        a = dict(a, stall=a["stall"]*share/k, rated=a["rated"]*share/k, coulomb=a["coulomb"]/k, no_load_rpm=a["no_load_rpm"]*k, rotor_inertia=a["rotor_inertia"]/k**2, resolution_deg=a["resolution_deg"]*k)
     stall, coulomb, speed = a["stall"]*MM, a["coulomb"]*MM, a["no_load_rpm"]*math.pi/30
     play = case["lash_deg"]*a.get("lash_factor", 1.)+(robot.dims.get("front_gear_deg", SPUR_PLAY) if joint.name.endswith("_front") else 0.)
+    play = play*gear["ratio"]+gear["play_deg"] if gear else play
     return dict(stall=stall, rated=a["rated"]*MM, electric=stall+coulomb, slope=stall/speed, friction=coulomb*case["friction_factor"], rotor=a["rotor_inertia"]*case["rotor_factor"], volts=a["volts"],
                 play=math.radians(play), amps=a["stall_a"], lost=max(0., a.get("no_load_a", 0.)-coulomb/(stall+coulomb)*a["stall_a"]), step=math.radians(a["resolution_deg"]), speed=speed, name=joint.servo)
 
@@ -82,6 +87,12 @@ def held(j):
     """How a part that is bolted on at an angle is turned, for the body tag of a model."""
     a = math.radians(j.hold)/2
     return f' quat="{math.cos(a):.12g} {" ".join(f"{math.sin(a)*x:.12g}" for x in j.axis)}"' if j.fixed and j.hold else ""
+
+
+def sprung(robot, j):
+    """The spring around a joint, for its tag in a model. It pushes the joint back to 0, and is wound up already when it gets there."""
+    s = robot.dims.get("springs", {}).get(j.name)
+    return f' stiffness="{s["rate"]*MM*180/math.pi:.9g}" springref="{-math.radians(s["zero"]/s["rate"]):.9g}"' if s else ""
 
 
 def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
@@ -139,7 +150,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
                 body(j.child)
                 put('</body>')
                 continue
-            put(f'<joint name="{j.name}" type="hinge" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.9g} {math.radians(j.limits[1]):.9g}" solreflimit="0.004 1" {HARD_L} armature="1e-7"/>')
+            put(f'<joint name="{j.name}" type="hinge" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.9g} {math.radians(j.limits[1]):.9g}" solreflimit="0.004 1" {HARD_L} armature="1e-7"{sprung(robot, j)}/>')
             if j.play and not planner:
                 half = math.radians(c["link_play_deg"])/2
                 put(f'<joint name="{j.child} roll play" type="hinge" axis="0 1 0" range="{-half:.9g} {half:.9g}" solreflimit="0.002 1" {HARD_L} armature="1e-7" damping="1e-5"/>')
@@ -153,8 +164,7 @@ def xml(robot, table, case=None, step=STEP, contact=1., planner=False):
     put('<body name="torso" pos="0 0 0.145"><freejoint name="root"/>')
     body("torso")
     put('</body>')
-    link, tip = robot.tip
-    for link, m in ([(link, c["hand_load_g"]*1e-3)] if c["hand_load_g"] > 0 else [])+([(link.replace("right", s), c["cup_g"]/2*1e-3) for s, _ in rb.SIDES] if c["cup_g"] > 0 else []):
+    for link, tip, m in ([(*robot.palm("right"), c["hand_load_g"]*1e-3)] if c["hand_load_g"] > 0 else [])+([(*robot.palm(s), c["cup_g"]/2*1e-3) for s, _ in rb.SIDES] if c["cup_g"] > 0 else []):
         if planner:
             break
         text = "".join(out)
@@ -228,6 +238,7 @@ class Plant:
         self.servos = [servo_model(robot, j, self.case) for j in self.joints]
         pick = lambda k: np.array([s[k] for s in self.servos])
         self.electric, self.slope, self.amps, self.rotor, self.grain = pick("electric"), pick("slope"), pick("amps"), pick("rotor"), pick("step")
+        self.cap = np.array([robot.dims.get("torque_limits", {}).get(n, 1.) for n in self.names])       # what a torque limit written into a servo leaves of its duty
         self.rating = pick("volts")                     # the voltage each motor's published figures belong to
         jid = lambda n: self.m.joint(n).id
         self.rq = np.array([self.m.jnt_qposadr[jid(n+" rotor")] for n in self.names])
@@ -239,6 +250,9 @@ class Plant:
         self.kp = robot.upper_spec["controller"]["duty_per_rad"]*self.case["servo_gain_factor"]
         zero = math.radians(self.case["zero_error_deg"])
         self.zero = np.array([zero if n not in robot.channels else 0. for n in self.names])
+        # A spring holds its joint on one side of the play for good. So a servo whose zero is set with the joint at 0 knows that half, as arm_command.Calibration
+        # asks for. It is the play of a new arm: what wear adds later stays unknown.
+        self.zero -= [servo_model(robot, j, CASE)["play"]/2 if j.name in robot.dims.get("springs", {}) else 0. for j in robot.driven]
         self.torso = self.m.body("torso").id
         self.sites = [self.m.site(f"{s}_foot").id for s, _ in rb.SIDES]
         self.foot_bodies = [self.m.body(f"{s}_foot").id for s, _ in rb.SIDES]
@@ -299,7 +313,7 @@ class Plant:
         w = d.qvel[self.rv].copy()
         seen = self.encoders()
         want = self.kp*(command-seen)
-        duty = np.clip(want, -1, 1)
+        duty = np.clip(want, -self.cap, self.cap)
         force = self.electric*duty*self.volts/self.rating
         d.ctrl[:] = force
         mujoco.mj_step(m, d)

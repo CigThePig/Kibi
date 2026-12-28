@@ -1,0 +1,2119 @@
+{
+ "note": "Written by engine/character/arm_study.py. Do not edit.",
+ "usd_cad": 1.4377,
+ "uncertainty": {
+  "gear_play_mm": [
+   0.05,
+   0.12,
+   0.25
+  ],
+  "gear_efficiency": [
+   0.8,
+   0.9,
+   0.96
+  ],
+  "servo_play_deg": [
+   0.3,
+   0.5,
+   1.5
+  ],
+  "servo_torque": [
+   0.8,
+   1.0,
+   1.0
+  ],
+  "mass": [
+   0.95,
+   1.0,
+   1.1
+  ],
+  "spring_rate": [
+   0.8,
+   1.0,
+   1.2
+  ],
+  "string_stiffness_n_per_mm": [
+   40,
+   80,
+   160
+  ],
+  "string_friction": [
+   0.08,
+   0.15,
+   0.25
+  ],
+  "bearing_friction": [
+   0.002,
+   0.005,
+   0.25
+  ],
+  "wire_torque": [
+   0.2,
+   0.8,
+   2.0
+  ],
+  "tooth_strength_mpa": [
+   20,
+   30,
+   45
+  ]
+ },
+ "chest_room_cm3": {
+  "in front": {
+   "servo bus board": 2.65,
+   "torso shell front": 0.96,
+   "chest frame": 0.95,
+   "front board tray": 0.8
+  },
+  "behind": {
+   "regulator": 3.11,
+   "torso shell back": 0.98,
+   "chest frame": 0.95,
+   "back board tray": 0.8
+  },
+  "above": {
+   "neck cup": 0.66,
+   "chest frame": 0.4,
+   "neck horn": 0.2,
+   "torso shell front": 0.13,
+   "torso shell back": 0.13,
+   "neck horn screws": 0.06
+  },
+  "below": {
+   "battery": 2.89,
+   "right hip roll servo": 2.24,
+   "pelvis frame": 1.99,
+   "chest frame": 1.15,
+   "motion sensor": 0.45,
+   "wiring allowance": 0.24,
+   "right hip roll tab screws": 0.06,
+   "torso shell front": 0.03,
+   "torso shell back": 0.03
+  }
+ },
+ "torque_limit_with_petg_gears_mNm": {
+  "shoulder": 138,
+  "wrist": 47
+ },
+ "joints": {
+  "shoulder": {
+   "fork": {
+    "how": "drawn",
+    "says": "Two STS3032 at right angles, each inside a fork. What Kibi has now",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 74.839,
+     "moved_g": 116.045,
+     "inertia_kgmm2": 440.632,
+     "added_g": 0.0,
+     "shoulder_deep_mm": 42.3,
+     "hold": 74.839,
+     "hold_share": 0.509,
+     "play_open": 0.5,
+     "play_deg": 0.5,
+     "hold_worst": 82.322,
+     "hold_share_worst": 0.7,
+     "play_open_worst": 0.5,
+     "play_deg_worst": 0.5,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": null,
+     "usd_servos": 80.0
+    },
+    "gates": {
+     "shoulder_deep_mm": {
+      "has": 42.3,
+      "wants": "at most 34",
+      "ok": false
+     },
+     "hold_share": {
+      "has": 0.509,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.7,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.5,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg, worst mix": {
+      "has": 0.5,
+      "wants": "at most 1.5",
+      "ok": true
+     }
+    },
+    "failed": [
+     "shoulder_deep_mm"
+    ],
+    "open": [],
+    "verdict": "fails"
+   },
+   "one-sided fork": {
+    "how": "sums",
+    "says": "The same without the plate behind the servo, so everything hangs on the servo's own output bearing",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 74.839,
+     "moved_g": 116.045,
+     "inertia_kgmm2": 440.632,
+     "added_g": -4.5,
+     "shoulder_deep_mm": 37.8,
+     "hold": 74.839,
+     "hold_share": 0.509,
+     "play_open": 0.5,
+     "play_deg": 0.5,
+     "hold_worst": 82.322,
+     "hold_share_worst": 0.7,
+     "play_open_worst": 0.5,
+     "play_deg_worst": 0.5,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": null,
+     "usd_servos": 80.0
+    },
+    "gates": {
+     "shoulder_deep_mm": {
+      "has": 37.8,
+      "wants": "at most 34",
+      "ok": false
+     },
+     "hold_share": {
+      "has": 0.509,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.7,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.5,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg, worst mix": {
+      "has": 0.5,
+      "wants": "at most 1.5",
+      "ok": true
+     }
+    },
+    "failed": [
+     "shoulder_deep_mm"
+    ],
+    "open": [
+     "the maker states no side load for the output of an STS3032"
+    ],
+    "verdict": "fails"
+   },
+   "bevel gimbal": {
+    "how": "drawn",
+    "says": "The roll servo lies along the upper arm and turns a slim yoke through two bevel gears. Two ball bearings carry the arm. A light spring keeps the teeth on one side",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 76.038,
+     "moved_g": 114.564,
+     "inertia_kgmm2": 422.649,
+     "added_g": -1.481,
+     "shoulder_deep_mm": 32.761,
+     "hold": 79.335,
+     "hold_share": 0.599,
+     "play_open": 1.374,
+     "spring_least": 1.236,
+     "play_deg": 0.0,
+     "tooth_share": 0.355,
+     "tooth_share_petg": 0.651,
+     "tooth_n": 22.876,
+     "hold_worst": 87.598,
+     "hold_share_worst": 0.93,
+     "play_open_worst": 2.32,
+     "play_deg_worst": 0.0,
+     "tooth_share_worst": 0.558,
+     "tooth_share_petg_worst": 0.977,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": 0.552,
+     "usd_servos": 80.0
+    },
+    "gates": {
+     "shoulder_deep_mm": {
+      "has": 32.761,
+      "wants": "at most 34",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.599,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.93,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.0,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg, worst mix": {
+      "has": 0.0,
+      "wants": "at most 1.5",
+      "ok": true
+     },
+     "tooth_share": {
+      "has": 0.355,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.558,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [],
+    "open": [],
+    "verdict": "nobody beats it"
+   },
+   "bevel gimbal, no spring": {
+    "how": "sums",
+    "says": "The same without the spring",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 76.038,
+     "moved_g": 114.564,
+     "inertia_kgmm2": 422.649,
+     "added_g": -2.181,
+     "shoulder_deep_mm": 32.761,
+     "hold": 76.038,
+     "hold_share": 0.574,
+     "play_open": 1.374,
+     "play_deg": 1.374,
+     "tooth_share": 0.355,
+     "tooth_share_petg": 0.651,
+     "tooth_n": 22.876,
+     "hold_worst": 83.642,
+     "hold_share_worst": 0.888,
+     "play_open_worst": 2.32,
+     "play_deg_worst": 2.32,
+     "tooth_share_worst": 0.558,
+     "tooth_share_petg_worst": 0.977,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": 0.552,
+     "usd_servos": 80.0
+    },
+    "gates": {
+     "shoulder_deep_mm": {
+      "has": 32.761,
+      "wants": "at most 34",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.574,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.888,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 1.374,
+      "wants": "at most 1.0",
+      "ok": false
+     },
+     "play_deg, worst mix": {
+      "has": 2.32,
+      "wants": "at most 1.5",
+      "ok": false
+     },
+     "tooth_share": {
+      "has": 0.355,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.558,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [
+     "play_deg",
+     "play_deg, worst mix"
+    ],
+    "open": [],
+    "verdict": "fails"
+   },
+   "bevel gimbal, carrying spring": {
+    "how": "sums",
+    "says": "The same with a stronger spring that pushes the arm up and carries part of its weight",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 76.038,
+     "moved_g": 114.564,
+     "inertia_kgmm2": 422.649,
+     "added_g": 1.019,
+     "shoulder_deep_mm": 34.761,
+     "hold": 51.038,
+     "hold_share": 0.386,
+     "play_open": 1.374,
+     "play_deg": 1.374,
+     "tooth_share": 0.355,
+     "tooth_share_petg": 0.651,
+     "tooth_n": 22.876,
+     "hold_worst": 63.642,
+     "hold_share_worst": 0.676,
+     "play_open_worst": 2.32,
+     "play_deg_worst": 2.32,
+     "tooth_share_worst": 0.558,
+     "tooth_share_petg_worst": 0.977,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": 0.552,
+     "usd_servos": 80.0
+    },
+    "gates": {
+     "shoulder_deep_mm": {
+      "has": 34.761,
+      "wants": "at most 34",
+      "ok": false
+     },
+     "hold_share": {
+      "has": 0.386,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.676,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 1.374,
+      "wants": "at most 1.0",
+      "ok": false
+     },
+     "play_deg, worst mix": {
+      "has": 2.32,
+      "wants": "at most 1.5",
+      "ok": false
+     },
+     "tooth_share": {
+      "has": 0.355,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.558,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [
+     "shoulder_deep_mm",
+     "play_deg",
+     "play_deg, worst mix"
+    ],
+    "open": [],
+    "verdict": "fails"
+   },
+   "differential": {
+    "how": "bound",
+    "says": "Both servos in the chest turn two bevel gears, and the arm moves with their sum and difference",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 69.975,
+     "moved_g": 93.964,
+     "inertia_kgmm2": 404.109,
+     "added_g": -22.081,
+     "shoulder_deep_mm": 32.761,
+     "hold": 69.975,
+     "hold_share": 0.264,
+     "play_open": 2.248,
+     "play_deg": 2.248,
+     "tooth_share": 0.355,
+     "tooth_share_petg": 0.651,
+     "tooth_n": 22.876,
+     "hold_worst": 76.973,
+     "hold_share_worst": 0.409,
+     "play_open_worst": 4.141,
+     "play_deg_worst": 4.141,
+     "tooth_share_worst": 0.558,
+     "tooth_share_petg_worst": 0.977,
+     "speed_deg_s": 666.0,
+     "stall_a": 2.4,
+     "bearing_share": 0.539,
+     "usd_servos": 80.0
+    },
+    "gates": {
+     "shoulder_deep_mm": {
+      "has": 32.761,
+      "wants": "at most 34",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.264,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.409,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 2.248,
+      "wants": "at most 1.0",
+      "ok": false
+     },
+     "play_deg, worst mix": {
+      "has": 4.141,
+      "wants": "at most 1.5",
+      "ok": false
+     },
+     "tooth_share": {
+      "has": 0.355,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.558,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [
+     "play_deg",
+     "play_deg, worst mix",
+     "does not fit"
+    ],
+    "open": [],
+    "misfit": "no room for a second servo on each side of the chest. The best place is above the first one, and there it runs into neck cup (0.66 cm3), chest frame (0.4 cm3), neck horn (0.2 cm3)",
+    "verdict": "fails"
+   },
+   "strings": {
+    "how": "bound",
+    "says": "The roll servo in the chest pulls two strings over the pitch axis",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 69.975,
+     "moved_g": 93.964,
+     "inertia_kgmm2": 404.109,
+     "added_g": -22.081,
+     "shoulder_deep_mm": 32.761,
+     "hold": 69.975,
+     "hold_share": 0.477,
+     "play_open": 0.5,
+     "play_deg": 1.523,
+     "tooth_share": 0.234,
+     "hold_worst": 76.973,
+     "hold_share_worst": 0.805,
+     "play_open_worst": 0.5,
+     "play_deg_worst": 2.75,
+     "tooth_share_worst": 0.367,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": 0.147,
+     "usd_servos": 80.0
+    },
+    "gates": {
+     "shoulder_deep_mm": {
+      "has": 32.761,
+      "wants": "at most 34",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.477,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.805,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 1.523,
+      "wants": "at most 1.0",
+      "ok": false
+     },
+     "play_deg, worst mix": {
+      "has": 2.75,
+      "wants": "at most 1.5",
+      "ok": false
+     },
+     "tooth_share": {
+      "has": 0.234,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.367,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [
+     "play_deg",
+     "play_deg, worst mix",
+     "does not fit"
+    ],
+    "open": [],
+    "misfit": "no room for a second servo on each side of the chest. The best place is above the first one, and there it runs into neck cup (0.66 cm3), chest frame (0.4 cm3), neck horn (0.2 cm3)",
+    "verdict": "fails"
+   }
+  },
+  "elbow": {
+   "fork": {
+    "how": "drawn",
+    "says": "An STS3032 across the elbow, inside a fork. What Kibi has now",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 24.942,
+     "moved_g": 58.658,
+     "inertia_kgmm2": 69.509,
+     "added_g": 0.0,
+     "elbow_wide_mm": 42.3,
+     "hold": 24.942,
+     "hold_share": 0.17,
+     "play_open": 0.5,
+     "play_deg": 0.5,
+     "hold_worst": 27.436,
+     "hold_share_worst": 0.233,
+     "play_open_worst": 0.5,
+     "play_deg_worst": 0.5,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": null,
+     "usd_servos": 40.0
+    },
+    "gates": {
+     "elbow_wide_mm": {
+      "has": 42.3,
+      "wants": "at most 34",
+      "ok": false
+     },
+     "hold_share": {
+      "has": 0.17,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.233,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.5,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg, worst mix": {
+      "has": 0.5,
+      "wants": "at most 1.5",
+      "ok": true
+     }
+    },
+    "failed": [
+     "elbow_wide_mm"
+    ],
+    "open": [],
+    "verdict": "fails"
+   },
+   "bevel hinge": {
+    "how": "drawn",
+    "says": "The elbow servo lies along the upper arm and turns a slim hinge on two ball bearings through two bevel gears. A light spring keeps the teeth on one side",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 22.837,
+     "moved_g": 40.167,
+     "inertia_kgmm2": 61.577,
+     "added_g": -1.481,
+     "elbow_wide_mm": 24.161,
+     "hold": 29.384,
+     "hold_share": 0.222,
+     "play_open": 1.374,
+     "spring_least": 3.68,
+     "play_deg": 0.0,
+     "tooth_share": 0.355,
+     "tooth_share_petg": 0.651,
+     "tooth_n": 22.876,
+     "hold_worst": 32.977,
+     "hold_share_worst": 0.35,
+     "play_open_worst": 2.32,
+     "play_deg_worst": 0.0,
+     "tooth_share_worst": 0.558,
+     "tooth_share_petg_worst": 0.977,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": 0.44,
+     "usd_servos": 40.0
+    },
+    "gates": {
+     "elbow_wide_mm": {
+      "has": 24.161,
+      "wants": "at most 34",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.222,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.35,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.0,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg, worst mix": {
+      "has": 0.0,
+      "wants": "at most 1.5",
+      "ok": true
+     },
+     "tooth_share": {
+      "has": 0.355,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.558,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [],
+    "open": [],
+    "verdict": "nobody beats it"
+   },
+   "bevel hinge, no spring": {
+    "how": "sums",
+    "says": "The same without the spring",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 22.837,
+     "moved_g": 40.167,
+     "inertia_kgmm2": 61.577,
+     "added_g": -2.081,
+     "elbow_wide_mm": 24.161,
+     "hold": 22.837,
+     "hold_share": 0.172,
+     "play_open": 1.374,
+     "play_deg": 1.374,
+     "tooth_share": 0.355,
+     "tooth_share_petg": 0.651,
+     "tooth_n": 22.876,
+     "hold_worst": 25.121,
+     "hold_share_worst": 0.267,
+     "play_open_worst": 2.32,
+     "play_deg_worst": 2.32,
+     "tooth_share_worst": 0.558,
+     "tooth_share_petg_worst": 0.977,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": 0.44,
+     "usd_servos": 40.0
+    },
+    "gates": {
+     "elbow_wide_mm": {
+      "has": 24.161,
+      "wants": "at most 34",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.172,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.267,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 1.374,
+      "wants": "at most 1.0",
+      "ok": false
+     },
+     "play_deg, worst mix": {
+      "has": 2.32,
+      "wants": "at most 1.5",
+      "ok": false
+     },
+     "tooth_share": {
+      "has": 0.355,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.558,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [
+     "play_deg",
+     "play_deg, worst mix"
+    ],
+    "open": [],
+    "verdict": "fails"
+   },
+   "bevel hinge, SC09": {
+    "how": "sums",
+    "says": "The same with the cheaper servo",
+    "servo": "SC09",
+    "numbers": {
+     "hold_level": 22.837,
+     "moved_g": 40.167,
+     "inertia_kgmm2": 61.577,
+     "added_g": -8.881,
+     "elbow_wide_mm": 24.161,
+     "hold": 29.384,
+     "hold_share": 0.444,
+     "play_open": 1.374,
+     "spring_least": 3.68,
+     "play_deg": 0.0,
+     "tooth_share": 0.355,
+     "tooth_share_petg": 0.651,
+     "tooth_n": 22.876,
+     "hold_worst": 32.977,
+     "hold_share_worst": 0.701,
+     "play_open_worst": 2.32,
+     "play_deg_worst": 0.0,
+     "tooth_share_worst": 0.558,
+     "tooth_share_petg_worst": 0.977,
+     "speed_deg_s": 600.0,
+     "stall_a": 1.0,
+     "bearing_share": 0.44,
+     "usd_servos": 8.99
+    },
+    "gates": {
+     "elbow_wide_mm": {
+      "has": 24.161,
+      "wants": "at most 34",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.444,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.701,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.0,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg, worst mix": {
+      "has": 0.0,
+      "wants": "at most 1.5",
+      "ok": true
+     },
+     "tooth_share": {
+      "has": 0.355,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.558,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [],
+    "open": [],
+    "verdict": "nobody beats it"
+   },
+   "string and spring": {
+    "how": "sums",
+    "says": "A drum on the same servo pulls the forearm up with one string over two ball bearings. The spring brings it back",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 22.837,
+     "moved_g": 40.167,
+     "inertia_kgmm2": 61.577,
+     "added_g": -2.981,
+     "elbow_wide_mm": 20.4,
+     "hold": 29.384,
+     "hold_share": 0.201,
+     "play_open": 0.5,
+     "spring_least": 3.68,
+     "play_deg": 0.337,
+     "tooth_share": 0.207,
+     "hold_worst": 32.977,
+     "hold_share_worst": 0.345,
+     "play_open_worst": 0.5,
+     "play_deg_worst": 0.757,
+     "tooth_share_worst": 0.325,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": 0.048,
+     "usd_servos": 40.0
+    },
+    "gates": {
+     "elbow_wide_mm": {
+      "has": 20.4,
+      "wants": "at most 34",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.201,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.345,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.337,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg, worst mix": {
+      "has": 0.757,
+      "wants": "at most 1.5",
+      "ok": true
+     },
+     "tooth_share": {
+      "has": 0.207,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.325,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [],
+    "open": [],
+    "verdict": "nobody beats it"
+   },
+   "rods": {
+    "how": "bound",
+    "says": "Servo across the upper arm, with a crank and a rod to the forearm",
+    "servo": "STS3032",
+    "numbers": {
+     "hold_level": 24.942,
+     "moved_g": 58.658,
+     "inertia_kgmm2": 69.509,
+     "added_g": 0.0,
+     "elbow_wide_mm": 38.4,
+     "hold": 24.942,
+     "hold_share": 0.329,
+     "play_open": 0.5,
+     "play_deg": 0.5,
+     "hold_worst": 27.436,
+     "hold_share_worst": 0.453,
+     "play_open_worst": 0.5,
+     "play_deg_worst": 0.5,
+     "speed_deg_s": 666.0,
+     "stall_a": 1.2,
+     "bearing_share": null,
+     "usd_servos": 40.0
+    },
+    "gates": {
+     "elbow_wide_mm": {
+      "has": 38.4,
+      "wants": "at most 34",
+      "ok": false
+     },
+     "hold_share": {
+      "has": 0.329,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.453,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.5,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg, worst mix": {
+      "has": 0.5,
+      "wants": "at most 1.5",
+      "ok": true
+     }
+    },
+    "failed": [
+     "elbow_wide_mm"
+    ],
+    "open": [],
+    "verdict": "fails"
+   }
+  },
+  "wrist": {
+   "fixed": {
+    "how": "drawn",
+    "says": "The hand is screwed on. What Kibi has now",
+    "servo": null,
+    "numbers": {
+     "added_g": 0.0,
+     "forearm_mm": [
+      34.8,
+      27.6
+     ],
+     "usd_servos": 0.0
+    },
+    "gates": {
+     "range_wrist_deg": {
+      "has": 0.0,
+      "wants": "80 to both sides, by itself",
+      "ok": false
+     },
+     "forearm_mm": {
+      "has": [
+       34.79,
+       27.6
+      ],
+      "wants": "at most [34.8, 27.6]",
+      "ok": true
+     }
+    },
+    "failed": [
+     "range_wrist_deg"
+    ],
+    "open": [],
+    "verdict": "fails"
+   },
+   "clicks": {
+    "how": "drawn",
+    "says": "Two ball bearings and a pawl that clicks every 30 deg. Turned by hand",
+    "servo": null,
+    "numbers": {
+     "added_g": -5.045,
+     "forearm_mm": [
+      28.1,
+      27.6
+     ],
+     "usd_servos": 0.0
+    },
+    "gates": {
+     "range_wrist_deg": {
+      "has": 0.0,
+      "wants": "80 to both sides, by itself",
+      "ok": false
+     },
+     "forearm_mm": {
+      "has": [
+       28.14,
+       27.59
+      ],
+      "wants": "at most [34.8, 27.6]",
+      "ok": true
+     }
+    },
+    "failed": [
+     "range_wrist_deg"
+    ],
+    "open": [],
+    "verdict": "fails"
+   },
+   "servo and spur gears": {
+    "how": "drawn",
+    "says": "An FS0307 beside the axis turns the hand 1.5 times as far as itself. Two ball bearings carry the hand",
+    "servo": "FS0307",
+    "numbers": {
+     "added_g": -1.481,
+     "forearm_mm": [
+      28.1,
+      27.6
+     ],
+     "hold_level": 3.433,
+     "hold": 3.433,
+     "hold_share": 0.353,
+     "play_open": 3.028,
+     "play_deg": 3.028,
+     "tooth_share": 0.204,
+     "tooth_share_petg": 0.375,
+     "tooth_n": 7.778,
+     "hold_worst": 3.777,
+     "hold_share_worst": 0.643,
+     "play_open_worst": 4.683,
+     "play_deg_worst": 4.683,
+     "tooth_share_worst": 0.321,
+     "tooth_share_petg_worst": 0.562,
+     "speed_deg_s": 999.0,
+     "stall_a": 0.5,
+     "usd_servos": 9.95
+    },
+    "gates": {
+     "range_wrist_deg": {
+      "has": 90.0,
+      "wants": "80 to both sides, by itself",
+      "ok": true
+     },
+     "forearm_mm": {
+      "has": [
+       28.14,
+       27.59
+      ],
+      "wants": "at most [34.8, 27.6]",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.353,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.643,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 3.028,
+      "wants": "at most 8",
+      "ok": true
+     },
+     "tooth_share": {
+      "has": 0.204,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.321,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [],
+    "open": [],
+    "verdict": "nobody beats it"
+   },
+   "gearmotor in the axis": {
+    "how": "bound",
+    "says": "A 6 mm planetary gearmotor in line with the hand, a driver chip and a sensor for the angle",
+    "servo": "6 mm gearmotor",
+    "numbers": {
+     "added_g": -0.881,
+     "forearm_mm": [
+      28.1,
+      27.6
+     ],
+     "hold_level": 3.433,
+     "hold": 3.433,
+     "hold_share": 0.192,
+     "play_open": 0.5,
+     "play_deg": 0.5,
+     "hold_worst": 3.777,
+     "hold_share_worst": 0.328,
+     "play_open_worst": 0.5,
+     "play_deg_worst": 0.5,
+     "speed_deg_s": 540.0,
+     "stall_a": 0.37,
+     "usd_servos": 24.9
+    },
+    "gates": {
+     "range_wrist_deg": {
+      "has": 90.0,
+      "wants": "80 to both sides, by itself",
+      "ok": true
+     },
+     "forearm_mm": {
+      "has": [
+       28.14,
+       27.59
+      ],
+      "wants": "at most [34.8, 27.6]",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.192,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.328,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 0.5,
+      "wants": "at most 8",
+      "ok": true
+     }
+    },
+    "failed": [
+     "does not fit"
+    ],
+    "open": [],
+    "misfit": "the motor alone is 21 mm long, and 12 mm are free between the hand and the elbow",
+    "verdict": "fails"
+   },
+   "bus servo": {
+    "how": "bound",
+    "says": "An SC09 in place of the FS0307. It reports its angle",
+    "servo": "SC09",
+    "numbers": {
+     "added_g": 7.319,
+     "forearm_mm": [
+      28.1,
+      27.6
+     ],
+     "hold_level": 3.433,
+     "hold": 3.433,
+     "hold_share": 0.094,
+     "play_open": 2.278,
+     "play_deg": 2.278,
+     "tooth_share": 0.204,
+     "tooth_share_petg": 0.375,
+     "tooth_n": 7.778,
+     "hold_worst": 3.777,
+     "hold_share_worst": 0.171,
+     "play_open_worst": 3.933,
+     "play_deg_worst": 3.933,
+     "tooth_share_worst": 0.321,
+     "tooth_share_petg_worst": 0.562,
+     "speed_deg_s": 900.0,
+     "stall_a": 1.0,
+     "usd_servos": 8.99
+    },
+    "gates": {
+     "range_wrist_deg": {
+      "has": 90.0,
+      "wants": "80 to both sides, by itself",
+      "ok": true
+     },
+     "forearm_mm": {
+      "has": [
+       28.14,
+       27.59
+      ],
+      "wants": "at most [34.8, 27.6]",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.094,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.171,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 2.278,
+      "wants": "at most 8",
+      "ok": true
+     },
+     "tooth_share": {
+      "has": 0.204,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.321,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [
+     "does not fit"
+    ],
+    "open": [],
+    "misfit": "it is 25.25 x 23.3 x 12.1 mm, and beside the hand's bearings the forearm has 26 x 12 mm",
+    "verdict": "fails"
+   },
+   "servo above the elbow": {
+    "how": "bound",
+    "says": "The wrist servo in the upper arm and strings through the elbow axis",
+    "servo": "FS0307",
+    "numbers": {
+     "added_g": -0.481,
+     "forearm_mm": [
+      28.1,
+      27.6
+     ],
+     "hold_level": 3.433,
+     "hold": 3.433,
+     "hold_share": 0.217,
+     "play_open": 1.0,
+     "play_deg": 1.121,
+     "tooth_share": 0.071,
+     "hold_worst": 3.777,
+     "hold_share_worst": 0.424,
+     "play_open_worst": 1.0,
+     "play_deg_worst": 1.267,
+     "tooth_share_worst": 0.111,
+     "speed_deg_s": 666.0,
+     "stall_a": 0.5,
+     "usd_servos": 9.95
+    },
+    "gates": {
+     "range_wrist_deg": {
+      "has": 90.0,
+      "wants": "80 to both sides, by itself",
+      "ok": true
+     },
+     "forearm_mm": {
+      "has": [
+       28.14,
+       27.59
+      ],
+      "wants": "at most [34.8, 27.6]",
+      "ok": true
+     },
+     "hold_share": {
+      "has": 0.217,
+      "wants": "at most 0.6",
+      "ok": true
+     },
+     "hold_share, worst mix": {
+      "has": 0.424,
+      "wants": "at most 1.0",
+      "ok": true
+     },
+     "play_deg": {
+      "has": 1.121,
+      "wants": "at most 8",
+      "ok": true
+     },
+     "tooth_share": {
+      "has": 0.071,
+      "wants": "at most 0.5",
+      "ok": true
+     },
+     "tooth_share, worst mix": {
+      "has": 0.111,
+      "wants": "at most 1.0",
+      "ok": true
+     }
+    },
+    "failed": [
+     "does not fit"
+    ],
+    "open": [],
+    "misfit": "both servos of the arm fill the upper arm, and every move of the elbow would turn the hand",
+    "verdict": "fails"
+   }
+  }
+ },
+ "arms": {
+  "character": {
+   "how": "drawn",
+   "says": "Fork arm and closed mitten",
+   "joints": {
+    "shoulder": "fork",
+    "elbow": "fork",
+    "wrist": "fixed"
+   },
+   "numbers": {
+    "arm_g": 101.06,
+    "without_hand_g": 93.433,
+    "shoulder_deep_mm": 42.3,
+    "elbow_wide_mm": 42.3,
+    "forearm_mm": [
+     34.8,
+     27.6
+    ],
+    "hang_deg": 24,
+    "span_mm": 84.3,
+    "inertia_shoulder_kgmm2": 273.821,
+    "printed": 6,
+    "hold_share": 0.405,
+    "hold_share_worst": 0.556,
+    "servos": "3 STS3032",
+    "stall_a": 3.6,
+    "cad_one": 183.263,
+    "cad_first": 217.322,
+    "cad_pair": 366.525
+   },
+   "gates": {
+    "arm_g": {
+     "has": 101.06,
+     "wants": "at most 131",
+     "ok": true
+    },
+    "shoulder_deep_mm": {
+     "has": 42.3,
+     "wants": "at most 34",
+     "ok": false
+    },
+    "elbow_wide_mm": {
+     "has": 42.3,
+     "wants": "at most 34",
+     "ok": false
+    },
+    "hang_deg": {
+     "has": 24,
+     "wants": "at most 17",
+     "ok": false
+    },
+    "span_mm": {
+     "has": 84.3,
+     "wants": "at most 90",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.405,
+     "wants": "at most 0.6",
+     "ok": 1.0
+    },
+    "hold_share, worst mix": {
+     "has": 0.556,
+     "wants": "at most 1.0",
+     "ok": 1.0
+    },
+    "range_wrist_deg": {
+     "has": 0,
+     "wants": "80 to both sides, by itself",
+     "ok": false
+    }
+   },
+   "failed": [
+    "shoulder_deep_mm",
+    "elbow_wide_mm",
+    "hang_deg",
+    "range_wrist_deg"
+   ],
+   "buy": [
+    {
+     "what": "STS3032 servo",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Brass spacer, 3 mm bore, 5 mm across, 3 mm long",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Nut M3, thin",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, countersunk",
+     "count": 4,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, machine screw",
+     "count": 8,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 6, self-tapping",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 8, self-tapping",
+     "count": 9,
+     "note": ""
+    },
+    {
+     "what": "Screw M3 x 6, button head",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Washer M3",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "supplied metal disc horn, 18 mm across with M2 threads",
+     "count": 3,
+     "note": "Comes with the servo"
+    }
+   ],
+   "verdict": "fails"
+  },
+  "expressive": {
+   "how": "drawn",
+   "says": "Fork arm and moving hand",
+   "joints": {
+    "shoulder": "fork",
+    "elbow": "fork",
+    "wrist": "fixed"
+   },
+   "numbers": {
+    "arm_g": 116.045,
+    "without_hand_g": 93.402,
+    "shoulder_deep_mm": 42.3,
+    "elbow_wide_mm": 42.3,
+    "forearm_mm": [
+     34.8,
+     27.6
+    ],
+    "hang_deg": 24,
+    "span_mm": 84.3,
+    "inertia_shoulder_kgmm2": 440.632,
+    "printed": 6,
+    "hold_share": 0.509,
+    "hold_share_worst": 0.7,
+    "servos": "3 STS3032",
+    "stall_a": 3.6,
+    "cad_one": 183.261,
+    "cad_first": 217.32,
+    "cad_pair": 366.522
+   },
+   "gates": {
+    "arm_g": {
+     "has": 116.045,
+     "wants": "at most 131",
+     "ok": true
+    },
+    "shoulder_deep_mm": {
+     "has": 42.3,
+     "wants": "at most 34",
+     "ok": false
+    },
+    "elbow_wide_mm": {
+     "has": 42.3,
+     "wants": "at most 34",
+     "ok": false
+    },
+    "hang_deg": {
+     "has": 24,
+     "wants": "at most 17",
+     "ok": false
+    },
+    "span_mm": {
+     "has": 84.3,
+     "wants": "at most 90",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.509,
+     "wants": "at most 0.6",
+     "ok": 1.0
+    },
+    "hold_share, worst mix": {
+     "has": 0.7,
+     "wants": "at most 1.0",
+     "ok": 1.0
+    },
+    "range_wrist_deg": {
+     "has": 0,
+     "wants": "80 to both sides, by itself",
+     "ok": false
+    }
+   },
+   "failed": [
+    "shoulder_deep_mm",
+    "elbow_wide_mm",
+    "hang_deg",
+    "range_wrist_deg"
+   ],
+   "buy": [
+    {
+     "what": "STS3032 servo",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Brass spacer, 3 mm bore, 5 mm across, 3 mm long",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Nut M3, thin",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, countersunk",
+     "count": 4,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, machine screw",
+     "count": 8,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 6, self-tapping",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 8, self-tapping",
+     "count": 9,
+     "note": ""
+    },
+    {
+     "what": "Screw M3 x 6, button head",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Washer M3",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "supplied metal disc horn, 18 mm across with M2 threads",
+     "count": 3,
+     "note": "Comes with the servo"
+    }
+   ],
+   "verdict": "fails"
+  },
+  "revised fork": {
+   "how": "sums",
+   "says": "The fork arm with one-sided joints, moving hand",
+   "joints": {
+    "shoulder": "one-sided fork",
+    "elbow": "fork",
+    "wrist": "fixed"
+   },
+   "numbers": {
+    "arm_g": 111.545,
+    "without_hand_g": 88.902,
+    "shoulder_deep_mm": 37.8,
+    "elbow_wide_mm": 42.3,
+    "forearm_mm": [
+     34.8,
+     27.6
+    ],
+    "hang_deg": 24,
+    "span_mm": 84.3,
+    "inertia_shoulder_kgmm2": 440.632,
+    "printed": 6,
+    "hold_share": 0.509,
+    "hold_share_worst": 0.7,
+    "servos": "3 STS3032",
+    "stall_a": 3.6,
+    "cad_one": 183.261,
+    "cad_first": 217.32,
+    "cad_pair": 366.522
+   },
+   "gates": {
+    "arm_g": {
+     "has": 111.545,
+     "wants": "at most 131",
+     "ok": true
+    },
+    "shoulder_deep_mm": {
+     "has": 37.8,
+     "wants": "at most 34",
+     "ok": false
+    },
+    "elbow_wide_mm": {
+     "has": 42.3,
+     "wants": "at most 34",
+     "ok": false
+    },
+    "hang_deg": {
+     "has": 24,
+     "wants": "at most 17",
+     "ok": false
+    },
+    "span_mm": {
+     "has": 84.3,
+     "wants": "at most 90",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.509,
+     "wants": "at most 0.6",
+     "ok": 1.0
+    },
+    "hold_share, worst mix": {
+     "has": 0.7,
+     "wants": "at most 1.0",
+     "ok": 1.0
+    },
+    "range_wrist_deg": {
+     "has": 0,
+     "wants": "80 to both sides, by itself",
+     "ok": false
+    }
+   },
+   "failed": [
+    "shoulder_deep_mm",
+    "elbow_wide_mm",
+    "hang_deg",
+    "range_wrist_deg"
+   ],
+   "buy": null,
+   "verdict": "fails"
+  },
+  "geared, wrist set by hand": {
+   "how": "drawn",
+   "says": "Bevel gimbal, bevel hinge, clicking wrist, moving hand",
+   "joints": {
+    "shoulder": "bevel gimbal",
+    "elbow": "bevel hinge",
+    "wrist": "clicks"
+   },
+   "numbers": {
+    "arm_g": 111.0,
+    "without_hand_g": 88.366,
+    "shoulder_deep_mm": 32.761,
+    "elbow_wide_mm": 24.161,
+    "forearm_mm": [
+     28.1,
+     27.6
+    ],
+    "hang_deg": 16,
+    "span_mm": 89.6,
+    "inertia_shoulder_kgmm2": 398.875,
+    "printed": 13,
+    "hold_share": 0.599,
+    "hold_share_worst": 0.93,
+    "servos": "3 STS3032",
+    "stall_a": 3.6,
+    "cad_one": 213.007,
+    "cad_first": 306.716,
+    "cad_pair": 426.014
+   },
+   "gates": {
+    "arm_g": {
+     "has": 111.0,
+     "wants": "at most 131",
+     "ok": true
+    },
+    "shoulder_deep_mm": {
+     "has": 32.761,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "elbow_wide_mm": {
+     "has": 24.161,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "hang_deg": {
+     "has": 16,
+     "wants": "at most 17",
+     "ok": true
+    },
+    "span_mm": {
+     "has": 89.6,
+     "wants": "at most 90",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.599,
+     "wants": "at most 0.6",
+     "ok": 1.0
+    },
+    "hold_share, worst mix": {
+     "has": 0.93,
+     "wants": "at most 1.0",
+     "ok": 1.0
+    },
+    "range_wrist_deg": {
+     "has": 0,
+     "wants": "80 to both sides, by itself",
+     "ok": false
+    }
+   },
+   "failed": [
+    "range_wrist_deg"
+   ],
+   "buy": [
+    {
+     "what": "STS3032 servo",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "1 torsion spring, 0.45 mm wire, 11.45 mm outside, 9 turns, half of them wound left",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "2 ball bearings MR106ZZ, 6 x 10 x 3 mm",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "2 ball bearings MR63ZZ, 3 x 6 x 2.5 mm",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Brass tube 4 x 3.2 mm, 13.2 mm long, between the inner rings",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Brass tube 4 x 3.2 mm, 13.8 mm long, between the inner rings",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 10, self-tapping",
+     "count": 4,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 14, countersunk",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, countersunk",
+     "count": 10,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, machine screw",
+     "count": 8,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, self-tapping",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 6, self-tapping",
+     "count": 3,
+     "note": ""
+    },
+    {
+     "what": "Screw M3 x 25, button head",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "supplied metal disc horn, 18 mm across with M2 threads",
+     "count": 3,
+     "note": "Comes with the servo"
+    }
+   ],
+   "verdict": "fails"
+  },
+  "geared, turning wrist": {
+   "how": "drawn",
+   "says": "Bevel gimbal, bevel hinge, turning wrist, moving hand",
+   "joints": {
+    "shoulder": "bevel gimbal",
+    "elbow": "bevel hinge",
+    "wrist": "servo and spur gears"
+   },
+   "numbers": {
+    "arm_g": 114.564,
+    "without_hand_g": 91.93,
+    "shoulder_deep_mm": 32.761,
+    "elbow_wide_mm": 24.161,
+    "forearm_mm": [
+     28.1,
+     27.6
+    ],
+    "hang_deg": 16,
+    "span_mm": 89.6,
+    "inertia_shoulder_kgmm2": 422.649,
+    "printed": 12,
+    "hold_share": 0.599,
+    "hold_share_worst": 0.93,
+    "servos": "3 STS3032, 1 FS0307",
+    "stall_a": 4.1,
+    "cad_one": 230.738,
+    "cad_first": 324.576,
+    "cad_pair": 461.475
+   },
+   "gates": {
+    "arm_g": {
+     "has": 114.564,
+     "wants": "at most 131",
+     "ok": true
+    },
+    "shoulder_deep_mm": {
+     "has": 32.761,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "elbow_wide_mm": {
+     "has": 24.161,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "hang_deg": {
+     "has": 16,
+     "wants": "at most 17",
+     "ok": true
+    },
+    "span_mm": {
+     "has": 89.6,
+     "wants": "at most 90",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.599,
+     "wants": "at most 0.6",
+     "ok": 1.0
+    },
+    "hold_share, worst mix": {
+     "has": 0.93,
+     "wants": "at most 1.0",
+     "ok": 1.0
+    },
+    "range_wrist_deg": {
+     "has": 90,
+     "wants": "80 to both sides, by itself",
+     "ok": true
+    }
+   },
+   "failed": [],
+   "buy": [
+    {
+     "what": "STS3032 servo",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "1 torsion spring, 0.45 mm wire, 11.45 mm outside, 9 turns, half of them wound left",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "2 ball bearings MR106ZZ, 6 x 10 x 3 mm",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "2 ball bearings MR63ZZ, 3 x 6 x 2.5 mm",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Brass tube 4 x 3.2 mm, 13.2 mm long, between the inner rings",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Brass tube 4 x 3.2 mm, 13.8 mm long, between the inner rings",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Feetech FS0307, small servo for a wrist",
+     "count": 1,
+     "note": "Driven by pulses. Its horn and the screw for it come with it"
+    },
+    {
+     "what": "Horn that comes with the servo, its arms cut to 3.2 mm",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Screw M1.4 x 5, machine screw",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 10, self-tapping",
+     "count": 4,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 14, countersunk",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, countersunk",
+     "count": 10,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, machine screw",
+     "count": 8,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 4, self-tapping",
+     "count": 1,
+     "note": ""
+    },
+    {
+     "what": "Screw M2 x 6, self-tapping",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "Screw M3 x 25, button head",
+     "count": 2,
+     "note": ""
+    },
+    {
+     "what": "supplied metal disc horn, 18 mm across with M2 threads",
+     "count": 3,
+     "note": "Comes with the servo"
+    }
+   ],
+   "verdict": "passes, another one is better"
+  },
+  "geared, string elbow": {
+   "how": "sums",
+   "says": "The same with the string elbow",
+   "joints": {
+    "shoulder": "bevel gimbal",
+    "elbow": "string and spring",
+    "wrist": "servo and spur gears"
+   },
+   "numbers": {
+    "arm_g": 113.064,
+    "without_hand_g": 90.43,
+    "shoulder_deep_mm": 32.761,
+    "elbow_wide_mm": 20.4,
+    "forearm_mm": [
+     28.1,
+     27.6
+    ],
+    "hang_deg": 16,
+    "span_mm": 89.6,
+    "inertia_shoulder_kgmm2": 422.649,
+    "printed": 12,
+    "hold_share": 0.599,
+    "hold_share_worst": 0.93,
+    "servos": "3 STS3032, 1 FS0307",
+    "stall_a": 4.1,
+    "cad_one": 230.738,
+    "cad_first": 324.576,
+    "cad_pair": 461.475
+   },
+   "gates": {
+    "arm_g": {
+     "has": 113.064,
+     "wants": "at most 131",
+     "ok": true
+    },
+    "shoulder_deep_mm": {
+     "has": 32.761,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "elbow_wide_mm": {
+     "has": 20.4,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "hang_deg": {
+     "has": 16,
+     "wants": "at most 17",
+     "ok": true
+    },
+    "span_mm": {
+     "has": 89.6,
+     "wants": "at most 90",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.599,
+     "wants": "at most 0.6",
+     "ok": 1.0
+    },
+    "hold_share, worst mix": {
+     "has": 0.93,
+     "wants": "at most 1.0",
+     "ok": 1.0
+    },
+    "range_wrist_deg": {
+     "has": 90,
+     "wants": "80 to both sides, by itself",
+     "ok": true
+    }
+   },
+   "failed": [],
+   "buy": null,
+   "verdict": "nobody beats it"
+  },
+  "geared, SC09 elbow": {
+   "how": "sums",
+   "says": "The same with an SC09 at the elbow",
+   "joints": {
+    "shoulder": "bevel gimbal",
+    "elbow": "bevel hinge, SC09",
+    "wrist": "servo and spur gears"
+   },
+   "numbers": {
+    "arm_g": 107.164,
+    "without_hand_g": 84.53,
+    "shoulder_deep_mm": 32.761,
+    "elbow_wide_mm": 24.161,
+    "forearm_mm": [
+     28.1,
+     27.6
+    ],
+    "hang_deg": 16,
+    "span_mm": 89.6,
+    "inertia_shoulder_kgmm2": 422.649,
+    "printed": 12,
+    "hold_share": 0.599,
+    "hold_share_worst": 0.93,
+    "servos": "2 STS3032, 1 SC09, 1 FS0307",
+    "stall_a": 3.9,
+    "cad_one": 186.155,
+    "cad_first": 279.993,
+    "cad_pair": 372.309
+   },
+   "gates": {
+    "arm_g": {
+     "has": 107.164,
+     "wants": "at most 131",
+     "ok": true
+    },
+    "shoulder_deep_mm": {
+     "has": 32.761,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "elbow_wide_mm": {
+     "has": 24.161,
+     "wants": "at most 34",
+     "ok": true
+    },
+    "hang_deg": {
+     "has": 16,
+     "wants": "at most 17",
+     "ok": true
+    },
+    "span_mm": {
+     "has": 89.6,
+     "wants": "at most 90",
+     "ok": true
+    },
+    "hold_share": {
+     "has": 0.599,
+     "wants": "at most 0.6",
+     "ok": 1.0
+    },
+    "hold_share, worst mix": {
+     "has": 0.93,
+     "wants": "at most 1.0",
+     "ok": 1.0
+    },
+    "range_wrist_deg": {
+     "has": 90,
+     "wants": "80 to both sides, by itself",
+     "ok": true
+    }
+   },
+   "failed": [],
+   "buy": null,
+   "verdict": "nobody beats it"
+  }
+ }
+}

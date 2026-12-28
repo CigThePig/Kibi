@@ -70,6 +70,11 @@ class Robot:
         """The link and point that count as the right palm."""
         return self.dims.get("tip") or ("right_arm", (0., 0., -self.upper_spec["arm"]["length"]))
 
+    def palm(self, side):
+        """The same for one side. Two different arms can end in different links."""
+        palms = self.dims.get("palms")
+        return palms[side] if palms else (self.tip[0].replace("right", side), self.tip[1])
+
     def below(self, joint):
         """Every link carried by a joint, however far down, always in the same order. The order of a set changes with every start of Python, and with it the last digit of a sum."""
         out = [self.joint(joint).child]

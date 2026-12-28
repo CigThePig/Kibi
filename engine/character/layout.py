@@ -4,7 +4,9 @@ Nothing in here, in draw.py or in the files that draw parts may look anywhere bu
 used again for every body with the same inputs, so whatever else it depended on would end up in the wrong body. draw.py watches over this.
 """
 import importlib
+import json
 import math
+from pathlib import Path
 
 import kit
 from bay import SPEC, Bay
@@ -46,10 +48,20 @@ def inputs(c, servo_of, mass_of, group=None):
     out = dict(legs=c["legs"], servos=servos, servo_g={n: float(mass_of[n]["mass_g"]) for n in sorted(set(servos.values()))}, arm_mm=float(c["arm_mm"]), hip_spacing_mm=float(c["hip_spacing_mm"]), battery_g=float(c["battery_g"]))
     if group in (None, "head"):
         out["eyes"] = c["eyes"]
+    if group in (None, "torso"):                                # the wires of a geared arm leave the chest through a hole of their own
+        at, way = json.loads((Path(__file__).parents[2]/"design"/"arms"/"arms.json").read_text(encoding="utf-8"))["leads"]["front"]["from"][1:]
+        out["lead_holes"] = [[[s*v[0], *v[1:]] for v in (at, way)] for side, s in (("right", 1), ("left", -1)) if c["arms"][side] == "geared"]
     for side in ("right", "left"):                              # a hand is a group of its own on each side, so swapping one leaves the other drawing as it is
         if group == f"{side} hand":
-            out["hand"] = c["hands"][side]
+            out.update(hand=c["hands"][side], arm=c["arms"][side])
+        if group == f"{side} arm":
+            out.update(mitten=c["hands"][side] == "mitten", wrist=c["wrists"][side] == "turn")
     return out
+
+
+def arm_groups(c):
+    """The groups that draw a geared arm, one for each side that has one. The group called arm draws a pair of the plain ones."""
+    return {f"{side} arm": "geared" for side in ("right", "left") if c["arms"][side] == "geared"}
 
 
 def hand_groups(c):
@@ -57,9 +69,16 @@ def hand_groups(c):
     return {f"{side} hand": "hands" for side in ("right", "left") if c["hands"][side] != "mitten" and "hands" not in left_out(c)}
 
 
-def replaced(c):
-    """Parts of the arm that another hand brings along itself: the mitten, and the forearm shell, because a screwdriver has to reach through it."""
-    return {f"{g.removesuffix(' hand')} {n}" for g in hand_groups(c) for n in ("hand", "hand screw", "forearm shell", "forearm shell screw")}
+def groups(c):
+    """All groups that a body is drawn in: those of every body, one for each geared arm and one for each hand that is not a mitten."""
+    geared = arm_groups(c)
+    return [*(g for g in GROUPS if g != "arm" or len(geared) < 2), *geared, *hand_groups(c)]
+
+
+def replaced(c, group, name):
+    """Is this a part of the plain arms that this body has something else for? Another hand brings the forearm shell along itself, because a screwdriver has to reach through it."""
+    side, _, rest = name.partition(" ")
+    return group == "arm" and (f"{side} arm" in arm_groups(c) or f"{side} hand" in hand_groups(c) and rest in ("hand", "hand screw", "forearm shell", "forearm shell screw"))
 
 
 SOCKET = 17.                                                    # mm from the floor of the elbow servo's cradle to the lower end of the socket for the hand
@@ -82,7 +101,8 @@ class Layout:
         self.socket = SOCKET+round(self.fore-short, 6)           # a longer arm gets a longer neck between servo and hand
         self.hub = 2.6
         P, R = self.bay["shoulder_pitch"], self.bay["shoulder_roll"]
-        self.shoulder_x = self.shoulder_gap/2+P.face+self.hub+R.j["pocket"]+R.half
+        self.horn_x = self.shoulder_gap/2+P.face                 # face of the horn that carries an arm
+        self.shoulder_x = self.horn_x+self.hub+R.j["pocket"]+R.half
         self.leg_y, self.hip_x = p["leg_y"], c["hip_spacing_mm"]/2
         H = self.bay.get("hip_pitch") or self.bay["hip_roll"]
         self.hip_drop = self.bay["hip_roll"].web_near+H.j["web"]+H.web_near
@@ -104,6 +124,10 @@ class Layout:
     @property
     def eyes(self):
         return self.c["eyes"]                                   # only the drawing of the head is told about them
+
+    @property
+    def lead_holes(self):
+        return self.c["lead_holes"]                             # and only that of the torso about these
 
 
 # --- drawing -----------------------------------------------------------------
@@ -130,15 +154,21 @@ def draw(inputs, group):
         for side, s in (("right", shape), ("left", kit.mirrored(shape))):
             put(f"{side} {name}", f"{side}_{link}", s, *a, servo=joint and f"{side}_{joint}", **k)
 
+    def one(side):
+        """The same for one side alone."""
+        def add(name, link, shape, *a, servo=None, **k):
+            put(f"{side} {name}", f"{side}_{link}", shape if side == "right" else kit.mirrored(shape), *a, servo=servo and f"{side}_{KINDS.get(servo, servo)}", **k)
+        return add
+
     def middle(name, link, shape, *a, servo=None, **k):
         if inputs["legs"] == "ten" or "hip roll" not in name:
             put(name, link, shape, *a, servo=KINDS.get(servo, servo), **k)
     if group.endswith(" hand"):
         side = group.removesuffix(" hand")
-
-        def one(name, link, shape, *a, **k):
-            put(f"{side} {name}", f"{side}_{link}", shape if side == "right" else kit.mirrored(shape), *a, **k)
-        importlib.import_module("hands").draw(one, inputs["hand"], L)
+        importlib.import_module("hands").draw(one(side), inputs["hand"], L, inputs["arm"])
+        return out
+    if group.endswith(" arm"):
+        importlib.import_module("geared").draw(one(group.removesuffix(" arm")), inputs["wrist"], inputs["mitten"], L.horn_x)
         return out
     if group == "leg" and inputs["legs"] != "ten":
         return out

@@ -150,6 +150,9 @@ def trials_for(c):
     wave = e["trials"]["hello"]["wave"]
     e["trials"]["hello"][wave["joint"]] = [[a, b-out if b >= wave["low"] else b] for a, b in e["trials"]["hello"][wave["joint"]]]
     wave["high"], wave["low"] = wave["high"]-out, wave["low"]-out
+    if c["wrists"]["right"] == "turn" and c["moves"].get("wave_turn_deg"):  # the wrist turns the palm while the upper arm rises and lowers
+        times = [a for a, _ in e["trials"]["hello"]["right_side"]]
+        e["trials"]["hello"]["right_turn"] = [[a, b] for a, b in zip(times, (0, c["moves"]["wave_turn_deg"], c["moves"]["wave_turn_deg"], 0))]
     return e
 
 

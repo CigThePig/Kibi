@@ -86,7 +86,8 @@ const spin=(m,v)=>[0,1,2].map(i=>m[3*i]*v[0]+m[3*i+1]*v[1]+m[3*i+2]*v[2]),plus=(
 function turned(a,d){const t=d*RAD,c=Math.cos(t),s=Math.sin(t),q=1-c,[x,y,z]=a;return[c+x*x*q,x*y*q-z*s,x*z*q+y*s,y*x*q+z*s,c+y*y*q,y*z*q-x*s,z*x*q-y*s,z*y*q+x*s,c+z*z*q]}
 function quat(q){const l=Math.hypot(...q),[a,b,c,d]=q.map(v=>v/l);return[1-2*(c*c+d*d),2*(b*c-a*d),2*(b*d+a*c),2*(b*c+a*d),1-2*(b*b+d*d),2*(c*d-a*b),2*(b*d-a*c),2*(c*d+a*b),1-2*(b*b+c*c)]}
 // Every joint's angle at this moment, from the sliders, a recorded move or a servo test.
-const chain=[...D.joints,...Object.entries(D.hands).flatMap(([side,h])=>h.joints.map(j=>({...j,finger:side}))),...D.fixed];
+const chain=[],loose=[...D.joints,...D.gears,...D.fixed,...Object.entries(D.hands).flatMap(([side,h])=>h.joints.map(j=>({...j,finger:side})))];
+for(const at=new Set(["torso"]);loose.length;){const i=loose.findIndex(j=>at.has(j.parent));if(i<0)throw Error("A link hangs on nothing");const[j]=loose.splice(i,1);chain.push(j);at.add(j.child)}   // every link after the one it hangs on
 // A moving hand has one servo. Every finger joint follows it by a table. By hand it goes where a button or the slider sends it, in a recorded move it follows that move until somebody touches a button.
 const spool=Object.fromEntries(Object.keys(D.hands).map(s=>[s,0]));let mine=false,ease=null;
 const follow=(j,t)=>{const h=D.hands[j.finger],u=Math.max(0,Math.min(j.over.length-1,t-h.first)),i=Math.min(j.over.length-2,Math.floor(u));return j.over[i]+(j.over[i+1]-j.over[i])*(u-i)};
@@ -97,9 +98,9 @@ function frames(){
   if(move){const g=sample(move,at);angle=j=>g(7+D.joints.indexOf(j))/100;root=[quat([3,4,5,6].map(g)),[0,1,2].map(c=>g(c)/20)]}
   else if(test){const[,r]=test.t.traces[test.kind],i=Math.min(r.length-1,Math.floor(at/.02)),same=test.t.joint.endsWith("hip_roll")?/hip_roll$/:RegExp(`^${test.t.joint}$`),side=test.t.joint.split("_")[0];
     angle=j=>same.test(j.name)?r[i]:/_(front|side)$/.test(test.t.joint)&&j.name===side+"_elbow"?0:D.poses.Rest[j.name]}
-  const own=angle;angle=j=>j.finger?follow(j,servo(j.finger)):own(j);
+  const own=angle,led=j=>D.joints.find(k=>k.name===j.follows);angle=j=>j.finger?follow(j,servo(j.finger)):j.follows?j.ratio*own(led(j)):j.held??own(j);
   const F={torso:root||[[1,0,0,0,1,0,0,0,1],[0,0,0]]};
-  for(const j of chain)F[j.child]=[j.name?mul(F[j.parent][0],turned(j.axis,angle(j))):F[j.parent][0],apply(F[j.parent],j.at)];
+  for(const j of chain)F[j.child]=[j.name||j.held?mul(F[j.parent][0],turned(j.axis,angle(j))):F[j.parent][0],apply(F[j.parent],j.at)];
   if(!root){let low=1e9;for(const s of["right_foot","left_foot"])if(F[s])for(const x of D.sole.x)for(const y of D.sole.y)low=Math.min(low,apply(F[s],[s[0]==="l"?-x:x,y,D.sole.z])[2]);
     const up=test?D.shoulder:-low;for(const n in F)F[n]=[F[n][0],plus(F[n][1],[0,0,up])]}
   return F}
@@ -156,8 +157,8 @@ function tell(x){
 function holding(){
   const F=frames(),out={},below={};for(const j of [...chain].reverse()){below[j.child]=[j.child,...chain.filter(k=>k.parent===j.child).flatMap(k=>below[k.child])]}
   const weight=D.parts.filter(x=>!off.has(x.module)&&!gone.has(x.name)&&x.grams).map(x=>[x.link,x.grams,apply(F[x.link],x.at)]);
-  if(hand)for(const s of["right","left"]){const l=D.tip[0].replace("right",s);weight.push([l,hand,apply(F[l],D.tip[1])])}
-  for(const j of D.joints){const o=F[j.child][1],a=spin(F[j.child][0],j.axis);let t=0;for(const[l,g,c]of weight)if(below[j.child].includes(l)){const r=c.map((v,i)=>v-o[i]);t+=-(r[1]*a[0]-r[0]*a[1])*g*9.81e-3}out[j.name]=Math.abs(t)}
+  if(hand)for(const s of["right","left"]){const[l,at]=D.tips[s];weight.push([l,hand,apply(F[l],at)])}
+  for(const j of D.joints){const o=F[j.child][1],a=spin(F[j.child][0],j.axis);let t=0;for(const[l,g,c]of weight)if(below[j.child].includes(l)){const r=c.map((v,i)=>v-o[i]);t+=-(r[1]*a[0]-r[0]*a[1])*g*9.81e-3}if(j.spring)t-=j.spring[0]+j.spring[1]*pose[j.name];out[j.name]=Math.abs(t)}
   return out}
 const bar=share=>`<div class="load ${share>.6?"much":""}"><i style="width:${Math.min(100,share*100).toFixed(1)}%"></i></div>`;
 const sides=j=>j.side?cap(j.side)+" ":"";

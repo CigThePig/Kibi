@@ -79,7 +79,7 @@ class Rig:
         e, k, n = E, F["knuckle"], self.name
         site = lambda name, p, palm=False: f'<site name="{n(name)}" pos="{fmt(self.at(p, palm), MM)}" size="0.0004" group="4"/>'
         yi = e["pull_y"]["index"]                               # the string lies around the knuckle and goes into its hole right below it
-        if link == "forearm":
+        if link in ("palm", "forearm"):                         # whatever carries the palm
             y = e["eye"]["index"]
             out = [site("eye", y, True)]
             # The string wraps around the knuckle on the side of the back of the hand.
