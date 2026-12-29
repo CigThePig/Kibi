@@ -82,7 +82,7 @@
     },
     "poised": {
       "why": "An experiment: articulate on new hips, legs and ankles. The same ten servos stand beside the joints, where there is room, and pull on them with cranks and rods, so each knee and ankle turns on ball bearings and gives way less. The upper body, its control and its moves are those of articulate.",
-      "like": "articulate", "leg_drive": "rods", "control": {"ankle_p": 0.4, "ankle_d": 0.04, "ankle_i": 1.5},
+      "like": "articulate", "leg_drive": "rods", "control": {"ankle_p": 0.3, "ankle_d": 0.035, "ankle_i": 1.5, "roll_p": 0.6, "roll_d": 0.05, "sway_d": 0.1},
       "limits": {"hip_roll": [-15, 15], "hip_pitch": [-20, 65], "knee": [0, 85], "ankle_pitch": [-20, 43], "ankle_roll": [-15, 15]}
     }
   }
