@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kibi's new arm at work</title>
+<title>Kibi at work</title>
 <style>
 :root{color-scheme:light dark;--stage:light-dark(#1f8f8a,#0f4a4b);--floor:light-dark(#187a76,#0b3a3b);--bg:light-dark(#ffffff,#13211f);--ink:light-dark(#17201f,#eef5f3);--soft:light-dark(#54625f,#a9bab6);--line:light-dark(#d9e2e0,#2c403d);--hold:light-dark(#edf2f1,#22332f);--accent:light-dark(#b8433f,#f0938c);--good:light-dark(#1b6f56,#6fd0ae)}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
@@ -28,10 +28,10 @@ dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;margin:0 0
 </head>
 <body>
 <main>
-<div id="stage"><div id="view"><canvas id="gl" aria-label="3D model of Kibi with the new arms. Drag to turn, pinch or scroll to come closer."></canvas><header><h1>Kibi's new arm</h1><p id="mark"></p></header></div>
+<div id="stage"><div id="view"><canvas id="gl" aria-label="3D model of Kibi. Drag to turn, pinch or scroll to come closer."></canvas><header><h1 id="name">Kibi</h1><p id="mark"></p></header></div>
 <div id="bar"><button id="play">Play</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Time"><span id="time"></span><button id="covers">Covers on</button><button id="side">Front</button><button id="near">Closer</button></div></div>
 <div id="panel"><h2 id="title"></h2><p id="says"></p><p id="kind"></p><dl id="joints"></dl>
-<div id="list"></div><p class="soft">Arms, head and legs move as a physics simulation says, with the play, friction and delay of real servos. Friction, play and springs are partly guesses. Nothing here has been built or measured.</p></div>
+<div id="list"></div><p class="soft" id="about">Arms, head and legs move as a physics simulation says, with the play, friction and delay of real servos. Friction, play and springs are partly guesses. Nothing here has been built or measured.</p></div>
 </main>
 <script>
 {
@@ -80,7 +80,7 @@ function solid(p){const out=[],[a,b,c]=p.size;
 function camera(){
   const a=cam.az*RAD,e=cam.el*RAD,dir=[Math.sin(a)*Math.cos(e),Math.cos(a)*Math.cos(e),Math.sin(e)],eye=cam.t.map((v,i)=>v+dir[i]*cam.d),f=dir.map(v=>-v),r=[-Math.cos(a),Math.sin(a),0],u=cross(r,f),z=1/Math.tan(12.5*RAD),n=cam.d*.08,far=cam.d*4+400,asp=W/H,sx=asp>.86?z/asp:z/.86,sy=sx*asp,A=(far+n)/(n-far),B=2*far*n/(n-far),m=[];
   for(let c=0;c<3;c++)m.push(r[c]*sx,u[c]*sy,-A*f[c],f[c]);m.push(-dot(r,eye)*sx,-dot(u,eye)*sy,A*dot(f,eye)+B,-dot(f,eye));view={m,eye,r,u,f}}
-let asked=0;const draw=()=>{asked||=requestAnimationFrame(()=>{asked=0;paint()})},HIDES=/upper arm .* half|forearm shell$|shoulder yoke|torso shell|upper body shell/;
+let asked=0;const draw=()=>{asked||=requestAnimationFrame(()=>{asked=0;paint()})},HIDES=new RegExp(D.words.covers);
 function paint(){
   if(!prog||!scene)return;camera();const s=state();
   gl.viewport(0,0,canvas.width,canvas.height);const ground=getComputedStyle($("stage")).backgroundColor.match(/[\d.]+/g).slice(0,3).map(v=>v/255);gl.clearColor(...ground,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -90,7 +90,7 @@ function paint(){
     gl.vertexAttribPointer(0,3,gl.SHORT,false,18,o);gl.vertexAttribPointer(1,3,gl.SHORT,true,18,o+6);gl.vertexAttribPointer(2,3,gl.SHORT,true,18,o+12);gl.uniform1f(U.unit,r[4]||.01);gl.drawElements(gl.TRIANGLES,r[3],gl.UNSIGNED_INT,r[2]*4)};
   const hue=x=>rgb(D.colours[x.colour]||"#999999"),veil=x=>cover===1&&HIDES.test(x.name),there=D.parts.filter(x=>!(cover===2&&HIDES.test(x.name))&&!(scene.bust&&/hip|thigh|shin|ankle|foot/.test(x.link))),meshes=f=>{gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,fixed);gl.enable(gl.CULL_FACE);f()};
   gl.disable(gl.BLEND);meshes(()=>{for(const x of there)if(!veil(x))one(x,[...hue(x),1],0,0);for(const x of there)if(!veil(x)&&x.big)one(x,[.09,.1,.11,1],1,2/H)});
-  if(cover){const t=[];for(const p of s.wires)tube(p,1.2,t);free_(t,ONE,[0,0,0],[.85,.15,.2,1])}
+  if(cover||D.words.always){const t=[];for(const p of s.wires)tube(p,1.2,t);free_(t,ONE,[0,0,0],[.85,.15,.2,1])}
   if(s.prop)free_(solid(scene.prop),...s.prop,[.96,.62,.2,1]);
   gl.enable(gl.BLEND);for(const[p,h,a]of s.boxes){const b=[];brick(h.map(v=>-v),h,b);free_(b,turned([0,0,1],a),p,[.75,.9,.95,.55])}
   if(cover===1){gl.depthMask(false);meshes(()=>{for(const x of there)if(veil(x))one(x,[...hue(x),.2],0,0)});gl.depthMask(true)}}
@@ -108,7 +108,7 @@ function touch(){
   canvas.addEventListener("pointermove",e=>{const p=on.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];on.set(e.pointerId,[e.offsetX,e.offsetY]);if(on.size===1){cam.az+=dx*.45;cam.el=Math.max(-60,Math.min(85,cam.el+dy*.4))}else{const a=[...on.values()],s=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(span&&s)cam.d=Math.max(120,Math.min(1800,cam.d*span/s));span=s}draw()});
   const up=e=>{on.delete(e.pointerId);span=0};canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);canvas.addEventListener("wheel",e=>{e.preventDefault();cam.d=Math.max(120,Math.min(1800,cam.d*Math.exp(e.deltaY*.001)));draw()},{passive:false});
   const TURNS=[["Front",0,6],["Side",90,4],["Behind",180,10],["Corner",-35,10]];let k=3;const next=()=>{$("side").textContent=TURNS[(k+1)%4][0]};next();$("side").onclick=()=>{k=(k+1)%4;Object.assign(cam,{az:TURNS[k][1],el:TURNS[k][2]});next();draw()};
-  $("near").onclick=()=>{near=!near;const[m,p]=state().F.right_upper;cam.t=near?plus(p,spin(m,[4,0,-34])):scene.look.at.slice();cam.d=near?Math.min(far,430):far;$("near").textContent=near?"Further away":"Closer";draw()};
+  $("near").onclick=()=>{near=!near;const[m,p]=state().F[D.words.near[0]];cam.t=near?plus(p,spin(m,D.words.near[1])):scene.look.at.slice();cam.d=near?Math.min(far,D.words.near[2]):far;$("near").textContent=near?"Further away":"Closer";draw()};
   $("covers").onclick=()=>{cover=(cover+1)%3;covers();draw()};$("play").onclick=()=>play(!playing);$("seek").oninput=e=>{play(false);at=e.target.value/1000*length_();clock()}}
 const covers=()=>{$("covers").textContent=["Covers on","Covers clear","Covers off"][cover]};
 (async()=>{
@@ -116,7 +116,7 @@ const covers=()=>{$("covers").textContent=["Covers on","Covers clear","Covers of
     V=await unpack(D.mesh.v,Int16Array);I=await unpack(D.mesh.i,Uint32Array);
     for(const m of D.scenes){const d=await unpack(m.data,Int16Array),n=m.samples,x=new Int16Array(d.length);for(let c=0;c<m.columns;c++){let s=0;for(let i=0;i<n;i++){s=(s+d[c*n+i])<<16>>16;x[c*n+i]=s}}m.x=x}
     $("list").innerHTML=D.scenes.map((s,i)=>`<button data-i="${i}"><span></span><b class="${s.ok?"yes":"no"}">${s.tag}</b></button>`).join("");[...$("list").children].forEach((b,i)=>{b.firstChild.textContent=D.scenes[i].title;b.onclick=()=>choose(i,true)});
-    start();touch();covers();choose(0,!calm);new ResizeObserver(size).observe($("view"));size();
+    document.title=D.words.title;$("name").textContent=D.words.name;start();touch();covers();choose(0,!calm);new ResizeObserver(size).observe($("view"));size();
     self.arm={data:D,choose,seek(t){play(false);at=t;clock();paint()},state,where:()=>({at,playing,cover}),pixels(){paint();const p=new Uint8Array(4*canvas.width*canvas.height);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,p);let n=0;for(let i=0;i<p.length;i+=4)if(Math.abs(p[i]-p[0])+Math.abs(p[i+1]-p[1])+Math.abs(p[i+2]-p[2])>30)n++;return 4*n/p.length}};
     document.body.dataset.ready="1";
   }catch(e){$("mark").textContent=e.message;document.body.dataset.ready="failed"}
