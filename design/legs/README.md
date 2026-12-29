@@ -364,7 +364,7 @@ The supply itself has less to do as well: 1.8 A for seconds and 4.5 A at most wi
 
 - **They help every upper body.** Fewer falls and harder pushes with all three. Under `character` no hard case ends in a fall any more.
 - **At nearby weights the two others pass all 72.** We do not know why `poised` is worse there, since all three weigh nearly the same. `character` is close too: it needs up to 0.97 s to come to rest, and 1.0 is allowed.
-- **Only simulated.** Whether the older arms touch the new hips was watched in the trials, not in every pose as for `poised`.
+- **The older arms can reach the crank of the hip.** On `expressive` with these legs every joint alone and every move of the trials is free. But swing an arm 60° back with the elbow bent, and the palm meets the crank behind the hip, in 7 of 200 poses with all joints anywhere. So `fit` calls that mix a fault, and it stays one until the crank has a cover or the arm a limit. In the 200 poses of `poised` it never happened. `character` was only simulated.
 
 **Each joint alone.** `python engine/character.py servo poised` holds the chest and sweeps every joint from stop to stop with its real leverage. No leg joint needs more than 32% of its rated torque for that. A step of 10° takes the hip 0.12 s sideways and every other leg joint 0.05 to 0.08 s, and the slowest one goes from stop to stop in 0.39 s.
 
