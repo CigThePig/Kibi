@@ -1,0 +1,22 @@
+{
+  "read_on": "2026-12-28",
+  "note": "What a pair of legs is made of besides printed parts. Prices in US dollars before tax and shipping, turned into Canadian dollars with usd_cad in design/parts.json. pack is the smallest number that is usually sold. from says who states the price: shop, or ours for a guess. Servos are in design/parts.json. Nothing was bought or measured. Put figures that you measured under measured.",
+  "bought": {
+    "MR63ZZ": {"what": "ball bearing 3 x 6 x 2.5 mm", "usd": 23, "pack": 20, "from": "shop", "static_n": 58, "links": ["https://www.lily-bearing.com/products/mr63zz/"], "measured": {}},
+    "MR85ZZ": {"what": "ball bearing 5 x 8 x 2.5 mm", "usd": 14, "pack": 20, "from": "ours", "static_n": 131, "measured": {}},
+    "4 mm steel ball": {"what": "4 mm steel ball on an M2 thread", "usd": 3.2, "pack": 5, "from": "shop", "links": ["https://rcjaz.com/tamiya-50590-ball-connector-4mm-49-sp590-p-3726.html"], "measured": {}},
+    "plastic ball links": {"what": "plastic ends that snap on a 4 mm ball", "usd": 11.4, "pack": 20, "each": 2, "from": "shop, other makes in packs of 12 for 3.29", "links": ["https://vortexhobbies.com/align-ball-link-agnh45045-p-12128.html"], "measured": {}},
+    "threaded rod": {"what": "M2 threaded rod, 300 mm", "usd": 3, "pack": 8, "from": "ours", "measured": {}},
+    "M2 screw with a thin head": {"what": "M2 x 10 with a thin head, spacer 3 x 2.5 mm, small washer and nut", "usd": 9, "pack": 20, "from": "ours. Spacers and washers of this size are the parts to look for first", "measured": {}},
+    "brass spacer": {"what": "brass spacer 3 x 5 x 3.8 mm", "usd": 6, "pack": 20, "each": 2, "from": "ours. Or cut from tube", "measured": {}},
+    "Screw M2.5": {"what": "M2.5 screws", "usd": 4, "pack": 50, "from": "ours", "measured": {}},
+    "Screw M2": {"what": "M2 screws, one box of assorted lengths", "usd": 9, "pack": 150, "from": "ours", "measured": {}},
+    "Screw M3": {"what": "M3 screws, one box of assorted lengths", "usd": 6, "pack": 50, "from": "ours", "measured": {}},
+    "Nut M3": {"what": "thin M3 lock nuts", "usd": 3, "pack": 50, "from": "ours", "measured": {}},
+    "Washer M3": {"what": "M3 washers", "usd": 2, "pack": 50, "from": "ours", "measured": {}},
+    "tape": {"what": "thin double-sided tape for the soles", "usd": 4, "pack": 1, "from": "ours", "measured": {}},
+    "leads": {"what": "servo leads of 100 and 150 mm for both legs", "usd": 10, "pack": 1, "from": "ours", "measured": {}}
+  },
+  "plastic_usd_per_g": 0.03,
+  "uncertain": 0.35, "uncertain_note": "Share by which the small parts may cost more or less. The servo is between US$40 and US$61 in four shops, and out of stock in most"
+}

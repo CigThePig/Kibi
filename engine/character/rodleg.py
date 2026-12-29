@@ -481,7 +481,7 @@ def ankle(add, G, F):
     rows = [join(cyl("y", .85, seat, seat+j["m2_length"], w), cyl("y", 1.9, seat-1.3, seat, w)) for w in spots]
     deep = y1+F.face-F.deep-F.s["boss"][1]
     add("ankle roll fork screws", "ankle", cq.Compound.makeCompound(rows), "supplier", "metal", density=STEEL, module="leg frame", note="3 x M2 x 4")
-    add("ankle roll centre screw", "ankle", join(cyl("y", 1.1, y1, deep, (0, z)), cyl("y", 2.2, y1-1.6, y1, (0, z))), "supplier", "metal", density=STEEL, module="leg frame", note="M2.5 screw supplied with the servo. It is laid into the ankle before that goes onto the shaft, and turned through the hole of the bearing")
+    add("ankle roll centre screw", "ankle", join(cyl("y", 1.1, y1, deep, (0, z)), cyl("y", 2.2, y1-1.6, y1, (0, z))), "supplier", "metal", density=STEEL, module="leg frame", note="supplied centre screw, M2.5. It is laid into the ankle before that goes onto the shaft, and turned through the hole of the bearing")
     idle(add, rear, "ankle roll", "ankle", back_pin, "leg frame")
     cheek_bearings(add, "ankle pitch", "ankle", 0)
     add("ankle pitch lever pin", "ankle", pivot("x", 1, q["ball_x"], ball, 3.6), "supplier", "metal", density=STEEL, module="leg frame", note=PIN_NOTE)

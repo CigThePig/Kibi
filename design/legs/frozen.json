@@ -1,0 +1,29 @@
+{
+ "note": "The three bodies from before the new legs, as they were at ce9d448: weight in g, and the largest lean in deg of three required trials. engine/character/test_legs.py plays them again.",
+ "bodies": {
+  "character": {
+   "grams": 1101.442,
+   "lean_deg": {
+    "stand, leaning back": 2.7944,
+    "shift": 1.0273,
+    "hello, 20 g": 1.9194
+   }
+  },
+  "expressive": {
+   "grams": 1131.411,
+   "lean_deg": {
+    "stand, leaning back": 2.9076,
+    "shift": 0.88,
+    "hello, 20 g": 1.8786
+   }
+  },
+  "articulate": {
+   "grams": 1128.415,
+   "lean_deg": {
+    "stand, leaning back": 2.9108,
+    "shift": 0.9804,
+    "hello, 20 g": 1.8804
+   }
+  }
+ }
+}

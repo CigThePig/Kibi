@@ -237,7 +237,7 @@ def drawn():
     out = []
     for i in range(n):
         c = {k: float(v[i]) for k, v in cols.items()}
-        c["com_shift_mm"] = [c.pop("com_x_mm"), c.pop("com_y_mm"), 0.]
+        c["com_shift_mm"] = [c.pop("com_x_mm"), c.pop("com_y_mm")]
         out.append(c)
     return out
 

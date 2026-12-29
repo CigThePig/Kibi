@@ -104,6 +104,8 @@ def frames(robot, plant):
     want = rb.frames(robot, rb.complete(robot, angles))
     worst, turn, name = 0., 0., ""
     for link, (r, p) in want.items():
+        if link in robot.hung:                                  # a crank or rod: no body of its own here. test_legs follows them around their ring
+            continue
         b = m.body(link).id
         off = float(np.linalg.norm(base_r.T@(d.xpos[b]-base_p)*1e3-p))
         a = math.degrees(math.acos(np.clip((np.trace((base_r.T@d.xmat[b].reshape(3, 3)).T@r)-1)/2, -1, 1)))
