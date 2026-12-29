@@ -24,6 +24,10 @@ Kibi is a small expressive humanoid, about **35 cm** tall, with a big head, a bl
 
 **What comes next.** Measure the first servo, print one elbow around it, and then build the head and arms on a stand. The [plan](design/plan.md) has the steps and says what settles each open choice.
 
+## Show it to somebody
+
+`python engine/character/demo.py` makes one page for guests: `runs/demo/Kibi.html`. Kibi says hello, offers a cup, points, bows, stands on one foot, takes a step and catches a push, one by one or as a show that runs by itself. Then it comes apart. The page works on a phone and offline, and every move in it comes from the project's own simulations.
+
 ## Try an idea
 
 Every version of Kibi is a few lines in [configs.json](design/configs.json): height, look, arm length, feet, legs and drives. One command takes an idea through sizing, a simple 3D model and simulated greetings, and compares it with others.
@@ -37,6 +41,7 @@ python engine/sizing/size.py linked --try look=slim        # seconds, needs only
 pip install -r engine/requirements.txt                     # for everything below, Python 3.12
 python engine/workbench.py linked "linked look=slim"       # about a minute for each Kibi
 python engine/character.py build                               # the drawn character, with print files
+python engine/character/demo.py                            # the page for guests, a few minutes the first time
 python engine/tests.py                                     # after changing the engine
 ```
 

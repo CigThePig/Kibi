@@ -72,8 +72,8 @@ def mirrored(a, b):
     return np.abs(outline(a, -1)-outline(b)).max() < .02
 
 
-def geometry(robot, rows):
-    """Every part once, with its mesh, its middle and the way it moves when the body is pulled apart."""
+def geometry(robot, rows, props=()):
+    """Every part once, with its mesh, its middle and the way it moves when the body is pulled apart. props are (name, colour, shape) of things between the palms that are no part of Kibi."""
     meshes, known, out = view.Meshes(), {}, []
     frames = rb.frames(robot, rb.rest(robot))
     middle = {}
@@ -100,6 +100,9 @@ def geometry(robot, rows):
         push = (q@middle[r.link]+p-core)*[.95, .55, .75]+q@((box-middle[r.link])*1.5)
         out.append(dict(name=r.name, link=r.link, module=r.module, mesh=index, flip=flip, kind=r.kind, colour=r.colour, grams=round(float(r.mass), 2), at=[round(float(v), 2) for v in centre], out=[round(float(v), 1) for v in q.T@push],
                         size=[round(float(v), 1) for v in size], made=SPEC["print"][r.material]["material"] if r.kind == "designed" and r.material else "", file=where.get(f"{r.module}/{r.name}", ""), note=r.note, big=bool(size.min() > 7)))
+    for name, colour, shape in props:
+        size = shape.BoundingBox()
+        out.append(dict(name=name, link="between", module="prop", mesh=meshes.add(shape, .05, .16), flip=1, kind="prop", colour=colour, grams=0, at=[0, 0, 0], out=[0, 0, 0], size=[round(v, 1) for v in (size.xlen, size.ylen, size.zlen)], made="", file="", note="", big=True))
     v = np.concatenate(meshes.vertices)
     return out, dict(rows=meshes.rows, v=view.pack(v), i=view.pack(np.concatenate(meshes.indices)))
 
@@ -114,26 +117,31 @@ def recorded(task):
     rec = r.get("record")
     if rec is None or not score.complete(rec):
         return dict(title=title, status="fail", why=r["metrics"].get("within_reach") or "the simulation broke off")
+    return packed(robot, rec, digits.SPEC["with_moves"].get(job["trial"], {}), title=title, says=says, status=r["status"], events=robot.exp["trials"][job["trial"]].get("events", []),
+                  lean=round(float(r["metrics"]["tilt_error_deg"]), 1), amps=round(float(r["metrics"]["supply_a"]), 1))
+
+
+def packed(robot, rec, plans, **told):
+    """A simulated record as the page plays it. plans says for each side when the fingers are asked for what, and told is what the page says about it."""
     k = slice(None, None, round(STEP_S/float(rec["time"][1]-rec["time"][0])))
     q = rec["qpos"][k]
     names = [j.name for j in robot.driven]
     joints = np.stack([np.degrees(q[:, rec["joints"][n]]) for n in names], 1)
     table = np.concatenate([q[:, :3]*1e3*20, q[:, 3:7]*30000, joints*100, rec["torque"][k]*1e3*10], 1)
-    events = robot.exp["trials"][job["trial"]].get("events", [])
     worst = np.sqrt((rec["torque"]**2).mean(0))*1e3
-    return dict(title=title, says=says, status=r["status"], samples=len(q), step=STEP_S, columns=table.shape[1], data=pack16(table), events=events, rms=[round(float(v), 1) for v in worst], lean=round(float(r["metrics"]["tilt_error_deg"]), 1),
-                amps=round(float(r["metrics"]["supply_a"]), 1), fingers=fingers(robot.dims["config"], job["trial"], len(q)))
+    return dict(told, samples=len(q), step=STEP_S, columns=table.shape[1], data=pack16(table), rms=[round(float(v), 1) for v in worst], fingers=fingers(robot.dims["config"], plans, len(q)))
 
 
-def fingers(c, trial, samples):
-    """Angle of the servo in every moving hand over a trial, every 40 ms, as the command layer would send it."""
+def fingers(c, plans, samples):
+    """Angle of the servo in every moving hand over a move, every 40 ms, as the command layer would send it."""
     out = {}
     for side, kind in moving(c).items():
-        plan, hand = list(digits.SPEC["with_moves"].get(trial, {}).get(side, [])), hand_command.Hand(kind, side)
+        plan, hand = list(plans.get(side, [])), hand_command.Hand(kind, side)
         out[side] = []
         for i in range(samples):
             while plan and i*STEP_S >= plan[0][0]:
-                hand.ask(plan.pop(0)[1], now=i*STEP_S)
+                _, what, *how = plan.pop(0)
+                hand.ask(what, *how, now=i*STEP_S)
             out[side].append(round(hand.at(i*STEP_S).spool_deg, 1))
     return out
 
@@ -217,6 +225,11 @@ def second_opinion(robot, table, poses):
 
 
 def everything(config, out):
+    return write(gathered(config), Path(out)/"Character.html")
+
+
+def gathered(config, jobs=None, props=()):
+    """All that the page shows. jobs are other moves than the usual ones, as (function, arguments), and then the servos are not tested. props: see geometry."""
     robot = body.build(config)
     rows = body.solids(robot)
     table = mass.table(robot)
@@ -224,9 +237,9 @@ def everything(config, out):
         todo = [m for m in MOVES if robot.legs != "stand" or m[0] not in ("shift", "bend")]
         if "right" in moving(robot.dims["config"]):
             todo = [OPENS.get(m[0], m) for m in todo]
-        moves = [crew.submit(recorded, (config, *m)) for m in todo]
-        tests = [crew.submit(servos.job, (config, j, {})) for j in servos.distinct(robot, table)]
-        parts, mesh = geometry(robot, rows)
+        moves = [crew.submit(*j) for j in jobs or [(recorded, (config, *m)) for m in todo]]
+        tests = [] if jobs else [crew.submit(servos.job, (config, j, {})) for j in servos.distinct(robot, table)]
+        parts, mesh = geometry(robot, rows, props)
         moves, tests = [m.result() for m in moves], [t.result() for t in tests]
     c = robot.dims["config"]
     seen = list(dict.fromkeys(r.module for r in rows))
@@ -245,15 +258,18 @@ def everything(config, out):
                 sole=dict(x=list(map(float, f["x"])), y=list(map(float, f["y"])), z=float(robot.dims["sole_z"])), parts=parts, mesh=mesh, poses=poses(robot), moves=[m for m in moves if "data" in m], cannot=[m for m in moves if "data" not in m], tests=tests)
     data["check"] = second_opinion(robot, table, data["poses"])
     data["links"] = {name: linked(robot, pose) for name, pose in data["poses"].items()} if robot.hung else {}
+    return data
+
+
+def write(data, path, page=None):
+    """The data in its page, show.html unless another one is given."""
     text = json.dumps(data, separators=(",", ":"), default=float).replace("<", "\\u003c")
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    page = PAGE.read_text(encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    page = page or PAGE.read_text(encoding="utf-8")
     if page.count("/*DATA*/null") != 1:
         raise ValueError("show.html has lost the place for its data")
-    path = out/"Character.html"
     path.write_text(page.replace("/*DATA*/null", text), encoding="utf-8")
-    return dict(path=path, bytes=path.stat().st_size, triangles=sum(m[3] for m in mesh["rows"])//3, parts=len(parts), moves={m["title"]: m["status"] for m in moves}, cannot={m["title"]: m["why"] for m in moves if "why" in m}, tests={t["joint"]: t["verdict"] for t in tests})
+    return dict(path=path, bytes=path.stat().st_size, triangles=sum(m[3] for m in data["mesh"]["rows"])//3, parts=len(data["parts"]), moves={m["title"]: m["status"] for m in data["moves"]+data["cannot"]}, cannot={m["title"]: m["why"] for m in data["cannot"]}, tests={t["joint"]: t["verdict"] for t in data["tests"]})
 
 
 def main(argv=None):

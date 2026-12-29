@@ -132,3 +132,4 @@ A good first print is one elbow: the upper arm, the forearm and one servo. For a
 | [leg_report.py](leg_report.py), [leg_page.py](leg_page.py), [leg_pictures.py](leg_pictures.py), [leg_first.py](leg_first.py) | Tasks, unseen conditions and faults with the tables of the guide, a page that plays them, the pictures, and small parts to print first |
 | [servos.py](servos.py) | Slow sweep, 10° step, full speed and heaviest pose for each servo, with a clamped torso |
 | [files.py](files.py), [show.py](show.py), [agree.py](agree.py) | Print, CAD and simulator files, the 3D page, and whether they agree |
+| [demo.py](demo.py) | The 3D page with big buttons for guests, playing the best of the simulated moves |
