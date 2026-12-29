@@ -21,6 +21,7 @@ from arm_pictures import COLOURS, CONCEPT, Drawn, SOFT, bracket, grid, halved, j
 import bench
 import hand_pictures as hp
 from hand_pictures import text
+import leg_leads
 import leg_moves
 import leg_report
 import leg_study
@@ -227,8 +228,30 @@ def ranges(out, crew):
     page, _ = grid(tiles, 5, (430, 500), crew)
     whole = Image.new("RGB", (page.size[0], page.size[1]+50), pic.PAPER)
     whole.paste(page, (0, 0))
-    text(ImageDraw.Draw(whole), (page.size[0]/2, page.size[1]+14), "At these angles the software stops. Printed stops in the frames follow 2° later. Everything between them was tried for parts that touch.", 24, anchor="mm")
+    text(ImageDraw.Draw(whole), (page.size[0]/2, page.size[1]+14), "At these angles the software stops, and printed stops in the frames follow 2° later. Inward only both hips together: with one leg alone the shins touch at 5.6°.", 24, anchor="mm")
     write(whole, "range", out)
+
+
+def wires(out, crew):
+    """The three wires of the bus through the right leg, without its covers, in poses that ask several joints at once."""
+    new, robot = Drawn(NEW), body.build([NEW])
+    turned, k, size = pic.look(140, 12), 3.0, (470, 660)
+    tubes = lambda at: [("wire", "", hp.tube(p, 1.2), PATH) for p in leg_leads.curves(robot, at)]
+    poses = (("Standing", "bent as at rest", dict(hip_pitch=12, knee=-24, ankle_pitch=12)), ("Down by 25 mm", "hip, knee and ankle together", dict(hip_pitch=42, knee=-84, ankle_pitch=42)),
+             ("One foot up, moved ahead", "leaning over the other foot", dict(hip_roll=-11, hip_pitch=30, knee=-50, ankle_pitch=20, ankle_roll=11)),
+             ("Sitting on a chair", "hip and knee at their ends", dict(hip_pitch=65, knee=-85, ankle_pitch=20)), ("Ankle in its corner", "toes up and outer edge up, both at the end", dict(ankle_pitch=43, ankle_roll=15)))
+    tiles = []
+    for title, says, q in poses:
+        now = dict(ZERO, **{f"right_{j}": float(v) for j, v in q.items()})
+        rows = [r for r in new.at(now) if (r[1].startswith("right") and any(w in r[1] for w in LEG) or r[0] == "pelvis frame" or r[0].startswith("right hip")) and not any(w in r[0] for w in ("shell", "toe cap", "heel cup"))]
+        tiles.append((title, says, job(rows+tubes(now), turned, size, k, (22, 22, -118))))
+    page, _ = grid(tiles, 5, size, crew)
+    checks = [leg_leads.check(robot, n) for n in leg_leads.CROSSING]
+    whole = Image.new("RGB", (page.size[0], page.size[1]+80), pic.PAPER)
+    whole.paste(page, (0, 0))
+    said = "Red: three wires in one bundle. In every pose they have at least "+", ".join(f"{c['spare_mm']:.1f} mm to spare at the {c['crossing']}" for c in checks)+"."
+    text(ImageDraw.Draw(whole), (page.size[0]/2, page.size[1]+16), said+"\nTried in "+f"{sum(c['poses'] for c in checks)} poses. The line is a smooth curve as long as the wire. Where a soft wire really lies has to be seen on the bench.", 24, anchor="mm")
+    write(whole, "wires", out)
 
 
 # --- what the simulator did ---------------------------------------------------------------------------
@@ -327,7 +350,7 @@ def first(out, crew):
     leg_first.pictures(out, crew)
 
 
-ALL = {"compare": compare, "hip": hip, "knee": knee, "ankle": ankle, "range": ranges, "moves": moves, "failures": failures, "first": first}
+ALL = {"compare": compare, "hip": hip, "knee": knee, "ankle": ankle, "range": ranges, "wires": wires, "moves": moves, "failures": failures, "first": first}
 
 
 def main(argv=None):

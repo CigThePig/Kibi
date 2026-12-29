@@ -170,6 +170,7 @@ def take(files):
     for f in files:                                             # there the weakest way of a push is enough, here every way counts
         for name, b in json.loads(Path(f).read_text(encoding="utf-8"))["bodies"].items():
             said[name]["push"] = b["push"]["quiet_after"]
+            said[name]["standing_a"] = next(t for t in b["required"] if t["label"] == "stand, as placed")["metrics"]["mean_amps"]
     keep(trials=said)
 
 
@@ -257,9 +258,9 @@ def tables(k):
             t.append(f"| {label} | "+" | ".join(f"{v} of {r['of']}" for v in r["passed"])+f" | {'; '.join(sorted({v['trial']+': '+', '.join(v['over']).replace('_', ' ') for v in r['failed']})) or 'nothing'} |")
         out["supply"] = "\n".join(t)
     if "trials" in k:
-        t = ["| | Required | A little lighter or heavier | Hard cases | Falls | Push it stands without a step |", "| --- | --: | --: | --: | --: | --: |"]
+        t = ["| | Required | A little lighter or heavier | Hard cases | Falls | Push it stands without a step | Servos draw while it stands |", "| --- | --: | --: | --: | --: | --: | --: |"]
         for b, r in k["trials"].items():
-            t.append(f"| `{b}` | {r['required'][0]} of {r['required'][1]} | {r['nearby'][0]} of {r['nearby'][1]} | {r['cases'][0]} of {r['cases'][1]} | {sum(c['fell'] for c in r['failed_cases'])} | {r['quiet_mNs']:g} mN·s |")
+            t.append(f"| `{b}` | {r['required'][0]} of {r['required'][1]} | {r['nearby'][0]} of {r['nearby'][1]} | {r['cases'][0]} of {r['cases'][1]} | {sum(c['fell'] for c in r['failed_cases'])} | {r['quiet_mNs']:g} mN·s | {r['standing_a']:.2f} A |")
         out["trials"] = "\n".join(t)
     return out
 

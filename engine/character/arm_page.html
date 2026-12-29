@@ -90,9 +90,13 @@ function paint(){
     gl.vertexAttribPointer(0,3,gl.SHORT,false,18,o);gl.vertexAttribPointer(1,3,gl.SHORT,true,18,o+6);gl.vertexAttribPointer(2,3,gl.SHORT,true,18,o+12);gl.uniform1f(U.unit,r[4]||.01);gl.drawElements(gl.TRIANGLES,r[3],gl.UNSIGNED_INT,r[2]*4)};
   const hue=x=>rgb(D.colours[x.colour]||"#999999"),veil=x=>cover===1&&HIDES.test(x.name),there=D.parts.filter(x=>!(cover===2&&HIDES.test(x.name))&&!(scene.bust&&/hip|thigh|shin|ankle|foot/.test(x.link))),meshes=f=>{gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,fixed);gl.enable(gl.CULL_FACE);f()};
   gl.disable(gl.BLEND);meshes(()=>{for(const x of there)if(!veil(x))one(x,[...hue(x),1],0,0);for(const x of there)if(!veil(x)&&x.big)one(x,[.09,.1,.11,1],1,2/H)});
-  if(cover||D.words.always){const t=[];for(const p of s.wires)tube(p,1.2,t);free_(t,ONE,[0,0,0],[.85,.15,.2,1])}
+  const drawn=()=>{if(!cover&&!D.words.always)return;const inks=D.words.inks||[];s.wires.forEach((p,k)=>{const t=[];tube(p,1.2,t);if(t.length)free_(t,ONE,[0,0,0],inks[k]||[.85,.15,.2,1])});
+    for(const[link,line]of D.words.outlines||[]){const t=[];tube(line,.8,t);free_(t,...s.F[link],[.15,.45,.85,1])}};
+  if(!D.words.always)drawn();
   if(s.prop)free_(solid(scene.prop),...s.prop,[.96,.62,.2,1]);
-  gl.enable(gl.BLEND);for(const[p,h,a]of s.boxes){const b=[];brick(h.map(v=>-v),h,b);free_(b,turned([0,0,1],a),p,[.75,.9,.95,.55])}
+  gl.enable(gl.BLEND);gl.depthMask(!D.words.always);                      // through the floor of the legs one sees what it pushes back with
+  for(const[p,h,a]of s.boxes){const b=[];brick(h.map(v=>-v),h,b);free_(b,turned([0,0,1],a),p,[.75,.9,.95,.55])}
+  gl.depthMask(true);if(D.words.always)drawn();
   if(cover===1){gl.depthMask(false);meshes(()=>{for(const x of there)if(veil(x))one(x,[...hue(x),.2],0,0)});gl.depthMask(true)}}
 function clock(){
   const s=scene,m=[...s.marks].reverse().find(m=>m[0]<=at+1e-6);

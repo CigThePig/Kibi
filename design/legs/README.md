@@ -34,18 +34,26 @@ python engine/character/leg_first.py                       # the small parts to 
 | Ten servos | CA$575 | CA$575 | | |
 | The rest, as much as goes in | CA$43 | CA$97 | | |
 | The rest, in whole packs | CA$60 | CA$161 | | |
+| Servos and joints in the legs | 10 | 10 | | |
+| Hip, sideways, turns from | -15 to 15° | -15 to 15° | -15 to 15° | |
+| Hip, forward, turns from | -30 to 85° | -20 to 65° | -20 to 65° | |
+| Knee, turns from | 0 to 100° | 0 to 85° | 0 to 85° | |
+| Ankle, forward, turns from | -30 to 36° | -20 to 43° | -20 to 43° | |
+| Ankle, sideways, turns from | -19 to 19° | -15 to 15° | -15 to 15° | |
 <!-- sizes: end -->
 
 <!-- trials: begin -->
-| | Required | A little lighter or heavier | Hard cases | Falls | Push it stands without a step |
-| --- | --: | --: | --: | --: | --: |
-| `character` | 18 of 18 | 70 of 72 | 28 of 36 | 3 | 40 mN·s |
-| `expressive` | 18 of 18 | 71 of 72 | 27 of 36 | 4 | 120 mN·s |
-| `articulate` | 18 of 18 | 72 of 72 | 24 of 36 | 5 | 60 mN·s |
-| `poised` | 18 of 18 | 68 of 72 | 26 of 36 | 2 | 200 mN·s |
+| | Required | A little lighter or heavier | Hard cases | Falls | Push it stands without a step | Servos draw while it stands |
+| --- | --: | --: | --: | --: | --: | --: |
+| `character` | 18 of 18 | 70 of 72 | 28 of 36 | 3 | 40 mN·s | 0.15 A |
+| `expressive` | 18 of 18 | 71 of 72 | 27 of 36 | 4 | 120 mN·s | 0.15 A |
+| `articulate` | 18 of 18 | 72 of 72 | 24 of 36 | 5 | 60 mN·s | 0.17 A |
+| `poised` | 18 of 18 | 68 of 72 | 26 of 36 | 2 | 200 mN·s | 0.15 A |
 <!-- trials: end -->
 
 The first table is from the CAD and the shops, the second from the simulator. Prices are without shipping and tax.
+
+**What the new legs turn less:** the hip 10° less back and 20° less forward, the knee 15° less, the ankle 4° less to each side. No trial, task or scene of the arms uses that part. A deep squat or a high knee would. The ankle turns 7° further up, and that is what lets Kibi dip.
 
 **What it misses.** All limits were set before the first drawing, in [requirements.json](requirements.json), and none was moved after it.
 
@@ -383,6 +391,8 @@ One thing stops working while Kibi stands, all in the simulator.
 <!-- numbers: end -->
 
 ## Wires, screws and the order of assembly
+
+![The wires in five poses](pictures/wires.png)
 
 - **Three wires cross each joint** close to its axis, in loops of 33.5 mm at the hip, 25.8 at the knee and 43.1 at the ankle. They touch nothing in any pose and are never tight. [leg_leads.py](../../engine/character/leg_leads.py) tries that in every corner of the travel.
 - **Every screw can be reached** with a straight driver of 3 mm when its turn comes, and holds in what it is screwed into. [leg_access.py](../../engine/character/leg_access.py) puts the leg together in 17 steps and checks each one. It found real mistakes before the first print, such as an ankle that did not go onto its own shaft.

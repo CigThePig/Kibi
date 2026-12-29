@@ -183,7 +183,10 @@ class Certainty(unittest.TestCase):
             for change in tries:
                 try:
                     c = size.load(name, change)
-                except ValueError as e:                         # an arm that is drawn around one servo and one length says so
+                except ValueError as e:                         # an arm that is drawn around one servo and one length says so, and so does a shoe drawn around its servo
+                    if size.load(name)["leg_drive"] == "rods" and any(x.startswith("foot_mm") for x in change):
+                        self.assertIn("the shoe of a leg with rods is 80 x 50 mm", str(e))
+                        continue
                     self.assertIn("geared", size.load(name)["arms"].values())
                     self.assertIn("geared arm is drawn", str(e))
                     continue

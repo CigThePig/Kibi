@@ -49,6 +49,12 @@ def ends(k, frames):
     return out
 
 
+def curves(robot, angles):
+    """The loop at each crossing in one pose, for a picture."""
+    f = rb.frames(robot, rb.complete(robot, {**rb.rest(robot), **angles}))
+    return [arm_leads.loop(*ends(SPEC[n], f), SPEC[n]["long"]) for n in CROSSING]
+
+
 def check(robot, name, k=None, rows=None):
     """How long the way is at the least and at the most, how sharply the wire bends, and what it touches."""
     k, rows = k or SPEC[name], near(robot, name, rows)

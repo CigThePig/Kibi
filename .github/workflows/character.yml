@@ -88,6 +88,8 @@ jobs:
           .venv/bin/python -u engine/character/leg_report.py | tee runs/result/report.txt
           .venv/bin/python -u engine/character/leg_loads.py | tee runs/result/loads.txt
           .venv/bin/python -u engine/character/leg_leads.py | tee runs/result/leads.txt
+          .venv/bin/python -u engine/character/leg_stance.py | tee runs/result/leg_stance.txt
+          .venv/bin/python -u engine/character/leg_paper.py | tee runs/result/leg_paper.txt
           .venv/bin/python -u engine/character/leg_access.py | tee runs/result/screws.txt
           .venv/bin/python -u engine/character/leg_first.py --out runs/result/first | tee runs/result/first.txt
           .venv/bin/python -u engine/character/leg_page.py --out runs/result/legs | tee runs/result/legs.txt

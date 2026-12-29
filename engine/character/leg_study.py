@@ -480,6 +480,11 @@ def tables(s):
     size += [f"| One leg | {a['size']['leg_g']:.0f} g | {b['size']['leg_g']:.0f} g | {GATES['leg_g']['max']} g | |", f"| All of Kibi | {a['mass_g']:.0f} g | {b['mass_g']:.0f} g | | |", f"| Printed parts, legs and pelvis | {a['size']['printed_parts']} | {b['size']['printed_parts']} | | |",
              f"| Ten servos | CA${a['cost']['servos_cad']:.0f} | CA${b['cost']['servos_cad']:.0f} | | |", f"| The rest, as much as goes in | CA${a['cost']['rest_cad']:.0f} | CA${b['cost']['rest_cad']:.0f} | | |", f"| The rest, in whole packs | CA${a['cost']['packs_cad']:.0f} | CA${b['cost']['packs_cad']:.0f} | | |"]
     names = [("hip_roll", "Hip, sideways"), ("hip_pitch", "Hip, forward"), ("knee", "Knee"), ("ankle_pitch", "Ankle, forward"), ("ankle_roll", "Ankle, sideways")]
+    size.append(f"| Servos and joints in the legs | {a['servos']} | {b['servos']} | | |")
+    ends = [{j.name: j.limits for j in body.build([n]).joints} for n in ("articulate", "poised")]
+    for j, label in names:                                      # a knee bends to -100 in the drawings, and people count that as 100
+        now = [sorted(abs(v) for v in e[f"right_{j}"]) if j == "knee" else e[f"right_{j}"] for e in ends]
+        size.append(f"| {label}, turns from | {now[0][0]:g} to {now[0][1]:g}° | {now[1][0]:g} to {now[1][1]:g}° | {GATES['range_deg'][j][0]} to {GATES['range_deg'][j][1]}° | |")
     load = ["| Share of rated torque at the servo | "+" | ".join(f"{w}<br>forks / rods" for w in ("Standing", "80% on one foot", "On one foot", "25 mm down"))+" | Play at the joint, new<br>forks / rods | Play, all at its worst<br>forks / rods |", "| --- |"+" --: |"*6]
     share = lambda r, k, j: P(None if "cannot" in r["loads"][k] else r["loads"][k][f"right_{j}"]["share"])
     for j, label in names:
