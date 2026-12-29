@@ -151,6 +151,19 @@ def supplied(crew, name="D36V50F6", cells=3):
     keep(supply=out)
 
 
+def around(crew):
+    """The five standing trials at nine weights from 2% lighter to 2% heavier, on a full and on a nearly empty battery. One trial hangs on chance here, ninety do not."""
+    out = {}
+    for label, (b, c) in sides().items():
+        exp = bench.ready(dict(config=[b]))[0].exp
+        todo = [dict(j, control=c, gaps=False, case={**(j.get("case") or {}), **low, "mass_factor": float(f)}) for low in ({}, leg_tune.EMPTY) for f in np.linspace(.98, 1.02, 9)
+                for j in bench.required(dict(config=[b]), exp=exp) if j["trial"] == "stand"]
+        rows = list(crew.map(bench.one, todo))
+        quiet = [r["metrics"]["settle_s"] if isinstance(r["metrics"].get("settle_s"), float) else 9. for r in rows]
+        out[label] = dict(passed=sum(not bad(r) for r in rows), of=len(rows), late=sum(q > 1. for q in quiet), usually_s=float(np.median(quiet)), nine_of_ten_s=float(np.quantile(quiet, .9)), latest_s=max(quiet))
+    keep(around=out)
+
+
 def take(files):
     import arm_report
     said = arm_report.trials(files)
@@ -232,6 +245,11 @@ def tables(k):
             cell = lambda r: ("pass" if r["ok"] else "fails")+(f", {r['forward_mm']:.1f} mm, {r['alone_s']:.2f} s alone" if what == "step" else f", {r['alone_s']:.2f} s alone" if what == "balance" else f", {r['lean_deg']:.2f}°")
             t.append(f"| {what[0].upper()+what[1:]} | "+" | ".join(cell(of[w]) for w in ways)+" |")
         out["numbers"] = "\n".join(t)
+    if "around" in k:
+        t = ["| 90 times put down with a small lean | Pass | Still again after, usually | nine times out of ten | at the latest |", "| --- | --: | --: | --: | --: |"]
+        for label, r in k["around"].items():
+            t.append(f"| {label[0].upper()+label[1:]} | {r['passed']} of {r['of']} | {r['usually_s']:.1f} s | {r['nine_of_ten_s']:.1f} s | {r['latest_s']:.1f} s |")
+        out["around"] = "\n".join(t)
     if "supply" in k:
         t = ["| On D36V50F6 with 3 nearly empty cells | As drawn | "+" | ".join(f"{100*f:.1f}% weight" for f in k["supply"][NEW]["factors"][1:])+" | What failed |", "| --- |"+" --: |"*len(k["supply"][NEW]["factors"])+" --- |"]
         for b, label in ((NEW, "New legs"), (OLD, "Old legs")):
@@ -241,20 +259,20 @@ def tables(k):
     if "trials" in k:
         t = ["| | Required | A little lighter or heavier | Hard cases | Falls | Push it stands without a step |", "| --- | --: | --: | --: | --: | --: |"]
         for b, r in k["trials"].items():
-            t.append(f"| `{b}` | {r['required'][0]} of {r['required'][1]} | {r['nearby'][0]} of {r['nearby'][1]} | {r['cases'][0]} of {r['cases'][1]} | {r['falls'] if 'falls' in r else '–'} | {r['quiet_mNs']:g} mN·s |")
+            t.append(f"| `{b}` | {r['required'][0]} of {r['required'][1]} | {r['nearby'][0]} of {r['nearby'][1]} | {r['cases'][0]} of {r['cases'][1]} | {sum(c['fell'] for c in r['failed_cases'])} | {r['quiet_mNs']:g} mN·s |")
         out["trials"] = "\n".join(t)
     return out
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--tasks", "--held-out", "--faults", "--numbers", "--supply"):
+    for name in ("--tasks", "--held-out", "--faults", "--numbers", "--supply", "--around"):
         p.add_argument(name, action="store_true")
     p.add_argument("--trials", nargs="+", type=Path)
     a = p.parse_args(argv)
     if a.trials:
         take(a.trials)
-    todo = [f for f, on in ((tasks, a.tasks), (held_out, a.held_out), (faults, a.faults), (numbers, a.numbers), (supplied, a.supply)) if on]
+    todo = [f for f, on in ((tasks, a.tasks), (held_out, a.held_out), (faults, a.faults), (numbers, a.numbers), (supplied, a.supply), (around, a.around)) if on]
     if todo:
         warm()
         with bench.pool() as crew:

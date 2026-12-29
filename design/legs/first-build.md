@@ -18,7 +18,7 @@ In Canadian dollars at 1.4377 for a US dollar, without tax and shipping. Small p
 | **4. Two legs with a dead weight** | Does it stand, sway and catch itself on a loose rope? | Five more servos | 288 | Print 10 h, work 2 days |
 | **5. Kibi on top** | | Nothing | 0 | |
 
-**Step 1 comes first because it may change the drawing.** The ball link at the hip is the weakest part of the leg in [our sums](README.md#what-carries-the-weight), and no shop says how much it holds. If it is too weak, the hip gets the rod with ball bearings that knee and ankle have, or metal ends. We should know that before a leg is printed.
+**Step 1 comes first because it may change the drawing.** The ball link at the hip is the weakest part of the leg in [our sums](README.md#what-carries-the-weight), and no shop says how much it holds. If it is too weak, the hip gets bigger rod ends, and the pelvis has to be drawn again around them. We should know that before a leg is printed.
 
 ## What to buy
 
@@ -38,7 +38,7 @@ In Canadian dollars at 1.4377 for a US dollar, without tax and shipping. Small p
 | PETG, PLA and a little TPU 95A | about 180 g | | 8 | guess |
 | Bus adapter for Feetech servos, for the bench | 1 | single | 15 | guess |
 
-All of it for two legs, with every pack new, comes to about CA$730. The present legs cost CA$635 in the same way. The guesses may be wrong by a third.
+All of it for two legs, with every pack new, comes to about CA$740. The present legs cost CA$635 in the same way. The guesses may be wrong by a third.
 
 You also need a printer with a 0.4 mm nozzle, a caliper, a kitchen scale and a **luggage scale up to 20 kg**, a supply whose current can be limited, two clamps, thread lock for metal screws, and safety glasses.
 
@@ -65,9 +65,14 @@ Print the **seat ladder** first. Push both kinds of bearing into their row, tigh
 3. Move the lower holder by hand. Tilt it 15° each way. Nothing may bind.
 4. Hang the upper holder on a hook **over a box with a towel, a hand's breadth above it**. Wear glasses, and keep your feet away. Pull down with the luggage scale, or hang a bag and fill it with water, 1 l at a time. Wait ten seconds after each.
 
-@CARD_BALL@
+| What it stands for | Pull |
+| --- | --: |
+| Kibi on one foot | 2.6 kg |
+| The weight comes down twice as hard | 5.2 kg |
+| Something blocks the joint, and the servo pushes as hard as it can | 5.8 kg |
+| What we want to be sure of it: three times a hard landing | 15.7 kg |
 
-**This decides the hip.** Below 5 kg the hip needs another end. Between 5 and 15 kg it is strong enough to stand, but not to step, and we try the metal ends. Above 15 kg it stays as it is.
+**This decides the hip.** Below 5.2 kg the hip needs bigger rod ends, such as the [igus KBRM-02](https://tw.c.misumi-ec.com/book/IGU1_ENG_M03/pdf/0016.pdf). Between 5.2 and 15.7 kg it is strong enough to stand, but has less in hand than we want for a foot that comes down hard. Above that it stays as it is.
 
 ## Step 2: the knee
 
@@ -75,7 +80,7 @@ The **knee clamp** slides into the real thigh in the place of the hip servo and 
 
 **Prepare the servo** alone on the bus: give it its number, let it turn, send it to the middle. Then build as [described below](#the-order-that-works), only the shin and the thigh.
 
-@CARD_KNEE@
+With the shin level, **0.25 kg on the screw of the ankle**, 52.7 mm from the knee, is what the knee holds while Kibi stands on one foot. 0.51 kg is a hard landing. Stop there. With the servo holding, that screw may move by 0.6 mm in all. 2.5 mm is the worst the simulation was tried with.
 
 | | Setup | Measure | Good enough | Stop when |
 | --- | --- | --- | --- | --- |
@@ -104,8 +109,8 @@ A bag of 700 g of rice in a box on the pelvis, its middle 90 mm above the deck, 
 1. No power, held by the rope. Balance it on its feet by hand and mark where the weight stands. The drawing says in the middle between the ankles, 5 mm off is all right.
 2. First power at 1 A in all, knees bent as at rest. Take away the hand, not the rope.
 3. Down by 10, then 25 mm. Lean by 3° each way. Then weight on one foot, 60%, 80%, 90%.
-4. Nudge it with a finger on a spring scale. In the simulation it stands without a step up to @QUIET@ mN·s. Start with a tenth.
-5. Pull the plug, with the rope. In the simulation it falls after @POWER@ s.
+4. Nudge it with a finger on a spring scale. In the simulation it stands without a step up to 200 mN·s. Start with a tenth.
+5. Pull the plug, with the rope. In the simulation it falls after half a second.
 
 **Lifting a foot is the last thing to try**, and only when everything before it stayed within 20% of the simulation.
 

@@ -35,13 +35,13 @@ FLOOR = [[0., 5., -3.], [140., 130., 3.], 0.]
 WORDS = dict(title="Kibi's new legs at work", name="Kibi's new legs", covers="(thigh|shin) shell|toe cap|heel cup|torso shell|upper body shell", near=["right_shin", [0, 0, 0], 480], always=True)
 TOLD = (("right_hip_roll", "Hip, sideways"), ("right_hip_pitch", "Hip, forward"), ("right_knee", "Knee"), ("right_ankle_pitch", "Ankle, forward"), ("right_ankle_roll", "Ankle, sideways"))
 JOBS = [("task", "step", "One small step", "The weight goes over the left foot, the right one leaves the floor, comes down {forward_mm:.0f} mm further ahead, and Kibi stands on both again. It is slow and planned in advance. This is no walking.", FRONT),
-        ("task", "balance", "On one foot", "{alone_s:.1f} s with one foot in the air. The old legs cannot be asked to do this: their hip servo would need three times what it can hold.", FRONT),
+        ("task", "balance", "On one foot", "{alone_s:.1f} s with one foot in the air. The old legs can lift the foot too, but their hip servo then holds more than twice its rated torque and gets hot. Here it has torque to spare.", FRONT),
         ("task", "squat", "Down and up", "25 mm down and up again, on flat feet.", SIDE), ("task", "bow", "A bow", "Forward by 10° from the hips.", SIDE),
         ("task", "far_shift", "Weight from foot to foot", "Nine tenths of the weight go onto each foot, and neither leaves the floor.", FRONT),
         ("task", "talk", "Pointing on one foot more than the other", "Nobody tuned anything on this one.", FRONT),
-        ("trial", "hello, worst forward", "Everything against it", "Soft servos, a heavy body, its weight 4 mm too far forward and much play, while it greets. The old legs fall here.", SIDE),
+        ("trial", "hello, worst forward", "Everything against it", "Soft servos, a heavy body, its weight 4 mm too far forward and much play, while it greets. It falls, and the old legs fall here too.", SIDE),
         ("trial", "hello, zeroed badly", "Every zero 2° off", "It stays up, but the weight never gets as far over the foot as it was told. The old legs miss the same goal.", FRONT),
-        ("fault", "knee", "The right knee servo dies", "After one second it holds nothing and brakes nothing.", FRONT), ("fault", "power", "All power goes", "It folds and falls over. No leg here stands up without power, the old ones do not either.", SIDE)]
+        ("fault", "knee", "The right knee servo dies", "After one second it holds nothing and brakes nothing. Kibi stands still, and the friction in the servo is enough. That friction is a guess, and nobody has tried it while Kibi moves.", FRONT), ("fault", "power", "All power goes", "It folds and falls over. No leg here stands up without power, the old ones do not either.", SIDE)]
 
 
 def one(job):
@@ -56,7 +56,7 @@ def one(job):
         rec, ok, m = row["record"], not leg_tune.bad(row), row["metrics"]
     else:
         rec, m = leg_report.broken((None, NEW, control, what), keep=True), {}
-        ok = False
+        ok = bool(((rec["up"].astype(float)*rec["down"]).sum(1) > np.cos(np.radians(20))).all())       # never further than 20 deg from upright
     k = np.arange(0, len(rec["time"]), max(1, round(STEP_S/float(rec["time"][1]-rec["time"][0]))))
     q, load = rec["q"][k].astype(float), rec["load"][k].astype(float)
     whole = table["total_g"]*1e-3*9.81
@@ -69,7 +69,7 @@ def one(job):
             line.append([[x, y, 0.], [x, y, -LINE*float(load[i, s])/whole]])
         feet.append(line)
     print(title, "ok" if ok else "fails", {a: round(b, 2) for a, b in m.items() if isinstance(b, float)} if kind == "task" else "")
-    return dict(title=title, says=says.format(**m), ok=bool(ok), tag="works" if ok else "fails", kind=KIND, look=look, step=float(rec["time"][k[1]]-rec["time"][k[0]]), poses=[dict(zip(rec["names"], map(float, v))) for v in q], base=base, prop=None,
+    return dict(title=title, says=says.format(**m), ok=bool(ok), tag=("stays up" if ok else "falls") if kind == "fault" else "works" if ok else "fails", kind=KIND, look=look, step=float(rec["time"][k[1]]-rec["time"][k[0]]), poses=[dict(zip(rec["names"], map(float, v))) for v in q], base=base, prop=None,
                 boxes=[FLOOR], marks=[], bust=False, feet=feet)
 
 

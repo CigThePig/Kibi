@@ -13,7 +13,7 @@ async function look(browser,width,height,phone){
   const legs=names.includes("right knee rod");
   if(legs){
     for(const s of["right","left"])for(const n of["hip roll rod","hip pitch rod","knee rod","ankle pitch rod","knee crank","hip yoke","sole pad"])assert(names.includes(`${s} ${n}`),`${s} ${n} is drawn`);
-    const rods=await page.evaluate(()=>arm.data.joints.filter(j=>/_(rod|crank)$/.test(j.child)).map(j=>j.column>=0));assert.equal(rods.length,16,"every crank and rod turns by itself");assert(rods.every(Boolean),"every crank and rod moves with the recording")
+    const rods=await page.evaluate(()=>arm.data.joints.filter(j=>/_(rod|crank)$/.test(j.child)));assert.equal(new Set(rods.map(j=>j.child)).size,16,"every crank and rod turns by itself");assert(rods.every(j=>j.column>=0),"every crank and rod moves with the recording")
   }else{
     for(const s of["right","left"])for(const n of["shoulder yoke","wrist rotor"])assert(names.some(x=>x===`${s} ${n}`||x.startsWith(s)&&x.includes(n)),`${s} ${n} is drawn`);
     const turns=await page.evaluate(()=>arm.data.joints.filter(j=>j.name.endsWith("_turn")).map(j=>[j.name,j.child,j.column>=0]));assert.equal(turns.length,2,"both wrists turn");

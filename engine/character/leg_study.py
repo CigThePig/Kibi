@@ -434,9 +434,27 @@ P = lambda v: "–" if v is None else f"{100*v:.0f}%"
 MARK = {"drawn": "drawn", "simulated": "simulated", "sums": "sums"}
 
 
+PLAIN = {"hips_across_mm": "hips {v:.0f} mm across, {l:g} allowed", "hip_wide_mm": "one hip {v:.0f} mm wide, {l:g} allowed", "knee_wide_mm": "knee {v:.0f} mm wide, {l:g} allowed", "shin_wide_mm": "shin {v:.0f} mm wide, {l:g} allowed",
+         "leg_deep_mm": "leg {v:.0f} mm deep, {l:g} allowed", "leg_g": "one leg {v:.0f} g, {l:g} allowed", "hold rest": "standing takes {p:.0f}% of rated torque, {q:.0f} allowed", "hold shifted": "80% on one foot takes {p:.0f}%, {q:.0f} allowed",
+         "hold single": "one foot takes {p:.0f}%, {q:.0f} allowed", "hold single_worst": "with a heavy body and warm servos {p:.0f}%, {q:.0f} allowed", "stiffness": "with soft servos the ankles are {v:.1f} times as stiff as gravity, {l:g} asked",
+         "play max": "{v:.1f}° of play, {l:g} allowed", "play worst": "{v:.1f}° of play at its worst, {l:g} allowed", "rod sine": "a rod too near its dead point", "rod force": "{v:.0f} N in a rod, {l:g} allowed",
+         "required trials": "{v:.0f} of {l:g} required trials", "hard cases": "{v:.0f} hard cases, {l:g} asked", "falls": "{v:.0f} falls, {l:g} allowed"}
+
+
 def verdict(r):
-    n = len(r["misses"])
-    return "meets every gate" if not n else "misses "+"; ".join(m["gate"]+(f" ({m['value']:g}, limit {m['limit']:g})" if m["value"] is not None and m["limit"] is not None else f" ({m['unit']})" if m["value"] is None else "") for m in r["misses"])
+    if not r["misses"]:
+        return "Meets every limit"
+    out = []
+    for m in r["misses"]:
+        k, v, lim = m["gate"], m["value"], m["limit"]
+        if k.startswith("strength"):                            # the weakest of them says it. leg_loads.py has them all
+            continue
+        out.append(m["unit"].replace("_", " ") if k == "range" else "cannot bring its weight over one foot" if v is None else "nothing holds the ankles forward and back" if k == "stiffness" and not v else PLAIN[k].format(v=v, p=100*v, l=lim, q=100*lim))
+    weak = [m for m in r["misses"] if m["gate"].startswith("strength nominal")]
+    if weak:
+        out.append(f"{len(weak)} parts bear less than {weak[0]['limit']:g} times their load, the weakest {min(m['value'] for m in weak):.1f} times")
+    said = "; ".join(dict.fromkeys(out))
+    return said[0].upper()+said[1:]
 
 
 def tables(s):
@@ -446,7 +464,7 @@ def tables(s):
         g = r["trials"]
         t.append(f"| **{r['name']}**, {MARK[r['how']]} | {r['servos']} | {F(r['mass_g'])} g | CA${F(r['cost']['servos_cad']+r['cost'].get('rest_cad', 0))}{'' if 'rest_cad' in r['cost'] else ' + frame'} | {P(r['hold']['rest'])} | {P(r['hold']['shifted'])} | {P(r['hold']['single'])} | "
                  f"{F(r['fold'][1], 2)} | {g['required']['passed'] if g else '–'} | {g['hard']['passed'] if g else '–'} | {g['hard']['falls'] if g else '–'} | {F(g and g['hard']['lean_deg'], 1, '°')} |")
-    gates = ["| | What it is | What it can do | Gates | Beaten by |", "| --- | --- | --- | --- | --- |"]
+    gates = ["| | What it is | What it can do | Limits it misses | Beaten by |", "| --- | --- | --- | --- | --- |"]
     words = dict(dip="dip", lean="lean at the hips", balance_forward="catch itself forward and back", one_foot="stand on one foot", step="put a foot ahead", turn="turn on its feet")
     for r in rows:
         gates.append(f"| **{r['name']}** | {r['says']} | {', '.join(w for k, w in words.items() if r['can'][k])} | {verdict(r)} | {'not compared, another upper body' if r['beaten_by'] is None else ', '.join(r['beaten_by']) or 'nobody'} |")

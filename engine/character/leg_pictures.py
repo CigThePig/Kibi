@@ -278,7 +278,7 @@ def moves(out, crew):
     who = ("new legs", *new_control())
     asks = [("task", dict(task=t, side_of=who)) for t in ("squat", "bow", "far_shift", "talk", "balance", "step")]
     squat, bow, shift, talk, balance, step = crew(played, asks)
-    size, k, mid, corner, side = (440, 760), 1.9, (0, 0, 178), pic.look(28, 6), pic.look(80, 4)
+    size, k, mid, corner, side = (440, 790), 1.85, (0, 0, 184), pic.look(28, 6), pic.look(80, 4)
     late = lambda s, f: float(s["time"][-1]*f)
     most = lambda s: float(s["time"][int(np.argmin(np.min(s["load"], 1)))])
     m = step["metrics"]
@@ -305,18 +305,19 @@ FALLS = ("hello, worst forward", "hello, zeroed badly")
 def failures(out, crew):
     sides = leg_report.sides()
     old, new = Drawn(OLD), Drawn(NEW)
+    least = bench.ready(dict(config=[NEW]))[0].exp["gates"]["hello_share_reached"]["value"]
     o, n = ("old legs", *sides["old legs"]), ("new legs", *sides["new legs"])
     a, b, c, e, f = crew(played, [("trial", dict(label=FALLS[0], side_of=o)), ("trial", dict(label=FALLS[0], side_of=n)), ("trial", dict(label=FALLS[1], side_of=n)), ("fault", dict(fault="power", side_of=n)), ("fault", dict(fault="ankle_pitch", side_of=n))])
 
     def tilt(s):
         return np.array([math.degrees(math.acos(np.clip(-(score.matrix(q[3:7])[:, 2]@s["down"])*(1 if s["down"][2] < 0 else -1), -1, 1))) for q in s["base"]])
-    size, k, mid, side = (560, 760), 1.85, (0, 0, 172), pic.look(80, 4)
+    size, k, mid, side = (560, 790), 1.8, (0, 0, 182), pic.look(80, 4)
     fell = lambda s, by: float(s["time"][int(np.argmax(tilt(s) > by))]) if (tilt(s) > by).any() else float(s["time"][-1])
     tiles = [("Old legs, soft and off centre", f"{FALLS[0]}: falls after {fell(a, 30):.1f} s", moment(old, a, fell(a, 30), side, size, k, mid)),
-             ("New legs, the same case", f"stays up, {b['metrics']['tilt_error_deg']:.1f}° off", moment(new, b, float(b["time"][-1]), side, size, k, mid)),
-             ("New legs, every zero 2° off", f"stays up, but only {100*c['metrics'].get('share_reached', 0):.0f}% of the weight gets\nover the foot. It should be {62}%", moment(new, c, float(c["time"][-1])*.5, pic.look(20, 6), size, k, mid)),
+             ("New legs, the same case", f"falls after {fell(b, 30):.1f} s, backward this time" if tilt(b).max() > 30 else f"stays up, {b['metrics']['tilt_error_deg']:.1f}° off", moment(new, b, fell(b, 30), side, size, k, mid)),
+             ("New legs, every zero 2° off", f"stays up, but only {100*c['metrics']['hello_share_reached']:.0f}% of the weight gets\nover the foot. At least {100*least:.0f}% were asked", moment(new, c, float(c["time"][-1])*.5, pic.look(20, 6), size, k, mid)),
              ("All power goes", f"it folds and tips within {fell(e, 45)-1:.1f} s.\nNobody may count on it staying up", moment(new, e, fell(e, 45), side, size, k, mid)),
-             ("One ankle servo dies", "what the right foot does then", moment(new, f, fell(f, 30), side, size, k, mid))]
+             ("One ankle servo dies", f"it tips after {fell(f, 30)-1:.1f} s" if tilt(f).max() > 30 else "it stands on, held by the friction\nin the servo, which is a guess", moment(new, f, fell(f, 30), side, size, k, mid))]
     page, _ = grid(tiles, 5, size, crew)
     write(page, "failures", out)
 
