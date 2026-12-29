@@ -163,7 +163,7 @@ class Legs:
                 q, load = np.zeros(len(self.at)), np.zeros(len(self.at))
                 for n in self.names:
                     q[self.at[n]], load[self.at[n]] = math.radians(float(np.broadcast_to(pose[n], len(motion.time))[i])), held[n]
-                load = self.train.torque(q, load)
+                load = self.train.motor(q, load)
                 for n in self.names:
                     servo = rb.actuator(spec, self.robot.joint(n).servo)
                     share = abs(float(load[self.at[n]]))*1e3/(servo["stall"]*limits.get(n, 1.))

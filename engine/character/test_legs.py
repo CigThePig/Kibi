@@ -33,6 +33,7 @@ import plant as pl
 import replay
 import robot as rb
 import rods
+import size
 import trials
 from leg_command import Calibration, Legs, Refused
 
@@ -306,6 +307,31 @@ class Sums(unittest.TestCase):
             step = np.zeros(len(x))
             step[i] = 1e-5
             self.assertAlmostEqual(float(s@(train.turn(x+step)-train.turn(x-step))/2e-5), float(held[i]), places=5, msg=n)
+
+    def test_every_sum_counts_the_friction_of_the_rods_as_the_simulator_does(self):
+        """The simulator takes the loss off the rating of a servo and the sums add it to the load, so the share of the rating has to come out the same."""
+        load = leg_study.loads(self.r, self.t)["single"]
+        pose = host.static_state(self.r, self.t, leg_moves.over_foot(self.r, self.t, "right", leg_study.PACE["inside_mm"], None, 7), 7)["angles"]
+        held = {n: v["joint"]*1e-3 for n, v in load.items()}
+        crank, lossy = leg_study.at_servo(self.r, pose, held), 0
+        for n, v in load.items():
+            j = self.r.joint(n)
+            rated = pl.servo_model(self.r, j, pl.settings())["rated"]
+            self.assertAlmostEqual(v["share"], abs(crank[n])/rated, places=9, msg=n)
+            lossy += abs(v["servo"]) > 1e3*abs(crank[n])*1.01
+            own = size.SERVOS[j.servo]["rated"]*1e-3
+            q = np.radians(np.linspace(*j.limits, 401))[:, None]
+            row = self.r.dims["rods"].get(n)
+            if row:                                             # engine/sizing takes the worst place of the travel
+                least = float(np.abs(rods.Rod(row)(q)[1]).min())
+                self.assertAlmostEqual(size.arrives(self.r.dims["config"], leg_study.KIND(n)), least*rated/own, delta=.012, msg=n)
+        self.assertEqual(lossy, 8)                              # all but the ankle roll, which has no rod
+        still = host.Motion("still", np.arange(0, .2, .001), depth=np.full(200, 14.), rest=rb.rest_upper(self.r))         # and the command layer
+        share, worst, _ = Legs(self.r).admit(still, self.t)["torque_share"]
+        st = host.static_state(self.r, self.t, 0., 14.)
+        need = leg_study.at_servo(self.r, st["angles"], host.holding(self.r, self.t, 0., 14.))[worst]
+        model = pl.servo_model(self.r, self.r.joint(worst), pl.settings())
+        self.assertAlmostEqual(share, abs(need)/(model["stall"]*self.r.dims["torque_limits"][worst]), places=9)
 
     def test_cranks_and_rods_weigh_once(self):
         apart = mass.apart(self.r, self.t)

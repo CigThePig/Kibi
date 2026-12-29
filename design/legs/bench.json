@@ -19133,7 +19133,7 @@
      "watt": 0.04,
      "warmer_k": 2,
      "in_shell_k": 3,
-     "all_watt": 0.07
+     "all_watt": 0.08
     },
     "shifted": {
      "joint": "ankle_roll",
@@ -19141,23 +19141,23 @@
      "watt": 0.12,
      "warmer_k": 5,
      "in_shell_k": 9,
-     "all_watt": 0.21
+     "all_watt": 0.22
     },
     "deep": {
      "joint": "knee",
-     "amps": 0.263,
-     "watt": 0.34,
+     "amps": 0.268,
+     "watt": 0.36,
      "warmer_k": 14,
-     "in_shell_k": 28,
-     "all_watt": 0.4
+     "in_shell_k": 29,
+     "all_watt": 0.42
     },
     "single": {
      "joint": "hip_roll",
-     "amps": 0.34,
-     "watt": 0.58,
-     "warmer_k": 23,
-     "in_shell_k": 47,
-     "all_watt": 1.4
+     "amps": 0.357,
+     "watt": 0.64,
+     "warmer_k": 26,
+     "in_shell_k": 52,
+     "all_watt": 1.48
     }
    }
   }

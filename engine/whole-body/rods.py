@@ -166,6 +166,7 @@ class Train:
         self.at = {n: i for i, n in enumerate(self.names)}
         self.rows = robot.dims.get("rods") or {}
         self.rods = {n: Rod(r) for n, r in self.rows.items() if r["kind"] == "rod"}
+        self.kept = np.array([self.rows.get(n, {}).get("efficiency", 1.) for n in self.names])         # share of its torque that friction in the rod ends leaves
         self.fixed = np.eye(len(self.names))
         for n, r in self.rows.items():
             i = self.at[n]
@@ -204,9 +205,13 @@ class Train:
         return out, k
 
     def torque(self, q, joint):
-        """What the servos must give for these joint torques. Power in is power out, so the joints' torque is the slope's transpose times the servos'."""
+        """What has to arrive at the cranks for these joint torques. Power in is power out, so the joints' torque is the slope's transpose times the servos'. This also loads the rods."""
         k = self.slope(q)
         return np.linalg.solve(np.swapaxes(k, -1, -2), np.asarray(joint, float)[..., None])[..., 0]
+
+    def motor(self, q, joint):
+        """What the motors have to be good for, to be held against their ratings: torque() and what the ends of the rods lose. The simulator takes the same share off the ratings instead."""
+        return self.torque(q, joint)/self.kept
 
     def span(self, robot, grid=9):
         """Lowest and highest angle of every servo within the limits of its joints. Beyond them a joint meets its stop first."""

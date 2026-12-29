@@ -122,11 +122,11 @@ def leg_joints(r):
     return [j for j in r.driven if j.name not in r.channels]
 
 
-def at_servo(r, angles, held):
-    """From torque at the joints, in N.m, to torque at the servos."""
+def at_servo(r, angles, held, lost=False):
+    """From torque at the joints, in N.m, to torque at the cranks, which is what loads the rods. With lost, what the motors have to give for it: that and the friction of the rod ends."""
     train = rods.Train(r)
-    q = np.radians([angles[n] for n in train.names])
-    return dict(zip(train.names, train.torque(q, np.array([held.get(n, 0.) for n in train.names]))))
+    q, load = np.radians([angles[n] for n in train.names]), np.array([held.get(n, 0.) for n in train.names])
+    return dict(zip(train.names, (train.motor if lost else train.torque)(q, load)))
 
 
 def sway_for(r, t, share, depth):
@@ -152,7 +152,7 @@ def loads(r, t):
         except (ValueError, KeyError) as why:                   # a leg that can not take this pose
             out[name] = dict(cannot=str(why).split(". ")[0])
             continue
-        servo = at_servo(r, pose, held)
+        servo = at_servo(r, pose, held, lost=True)
         out[name] = {j.name: dict(joint=1e3*held.get(j.name, 0.)*times, servo=1e3*float(servo[j.name])*times, share=abs(1e3*float(servo[j.name]))*times/SERVOS[j.servo]["rated"]) for j in leg_joints(r)}
     return out
 

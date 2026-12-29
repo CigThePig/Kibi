@@ -274,8 +274,10 @@ def servo_of(c, joint):
 
 
 def arrives(c, joint):
-    """How many times the torque of its servo a joint gets at least. A rod in between makes that more than one."""
-    return RODS["leverage"].get(joint, 1.) if c.get("leg_drive") == "rods" else 1.
+    """How many times the torque of its servo a joint gets at least. A rod in between makes that more than one, less what its ends lose."""
+    if c.get("leg_drive") != "rods" or RODS["leverage"].get(joint, 1.) == 1.:
+        return 1.
+    return RODS["leverage"][joint]*RODS[RODS[joint].get("end", "ball")]["efficiency"]
 
 
 def share(c, joint):

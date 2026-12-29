@@ -85,7 +85,7 @@ def main(argv=None):
             pose = rb.complete(r, {**rb.rest(r), **{k: float(v) for k, v in rb.leg_pose(r, 0, d).items()}})
             h = host.holding(r, t, 0, d)
             q = np.radians([pose[n] for n in train.names])
-            s = train.torque(q, [h.get(n, 0.) for n in train.names])
+            s = train.motor(q, [h.get(n, 0.) for n in train.names])
             print(f"{d} mm down:", {n[6:]: (round(1e3*h[n]), round(1e3*float(s[i]))) for i, n in enumerate(train.names) if n.startswith("right_") and n in h}, "mN.m at the joint and at the servo")
         except ValueError as why:
             print(d, why)

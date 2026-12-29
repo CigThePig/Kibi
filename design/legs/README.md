@@ -66,7 +66,7 @@ The first table is from the CAD and the shops, the second from the simulator. Pr
 
 ![Rest, dip, one foot, a step, and the same Kibi pointing](pictures/moves.png)
 
-- **It stands on one foot for more than a second without straining a servo.** The old hip servo holds 222% of its rated torque meanwhile and gets hot. In the new hip a crank and a rod give the servo a leverage of two to three, and it holds 85%.
+- **It stands on one foot for more than a second without straining a servo.** The old hip servo holds 222% of its rated torque meanwhile and gets hot. In the new hip a crank and a rod give the servo a leverage of two to three, and it holds 89%.
 - **It dips by 25 mm and comes up again.** The old ankles stop at 36° and would have to go to 43°.
 - **It takes pushes better.** After a push of up to 200 mN·s from any side it is still again within a second. With the old legs that ends at 60, and at 300 they fall. The new ones do not.
 - **It stands on a nearly empty battery.** All 18 required trials pass there, at five weights. That is mostly better settings, [not better legs](#what-the-simulations-say).
@@ -125,15 +125,15 @@ The old legs were played on one foot only for this comparison. The command layer
 
 ## What carries the weight
 
-Rated torque is what a servo can give for a long time. These are the shares of it that each servo needs just to hold the pose, worked out from weights and levers. A second sum from the other end of the leg agrees within 4%.
+Rated torque is what a servo can give for a long time. These are the shares of it that each servo needs just to hold the pose, worked out from weights and levers, plus the 2 to 5% that the simulator counts as friction in the ends of a rod. A second sum from the other end of the leg agrees within 4%.
 
 <!-- loads: begin -->
 | Share of rated torque at the servo | Standing<br>forks / rods | 80% on one foot<br>forks / rods | On one foot<br>forks / rods | 25 mm down<br>forks / rods | Play at the joint, new<br>forks / rods | Play, all at its worst<br>forks / rods |
 | --- | --: | --: | --: | --: | --: | --: |
-| Hip, sideways | 24% / 11% | 86% / 32% | 222% / 85% | 24% / 11% | 0.50° / 0.89° | 1.50° / 2.87° |
-| Hip, forward | 6% / 4% | 16% / 10% | 28% / 22% | 6% / 5% | 0.50° / 0.87° | 1.50° / 2.79° |
-| Knee | 23% / 15% | 11% / 6% | 91% / 68% | 89% / 66% | 0.50° / 0.69° | 1.50° / 2.72° |
-| Ankle, forward | 9% / 7% | 16% / 9% | 33% / 21% | 17% / 8% | 0.50° / 0.43° | 1.50° / 1.60° |
+| Hip, sideways | 24% / 11% | 86% / 34% | 222% / 89% | 24% / 11% | 0.50° / 0.89° | 1.50° / 2.87° |
+| Hip, forward | 6% / 5% | 16% / 10% | 28% / 23% | 6% / 5% | 0.50° / 0.87° | 1.50° / 2.79° |
+| Knee | 23% / 16% | 11% / 6% | 91% / 69% | 89% / 67% | 0.50° / 0.69° | 1.50° / 2.72° |
+| Ankle, forward | 9% / 7% | 16% / 9% | 33% / 22% | 17% / 8% | 0.50° / 0.43° | 1.50° / 1.60° |
 | Ankle, sideways | 23% / 23% | 38% / 38% | 68% / 69% | 23% / 23% | 0.50° / 0.50° | 1.50° / 1.50° |
 <!-- loads: end -->
 
@@ -144,8 +144,8 @@ Rated torque is what a servo can give for a long time. These are the shares of i
 | --- | --- | --: | --: | --- | --: | --: |
 | Standing | hip, sideways | 0.05 W | 4 K | ankle, sideways | 0.04 W | 3 K |
 | 80% on one foot | hip, sideways | 0.59 W | 47 K | ankle, sideways | 0.12 W | 9 K |
-| On one foot | hip, sideways | 3.95 W | 319 K | hip, sideways | 0.58 W | 47 K |
-| 25 mm down | knee | 0.63 W | 51 K | knee | 0.34 W | 28 K |
+| On one foot | hip, sideways | 3.95 W | 319 K | hip, sideways | 0.64 W | 52 K |
+| 25 mm down | knee | 0.63 W | 51 K | knee | 0.36 W | 29 K |
 <!-- warm: end -->
 
 **A push, on paper and simulated.** Feet that stay where they are can only catch a push up to a certain size, whatever the controller does. The simulated body stays below it, so nothing invisible holds it.
@@ -208,10 +208,10 @@ Nine bodies went through the same sums, and those that can be simulated through 
 | | Leg servos | All of Kibi | Legs cost | Holds at rest | 80% on one foot | On one foot | Fold-up factor, soft servos | Required | Hard cases | Falls | Mean lean in them |
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | **forks**, drawn | 10 | 1128 g | CA$618 | 24% | 86% | 222% | 0.92 | 18 | 24 | 5 | 4.5° |
-| **rods**, drawn | 10 | 1137 g | CA$672 | 23% | 38% | 85% | 2.36 | 18 | 26 | 2 | 3.0° |
-| **rods, ball links**, sums | 10 | 1137 g | CA$672 | 23% | 38% | 85% | 2.36 | – | – | – | – |
-| **coupled knee**, simulated | 8 | 1088 g | CA$460 + frame | 22% | 36% | 90% | 1.81 | 18 | 26 | 3 | 2.6° |
-| **coupled knee, sprung ankle**, simulated | 6 | 1088 g | CA$345 + frame | 22% | 36% | 90% | 1.81 | 18 | 26 | 2 | 2.5° |
+| **rods**, drawn | 10 | 1137 g | CA$672 | 23% | 38% | 89% | 2.36 | 18 | 26 | 2 | 3.0° |
+| **rods, ball links**, sums | 10 | 1137 g | CA$672 | 23% | 38% | 89% | 2.36 | – | – | – | – |
+| **coupled knee**, simulated | 8 | 1088 g | CA$460 + frame | 22% | 36% | 94% | 1.81 | 18 | 26 | 3 | 2.6° |
+| **coupled knee, sprung ankle**, simulated | 6 | 1088 g | CA$345 + frame | 22% | 36% | 94% | 1.81 | 18 | 26 | 2 | 2.5° |
 | **one bend for both**, simulated | 2 | 712 g | CA$83 + frame | 32% | 80% | – | – | 16 | 27 | 0 | 1.9° |
 | **six, linked bend**, simulated | 6 | 829 g | CA$282 + frame | 24% | 78% | 162% | – | 15 | 27 | 0 | 1.0° |
 | **ten strong servos**, simulated | 10 | 1187 g | CA$257 + frame | 13% | 45% | – | 3.60 | 18 | 23 | 2 | 2.7° |

@@ -430,10 +430,10 @@
    "says": "Ten STS3032 beside the joints. Four of the five in a leg pull with cranks and rods on joints with ball bearings",
    "servos": 10,
    "servos_all": 19,
-   "mass_g": 1136.702862959743,
+   "mass_g": 1136.7028629597419,
    "size": {
-    "leg_g": 188.69833387500012,
-    "all_g": 1136.702862959743,
+    "leg_g": 188.69833387499946,
+    "all_g": 1136.7028629597419,
     "hips_across_mm": 82.2,
     "hip_wide_mm": 26.65,
     "knee_wide_mm": 33.0,
@@ -441,12 +441,12 @@
     "leg_deep_mm": 46.50000000000001,
     "pelvis_g": 80.76268981872789,
     "printed_parts": 39,
-    "plastic_g": 173.52326307435408
+    "plastic_g": 173.52326307435277
    },
    "cost": {
     "servos_cad": 575.08,
-    "rest_cad": 96.76540185965997,
-    "packs_cad": 161.03059185965995,
+    "rest_cad": 96.76540185965993,
+    "packs_cad": 161.03059185965992,
     "count": {
      "brass spacer": 20,
      "plastic ball links": 8,
@@ -462,13 +462,13 @@
     }
    },
    "hold": {
-    "rest": 0.22917557473730993,
-    "shifted": 0.3800477725738366,
-    "dip": 0.5385404769340052,
-    "deep": 0.6564456883276356,
-    "single": 0.8488860782001026,
-    "single_worst": 1.2600652723282773,
-    "landing": 1.6977721564002053
+    "rest": 0.22917557473730965,
+    "shifted": 0.38004777257383615,
+    "dip": 0.5495310989122502,
+    "deep": 0.6698425391098322,
+    "single": 0.8935642928422124,
+    "single_worst": 1.326384497187659,
+    "landing": 1.7871285856844248
    },
    "hold_at": {
     "rest": "ankle_roll",
@@ -483,23 +483,23 @@
     "rest": {
      "right_hip_roll": {
       "joint": 34.465,
-      "servo": 15.571,
-      "share": 0.106
+      "servo": 16.39,
+      "share": 0.111
      },
      "right_hip_pitch": {
       "joint": -9.25,
-      "servo": -6.401,
-      "share": 0.044
+      "servo": -6.737,
+      "share": 0.046
      },
      "right_knee": {
       "joint": 32.366,
-      "servo": 22.342,
-      "share": 0.152
+      "servo": 22.798,
+      "share": 0.155
      },
      "right_ankle_pitch": {
       "joint": -17.681,
-      "servo": -9.838,
-      "share": 0.067
+      "servo": -10.038,
+      "share": 0.068
      },
      "right_ankle_roll": {
       "joint": 33.712,
@@ -510,23 +510,23 @@
     "shifted": {
      "right_hip_roll": {
       "joint": -122.921,
-      "servo": -47.166,
-      "share": 0.321
+      "servo": -49.648,
+      "share": 0.338
      },
      "right_hip_pitch": {
       "joint": -22.769,
-      "servo": -14.192,
-      "share": 0.096
+      "servo": -14.939,
+      "share": 0.102
      },
      "right_knee": {
       "joint": -17.134,
-      "servo": -8.346,
-      "share": 0.057
+      "servo": -8.517,
+      "share": 0.058
      },
      "right_ankle_pitch": {
       "joint": -24.721,
-      "servo": -12.79,
-      "share": 0.087
+      "servo": -13.051,
+      "share": 0.089
      },
      "right_ankle_roll": {
       "joint": 55.905,
@@ -537,23 +537,23 @@
     "dip": {
      "right_hip_roll": {
       "joint": 34.465,
-      "servo": 15.571,
-      "share": 0.106
+      "servo": 16.39,
+      "share": 0.111
      },
      "right_hip_pitch": {
       "joint": -9.25,
-      "servo": -7.156,
-      "share": 0.049
+      "servo": -7.533,
+      "share": 0.051
      },
      "right_knee": {
       "joint": 100.385,
-      "servo": 79.219,
-      "share": 0.539
+      "servo": 80.836,
+      "share": 0.55
      },
      "right_ankle_pitch": {
       "joint": -28.696,
-      "servo": -14.723,
-      "share": 0.1
+      "servo": -15.024,
+      "share": 0.102
      },
      "right_ankle_roll": {
       "joint": 33.712,
@@ -564,23 +564,23 @@
     "deep": {
      "right_hip_roll": {
       "joint": 34.465,
-      "servo": 15.571,
-      "share": 0.106
+      "servo": 16.39,
+      "share": 0.111
      },
      "right_hip_pitch": {
       "joint": -9.25,
-      "servo": -7.114,
-      "share": 0.048
+      "servo": -7.488,
+      "share": 0.051
      },
      "right_knee": {
       "joint": 129.07,
-      "servo": 96.563,
-      "share": 0.656
+      "servo": 98.534,
+      "share": 0.67
      },
      "right_ankle_pitch": {
       "joint": -33.265,
-      "servo": -12.325,
-      "share": 0.084
+      "servo": -12.577,
+      "share": 0.085
      },
      "right_ankle_roll": {
       "joint": 33.712,
@@ -591,23 +591,23 @@
     "single": {
      "right_hip_roll": {
       "joint": -328.736,
-      "servo": -124.871,
-      "share": 0.849
+      "servo": -131.443,
+      "share": 0.894
      },
      "right_hip_pitch": {
       "joint": -43.127,
-      "servo": -31.833,
-      "share": 0.216
+      "servo": -33.508,
+      "share": 0.228
      },
      "right_knee": {
       "joint": 130.999,
-      "servo": 99.565,
-      "share": 0.677
+      "servo": 101.596,
+      "share": 0.691
      },
      "right_ankle_pitch": {
       "joint": -56.357,
-      "servo": -31.496,
-      "share": 0.214
+      "servo": -32.139,
+      "share": 0.218
      },
      "right_ankle_roll": {
       "joint": -101.25,
@@ -618,23 +618,23 @@
     "landing": {
      "right_hip_roll": {
       "joint": -657.471,
-      "servo": -249.742,
-      "share": 1.698
+      "servo": -262.887,
+      "share": 1.787
      },
      "right_hip_pitch": {
       "joint": -86.253,
-      "servo": -63.666,
-      "share": 0.433
+      "servo": -67.016,
+      "share": 0.456
      },
      "right_knee": {
       "joint": 261.998,
-      "servo": 199.129,
-      "share": 1.354
+      "servo": 203.193,
+      "share": 1.381
      },
      "right_ankle_pitch": {
       "joint": -112.713,
-      "servo": -62.992,
-      "share": 0.428
+      "servo": -64.277,
+      "share": 0.437
      },
      "right_ankle_roll": {
       "joint": -202.5,
@@ -644,8 +644,8 @@
     }
    },
    "fold": [
-    4.714700886756567,
-    2.3573504433782837
+    4.714700886655478,
+    2.357350443327739
    ],
    "play": {
     "hip_roll": [
@@ -847,10 +847,10 @@
    "says": "The same with plastic ball links at knee and ankle too, instead of ball bearings",
    "servos": 10,
    "servos_all": 19,
-   "mass_g": 1136.702862959743,
+   "mass_g": 1136.7028629597419,
    "size": {
-    "leg_g": 188.69833387500012,
-    "all_g": 1136.702862959743,
+    "leg_g": 188.69833387499946,
+    "all_g": 1136.7028629597419,
     "hips_across_mm": 82.2,
     "hip_wide_mm": 26.65,
     "knee_wide_mm": 33.0,
@@ -858,12 +858,12 @@
     "leg_deep_mm": 46.50000000000001,
     "pelvis_g": 80.76268981872789,
     "printed_parts": 39,
-    "plastic_g": 173.52326307435408
+    "plastic_g": 173.52326307435277
    },
    "cost": {
     "servos_cad": 575.08,
-    "rest_cad": 96.76540185965997,
-    "packs_cad": 161.03059185965995,
+    "rest_cad": 96.76540185965993,
+    "packs_cad": 161.03059185965992,
     "count": {
      "brass spacer": 20,
      "plastic ball links": 8,
@@ -879,13 +879,13 @@
     }
    },
    "hold": {
-    "rest": 0.22917557473730993,
-    "shifted": 0.3800477725738366,
-    "dip": 0.5385404769340052,
-    "deep": 0.6564456883276356,
-    "single": 0.8488860782001026,
-    "single_worst": 1.2600652723282773,
-    "landing": 1.6977721564002053
+    "rest": 0.22917557473730965,
+    "shifted": 0.38004777257383615,
+    "dip": 0.5495310989122502,
+    "deep": 0.6698425391098322,
+    "single": 0.8935642928422124,
+    "single_worst": 1.326384497187659,
+    "landing": 1.7871285856844248
    },
    "hold_at": {
     "rest": "ankle_roll",
@@ -900,23 +900,23 @@
     "rest": {
      "right_hip_roll": {
       "joint": 34.465,
-      "servo": 15.571,
-      "share": 0.106
+      "servo": 16.39,
+      "share": 0.111
      },
      "right_hip_pitch": {
       "joint": -9.25,
-      "servo": -6.401,
-      "share": 0.044
+      "servo": -6.737,
+      "share": 0.046
      },
      "right_knee": {
       "joint": 32.366,
-      "servo": 22.342,
-      "share": 0.152
+      "servo": 22.798,
+      "share": 0.155
      },
      "right_ankle_pitch": {
       "joint": -17.681,
-      "servo": -9.838,
-      "share": 0.067
+      "servo": -10.038,
+      "share": 0.068
      },
      "right_ankle_roll": {
       "joint": 33.712,
@@ -927,23 +927,23 @@
     "shifted": {
      "right_hip_roll": {
       "joint": -122.921,
-      "servo": -47.166,
-      "share": 0.321
+      "servo": -49.648,
+      "share": 0.338
      },
      "right_hip_pitch": {
       "joint": -22.769,
-      "servo": -14.192,
-      "share": 0.096
+      "servo": -14.939,
+      "share": 0.102
      },
      "right_knee": {
       "joint": -17.134,
-      "servo": -8.346,
-      "share": 0.057
+      "servo": -8.517,
+      "share": 0.058
      },
      "right_ankle_pitch": {
       "joint": -24.721,
-      "servo": -12.79,
-      "share": 0.087
+      "servo": -13.051,
+      "share": 0.089
      },
      "right_ankle_roll": {
       "joint": 55.905,
@@ -954,23 +954,23 @@
     "dip": {
      "right_hip_roll": {
       "joint": 34.465,
-      "servo": 15.571,
-      "share": 0.106
+      "servo": 16.39,
+      "share": 0.111
      },
      "right_hip_pitch": {
       "joint": -9.25,
-      "servo": -7.156,
-      "share": 0.049
+      "servo": -7.533,
+      "share": 0.051
      },
      "right_knee": {
       "joint": 100.385,
-      "servo": 79.219,
-      "share": 0.539
+      "servo": 80.836,
+      "share": 0.55
      },
      "right_ankle_pitch": {
       "joint": -28.696,
-      "servo": -14.723,
-      "share": 0.1
+      "servo": -15.024,
+      "share": 0.102
      },
      "right_ankle_roll": {
       "joint": 33.712,
@@ -981,23 +981,23 @@
     "deep": {
      "right_hip_roll": {
       "joint": 34.465,
-      "servo": 15.571,
-      "share": 0.106
+      "servo": 16.39,
+      "share": 0.111
      },
      "right_hip_pitch": {
       "joint": -9.25,
-      "servo": -7.114,
-      "share": 0.048
+      "servo": -7.488,
+      "share": 0.051
      },
      "right_knee": {
       "joint": 129.07,
-      "servo": 96.563,
-      "share": 0.656
+      "servo": 98.534,
+      "share": 0.67
      },
      "right_ankle_pitch": {
       "joint": -33.265,
-      "servo": -12.325,
-      "share": 0.084
+      "servo": -12.577,
+      "share": 0.085
      },
      "right_ankle_roll": {
       "joint": 33.712,
@@ -1008,23 +1008,23 @@
     "single": {
      "right_hip_roll": {
       "joint": -328.736,
-      "servo": -124.871,
-      "share": 0.849
+      "servo": -131.443,
+      "share": 0.894
      },
      "right_hip_pitch": {
       "joint": -43.127,
-      "servo": -31.833,
-      "share": 0.216
+      "servo": -33.508,
+      "share": 0.228
      },
      "right_knee": {
       "joint": 130.999,
-      "servo": 99.565,
-      "share": 0.677
+      "servo": 101.596,
+      "share": 0.691
      },
      "right_ankle_pitch": {
       "joint": -56.357,
-      "servo": -31.496,
-      "share": 0.214
+      "servo": -32.139,
+      "share": 0.218
      },
      "right_ankle_roll": {
       "joint": -101.25,
@@ -1035,23 +1035,23 @@
     "landing": {
      "right_hip_roll": {
       "joint": -657.471,
-      "servo": -249.742,
-      "share": 1.698
+      "servo": -262.887,
+      "share": 1.787
      },
      "right_hip_pitch": {
       "joint": -86.253,
-      "servo": -63.666,
-      "share": 0.433
+      "servo": -67.016,
+      "share": 0.456
      },
      "right_knee": {
       "joint": 261.998,
-      "servo": 199.129,
-      "share": 1.354
+      "servo": 203.193,
+      "share": 1.381
      },
      "right_ankle_pitch": {
       "joint": -112.713,
-      "servo": -62.992,
-      "share": 0.428
+      "servo": -64.277,
+      "share": 0.437
      },
      "right_ankle_roll": {
       "joint": -202.5,
@@ -1061,8 +1061,8 @@
     }
    },
    "fold": [
-    4.714700886756567,
-    2.3573504433782837
+    4.714700886655478,
+    2.357350443327739
    ],
    "play": {
     "hip_roll": [
@@ -1156,10 +1156,10 @@
    "says": "Eight servos. The rod legs without knee servos: a rod between hip and shin bends the knee twice as far as the hip, and a spring helps it",
    "servos": 8,
    "servos_all": 17,
-   "mass_g": 1087.6598834415252,
+   "mass_g": 1087.6598834415238,
    "size": {
-    "leg_g": 164.17684411589107,
-    "all_g": 1087.6598834415252,
+    "leg_g": 164.17684411589045,
+    "all_g": 1087.6598834415238,
     "hips_across_mm": 82.2,
     "hip_wide_mm": 26.65,
     "knee_wide_mm": 33.0,
@@ -1167,19 +1167,19 @@
     "leg_deep_mm": 46.50000000000001,
     "pelvis_g": 80.76268981872789,
     "printed_parts": 39,
-    "plastic_g": 173.52326307435408
+    "plastic_g": 173.52326307435277
    },
    "cost": {
     "servos_cad": 460.06399999999996
    },
    "hold": {
-    "rest": 0.21773223229799543,
-    "shifted": 0.3617384246709333,
-    "dip": 0.21773223229799543,
-    "deep": 0.21773223229799532,
-    "single": 0.895633901562587,
-    "single_worst": 1.3294565726319651,
-    "landing": 1.791267803125174
+    "rest": 0.2177322322979951,
+    "shifted": 0.36173842467093287,
+    "dip": 0.2177322322979951,
+    "deep": 0.21773223229799504,
+    "single": 0.9427725279606306,
+    "single_worst": 1.3994279711915611,
+    "landing": 1.8855450559212612
    },
    "hold_at": {
     "rest": "ankle_roll",
@@ -1194,18 +1194,18 @@
     "rest": {
      "right_hip_roll": {
       "joint": 33.569,
-      "servo": 15.166,
-      "share": 0.103
+      "servo": 15.964,
+      "share": 0.109
      },
      "right_hip_pitch": {
       "joint": 34.018,
-      "servo": 23.537,
-      "share": 0.16
+      "servo": 24.776,
+      "share": 0.168
      },
      "right_ankle_pitch": {
       "joint": -14.415,
-      "servo": -8.02,
-      "share": 0.055
+      "servo": -8.184,
+      "share": 0.056
      },
      "right_ankle_roll": {
       "joint": 32.028,
@@ -1216,18 +1216,18 @@
     "shifted": {
      "right_hip_roll": {
       "joint": -119.755,
-      "servo": -45.951,
-      "share": 0.312
+      "servo": -48.369,
+      "share": 0.329
      },
      "right_hip_pitch": {
       "joint": 74.971,
-      "servo": 46.729,
-      "share": 0.318
+      "servo": 49.188,
+      "share": 0.334
      },
      "right_ankle_pitch": {
       "joint": -21.539,
-      "servo": -11.144,
-      "share": 0.076
+      "servo": -11.371,
+      "share": 0.077
      },
      "right_ankle_roll": {
       "joint": 53.212,
@@ -1238,18 +1238,18 @@
     "dip": {
      "right_hip_roll": {
       "joint": 33.569,
-      "servo": 15.166,
-      "share": 0.103
+      "servo": 15.964,
+      "share": 0.109
      },
      "right_hip_pitch": {
       "joint": -20.791,
-      "servo": -16.084,
-      "share": 0.109
+      "servo": -16.93,
+      "share": 0.115
      },
      "right_ankle_pitch": {
       "joint": -23.468,
-      "servo": -12.041,
-      "share": 0.082
+      "servo": -12.287,
+      "share": 0.084
      },
      "right_ankle_roll": {
       "joint": 32.028,
@@ -1260,18 +1260,18 @@
     "deep": {
      "right_hip_roll": {
       "joint": 33.569,
-      "servo": 15.166,
-      "share": 0.103
+      "servo": 15.964,
+      "share": 0.109
      },
      "right_hip_pitch": {
       "joint": -38.566,
-      "servo": -29.658,
-      "share": 0.202
+      "servo": -31.219,
+      "share": 0.212
      },
      "right_ankle_pitch": {
       "joint": -27.303,
-      "servo": -10.117,
-      "share": 0.069
+      "servo": -10.323,
+      "share": 0.07
      },
      "right_ankle_roll": {
       "joint": 32.028,
@@ -1282,18 +1282,18 @@
     "single": {
      "right_hip_roll": {
       "joint": -310.488,
-      "servo": -118.757,
-      "share": 0.807
+      "servo": -125.007,
+      "share": 0.85
      },
      "right_hip_pitch": {
       "joint": -159.072,
-      "servo": -117.552,
-      "share": 0.799
+      "servo": -123.739,
+      "share": 0.841
      },
      "right_ankle_pitch": {
       "joint": -48.359,
-      "servo": -27.013,
-      "share": 0.184
+      "servo": -27.565,
+      "share": 0.187
      },
      "right_ankle_roll": {
       "joint": -97.128,
@@ -1304,18 +1304,18 @@
     "landing": {
      "right_hip_roll": {
       "joint": -620.976,
-      "servo": -237.514,
-      "share": 1.615
+      "servo": -250.014,
+      "share": 1.7
      },
      "right_hip_pitch": {
       "joint": -318.144,
-      "servo": -235.105,
-      "share": 1.598
+      "servo": -247.479,
+      "share": 1.682
      },
      "right_ankle_pitch": {
       "joint": -96.717,
-      "servo": -54.027,
-      "share": 0.367
+      "servo": -55.129,
+      "share": 0.375
      },
      "right_ankle_roll": {
       "joint": -194.257,
@@ -1505,10 +1505,10 @@
    "says": "Six servos. The same, and nobody drives the ankles forward and back: a spring as stiff as the servo and a damper hold them. The simulator plays it with ankle servos that never answer a lean, which is kinder than a real spring",
    "servos": 6,
    "servos_all": 15,
-   "mass_g": 1087.6598834415252,
+   "mass_g": 1087.6598834415238,
    "size": {
-    "leg_g": 164.17684411589107,
-    "all_g": 1087.6598834415252,
+    "leg_g": 164.17684411589045,
+    "all_g": 1087.6598834415238,
     "hips_across_mm": 82.2,
     "hip_wide_mm": 26.65,
     "knee_wide_mm": 33.0,
@@ -1516,19 +1516,19 @@
     "leg_deep_mm": 46.50000000000001,
     "pelvis_g": 80.76268981872789,
     "printed_parts": 39,
-    "plastic_g": 173.52326307435408
+    "plastic_g": 173.52326307435277
    },
    "cost": {
     "servos_cad": 345.048
    },
    "hold": {
-    "rest": 0.21773223229799543,
-    "shifted": 0.3617384246709333,
-    "dip": 0.21773223229799543,
-    "deep": 0.21773223229799532,
-    "single": 0.895633901562587,
-    "single_worst": 1.3294565726319651,
-    "landing": 1.791267803125174
+    "rest": 0.2177322322979951,
+    "shifted": 0.36173842467093287,
+    "dip": 0.2177322322979951,
+    "deep": 0.21773223229799504,
+    "single": 0.9427725279606306,
+    "single_worst": 1.3994279711915611,
+    "landing": 1.8855450559212612
    },
    "hold_at": {
     "rest": "ankle_roll",
@@ -1543,18 +1543,18 @@
     "rest": {
      "right_hip_roll": {
       "joint": 33.569,
-      "servo": 15.166,
-      "share": 0.103
+      "servo": 15.964,
+      "share": 0.109
      },
      "right_hip_pitch": {
       "joint": 34.018,
-      "servo": 23.537,
-      "share": 0.16
+      "servo": 24.776,
+      "share": 0.168
      },
      "right_ankle_pitch": {
       "joint": -14.415,
-      "servo": -8.02,
-      "share": 0.055
+      "servo": -8.184,
+      "share": 0.056
      },
      "right_ankle_roll": {
       "joint": 32.028,
@@ -1565,18 +1565,18 @@
     "shifted": {
      "right_hip_roll": {
       "joint": -119.755,
-      "servo": -45.951,
-      "share": 0.312
+      "servo": -48.369,
+      "share": 0.329
      },
      "right_hip_pitch": {
       "joint": 74.971,
-      "servo": 46.729,
-      "share": 0.318
+      "servo": 49.188,
+      "share": 0.334
      },
      "right_ankle_pitch": {
       "joint": -21.539,
-      "servo": -11.144,
-      "share": 0.076
+      "servo": -11.371,
+      "share": 0.077
      },
      "right_ankle_roll": {
       "joint": 53.212,
@@ -1587,18 +1587,18 @@
     "dip": {
      "right_hip_roll": {
       "joint": 33.569,
-      "servo": 15.166,
-      "share": 0.103
+      "servo": 15.964,
+      "share": 0.109
      },
      "right_hip_pitch": {
       "joint": -20.791,
-      "servo": -16.084,
-      "share": 0.109
+      "servo": -16.93,
+      "share": 0.115
      },
      "right_ankle_pitch": {
       "joint": -23.468,
-      "servo": -12.041,
-      "share": 0.082
+      "servo": -12.287,
+      "share": 0.084
      },
      "right_ankle_roll": {
       "joint": 32.028,
@@ -1609,18 +1609,18 @@
     "deep": {
      "right_hip_roll": {
       "joint": 33.569,
-      "servo": 15.166,
-      "share": 0.103
+      "servo": 15.964,
+      "share": 0.109
      },
      "right_hip_pitch": {
       "joint": -38.566,
-      "servo": -29.658,
-      "share": 0.202
+      "servo": -31.219,
+      "share": 0.212
      },
      "right_ankle_pitch": {
       "joint": -27.303,
-      "servo": -10.117,
-      "share": 0.069
+      "servo": -10.323,
+      "share": 0.07
      },
      "right_ankle_roll": {
       "joint": 32.028,
@@ -1631,18 +1631,18 @@
     "single": {
      "right_hip_roll": {
       "joint": -310.488,
-      "servo": -118.757,
-      "share": 0.807
+      "servo": -125.007,
+      "share": 0.85
      },
      "right_hip_pitch": {
       "joint": -159.072,
-      "servo": -117.552,
-      "share": 0.799
+      "servo": -123.739,
+      "share": 0.841
      },
      "right_ankle_pitch": {
       "joint": -48.359,
-      "servo": -27.013,
-      "share": 0.184
+      "servo": -27.565,
+      "share": 0.187
      },
      "right_ankle_roll": {
       "joint": -97.128,
@@ -1653,18 +1653,18 @@
     "landing": {
      "right_hip_roll": {
       "joint": -620.976,
-      "servo": -237.514,
-      "share": 1.615
+      "servo": -250.014,
+      "share": 1.7
      },
      "right_hip_pitch": {
       "joint": -318.144,
-      "servo": -235.105,
-      "share": 1.598
+      "servo": -247.479,
+      "share": 1.682
      },
      "right_ankle_pitch": {
       "joint": -96.717,
-      "servo": -54.027,
-      "share": 0.367
+      "servo": -55.129,
+      "share": 0.375
      },
      "right_ankle_roll": {
       "joint": -194.257,
