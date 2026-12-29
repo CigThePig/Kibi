@@ -215,9 +215,8 @@ def play(job):
     row = dict(body=job.get("body"), task=job["task"], side=job.get("side", "right"), label=job.get("label", "nominal"))
     try:
         move = motion(robot, table, job["task"], job.get("side", "right"))
-        row["asked"] = Legs(robot).admit(move, None)
-        if job["task"] not in ("balance", "step"):
-            pass
+        row["asked"] = Legs(robot).admit(move, None)            # without weights, so it looks at angles and speed only. With them it would refuse the old legs every move on one foot, and the
+                                                                # study wants to see what these do then
     except (Refused, trials.OutOfReach) as why:
         return dict(row, status="refused", why=str(why), states={}, metrics={})
     rec = trials.run(robot, table, move, job.get("case"), job.get("control"), None, job.get("tilt", (0., 0.)), 0., job.get("seed", 0), job.get("step", pl.STEP), job.get("contact", 1.))

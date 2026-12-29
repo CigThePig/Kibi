@@ -86,6 +86,8 @@ What it does **not** do: walk, turn on its feet, get up, or catch itself with a 
 | One small step ahead | pass. 15.1 mm ahead, alone for 1.1 s, servo at 47% of rated | pass. 15.1 mm ahead, alone for 1.1 s, servo at 96% of rated | 19 of 20 | 14 of 20 |
 <!-- tasks: end -->
 
+The old legs were played on one foot only for this comparison. The command layer refuses it, because their hip servo would have to hold 74% of the most it can push, and 70% is allowed.
+
 "Of rated" is the average over the whole task here, as in every trial, so a short strain hardly shows. The moment itself stands [below](#what-carries-the-weight). Every task runs once as drawn and in ten other cases: worn joints, slippery or sloping floor, soft or sticky servos, more weight, slower answers. Down and bow are the same on both sides, the other four count for each foot. [leg_moves.py](../../engine/character/leg_moves.py) says how each is planned and scored.
 
 ## How it works
