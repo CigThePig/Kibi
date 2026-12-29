@@ -1,14 +1,14 @@
 name: Character
-# Builds the drawn character as it is, with changes, with moving hands and with geared arms, and reads back everything that was written. Every pull request gets the required
+# Builds the drawn character as it is, with changes, with moving hands, with geared arms and with rod legs, and reads back everything that was written. Every pull request gets the required
 # trials and six of the hard cases. All hard cases, and the required trials on the real supply, run after a merge, by hand, or when a
 # pull request gets the label full-character.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-    paths: ['design/*.json', 'design/hands/*.json', 'design/arms/*', 'engine/**', '.github/workflows/character.yml']
+    paths: ['design/*.json', 'design/hands/*.json', 'design/arms/*', 'design/legs/*', 'engine/**', '.github/workflows/character.yml']
   push:
     branches: [main]
-    paths: ['design/*.json', 'design/hands/*.json', 'design/arms/*', 'engine/**', '.github/workflows/character.yml']
+    paths: ['design/*.json', 'design/hands/*.json', 'design/arms/*', 'design/legs/*', 'engine/**', '.github/workflows/character.yml']
   workflow_dispatch:
 
 permissions:
@@ -33,10 +33,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        body: [as drawn, changed, moving hands, new arms]
+        body: [as drawn, changed, moving hands, new arms, new legs]
         check: [files and page, fit]
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.body == 'new arms' && 50 || 30 }}
+    timeout-minutes: ${{ matrix.body == 'new legs' && 75 || matrix.body == 'new arms' && 50 || 30 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -52,6 +52,7 @@ jobs:
           if [ "${{ matrix.body }}" = changed ]; then read -ra words <<< "$CHANGED"; fi
           if [ "${{ matrix.body }}" = 'moving hands' ]; then words=(expressive); fi
           if [ "${{ matrix.body }}" = 'new arms' ]; then words=(articulate); fi
+          if [ "${{ matrix.body }}" = 'new legs' ]; then words=(poised); fi
           mkdir -p runs/result
           .venv/bin/python -u engine/character.py build "${words[@]}" --out runs/result/character | tee runs/result/build.txt
       - name: Use the page in a browser
@@ -80,6 +81,18 @@ jobs:
           .venv/bin/python -u engine/character/arm_page.py --out runs/result/arms | tee runs/result/arms.txt
           PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
             node engine/character/arm_page_check.cjs runs/result/arms/Arm.html runs/result/shots
+      - name: Compare the new legs with what is written down, and try their screws, wires and page
+        if: matrix.check == 'files and page' && matrix.body == 'new legs'
+        run: |
+          .venv/bin/python -u engine/character/leg_study.py | tee runs/result/study.txt
+          .venv/bin/python -u engine/character/leg_report.py | tee runs/result/report.txt
+          .venv/bin/python -u engine/character/leg_loads.py | tee runs/result/loads.txt
+          .venv/bin/python -u engine/character/leg_leads.py | tee runs/result/leads.txt
+          .venv/bin/python -u engine/character/leg_access.py | tee runs/result/screws.txt
+          .venv/bin/python -u engine/character/leg_first.py --out runs/result/first | tee runs/result/first.txt
+          .venv/bin/python -u engine/character/leg_page.py --out runs/result/legs | tee runs/result/legs.txt
+          PLAYWRIGHT="$PWD/runs/browser/node_modules/playwright-core" CHROME="$(command -v google-chrome)" \
+            node engine/character/arm_page_check.cjs runs/result/legs/Legs.html runs/result/shots
       - name: Move every joint, on both sides and together
         if: matrix.check == 'fit'
         run: |
@@ -87,6 +100,7 @@ jobs:
           if [ "${{ matrix.body }}" = changed ]; then read -ra words <<< "$CHANGED"; fi
           if [ "${{ matrix.body }}" = 'moving hands' ]; then words=(expressive); fi
           if [ "${{ matrix.body }}" = 'new arms' ]; then words=(articulate); fi
+          if [ "${{ matrix.body }}" = 'new legs' ]; then words=(poised); fi
           mkdir -p runs/result
           .venv/bin/python -u engine/character.py fit "${words[@]}" | tee runs/result/fit.txt
       - name: Write the job summary
@@ -108,7 +122,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        body: [as drawn, changed, moving hands, new arms]
+        body: [as drawn, changed, moving hands, new arms, new legs]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -128,6 +142,7 @@ jobs:
           if [ "${{ matrix.body }}" = changed ]; then idea="character $CHANGED"; fi
           if [ "${{ matrix.body }}" = 'moving hands' ]; then idea=expressive; fi
           if [ "${{ matrix.body }}" = 'new arms' ]; then idea=articulate; fi
+          if [ "${{ matrix.body }}" = 'new legs' ]; then idea=poised; fi
           options=(--must-pass)
           if [ "$ALL" = true ]; then options+=(--full); fi
           .venv/bin/python -u engine/workbench.py "${options[@]}" --out runs/result -- "$idea"
@@ -137,6 +152,7 @@ jobs:
           if [ "${{ matrix.body }}" = changed ]; then read -ra changes <<< "$CHANGED"; words+=("${changes[@]}"); fi
           if [ "${{ matrix.body }}" = 'moving hands' ]; then words=(expressive); fi
           if [ "${{ matrix.body }}" = 'new arms' ]; then words=(articulate); fi
+          if [ "${{ matrix.body }}" = 'new legs' ]; then words=(poised); fi
           options=()
           if [ "$ALL" = true ]; then options+=(--full --try); fi
           # The new arms miss one required trial on this supply, written down in design/arms/README.md. No more than that one may fail, and the current has to be enough.

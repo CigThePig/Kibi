@@ -1,7 +1,7 @@
 name: Engine tests
 on:
   pull_request:
-    paths: ['design/*.json', 'design/hands/*.json', 'design/arms/*', 'engine/**', 'reference/kibi-25cm/**', '.github/workflows/tests.yml']
+    paths: ['design/*.json', 'design/hands/*.json', 'design/arms/*', 'design/legs/*', 'engine/**', 'reference/kibi-25cm/**', '.github/workflows/tests.yml']
   workflow_dispatch:
 
 permissions:
