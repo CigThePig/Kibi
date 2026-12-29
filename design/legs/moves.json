@@ -1,6 +1,6 @@
 {
   "note": "How the legs are asked to move, next to legs.json, which says how they are built. Changing a number here draws nothing anew.",
-  "command": {"least_sine": 0.35, "speed_share": 0.6, "torque_share": 0.7, "legs_apart_deg": 4.5, "note": "What engine/character/leg_command.py refuses to ask of a leg: rods flatter than this, servos faster than this share of their top speed without load, and more than this share of what a servo may push just to hold a pose"},
+  "command": {"least_sine": 0.35, "speed_share": 0.6, "torque_share": 0.7, "legs_apart_deg": 4.5, "note": "What engine/character/leg_command.py refuses to ask of a leg: rods flatter than this, servos faster than this share of the speed that their torque limit leaves them without load, and more than this share of what a servo may push just to hold a pose"},
   "meets": [
     {"says": "the crank of the hip would meet the shin. Swing the thigh back less, or bend the knee less", "sum": {"knee": -1, "hip_pitch": -1}, "over": 88},
     {"says": "the shin would meet the toe cap. Tilt the foot less, or lean the shin forward less", "sum": {"ankle_pitch": 1, "ankle_roll": -0.85}, "over": 43.3},

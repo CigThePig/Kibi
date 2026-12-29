@@ -196,6 +196,13 @@ def linkages(robot):
     return out
 
 
+def linked(robot, pose):
+    """Where every crank and rod is in a pose, solved exactly and seen from the torso: nine numbers of its turn and its place in mm. For show_check.cjs, as the page only has tables."""
+    f = rb.frames(robot, rb.complete(robot, pose))
+    R, p = f["torso"]
+    return {k: np.round([*(R.T@f[k][0]).ravel(), *(R.T@(f[k][1]-p))], 5).tolist() for k in robot.hung}
+
+
 def second_opinion(robot, table, poses):
     """What each joint holds in a few poses according to the simulator, for show_check.cjs to compare with the sums the page makes itself."""
     p = pl.Plant(robot, table, {}, text=servos.clamped(robot, table, {}))
@@ -224,7 +231,7 @@ def everything(config, out):
     c = robot.dims["config"]
     seen = list(dict.fromkeys(r.module for r in rows))
     order = [m for m in MODULES if m in seen]+[m for m in FRAME if m in seen and m not in MODULES]
-    rated = lambda j: pl.servo_model(robot, j, pl.settings())["rated"]*1e3 if j.name in robot.dims["gears"] else rb.actuator(robot.upper_spec, j.servo)["rated"]        # gears change what arrives at the joint
+    rated = lambda j: pl.servo_model(robot, j, pl.settings())["rated"]*1e3 if j.name in robot.dims["gears"] or j.name in (robot.dims.get("rods") or {}) else rb.actuator(robot.upper_spec, j.servo)["rated"]        # gears change what arrives at the joint, and the ends of a rod lose some of it
     driven = {j.name: rated(j) for j in robot.driven}
     joints = [dict(name=j.name, label=named(j.name)[0], side=named(j.name)[1], parent=j.parent, child=j.child, at=[round(float(v), 4) for v in j.at], axis=list(map(float, j.axis)), limits=list(map(float, j.limits)), servo=j.servo or "",
                    rated=driven.get(j.name, 0), **({"spring": [round(robot.dims["springs"][j.name][k], 5) for k in ("zero", "rate")]} if j.name in robot.dims["springs"] else {})) for j in robot.driven]
@@ -237,6 +244,7 @@ def everything(config, out):
                 modules=[dict(name=m, says=MODULES.get(m) or FRAME.get(m, ""), leaves=m in MODULES or m == "added", needs=NEEDS.get(m, "")) for m in order], joints=joints, gears=gears, rods=linkages(robot), fixed=fixed, hands=own, tips={s: [robot.palm(s)[0], list(map(float, robot.palm(s)[1]))] for s in ("right", "left")},
                 sole=dict(x=list(map(float, f["x"])), y=list(map(float, f["y"])), z=float(robot.dims["sole_z"])), parts=parts, mesh=mesh, poses=poses(robot), moves=[m for m in moves if "data" in m], cannot=[m for m in moves if "data" not in m], tests=tests)
     data["check"] = second_opinion(robot, table, data["poses"])
+    data["links"] = {name: linked(robot, pose) for name, pose in data["poses"].items()} if robot.hung else {}
     text = json.dumps(data, separators=(",", ":"), default=float).replace("<", "\\u003c")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

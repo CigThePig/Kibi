@@ -11,12 +11,14 @@ async function open(browser,width,height,phone){
   await page.goto("file://"+file);await page.waitForFunction(()=>document.body.dataset.ready,null,{timeout:60000});assert.equal(await page.evaluate(()=>document.body.dataset.ready),"1",await sum(page));
   assert.equal(await page.evaluate(()=>document.scrollingElement.scrollWidth),width,"no sideways scrolling");return{context,page,bad}}
 async function look(browser,width,height,phone){
-  const{context,page,bad}=await open(browser,width,height,phone),D=await page.evaluate(()=>{const{data:d}=kibi;return{modules:d.modules,check:d.check,poses:d.poses,parts:d.parts.map(({name,module,grams})=>({name,module,grams})),grams:d.grams,moves:d.moves.length,cannot:d.cannot.map(m=>m.title),tests:d.tests.length}});
+  const{context,page,bad}=await open(browser,width,height,phone),D=await page.evaluate(()=>{const{data:d}=kibi;return{modules:d.modules,check:d.check,links:d.links,poses:d.poses,parts:d.parts.map(({name,module,grams})=>({name,module,grams})),grams:d.grams,moves:d.moves.length,cannot:d.cannot.map(m=>m.title),tests:d.tests.length}});
   assert(await page.evaluate(()=>kibi.pixels())>.05,"Kibi is drawn");
   // Every part is drawn where the files have it, however far out it is.
   const lost=await page.evaluate(()=>kibi.data.parts.filter(p=>{const[lo,hi]=kibi.box(p);return p.at.some((v,a)=>v<lo[a]-.1||v>hi[a]+.1)}).map(p=>p.name));assert.deepEqual(lost,[],"drawn in another place");
   // The page adds up weights and levers itself. The simulator has to agree in every pose.
   for(const[pose,by]of Object.entries(D.check)){const got=await page.evaluate(p=>kibi.hold(p),D.poses[pose]);for(const[j,v]of Object.entries(by))assert(Math.abs(got[j]-v)<=2,`${pose}, ${j}: page ${got[j]}, simulator ${v}`)}
+  // Cranks and rods are looked up in tables. They have to stand where the exact sums have them.
+  for(const[pose,by]of Object.entries(D.links)){const got=await page.evaluate(p=>kibi.links(p),D.poses[pose]);for(const[k,v]of Object.entries(by))v.forEach((x,i)=>assert(Math.abs(got[k][i]-x)<=(i<9?.005:.05),`${pose}, ${k}: number ${i} of its place is ${got[k][i]} on the page and ${x} in the drawing`))}
   // Every module comes off with its weight, and back on.
   assert(Math.abs(await grams(page)-D.grams)<=1.5,"weight of the whole robot");
   for(const m of D.modules){const box=page.locator(`[id="m-${m.name}"]`),before=await grams(page),gone=D.modules.filter(k=>k.name===m.name||k.needs===m.name).map(k=>k.name),w=D.parts.filter(p=>gone.includes(p.module)).reduce((s,p)=>s+p.grams,0);

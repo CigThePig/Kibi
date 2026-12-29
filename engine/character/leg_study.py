@@ -354,7 +354,7 @@ def excluded():
 
 COMPARE = {"mass": (lambda r: r["mass_g"], 5), "hips": (lambda r: r["size"].get("hips_across_mm"), .5), "cost": (lambda r: r["cost"]["servos_cad"]+r["cost"].get("rest_cad", 0), 2),
            "rest": (lambda r: r["hold"]["rest"], .01), "one foot": (lambda r: r["hold"]["single"], .01), "hard": (lambda r: r["trials"] and -r["trials"]["hard"]["passed"], 1),
-           "falls": (lambda r: r["trials"] and r["trials"]["hard"]["falls"], 0), "lean": (lambda r: r["trials"] and r["trials"]["hard"]["lean_deg"], .1),
+           "falls": (lambda r: r["trials"] and r["trials"]["hard"]["falls"], 0), "leaned": (lambda r: r["trials"] and r["trials"]["hard"]["lean_deg"], .1),
            **{k: (lambda r, k=k: -int(r["can"][k]), 0) for k in ("dip", "lean", "balance_forward", "one_foot", "step", "turn")}}
 
 

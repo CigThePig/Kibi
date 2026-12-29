@@ -119,7 +119,7 @@ class Legs:
         if not self.robot.dims.get("rods"):
             raise Refused("Which way the servos of the older legs turn was never written down")
         rod = self.train.rods.get(n)
-        drawn = rod.sign if rod else -1                         # the one in the shoe sits on its joint and looks backward
+        drawn = rod.sign if rod else 1                          # the one in the shoe looks backward and turns with the shoe, while its horn stays with the ankle. Seen from there the horn goes the other way than the shoe
         return drawn*(-1 if n in self.calibration.turned else 1)
 
     def tell(self, pose):
@@ -136,11 +136,17 @@ class Legs:
         """{joint: deg} from the bus positions the servos report."""
         return self.joints({n: self.way(n)*(counts[n]-self.calibration.zero.get(n, COUNTS/2))/TICKS for n in self.names}, near)
 
+    def fastest(self, n):
+        """deg/s that a servo reaches without load. A torque limit caps the duty of its motor, and so its speed as well: at 48% it turns at 46% of what the maker states."""
+        a = rb.actuator(self.robot.upper_spec, self.robot.joint(n).servo)
+        cap = self.robot.dims.get("torque_limits", {}).get(n, 1.)
+        return a["no_load_rpm"]*6*((a["stall"]+a["coulomb"])*cap-a["coulomb"])/a["stall"]
+
     # --- motions ----------------------------------------------------------------
     def admit(self, motion, table=None):
         """Looks at a whole planned host.Motion before anything moves. Returns the busiest servo by speed and by torque, or raises Refused.
 
-        With the weights of the robot (table) it also works out what each servo has to hold. The limits are shares of what the maker states, in design/legs/moves.json under "command".
+        With the weights of the robot (table) it also works out what each servo has to hold. The limits are shares of what the maker states, less what the torque limit in the servo takes off, in design/legs/moves.json under "command".
         """
         pose = self.stance(motion.sway, motion.depth, motion.pitch, motion.feet)
         turn = self.servos(pose)
@@ -148,12 +154,11 @@ class Legs:
         out = dict(speed_share=(0., None), torque_share=(0., None))
         spec = self.robot.upper_spec
         for n in self.names:
-            top = rb.actuator(spec, self.robot.joint(n).servo)["no_load_rpm"]*6
-            share = float(np.abs(np.gradient(turn[n], dt)).max())/top
+            share = float(np.abs(np.gradient(turn[n], dt)).max())/self.fastest(n)
             out["speed_share"] = max(out["speed_share"], (share, n), key=lambda v: v[0])
         if out["speed_share"][0] > SPARE["speed_share"]:
             share, n = out["speed_share"]
-            raise Refused(f"The servo of {n} would have to turn at {share:.0%} of its top speed, and {SPARE['speed_share']:.0%} is allowed. Take more time")
+            raise Refused(f"The servo of {n} would have to turn at {share:.0%} of the top speed its torque limit leaves, and {SPARE['speed_share']:.0%} is allowed. Take more time")
         if table is not None:
             import host
             limits = self.robot.dims["torque_limits"]

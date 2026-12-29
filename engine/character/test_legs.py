@@ -173,6 +173,42 @@ class Command(unittest.TestCase):
         for n, v in pose.items():
             self.assertLess(abs(heard[n]-v), .1, n)
 
+    def test_every_servo_turns_the_way_its_drawn_horn_does(self):
+        """There and back proves nothing about the direction. So the horn is watched from outside while its joint turns a little, with no word from rods.py about signs."""
+        parts = {p.name: p for p in cad.everything(self.r)}
+
+        def middle(shape):
+            b = shape.BoundingBox()
+            return np.array([b.xmin+b.xmax, b.ymin+b.ymax, b.zmin+b.zmax])/2
+        rest = rb.rest(self.r)
+        for n in self.legs.names:
+            case, horn = (parts[f"{n.replace('_', ' ')} {k}"] for k in ("servo", "horn"))
+            seen = []                                           # the horn from the case, before and after
+            for more in (0., 2.):
+                f = rb.frames(self.r, rb.complete(self.r, {**rest, n: rest[n]+more}))
+                (R, p), (Q, o) = f[case.link], f[horn.link]
+                seen.append((R.T@Q, R.T@(o-p)))
+            D = seen[1][0]@seen[0][0].T
+            about = np.array([D[2, 1]-D[1, 2], D[0, 2]-D[2, 0], D[1, 0]-D[0, 1]])
+            outward = seen[0][0]@middle(horn.shape)+seen[0][1]-middle(case.shape)       # the horn sits on the side it is looked at from
+            self.assertEqual(self.legs.way(n), np.sign(about@outward), n)
+
+    def test_a_torque_limit_also_slows_the_servo(self):
+        for n in self.legs.names:                               # the simulator's own motor at full capped duty and no load
+            m = pl.servo_model(self.r, self.r.joint(n), pl.CASE)
+            free = math.degrees((m["electric"]*self.r.dims["torque_limits"][n]-m["friction"])/m["slope"])
+            self.assertAlmostEqual(self.legs.fastest(n), free, delta=.01*free, msg=n)
+        published = rb.actuator(self.r.upper_spec, self.r.joint("right_hip_roll").servo)["no_load_rpm"]*6
+        turn = lambda sway: self.legs.servos(self.legs.stance(sway=sway))["right_hip_roll"]
+        for share, fine in ((.2, True), (.53, False)):          # of the published speed. The hips have 46% of it
+            t = np.arange(0, abs(turn(12.)-turn(0.))/(share*published), .001)
+            plan = host.Motion("quick", t, sway=12*t/t[-1], rest=rb.rest_upper(self.r))
+            if fine:
+                self.assertLess(self.legs.admit(plan)["speed_share"][0], leg_command.SPARE["speed_share"])
+            else:
+                with self.assertRaisesRegex(Refused, "hip_roll would have to turn"):
+                    self.legs.admit(plan)
+
     def test_a_zero_error_moves_the_joint_by_what_the_rod_makes_of_it(self):
         off = Legs(self.r, Calibration(zero={"right_knee": 2048+57}))
         pose = self.legs.stance()
@@ -348,6 +384,18 @@ class Sums(unittest.TestCase):
         need = leg_study.at_servo(self.r, st["angles"], host.holding(self.r, self.t, 0., 14.))[worst]
         model = pl.servo_model(self.r, self.r.joint(worst), pl.settings())
         self.assertAlmostEqual(share, abs(need)/(model["stall"]*self.r.dims["torque_limits"][worst]), places=9)
+
+    def test_a_body_that_leans_more_does_not_beat_another(self):
+        """Every row of the comparison has a name of its own. Two were called lean once, and the second one silently took the place of the first."""
+        whole = json.loads((leg_command.DESIGN/"study.json").read_text(encoding="utf-8"))["candidates"]
+        self.assertEqual(sum(k in leg_study.COMPARE for k in ("leaned", "lean")), 2)
+        one = copy.deepcopy(next(r for r in whole if r["name"] == "rods"))
+        other = copy.deepcopy(one)
+        other["mass_g"] -= 50
+        rows = leg_study.beaten([one, other])
+        self.assertEqual((len(rows[0]["beaten_by"]), rows[1]["beaten_by"]), (1, []))
+        other["trials"]["hard"]["lean_deg"] += 1
+        self.assertEqual([r["beaten_by"] for r in leg_study.beaten([one, other])], [[], []])
 
     def test_cranks_and_rods_weigh_once(self):
         apart = mass.apart(self.r, self.t)
