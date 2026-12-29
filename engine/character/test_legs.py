@@ -413,6 +413,29 @@ class Together(unittest.TestCase):
         self.assertEqual([(n, first) for n, first, _ in found if first], [])
 
 
+class Crossed(unittest.TestCase):
+    """Every joint may be within its own limits and two parts still meet. A program must not get such a pose past the command layer."""
+
+    def test_poses_in_which_parts_of_the_legs_meet_are_refused(self):
+        robot = body.build([NEW])
+        ours = lambda p: any(w in p.link for w in ("hip", "thigh", "shin", "knee", "ankle", "foot")) or p.name == "pelvis frame"
+        rows, legs, blind = fitting.parts(robot, ours), Legs(robot), Legs(robot)
+        blind.meets = []
+
+        def allowed(who, pose):
+            try:
+                who.check(pose)
+            except Refused:
+                return False
+            return True
+        some = list(fitting.poses(robot, 40))
+        meet = [bool(fitting.combined(rows, robot, [p])["meet"]) for p in some]
+        self.assertGreaterEqual(sum(meet), 10)
+        self.assertGreaterEqual(sum(allowed(legs, p) for p in some), 10)       # refusing everything would be no art
+        self.assertEqual([p for p, hit in zip(some, meet) if hit and allowed(legs, p)], [])
+        self.assertTrue([p for p, hit in zip(some, meet) if hit and allowed(blind, p)], "without its rules it lets such a pose through, and this test sees it")
+
+
 class Exports(unittest.TestCase):
     """Files of the whole body. Each planted fault has to be named."""
 

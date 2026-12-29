@@ -80,6 +80,7 @@ Each of these happened once, or nearly did. A test puts it back on purpose and h
 | A crank or rod weighs twice, or not at all | `test_legs` Sums |
 | A foot that never left the floor counts as a step, or a hidden hold carries Kibi | `test_legs` Balance |
 | A better mechanism is mistaken for better settings, or a number in the text is better than the one in the file | `test_legs` Results, [leg_tune.py](character/leg_tune.py) |
+| A program can ask for a pose in which two parts of the legs meet | `test_legs` Crossed |
 | A leg cannot be put together, because a screw or a shaft is covered | `test_legs` Together, [leg_access.py](character/leg_access.py) |
 | A supply is too small and nobody says so, or it is sized for parts that were left out or by a trial that broke off | `test_power` |
 | A body fails and the command still ends as if all was well | `test_blocks` Workbench |

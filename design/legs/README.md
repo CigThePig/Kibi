@@ -399,7 +399,9 @@ One thing stops working while Kibi stands, all in the simulator.
 - **Shoe, ankle, shin, thigh, hip:** each is finished on the table, then one pin with one screw joins it to the next. A whole leg comes off the pelvis with one screw and two ball links.
 - **Shells** go on last and come off first, with one or two screws each. The soft sole and its pad come off without opening the shoe.
 
-`python engine/character.py build poised` writes the parts list and one print file for each part. The thinnest wall is 0.8 mm, two lines of a 0.4 mm nozzle. `python engine/character.py fit poised` moved every joint over its whole travel and found no two parts that meet, with one exception that the software knows: one hip alone turns inward only by 5.6°, then the two shins touch. Both hips together sway by the full 15°.
+`python engine/character.py build poised` writes the parts list and one print file for each part. The thinnest wall is 0.8 mm, two lines of a 0.4 mm nozzle. `python engine/character.py fit poised` moved every joint over its whole travel and Kibi through every move of the trials. No two parts meet. The closest pairs in the legs keep 0.2 mm, a rod beside its shell and the yoke beside the thigh, so a bad print will rub there first.
+
+**Not every mix of angles is free.** One hip alone turns inward only by 5.6°, then the two shins touch. Both hips together sway by the full 15°. With all joints anywhere at once, parts of the legs met in 195 of 600 poses, mostly crossed legs, a shin on a toe cap and a far bent knee on the crank of the hip. [leg_command.py](../../engine/character/leg_command.py) refused every one of them, and in the 364 poses it allowed nothing met. A program that talks to the servos without it can break a leg.
 
 ## What changed outside the legs
 
