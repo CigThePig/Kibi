@@ -19161,5 +19161,621 @@
     }
    }
   }
+ },
+ "uppers": {
+  "character": {
+   "mass_g": 1109.7,
+   "required": [
+    18,
+    18
+   ],
+   "failed_required": [],
+   "cases": [
+    28,
+    36
+   ],
+   "failed_cases": [
+    {
+     "trial": "offer",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "zeroed badly",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "hello_share_reached",
+      "share_home"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "zeroed badly",
+     "fell": false,
+     "why": [
+      "tilt_error_deg"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst forward",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst forward",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst sideways",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst sideways",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst lively",
+     "fell": false,
+     "why": [
+      "rest_speed_mm_s",
+      "settle_s"
+     ]
+    }
+   ],
+   "nearby": [
+    72,
+    72
+   ],
+   "failed_nearby": [],
+   "quiet_mNs": 160,
+   "falls_mNs": {
+    "0": null,
+    "45": null,
+    "90": null,
+    "135": null,
+    "180": null,
+    "225": null,
+    "270": null,
+    "315": null
+   },
+   "power": {
+    "need": {
+     "trials": 54,
+     "servos": {
+      "mean": 0.1835704583812643,
+      "busy": 0.7006833481118083,
+      "peak": 1.3721478879451752,
+      "surge": 1.4374942779541016,
+      "busy_in": "hello, worst forward",
+      "peak_in": "hello, worst sideways",
+      "upright": 1.3721478879451752
+     },
+     "loads": [
+      [
+       "controller",
+       0.1,
+       0.5,
+       "guess, maker"
+      ],
+      [
+       "screens",
+       0.096,
+       0.14,
+       "maker"
+      ],
+      [
+       "motion sensor",
+       0.001,
+       0.001,
+       "guess"
+      ],
+      [
+       "servo bus board",
+       0.01,
+       0.02,
+       "guess"
+      ],
+      [
+       "room for a small computer in the backpack",
+       0.32407407407407407,
+       0.9259259259259258,
+       "guess"
+      ]
+     ],
+     "long_a": 1.4069282592138346,
+     "peak_a": 3.302110785857395,
+     "stalled_a": 20.4,
+     "buffer_uF": 1089.1065001487732,
+     "volts": 6
+    },
+    "supplies": {
+     "D30V30F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "2.9 A (maker, less our 20% for the heat)",
+        "1.4 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "3.6 A (maker)",
+        "3.3 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "5.7 V (calculated)",
+        "4.8 V",
+        true
+       ],
+       [
+        "battery inside its input range",
+        "6 to 45 V",
+        "6.4 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "4 C, 3.3 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": true,
+      "heat_w": 0.27,
+      "minutes": 66
+     },
+     "D36V50F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "6.0 A (maker, less our 20% for the heat)",
+        "1.4 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "7.5 A (maker)",
+        "3.3 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "5.1 V (calculated)",
+        "4.8 V",
+        true
+       ],
+       [
+        "battery inside its input range",
+        "6.5 to 50 V",
+        "6.4 to 8.4 V",
+        false
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "4 C, 3.2 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.23,
+      "minutes": 67
+     },
+     "D42V110F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "10.8 A (guess, less our 20% for the heat)",
+        "1.4 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "13.5 A (guess)",
+        "3.3 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "5.1 V (calculated)",
+        "4.8 V",
+        true
+       ],
+       [
+        "battery inside its input range",
+        "6 to 60 V",
+        "6.4 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "4 C, 3.3 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": true,
+      "heat_w": 0.27,
+      "minutes": 66
+     }
+    },
+    "named": null,
+    "enough": [
+     "D30V30F6",
+     "D42V110F6"
+    ],
+    "missing": [],
+    "ok": null
+   },
+   "falls": 0,
+   "body": "character, leg_drive=rods, limits.hip_pitch=[-20,65], limits.knee=[0,85], limits.ankle_pitch=[-20,43], limits.ankle_roll=[-15,15], control.ankle_p=0.3, control.ankle_d=0.035, control.ankle_i=1.5, control.roll_p=0.6, control.roll_d=0.05, control.sway_d=0.1"
+  },
+  "expressive": {
+   "mass_g": 1139.7,
+   "required": [
+    18,
+    18
+   ],
+   "failed_required": [],
+   "cases": [
+    29,
+    36
+   ],
+   "failed_cases": [
+    {
+     "trial": "offer",
+     "case": "soft servo",
+     "fell": false,
+     "why": [
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "zeroed badly",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "hello_share_reached",
+      "share_home"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst forward",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "head_gap_mm",
+      "share_home",
+      "depth_home_mm"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst forward",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst sideways",
+     "fell": true,
+     "why": [
+      "fall_tilt_deg",
+      "stray_contact",
+      "tilt_error_deg",
+      "rest_tilt_deg",
+      "slip_mm",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "head_gap_mm",
+      "share_home",
+      "depth_home_mm"
+     ]
+    },
+    {
+     "trial": "offer",
+     "case": "worst sideways",
+     "fell": false,
+     "why": [
+      "tilt_error_deg",
+      "rest_speed_mm_s",
+      "settle_s",
+      "joint_rms_error_deg",
+      "joint_settle_s",
+      "cup_error_mm"
+     ]
+    },
+    {
+     "trial": "hello",
+     "case": "worst lively",
+     "fell": false,
+     "why": [
+      "rest_speed_mm_s",
+      "settle_s",
+      "head_gap_mm"
+     ]
+    }
+   ],
+   "nearby": [
+    72,
+    72
+   ],
+   "failed_nearby": [],
+   "quiet_mNs": 200,
+   "falls_mNs": {
+    "0": null,
+    "45": null,
+    "90": null,
+    "135": null,
+    "180": null,
+    "225": null,
+    "270": null,
+    "315": null
+   },
+   "power": {
+    "need": {
+     "trials": 54,
+     "servos": {
+      "mean": 0.1956995314470044,
+      "busy": 0.7814546783380211,
+      "peak": 1.4861941242218017,
+      "surge": 1.5485774278640747,
+      "busy_in": "hello, worst sideways, where it falls",
+      "peak_in": "hello, worst sideways, where it falls",
+      "upright": 0.7561803144216538
+     },
+     "loads": [
+      [
+       "controller",
+       0.1,
+       0.5,
+       "guess, maker"
+      ],
+      [
+       "screens",
+       0.096,
+       0.14,
+       "maker"
+      ],
+      [
+       "motion sensor",
+       0.001,
+       0.001,
+       "guess"
+      ],
+      [
+       "servo bus board",
+       0.01,
+       0.02,
+       "guess"
+      ],
+      [
+       "2 servos in the hands: open, and blocked",
+       0.174,
+       1.0,
+       "calculated, maker"
+      ],
+      [
+       "room for a small computer in the backpack",
+       0.32407407407407407,
+       0.9259259259259258,
+       "guess"
+      ]
+     ],
+     "long_a": 1.6818924219966003,
+     "peak_a": 4.444668581203178,
+     "stalled_a": 21.4,
+     "buffer_uF": 1039.721727371216,
+     "volts": 6
+    },
+    "supplies": {
+     "D30V30F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "2.9 A (maker, less our 20% for the heat)",
+        "1.7 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "3.6 A (maker)",
+        "4.4 A",
+        false
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "5.3 V (calculated)",
+        "4.8 V",
+        true
+       ],
+       [
+        "battery inside its input range",
+        "6 to 45 V",
+        "6.4 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "5 C, 4.4 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.34,
+      "minutes": 53
+     },
+     "D36V50F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "6.0 A (maker, less our 20% for the heat)",
+        "1.7 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "7.5 A (maker)",
+        "4.4 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.9 V (calculated)",
+        "4.8 V",
+        true
+       ],
+       [
+        "battery inside its input range",
+        "6.5 to 50 V",
+        "6.4 to 8.4 V",
+        false
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "5 C, 4.4 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": false,
+      "heat_w": 0.28,
+      "minutes": 53
+     },
+     "D42V110F6": {
+      "rows": [
+       [
+        "current for seconds, in a closed chest",
+        "10.8 A (guess, less our 20% for the heat)",
+        "1.7 A",
+        true
+       ],
+       [
+        "highest current over 50 ms",
+        "13.5 A (guess)",
+        "4.4 A",
+        true
+       ],
+       [
+        "voltage at the servos then, battery nearly empty",
+        "4.9 V (calculated)",
+        "4.8 V",
+        true
+       ],
+       [
+        "battery inside its input range",
+        "6 to 60 V",
+        "6.4 to 8.4 V",
+        true
+       ],
+       [
+        "voltage the servos accept",
+        "6 V",
+        "4 to 7.4 V",
+        true
+       ],
+       [
+        "discharge of the battery",
+        "20 C (guess)",
+        "5 C, 4.4 A from 851 mAh",
+        true
+       ]
+      ],
+      "ok": true,
+      "heat_w": 0.34,
+      "minutes": 53
+     }
+    },
+    "named": null,
+    "enough": [
+     "D42V110F6"
+    ],
+    "missing": [],
+    "ok": null
+   },
+   "falls": 2,
+   "body": "expressive, leg_drive=rods, limits.hip_pitch=[-20,65], limits.knee=[0,85], limits.ankle_pitch=[-20,43], limits.ankle_roll=[-15,15], control.ankle_p=0.3, control.ankle_d=0.035, control.ankle_i=1.5, control.roll_p=0.6, control.roll_d=0.05, control.sway_d=0.1"
+  }
  }
 }

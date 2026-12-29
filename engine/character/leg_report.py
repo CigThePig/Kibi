@@ -174,6 +174,13 @@ def take(files):
     keep(trials=said)
 
 
+def other_uppers(file):
+    """The older upper bodies on the rod legs, from a full run of the workbench. guide: the command is in design/legs/README.md."""
+    import arm_report
+    said = arm_report.trials([file])
+    keep(uppers={name.split(",")[0]: dict(r, falls=sum(c["fell"] for c in r["failed_cases"]), body=name) for name, r in said.items()})
+
+
 # --- tables --------------------------------------------------------------------------------
 
 F = lambda v, d=1, unit="": "–" if v is None else f"{v:.{d}f}{unit}"
@@ -257,6 +264,12 @@ def tables(k):
             r = k["supply"][b]
             t.append(f"| {label} | "+" | ".join(f"{v} of {r['of']}" for v in r["passed"])+f" | {'; '.join(sorted({v['trial']+': '+', '.join(v['over']).replace('_', ' ') for v in r['failed']})) or 'nothing'} |")
         out["supply"] = "\n".join(t)
+    if "uppers" in k and "trials" in k:
+        t = ["| Upper body | Legs | Required | A little lighter or heavier | Hard cases | Falls | Push it stands without a step |", "| --- | --- | --: | --: | --: | --: | --: |"]
+        for b in ("character", "expressive", OLD):
+            for legs, r in (("old", k["trials"][b]), ("**new**", k["uppers"][b] if b in k["uppers"] else k["trials"][NEW])):
+                t.append(f"| `{b}` | {legs} | {r['required'][0]} of {r['required'][1]} | {r['nearby'][0]} of {r['nearby'][1]} | {r['cases'][0]} of {r['cases'][1]} | {sum(c['fell'] for c in r['failed_cases'])} | {r['quiet_mNs']:g} mN·s |")
+        out["uppers"] = "\n".join(t)
     if "trials" in k:
         t = ["| | Required | A little lighter or heavier | Hard cases | Falls | Push it stands without a step | Servos draw while it stands |", "| --- | --: | --: | --: | --: | --: | --: |"]
         for b, r in k["trials"].items():
@@ -270,9 +283,12 @@ def main(argv=None):
     for name in ("--tasks", "--held-out", "--faults", "--numbers", "--supply", "--around"):
         p.add_argument(name, action="store_true")
     p.add_argument("--trials", nargs="+", type=Path)
+    p.add_argument("--uppers", type=Path)
     a = p.parse_args(argv)
     if a.trials:
         take(a.trials)
+    if a.uppers:
+        other_uppers(a.uppers)
     todo = [f for f, on in ((tasks, a.tasks), (held_out, a.held_out), (faults, a.faults), (numbers, a.numbers), (supplied, a.supply), (around, a.around)) if on]
     if todo:
         warm()
@@ -280,7 +296,7 @@ def main(argv=None):
             for f in todo:
                 f(crew)
     shown = tables(json.loads(KEPT.read_text(encoding="utf-8")))
-    if todo or a.trials:
+    if todo or a.trials or a.uppers:
         put(shown)
     print("\n\n".join(shown.values()))
     if READ.exists():

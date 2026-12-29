@@ -349,6 +349,25 @@ Neither matters. 26 hard cases pass and two fall, whatever the size, and the lea
 
 The supply itself has less to do as well: 1.8 A for seconds and 4.5 A at most with a reserve, where `articulate` needs 3.1 and 7.2. The falls are not the reason: in the trials without one, the servos of `articulate` draw up to 2.6 A together and these 0.8.
 
+**Other upper bodies on the same legs.** The new legs also fit under the two older upper bodies, with the settings found for `poised`. Nothing was tuned again.
+
+<!-- uppers: begin -->
+| Upper body | Legs | Required | A little lighter or heavier | Hard cases | Falls | Push it stands without a step |
+| --- | --- | --: | --: | --: | --: | --: |
+| `character` | old | 18 of 18 | 70 of 72 | 28 of 36 | 3 | 40 mN·s |
+| `character` | **new** | 18 of 18 | 72 of 72 | 28 of 36 | 0 | 160 mN·s |
+| `expressive` | old | 18 of 18 | 71 of 72 | 27 of 36 | 4 | 120 mN·s |
+| `expressive` | **new** | 18 of 18 | 72 of 72 | 29 of 36 | 2 | 200 mN·s |
+| `articulate` | old | 18 of 18 | 72 of 72 | 24 of 36 | 5 | 60 mN·s |
+| `articulate` | **new** | 18 of 18 | 68 of 72 | 26 of 36 | 2 | 200 mN·s |
+<!-- uppers: end -->
+
+- **They help every upper body.** Fewer falls and harder pushes with all three. Under `character` no hard case ends in a fall any more.
+- **At nearby weights the two others pass all 72.** We do not know why `poised` is worse there, since all three weigh nearly the same. `character` is close too: it needs up to 0.97 s to come to rest, and 1.0 is allowed.
+- **Only simulated.** Whether the older arms touch the new hips was watched in the trials, not in every pose as for `poised`.
+
+**Each joint alone.** `python engine/character.py servo poised` holds the chest and sweeps every joint from stop to stop with its real leverage. No leg joint needs more than 32% of its rated torque for that. A step of 10° takes the hip 0.12 s sideways and every other leg joint 0.05 to 0.08 s, and the slowest one goes from stop to stop in 0.39 s.
+
 ## Lifting a foot, and one step
 
 The plan is worked out before the foot moves: first the weight goes over one foot, then the other lifts 7 mm, moves and comes down. Nothing looks at the floor while it happens, because Kibi has no sensor there. In the simulation the floor has to carry it alone, and a run counts only if the lifted sole really has air under all of it.
@@ -439,6 +458,7 @@ python engine/character/leg_study.py                         # the comparison. -
 python engine/character/leg_report.py                        # are the tables above what bench.json says? --tasks --held-out --faults --numbers --supply --around play them again
 python engine/character/leg_loads.py                         # strength
 python engine/character/leg_paper.py                         # pushes and warmth on paper
+python engine/workbench.py --full --out runs/uppers -- "character leg_drive=rods limits.hip_pitch=[-20,65] limits.knee=[0,85] limits.ankle_pitch=[-20,43] limits.ankle_roll=[-15,15] control.ankle_p=0.3 control.ankle_d=0.035 control.ankle_i=1.5 control.roll_p=0.6 control.roll_d=0.05 control.sway_d=0.1"   # another upper body on these legs
 python engine/character/leg_stance.py                        # hip spacing and shoe size. --write plays them again
 python engine/character/leg_access.py                        # a screwdriver on every screw, and every part into its place
 python engine/character/leg_leads.py                         # every wire through every pose
