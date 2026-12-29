@@ -5,6 +5,7 @@ import io
 import json
 import math
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -12,10 +13,12 @@ from unittest import mock
 import mujoco
 import numpy as np
 
-import body                     # noqa: F401  puts the other folders on the path
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import body                     # noqa: F401, E402  puts the other folders on the path
 import agree
 import arm_access
 import bench
+import benchmark
 import cad
 import files
 import fitting
@@ -284,6 +287,19 @@ class Balance(unittest.TestCase):
         self.assertLess(abs(load[t > t[-1]-.5].mean()/row["record"]["weight"]-1), .01)
 
 
+def as_before(lean, was, name=""):
+    """Whether a trial came out as it did at ce9d448, and what to say if not. lean plays it with its weight changed by a share.
+
+    By the rule of engine/benchmark.py. Shapes are weighed a few parts in a billion differently on another processor, and in some trials contact makes 0.01 deg of that.
+    So a small difference passes, and a larger one only if changing the weight by that little moves the trial as far.
+    """
+    now, close = lean(0.), max(benchmark.LEAST, benchmark.SHARE*abs(was))
+    tries = [now] if abs(now-was) <= close else [now, *map(lean, benchmark.NUDGES)]
+    low, high = min(tries), max(tries)
+    room = high-low+close
+    return low-room <= was <= high+room, f"{name}: leans {now:.4f} deg and was {was:.4f}. Tiny changes of the weight give {low:.4f} to {high:.4f}"
+
+
 class Sums(unittest.TestCase):
     """Loads, weights and results."""
 
@@ -340,13 +356,34 @@ class Sums(unittest.TestCase):
         self.assertAlmostEqual(listed, self.t["total_g"], places=3)
 
     def test_the_controls_are_what_they_were(self):
-        """Weight of the three bodies before the legs, and two of their trials to the last digits that matter."""
-        for name in FROZEN:
+        """The three bodies before the legs: weight, holding torque and servos to many digits, and three trials as close as another processor plays them."""
+        for name, was in FROZEN.items():
             r, t = ready(name)
-            self.assertAlmostEqual(t["total_g"], FROZEN[name]["grams"], places=2)
-            for trial, value in FROZEN[name]["lean_deg"].items():
-                row = next(j for j in bench.required(dict(config=[name]), exp=r.exp) if j["label"] == trial)
-                self.assertAlmostEqual(bench.one(dict(row, gaps=False))["metrics"]["tilt_error_deg"], value, delta=.01, msg=f"{name}, {trial}")
+            self.assertAlmostEqual(t["total_g"], was["grams"], places=2)
+            held = host.holding(r, t, 0., 7.)
+            for j, v in was["hold_nm"].items():
+                self.assertAlmostEqual(held[j], v, delta=1e-6, msg=f"{name}, {j}")
+            for j, row in was["servos"].items():
+                now = pl.servo_model(r, r.joint(j), pl.CASE)
+                for k, v in row.items():
+                    self.assertAlmostEqual(now[k], v, delta=1e-8*max(1., abs(v)), msg=f"{name}, {j}, {k}")
+            jobs = {j["label"]: j for j in bench.required(dict(config=[name]), exp=r.exp)}
+            for trial, value in was["lean_deg"].items():
+                job = jobs[trial]
+                lean = lambda e: bench.one(dict(job, gaps=False, case=dict(job.get("case") or {}, mass_factor=(job.get("case") or {}).get("mass_factor", 1.)*(1+e))))["metrics"]["tilt_error_deg"]
+                self.assertTrue(*as_before(lean, value, f"{name}, {trial}"))
+
+    def test_a_real_change_is_not_taken_for_rounding(self):
+        rough = lambda middle: lambda e: middle+.007*math.sin(e*2e9)                    # a trial that moves by 0.014 when the weight changes by a few parts in a billion
+        self.assertTrue(as_before(rough(.867), .88)[0])
+        self.assertTrue(as_before(rough(.85), .88)[0])
+        self.assertFalse(as_before(rough(.80), .88)[0])
+        self.assertFalse(as_before(lambda e: .85, .88)[0])      # as far off as the second one, but nothing here hangs on rounding
+        r, t = ready("expressive")
+        was = FROZEN["expressive"]
+        heavy = copy.deepcopy(t)
+        heavy["links"]["head"]["mass_g"] += .1
+        self.assertGreater(max(abs(host.holding(r, heavy, 0., 7.)[j]-v) for j, v in was["hold_nm"].items()), 2e-6)         # a tenth of a gram in the head shows, at twice what the test allows
 
     def test_the_knee_of_the_eight_servo_legs_has_no_motor_and_follows_the_hip(self):
         r, t = leg_eight.ready()

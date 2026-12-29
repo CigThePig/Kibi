@@ -428,7 +428,7 @@ One thing stops working while Kibi stands, all in the simulator.
 
 - **The pelvis is new.** It carries two servos fewer inside and the hip joints on bearings. The battery stays where it was, and the upper body screws on with the same four screws.
 - **The upper body is the one of `articulate`.** Nothing above the waist was touched. It still plays all six scenes of the arms.
-- **A joint can now be driven by a rod.** The simulator, the exported MuJoCo and URDF files, the sizing and the page know the true curve of each rod. Bodies without rods give the same numbers as before, down to the last digit.
+- **A joint can now be driven by a rod.** The simulator, the exported MuJoCo and URDF files, the sizing and the page know the true curve of each rod. Bodies without rods give the same numbers as before, on one computer down to the last digit. On another one the largest lean in a trial can differ by about 0.01°, because it rounds the weights differently.
 - **No supply is chosen.** Electronics, battery and wiring above the hips are as they were.
 
 ## What nobody knows yet

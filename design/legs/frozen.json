@@ -1,5 +1,5 @@
 {
- "note": "The three bodies from before the new legs, as they were at ce9d448: weight in g, and the largest lean in deg of three required trials. engine/character/test_legs.py plays them again.",
+ "note": "The three bodies from before the new legs, as they were at ce9d448: weight in g, torque in N.m that holds each joint 7 mm down, the servos in the simulator in SI units, and the largest lean in deg of three required trials. engine/character/test_legs.py works them out and plays them again.",
  "bodies": {
   "character": {
    "grams": 1101.442,
@@ -7,6 +7,37 @@
     "stand, leaning back": 2.7944,
     "shift": 1.0273,
     "hello, 20 g": 1.9194
+   },
+   "hold_nm": {
+    "right_hip_roll": 0.036634953,
+    "right_hip_pitch": -0.010111359,
+    "right_knee": 0.073314358,
+    "right_ankle_pitch": -0.020141151,
+    "right_ankle_roll": 0.035033989,
+    "left_hip_roll": -0.036650739,
+    "left_hip_pitch": -0.010125694,
+    "left_knee": 0.073347285,
+    "left_ankle_pitch": -0.020155486,
+    "left_ankle_roll": -0.035049775
+   },
+   "servos": {
+    "yaw": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_front": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_side": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_elbow": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_front": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_side": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_elbow": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_hip_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_hip_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_knee": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_ankle_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_ankle_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_hip_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_hip_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_knee": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_ankle_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_ankle_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928}
    }
   },
   "expressive": {
@@ -15,6 +46,37 @@
     "stand, leaning back": 2.9076,
     "shift": 0.88,
     "hello, 20 g": 1.8786
+   },
+   "hold_nm": {
+    "right_hip_roll": 0.034803032,
+    "right_hip_pitch": -0.010705545,
+    "right_knee": 0.074718309,
+    "right_ankle_pitch": -0.020735338,
+    "right_ankle_roll": 0.033202069,
+    "left_hip_roll": -0.034818818,
+    "left_hip_pitch": -0.010720075,
+    "left_knee": 0.074751042,
+    "left_ankle_pitch": -0.020749867,
+    "left_ankle_roll": -0.033217854
+   },
+   "servos": {
+    "yaw": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_front": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_side": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_elbow": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_front": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_side": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_elbow": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_hip_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_hip_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_knee": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_ankle_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_ankle_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_hip_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_hip_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_knee": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_ankle_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_ankle_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928}
    }
   },
   "articulate": {
@@ -23,6 +85,45 @@
     "stand, leaning back": 2.9108,
     "shift": 0.9804,
     "hello, 20 g": 1.8804
+   },
+   "hold_nm": {
+    "right_side": -0.002498252,
+    "right_elbow": -0.002498253,
+    "right_turn": 0.021342026,
+    "right_hip_roll": 0.035053287,
+    "right_hip_pitch": -0.008706798,
+    "right_knee": 0.076409126,
+    "right_ankle_pitch": -0.01873659,
+    "right_ankle_roll": 0.033452324,
+    "left_side": -0.002497527,
+    "left_elbow": -0.002497528,
+    "left_turn": 0.021357578,
+    "left_hip_roll": -0.035069073,
+    "left_hip_pitch": -0.008720479,
+    "left_knee": 0.076442706,
+    "left_ankle_pitch": -0.018750271,
+    "left_ankle_roll": -0.033468109
+   },
+   "servos": {
+    "yaw": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_front": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_side": {"stall": 0.39717, "rated": 0.13239, "electric": 0.41217, "slope": 0.0341684155, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.0239808239, "amps": 1.2, "lost": 0.106328699, "step": 0.00153588974, "speed": 11.6238928},
+    "right_elbow": {"stall": 0.39717, "rated": 0.13239, "electric": 0.41217, "slope": 0.0341684155, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.0239808239, "amps": 1.2, "lost": 0.106328699, "step": 0.00153588974, "speed": 11.6238928},
+    "right_turn": {"stall": 0.03528, "rated": 0.01176, "electric": 0.03728, "slope": 0.00202341852, "friction": 0.002, "rotor": 3.55555556e-05, "volts": 6.0, "play": 0.0528485698, "amps": 0.5, "lost": 0.0331759657, "step": 0.0104719755, "speed": 17.4358392},
+    "left_front": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_side": {"stall": 0.39717, "rated": 0.13239, "electric": 0.41217, "slope": 0.0341684155, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.0239808239, "amps": 1.2, "lost": 0.106328699, "step": 0.00153588974, "speed": 11.6238928},
+    "left_elbow": {"stall": 0.39717, "rated": 0.13239, "electric": 0.41217, "slope": 0.0341684155, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.0239808239, "amps": 1.2, "lost": 0.106328699, "step": 0.00153588974, "speed": 11.6238928},
+    "left_turn": {"stall": 0.03528, "rated": 0.01176, "electric": 0.03728, "slope": 0.00202341852, "friction": 0.002, "rotor": 3.55555556e-05, "volts": 6.0, "play": 0.0528485698, "amps": 0.5, "lost": 0.0331759657, "step": 0.0104719755, "speed": 17.4358392},
+    "right_hip_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_hip_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_knee": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_ankle_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "right_ankle_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_hip_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_hip_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_knee": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_ankle_pitch": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928},
+    "left_ankle_roll": {"stall": 0.4413, "rated": 0.1471, "electric": 0.4563, "slope": 0.0379649062, "friction": 0.015, "rotor": 0.0006, "volts": 6.0, "play": 0.00872664626, "amps": 1.2, "lost": 0.110552268, "step": 0.00153588974, "speed": 11.6238928}
    }
   }
  }
