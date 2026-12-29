@@ -35,6 +35,7 @@ import fitting
 import mass
 import plant as pl
 import robot as rb
+import rods
 import tendons
 from bay import SPEC
 from extras import tidy
@@ -276,9 +277,55 @@ def soles(robot, link):
     return [(s*x, y, robot.dims["sole_z"]+.5) for x, y in pl.rounded(f["x"], f["y"], f.get("corner", 6.))]
 
 
+def closed(robot, table, look, rest):
+    """Cranks and rods as bodies of the simulator file: {link that carries them: lines}, where the ring closes, the motors, and the start as [(joint, numbers)].
+
+    The servo turns its crank, the rod hangs on the ball of the crank, and its other end is tied to the ball of the lever. Nothing here follows a formula: the ring moves as the parts let it.
+    """
+    out, ties, motors, start = {}, [], {}, {}
+    for name, row in (robot.dims.get("rods") or {}).items():
+        rod, j = rods.Rod(row), robot.joint(name)
+        s, q = pl.servo_model(robot, j, pl.settings()), [math.radians(rest[c[0]]) for c in row["chain"]]
+        ends = sorted(float(rod([math.radians(v)])[0]) for v in j.limits)
+        (R0, at), _ = rods.hung(row, rod, [0.]*len(q))          # a crank counts from where it is with the joint at 0
+        (R, _), (Q, tip) = rods.hung(row, rod, q)
+        tried = [math.radians(5.)]+[0.]*(len(q)-1)              # which way the crank goes when the joint goes up. The two sides differ, and so do roll and pitch
+        axis, turned = R0.T@rod.axis, R0.T@rods.hung(row, rod, tried)[0][0]
+        axis = axis*np.sign(float(rod(tried)[0])*(axis@[turned[2, 1]-turned[1, 2], turned[0, 2]-turned[2, 0], turned[1, 0]-turned[0, 1]]))
+        lines = [f'<body name="{name}_crank" pos="{fmt(at, 1e-3)}" quat="{fmt(quaternion(R0))}">',
+                 f'<joint name="{name}_servo" axis="{fmt(axis)}" range="{ends[0]:.6g} {ends[1]:.6g}" armature="{s["rotor"]:.6g}" damping="{s["slope"]:.6g}" frictionloss="{s["friction"]:.6g}"/>', *weighed(table, f"{name}_crank"), *looks(look, f"{name}_crank"),
+                 f'<body name="{name}_rod" pos="{fmt(R.T@(tip-at), 1e-3)}">', f'<joint name="{name}_rod" type="ball" damping="1e-6" armature="1e-7"/>', *weighed(table, f"{name}_rod"), *looks(look, f"{name}_rod"),
+                 f'<site name="{name}_rod" pos="0 0 {rod.length*1e-3:.9g}" size=".0005"/>', '</body>', '</body>']
+        lever, off = (j.child, 0) if row["host"] == j.parent else (j.parent, np.array(j.at, float))         # the servo sits on one side of its joint and the lever on the other
+        out.setdefault(lever, []).append(f'<site name="{name}_lever" pos="{fmt(np.array(row["ball"], float)+off, 1e-3)}" size=".0005"/>')
+        out.setdefault(row["host"], []).extend(lines)
+        ties.append(f'<connect name="{name}_rod" site1="{name}_rod" site2="{name}_lever" solref="0.002 1" solimp="0.999 0.9999 0.0001"/>')
+        kp, most = s["electric"]*robot.upper_spec["controller"]["duty_per_rad"], s["electric"]*robot.dims["torque_limits"][name]
+        turn = float(rod(q)[0])
+        motors[name] = f'<position name="{name}" joint="{name}_servo" kp="{kp:.6g}" ctrlrange="{ends[0]:.6g} {ends[1]:.6g}" forcerange="{-most:.6g} {most:.6g}"/>', turn
+        start.setdefault(row["host"], []).extend([turn, *quaternion(R.T@Q)])
+    return out, ties, motors, start
+
+
+def quaternion(R):
+    q = np.zeros(4)
+    mujoco.mju_mat2Quat(q, np.asarray(R, float).ravel())
+    return q
+
+
+def weighed(table, name):
+    m, p, i = inertial(table, name)
+    return [f'<inertial pos="{fmt(p)}" mass="{m:.6g}" fullinertia="{i[0, 0]:.6g} {i[1, 1]:.6g} {i[2, 2]:.6g} {i[0, 1]:.6g} {i[0, 2]:.6g} {i[1, 2]:.6g}"/>']
+
+
+def looks(look, name):
+    return [f'<geom class="look" mesh="{n}" rgba="{rgba(c)}"/>' for n, c in look.get(name, [])]
+
+
 def mjcf(robot, table, meshes):
     """A simple model to play with: position servos as strong and as quick as the real ones are said to be. The trials of this repository use a finer motor model."""
     look, touch = meshes
+    table = mass.apart(robot, table)
     out = [f'<mujoco model={quoteattr(robot.id)}>', '<compiler angle="radian" meshdir="meshes" autolimits="true"/>', '<option timestep="0.001" integrator="implicitfast" cone="elliptic" impratio="10"/>',
            '<visual><headlight diffuse=".5 .5 .5" ambient=".4 .4 .4"/><global offwidth="1280" offheight="960"/></visual>',
            '<default><default class="look"><geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/></default>'
@@ -292,11 +339,10 @@ def mjcf(robot, table, meshes):
     case = pl.settings()
     motors, rest = [], rb.complete(robot, rb.rest(robot))
     order, asked, geared, rigs, turns = [], [], [], hand_rigs(robot), {j[0]: j[4] for j in digits.joints("one")}
+    rings, ties, cranks, start = closed(robot, table, look, rest)
 
     def link(name):
-        m, p, i = inertial(table, name)
-        out.append(f'<inertial pos="{fmt(p)}" mass="{m:.6g}" fullinertia="{i[0, 0]:.6g} {i[1, 1]:.6g} {i[2, 2]:.6g} {i[0, 1]:.6g} {i[0, 2]:.6g} {i[1, 2]:.6g}"/>')
-        out.extend(f'<geom class="look" mesh="{n}" rgba="{rgba(c)}"/>' for n, c in look.get(name, []))
+        out.extend(weighed(table, name)+looks(look, name))
         out.extend(f'<geom class="touch" name="{n}" mesh="{n}"/>' for n, _ in touch.get(name, []))
         if name.endswith("_foot"):
             out.extend(f'<geom name="{name} {k}" type="sphere" size=".0005" pos="{fmt(p, 1e-3)}" density="0" contype="1" conaffinity="0" group="3"/>' for k, p in enumerate(soles(robot, name)))
@@ -305,6 +351,8 @@ def mjcf(robot, table, meshes):
         side, _, piece = name.partition("_")
         if side in rigs:
             out.extend(rigs[side].sites("palm" if name == robot.palm(side)[0] else "" if piece == "forearm" else piece))
+        out.extend(rings.get(name, []))
+        order.extend(start.get(name, []))
         for j in children.get(name, []):
             out.append(f'<body name="{j.child}" pos="{fmt(j.at, 1e-3)}"{pl.held(j)}>')
             side, _, own = j.name.partition("_")
@@ -316,6 +364,11 @@ def mjcf(robot, table, meshes):
                 out.append(f'<joint name="{j.name}" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" armature="1e-7"/>')
                 geared.append(f'<joint joint1="{j.name}" joint2="{j.follows[0]}" polycoef="0 {k:.9g} 0 0 0" solref="0.004 1"/>')
                 order.append(math.radians(rest[j.name]))
+            elif j.name in cranks:                              # turned by a rod
+                out.append(f'<joint name="{j.name}" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" armature="1e-6" damping="1e-5"/>')
+                motors.append(cranks[j.name][0])
+                order.append(math.radians(rest[j.name]))
+                asked.append(cranks[j.name][1])
             elif not j.fixed:
                 s = pl.servo_model(robot, j, case)
                 out.append(f'<joint name="{j.name}" axis="{fmt(j.axis)}" range="{math.radians(j.limits[0]):.6g} {math.radians(j.limits[1]):.6g}" armature="{s["rotor"]:.6g}" damping="{s["slope"]:.6g}" frictionloss="{s["friction"]:.6g}"{pl.sprung(robot, j)}/>')
@@ -335,7 +388,7 @@ def mjcf(robot, table, meshes):
     stand = [f'<pair geom1="floor" geom2="{side}_foot {k}" condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001"/>' for side, _ in rb.SIDES for k in range(8)]
     for r in rigs.values():                                     # a closed hand is at 0
         motors, asked = [*motors, r.servo_xml()], [*asked, 0.]
-    springs = ['<tendon>', *(x for r in rigs.values() for x in r.tendons()), '</tendon>']*bool(rigs)+['<equality>', *geared, *(x for r in rigs.values() for x in r.wires()), '</equality>']*bool(rigs or geared)
+    springs = ['<tendon>', *(x for r in rigs.values() for x in r.tendons()), '</tendon>']*bool(rigs)+['<equality>', *geared, *ties, *(x for r in rigs.values() for x in r.wires()), '</equality>']*bool(rigs or geared or ties)
     out += ['</body>', '</worldbody>', *springs, '<contact>', *stand, *(f'<pair geom1="{file[a]}" geom2="{file[b]}" condim="3" friction="0.4 0.4 0.005 0.0001 0.0001"/>' for a, b in robot.clear_of), '</contact>', '<actuator>', *motors, '</actuator>', '<sensor><gyro name="gyro" site="imu"/><accelerometer name="accel" site="imu"/></sensor>',
             f'<keyframe><key name="rest" qpos="0 0 {height*1e-3:.6g} 1 0 0 0 {fmt(order)}" ctrl="{fmt(asked)}"/></keyframe>', '</mujoco>']
     return "\n".join(out)+"\n"
@@ -367,6 +420,12 @@ def urdf(robot, table, meshes):
         if name.endswith("_foot"):
             out += [f'<collision><origin xyz="{fmt(p, 1e-3)}"/><geometry><sphere radius="0.0005"/></geometry></collision>' for p in soles(robot, name)]
         out.append('</link>')
+    frames = rb.frames(robot, rb.complete(robot, rb.rest(robot)))
+    for name in robot.hung:                                     # URDF knows no closed rings. Cranks and rods stay where they are when Kibi stands, to be seen, and weigh as part of the link that carries them
+        (R, p), (Q, o) = frames[name], frames[robot.host(name)]
+        R, p = Q.T@R, Q.T@(p-o)
+        out += [f'<link name="{name}">', *(f'<visual><geometry><mesh filename="meshes/{n}.stl"/></geometry><material name="{c}"/></visual>' for n, c in look.get(name, [])), '</link>',
+                f'<joint name="{name}" type="fixed"><parent link="{robot.host(name)}"/><child link="{name}"/><origin xyz="{fmt(p, 1e-3)}" rpy="{fmt((math.atan2(R[2, 1], R[2, 2]), -math.asin(np.clip(R[2, 0], -1, 1)), math.atan2(R[1, 0], R[0, 0])))}"/></joint>']
     for j in robot.joints:
         out.append(f'<joint name="{j.name}" type="{"fixed" if j.fixed else "revolute"}"><parent link="{j.parent}"/><child link="{j.child}"/><origin xyz="{fmt(j.at, 1e-3)}"{tilted(j)}/>')
         side, _, own = j.name.partition("_")
@@ -380,6 +439,9 @@ def urdf(robot, table, meshes):
             out.append(f'<axis xyz="{fmt(j.axis)}"/><limit lower="{math.radians(min(j.limits)):.6g}" upper="{math.radians(max(j.limits)):.6g}" effort="0.2" velocity="20"/><mimic joint="{j.follows[0]}" multiplier="{j.follows[1]:.9g}" offset="0"/>')
         elif not j.fixed:
             s = pl.servo_model(robot, j, pl.settings())
+            if j.name in (robot.dims.get("rods") or {}):        # the strength and speed that the rod leaves in the pose at rest. They change along the travel, which this format cannot say
+                n = abs(float(rods.Rod(robot.dims["rods"][j.name])([math.radians(rb.rest(robot)[j.name])])[1][0]))
+                s = dict(s, stall=s["stall"]*n*robot.dims["torque_limits"][j.name], speed=s["speed"]/n, slope=s["slope"]*n**2, friction=s["friction"]*n)
             out.append(f'<axis xyz="{fmt(j.axis)}"/><limit lower="{math.radians(j.limits[0]):.6g}" upper="{math.radians(j.limits[1]):.6g}" effort="{s["stall"]:.6g}" velocity="{s["speed"]:.6g}"/><dynamics damping="{s["slope"]:.6g}" friction="{s["friction"]:.6g}"/>')
         out.append('</joint>')
     return "\n".join(out+['</robot>'])+"\n"
@@ -403,9 +465,10 @@ def simulators(robot, table, rows, folder):
     weight = float(m.body_subtreemass[1])*1e3
     fingers = opened(m, d, robot)
     u = mujoco.MjModel.from_xml_path(str(folder/"Kibi.urdf"))
-    moving = sum(not j.fixed for j in robot.joints)
+    moving, rings = sum(not j.fixed for j in robot.joints), len(robot.dims.get("rods") or {})
+    gap = max([float(np.linalg.norm(d.efc_pos[(d.efc_id == k) & (d.efc_type == mujoco.mjtConstraint.mjCNSTR_EQUALITY)])) for k in range(m.neq) if m.eq_type[k] == mujoco.mjtEq.mjEQ_CONNECT and str(m.equality(k).name).endswith("_rod")], default=0.)*1e3
     return dict(**({"hands": fingers} if fingers else {}), mass_g=round(weight, 1), stands=bool(up > math.cos(math.radians(5))) if robot.legs != "stand" else None, lean_deg=round(math.degrees(math.acos(min(up, 1.))), 2), moved_mm=round(float(np.linalg.norm(d.qpos[:3]-start))*1e3, 2),
-                ok=bool(abs(weight-table["total_g"]) < .01 and u.njnt == moving and m.njnt == moving+1 and (up > math.cos(math.radians(5))) and all(v["ok"] for v in fingers.values())))
+                ok=bool(abs(weight-table["total_g"]) < .01 and u.njnt == moving and m.njnt == moving+1+2*rings and gap < .1 and (up > math.cos(math.radians(5))) and all(v["ok"] for v in fingers.values())))
 
 
 def opened(m, d, robot):

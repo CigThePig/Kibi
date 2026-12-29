@@ -50,26 +50,29 @@ def torso(add, L):
     add("neck screws", "torso", cq.Compound.makeCompound([join(cyl("y", 1.05, *sorted((s*3.8, s*11.8)), (0, L.neck_screw)), cyl("y", 2.25, *sorted((s*11.8, s*13.4)), (0, L.neck_screw))) for s in (-1, 1)]), "supplier", "metal", density=7.85, module="neck", note="2 x M2.5 x 8 self-tapping")
 
     # Pelvis: the two hip roll servos with a battery box between them.
-    hip = lambda s: at(forward(s, **UP), L.hip_x, L.leg_y, z(L.hip_roll))
+    stand = L.legs.stand(R) if L.legs else lambda s: forward(s, **UP)         # how a hip roll servo stands, seen from the middle of its joint
+    seat = lambda s: at(s, L.hip_x, L.leg_y, z(L.hip_roll))
+    hip = lambda s: seat(stand(s))
+    out, ya, yb = L.legs.beside(R) if L.legs else (0., R.x(R.back_out), R.x(R.rim))
     (bx, by, bz), g = L.battery, .3
     y0, y1 = L.leg_y-by/2, L.leg_y+by/2
     b1 = deck-2.5
     b0 = b1-L.bay_height-2*g
-    inside = L.hip_x-R.wide                                      # inner face of a cradle
+    inside = L.hip_x+out-R.wide                                  # inner face of a cradle
     if bx/2+g+1.6 > inside:
         raise ValueError(f"The battery is {bx:.0f} mm wide and there are {2*(inside-1.6-g):.0f} mm between the hip servos")
     shell = box((-bx/2-g-1.6, y0-g, b0-1.6), (bx/2+g+1.6, y1+g+1.6, deck))
-    wide = L.hip_x+R.wide
-    ya, yb = L.leg_y+R.x(R.back_out), L.leg_y+R.x(R.rim)
+    wide = L.hip_x+out+R.wide
+    ya, yb = L.leg_y+ya, L.leg_y+yb
     plates = [box((-wide, ya, b1), (wide, yb, deck)), box((-inside-1, ya, b0-1.6), (inside+1, yb, b0+.2))]
     blocks = [box((min(s*(bx/2+g+.1), s*21.6), y-3.4, deck-9), (max(s*(bx/2+g+.1), s*21.6), y+3.4, deck)) for s in (-1, 1) for y in (-16, 10.5)]
     lug = box((-4.5, y0-.2, deck-.1), (4.5, -19.6, deck+6))
-    cradles = [hip(R.cradle()), mirrored(hip(R.cradle()))]
+    cradle, room = (seat(L.legs.mount(R)), [seat(c) for c in L.legs.mount_cuts(R)]) if L.legs else (hip(R.cradle()), [hip(c) for c in R.pocket()])
+    cradles = [cradle, mirrored(cradle)]
     cradles = [c.intersect(box((-99, -99, -999), (99, 99, deck))) for c in cradles]
     pelvis = join(shell, *cradles, *plates, *blocks, lug)
     edges = [extrude([(s*(wide-1), deck+.1), (s*(wide+.1), deck+.1), (s*(wide+.1), deck-2)], "y", -99, 99) for s in (-1, 1)]     # the back shell curves in here
-    pocket = [hip(c) for c in R.pocket()]
-    cuts = pocket+[mirrored(c) for c in pocket]+[box((-bx/2-g, y0-9, b0), (bx/2+g, y1+g, b1)), box((-9, y1, b0+4), (9, 99, b1-4)).cut(box((-4, -99, -99), (4, 99, 99)))]
+    cuts = room+[mirrored(c) for c in room]+[box((-bx/2-g, y0-9, b0), (bx/2+g, y1+g, b1)), box((-9, y1, b0+4), (9, 99, b1-4)).cut(box((-4, -99, -99), (4, 99, 99)))]
     cuts += [cyl("z", 1.05, deck-7.5, deck+1, q) for q in bolts]+[cyl("y", .85, y0-1, -19.8, (0, deck+3.2)), cyl("y", .85, y1, y1+9, (0, (b0+b1)/2))]
     add("pelvis frame", "torso", kit.solid(join(pelvis, cyl("y", 3, y1+g+.1, y1+5.5, (0, (b0+b1)/2))).cut(*cuts, *edges)), module="torso frame", note="Holds both hip roll servos. The battery slides in from the back.")
     if L.battery_g:
@@ -77,7 +80,11 @@ def torso(add, L):
     for side, move in (("right", lambda s: s), ("left", mirrored)):
         add(f"{side} hip roll servo", "torso", move(hip(R.servo())), "supplier", "servo", module="servos", note=R.name, servo=f"{side}_hip_roll")
         add(f"{side} hip roll tab screws", "torso", move(hip(R.tab_screws())), "supplier", "metal", density=7.85, module="servos", note=f"{len(R.s['holes'])} x M2 x {j['tab_screw']} self-tapping")
-        idle(lambda n, l, s, *a, **k: add(f"{side} {n}", l, move(s), *a, **k), R, "hip roll", "torso", hip, "torso frame")
+        one = lambda n, l, s, *a, **k: add(f"{side} {n}", l, move(s), *a, **k)
+        if L.legs:
+            L.legs.hang(one, "torso", seat)
+        else:
+            idle(one, R, "hip roll", "torso", hip, "torso frame")
     electronics(add, L, P, deck, top, trays)
     leotard(add, L, P, top, deck, (b0+b1)/2, y1+5.5)
 

@@ -38,6 +38,7 @@ Type a change behind the command to try it once. To keep it, write it into `char
 | Print the eyes instead of using screens | `eyes=printed` |
 | Swap a hand | `hands=one`, or each side for itself: `hands.right=one hands.left=relaxed`. There are `mitten`, `one`, `open`, `relaxed`, `point` and `cradle`, [compared here](../../design/hands/). `one` has a servo and moves its fingers. With any hand but the mitten also write `moves.wave_out_deg=25`, or its thumb passes too close to the head. `expressive` instead of `character` is the body with `one` on both sides and everything set for it |
 | Swap an arm | `arms=geared wrists=turn` for both sides, or each side for itself: `arms.right=geared wrists.right=turn`. `fork` is the arm drawn first, `geared` the slimmer one [explained here](../../design/arms/). Its wrist turns with a servo (`turn`) or stays where you click it, every 30° (`wrists=30`). It needs `shoulder_span_mm=89.6 moves.palms_mm=160`. `articulate` instead of `character` is the body with two of them. What does not go together is refused with a reason |
+| Swap the legs | `poised` instead of `character`. It is the body of `articulate` on legs whose servos stand beside the joints, slimmer and [explained here](../../design/legs/). For another body copy its lines `leg_drive`, `limits` and `control`: these legs turn less far at the hip and further at the ankle, and a body that asks for more is refused |
 | Put it on a stand without legs | `legs=stand`, and `stand_mm=[160,120]` for its length and width |
 | Change the length of the arms | `arm_mm=120`, from shoulder to palm. Upper arm and forearm get half each. The elbow servo and the hand need 55 mm, so below 110 only the upper arm gets shorter |
 | Change how far a joint may turn | `limits.elbow=[0,100]` |
@@ -85,7 +86,7 @@ The head follows its own sheet with eight views, at the same scale. Where the vi
 
 ![Six views of the head sheet above, the drawn head from the same sides below](../../design/head-and-model.jpg)
 
-- **Wider and deeper hips, longer feet.** Six servos sit around the hips, and the feet keep it from tipping.
+- **Wider and deeper hips, longer feet.** Six servos sit around the hips, and the feet keep it from tipping. With the [rod legs](../../design/legs/) the hips come down from 95 to 82 mm. In the art they have 79.
 - **Visible servo joints.** Knees, elbows and ankles are boxes instead of slim hinges.
 - **Flat screens for eyes.** They sit up to 5 mm behind the curve of the face, so from the side you see less of them than in the sheet.
 - **Strands are grooves 1 mm deep.** The model shows the bottom of each groove painted dark, like the lines in the sheet. Without paint they only show in light from the side. The shine on the hair is left out.
@@ -103,7 +104,7 @@ Measure one real servo first. These come from a photo, a guess or a drawing that
 - the size of the battery, the mounting holes of the 1.47 inch screens, and the size of the servo bus board
 - 18 g for all wiring. The cables themselves are not drawn
 
-A good first print is one elbow: the upper arm, the forearm and one servo. For a hand, start with [these small parts](../../design/hands/first-build.md), for the geared arm with [these](../../design/arms/first-build.md).
+A good first print is one elbow: the upper arm, the forearm and one servo. For a hand, start with [these small parts](../../design/hands/first-build.md), for the geared arm with [these](../../design/arms/first-build.md), for the legs with rods with [these](../../design/legs/first-build.md).
 
 ## The files here
 
@@ -124,5 +125,10 @@ A good first print is one elbow: the upper arm, the forearm and one servo. For a
 | [arm_bench.py](arm_bench.py), [arm_scenes.py](arm_scenes.py), [arm_reach.py](arm_reach.py) | One arm on a virtual bench with loose props and planted faults, gestures of the whole body, and where the palm gets to |
 | [arm_access.py](arm_access.py), [arm_leads.py](arm_leads.py) | Whether a screwdriver reaches every screw in order and every screw holds on to something, and whether the wires reach past every joint without touching anything |
 | [arm_study.py](arm_study.py), [arm_first.py](arm_first.py), [arm_page.py](arm_page.py), [arm_pictures.py](arm_pictures.py), [arm_report.py](arm_report.py) | The comparison of the joints, small parts to print first, a page that plays everything, the pictures, and the tables of the guide |
+| [rodleg.py](rodleg.py), [legplan.py](legplan.py), [rods.py](../whole-body/rods.py) | The legs with cranks and rods, all their lengths, and the true curve of a rod |
+| [leg_command.py](leg_command.py), [leg_moves.py](leg_moves.py) | What a program can ask of a leg, with limits and calibration, and moves of the whole body: a dip, one foot, one step |
+| [leg_study.py](leg_study.py), [leg_eight.py](leg_eight.py), [leg_tune.py](leg_tune.py), [leg_stance.py](leg_stance.py) | The comparison of the legs, the one with eight servos, the same search for settings on old and new legs, and other hip and shoe sizes |
+| [leg_loads.py](leg_loads.py), [leg_paper.py](leg_paper.py), [leg_access.py](leg_access.py), [leg_leads.py](leg_leads.py) | Strength, pushes and warmth on paper, every screw and every way in, and the wires |
+| [leg_report.py](leg_report.py), [leg_page.py](leg_page.py), [leg_pictures.py](leg_pictures.py), [leg_first.py](leg_first.py) | Tasks, unseen conditions and faults with the tables of the guide, a page that plays them, the pictures, and small parts to print first |
 | [servos.py](servos.py) | Slow sweep, 10° step, full speed and heaviest pose for each servo, with a clamped torso |
 | [files.py](files.py), [show.py](show.py), [agree.py](agree.py) | Print, CAD and simulator files, the 3D page, and whether they agree |

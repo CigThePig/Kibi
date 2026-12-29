@@ -11,6 +11,7 @@ A real print is off by more than the meshes, so gaps matter as much as overlaps.
 that a screw holds, and cables are not drawn.
 """
 from concurrent.futures import ProcessPoolExecutor
+import json
 import math
 from multiprocessing import get_context
 import os
@@ -38,7 +39,8 @@ HIPS = ("right_hip_roll", "left_hip_roll")
 ALONE = moving.size.TRIALS["clearance"]["one_hip_alone_deg"]             # how far one leg has to swing out and in while the other stands still
 TRIALS = ("shift", "bend", "hello", "offer")
 POSES = 200                                                     # poses of the whole body with all joints anywhere
-MAY_MEET = {(*sorted(pair), side) for side, rows in (("", "same"), ("other side", "other_side")) for pair in moving.size.TRIALS["clearance"]["may_meet"][rows]}
+MAY_MEET = {(*sorted(pair), side) for side, rows in (("", "same"), ("other side", "other_side"))
+            for listed in (moving.size.TRIALS["clearance"]["may_meet"], json.loads((Path(__file__).resolve().parents[2]/"design"/"legs"/"moves.json").read_text(encoding="utf-8"))["may_meet"]) for pair in listed[rows]}
 
 
 def solid(t):
@@ -90,8 +92,8 @@ def moved_by(robot, joint):
 
 
 def linked(a, b):
-    """The bent wire of a finger and what it runs in: its own finger and the palm. A wire lies in its holes, so these touch, as gears and ball bearings do. They still must not share space."""
-    if geared.meant(a, b):
+    """The bent wire of a finger and what it runs in: its own finger and the palm. A wire lies in its holes, so these touch, as gears, ball bearings and ball links do. They still must not share space."""
+    if geared.meant(a, b) or moving.ball_link(a, b) or a.endswith(" bearings") and b == a.replace("bearings", "spacers") or b.endswith(" bearings") and a == b.replace("bearings", "spacers"):
         return True
     a, b = sorted((a, b), key=lambda n: not n.endswith(" wire"))
     own = a.removesuffix("wire")
@@ -103,7 +105,7 @@ def bought(a, b):
     a, b = sorted((a, b), key=lambda n: not n.endswith(" servo"))
     if a.endswith(" hand servo"):
         return b in (a.replace("hand servo", "spool horn"), a.replace("hand servo", "spool screw"))
-    return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screw", "horn screws", "fork screws", "pinion screws")
+    return a.endswith(" servo") and b.startswith(a.removesuffix("servo")) and b.removeprefix(a.removesuffix("servo")) in ("horn", "horn screw", "horn screws", "fork screws", "pinion screws", "centre screw")
 
 
 def summed(found, when=lambda t: t):
@@ -218,7 +220,8 @@ def combined(rows, robot, some):
     """Which links meet in some poses. Neighbours are left out: sweep() covers them over the whole range of the one joint between them, whatever the others do."""
     scene = moving.Scene(robot, rows)
     link, meet = {p.name: p.link for p in rows}, {}
-    far = {(a, b) for a in robot.links for b in robot.links if len(sum(scene.between(a, b), [])) > 1}
+    every = [*robot.links, *robot.hung]
+    far = {(a, b) for a in every for b in every if len(sum(scene.between(a, b), [])) > 1}
     for pose in some:
         seen = {}
         for deep, a, b in touching(rows, rb.frames(robot, rb.complete(robot, pose)), lambda a, b: (a, b) in far):

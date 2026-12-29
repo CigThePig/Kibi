@@ -176,7 +176,7 @@ The character wears mittens. Since 27 December 2026 five more hands plug into th
 | Neck | turn, or turn and nod | turn, with room left for a nod | Whether people read the offer, step 3 |
 | Hands | [six that plug into the same socket](hands/) | the mitten on Kibi, and the moving hand `one` on a test stand | [Five steps on the bench](hands/first-build.md), then people who see it wave, step 3 |
 | Holding the cup | in a cradle, or straight between the palms | cradle | How far the new shoulder turns inward, step 3 |
-| Legs | linked, six, ten, twelve, or something else | ten, the ones drawn for the character | Simulation, then a build, steps 4 and 5 |
+| Legs | linked, six, twelve, or ten: with the servos in the joints, or [beside them with rods](legs/) | ten, the ones drawn for the character, and one knee with a rod on a test stand | [Five steps on the bench](legs/first-build.md), the first one without a motor, then steps 4 and 5 |
 | Walking | yes or no | not a goal yet | Decide once Kibi stands and greets |
 
 **The look limits the legs.** Sizing with today's servos shows how much:
@@ -228,6 +228,8 @@ Stay below each servo's rated torque for long holds and below 60% of its stall t
 - **Look for:** under 1° of free play at a shoulder. The simulated 25 cm shoulder passed with 1° and failed with 1.5°.
 
 **Side branch: two printed gears.** The geared arm stands or falls with the play of its printed gears. [Its first step](arms/first-build.md#step-1-gears-by-hand) finds out by hand for about CA$80, without a motor, while the servos travel. The same STS3032 then goes into its elbow.
+
+**Side branch: two ball links.** The new legs stand or fall with the plastic ball links in their hips. [Their first step](legs/first-build.md#step-1-the-ball-link) hangs weights on one of them, for about CA$38 and without a motor. The same STS3032 then moves a [knee](legs/first-build.md#step-2-the-knee).
 
 **Side branch: our own drive.** Ask for the price of one size 5 strain-wave gear and draw the smallest drive you can around it on paper. Go on only if it comes out clearly smaller than the 29 × 29 × 42 mm we guessed, or gives an arm that looks better, and you are happy with the price of six. Then build one and put it on the same lever test. The first bust doesn't wait for it.
 

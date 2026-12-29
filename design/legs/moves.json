@@ -1,0 +1,15 @@
+{
+  "note": "How the legs are asked to move, next to legs.json, which says how they are built. Changing a number here draws nothing anew.",
+  "command": {"least_sine": 0.35, "speed_share": 0.6, "torque_share": 0.7, "legs_apart_deg": 4.5, "note": "What engine/character/leg_command.py refuses to ask of a leg: rods flatter than this, servos faster than this share of the speed that their torque limit leaves them without load, and more than this share of what a servo may push just to hold a pose"},
+  "meets": [
+    {"says": "the crank of the hip would meet the shin. Swing the thigh back less, or bend the knee less", "sum": {"knee": -1, "hip_pitch": -1}, "over": 88},
+    {"says": "the shin would meet the toe cap. Tilt the foot less, or lean the shin forward less", "sum": {"ankle_pitch": 1, "ankle_roll": -0.85}, "over": 43.3},
+    {"says": "the shin would meet the toe cap. Tilt the foot less, or lean the shin forward less", "sum": {"ankle_pitch": 1, "ankle_roll": 0.35}, "over": 45.3}
+  ],
+  "may_meet": {
+    "why": "Pairs of links that touch in some pose when every joint is free, next to those of design/trials.json. The first two are refused by meets above, the others need legs that cross, or a hand at the foot.",
+    "same": [["hip_pitch_crank", "shin"], ["hip_pitch_rod", "shin"], ["ankle_pitch_crank", "forearm"], ["ankle_pitch_rod", "forearm"], ["knee_rod", "forearm"], ["knee_crank", "forearm"]],
+    "other_side": [["knee_rod", "shin"], ["knee_crank", "shin"], ["knee_rod", "thigh"], ["ankle_pitch_crank", "shin"], ["ankle_pitch_rod", "shin"], ["ankle_pitch_rod", "foot"], ["ankle_pitch_crank", "foot"], ["knee_crank", "knee_rod"], ["knee_rod", "knee_rod"], ["knee_crank", "knee_crank"], ["ankle", "knee_rod"], ["foot", "knee_rod"], ["ankle_pitch_rod", "ankle"], ["ankle_pitch_crank", "ankle_pitch_rod"], ["ankle_pitch_crank", "ankle_pitch_crank"], ["ankle_pitch_rod", "ankle_pitch_rod"], ["knee_crank", "thigh"], ["ankle_pitch_crank", "ankle"]]
+  },
+  "pace": {"wait_s": 0.4, "over_s": 1.4, "steady_s": 0.4, "lift_s": 0.5, "swing_s": 0.4, "lower_s": 0.5, "land_s": 0.4, "lift_mm": 8, "inside_mm": 8.5, "dip_mm": 4, "press_mm": 0, "ease_mm": 1.0, "note": "How the tasks on one foot are timed, in engine/character/leg_moves.py. inside is how far on the inner side of the ankle the weight stands. dip bends the knees a little first, so that the lifted leg has room to shorten and the standing one to straighten"}
+}

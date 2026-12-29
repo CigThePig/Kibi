@@ -28,6 +28,7 @@ import hand_command
 import mass
 import plant as pl
 import robot as rb
+import rods
 import score
 import servos
 import trials
@@ -40,7 +41,7 @@ PAGE = body.HERE/"show.html"
 STEP_S = .04
 MOVES = (("hello, 20 g", "Greeting", "Shifts its weight, turns its head, dips and waves with 20 g in the hand."), ("offer", "Offer a cup", "Holds a 20 g cup close, turns to someone and holds it out with both hands."),
          ("shift", "Shift weight", "Leans over one foot, then over the other."), ("bend", "Dip", "Bends its knees and comes back up."))
-FRAME = {"servos": "Servos and their horns, bearings and screws", "arm frame": "Shoulder blocks, upper arms and forearms", "leg frame": "Hip forks, thighs, shins, ankles and soles", "torso frame": "Chest and pelvis",
+FRAME = {"servos": "Servos and their horns, bearings and screws", "arm frame": "Shoulder blocks, upper arms and forearms", "leg frame": "Hips, thighs, shins, ankles and soles", "torso frame": "Chest and pelvis",
          "neck": "Cup that joins head and chest", "head frame": "Carries the eyes, the face and the hair", "added": "Your own parts", "stand": "Stand until there are legs"}
 OPENS = {"hello, 20 g": ("hello, 0 g", "Greeting", "Shifts its weight, turns its head, dips and waves with an open hand.")}        # with fingers that move, it waves with an empty hand
 NAMES = {"yaw": "Head turn", "front": "Shoulder, front", "side": "Shoulder, side", "elbow": "Elbow", "turn": "Wrist, turn", "hip_roll": "Hip, side", "hip_pitch": "Hip, front", "knee": "Knee", "ankle_pitch": "Ankle, front", "ankle_roll": "Ankle, side"}
@@ -176,6 +177,32 @@ def poses(robot):
     return {k: {n: round(min(max(float(a), lim[n][0]), lim[n][1]), 1) for n, a in {**rest, **v}.items()} for k, v in out.items() if v is not None}
 
 
+def linkages(robot):
+    """For every crank and rod: where both are for each step of the joint they move, as turns and places seen from the link that carries them, and what the rod makes of the torque of its servo."""
+    out = []
+    for i, j in enumerate(robot.driven):
+        row = (robot.dims.get("rods") or {}).get(j.name)
+        if row:
+            rod, n = rods.Rod(row), max(2, round((j.limits[1]-j.limits[0])/1.5)+1)
+            at, both = np.linspace(*j.limits, n), dict(crank=[], rod=[])
+            for v in at:
+                for k, (R, p) in zip(("crank", "rod"), rods.hung(row, rod, [math.radians(v)])):
+                    q = np.zeros(4)
+                    mujoco.mju_mat2Quat(q, R.ravel())
+                    both[k].append(q if not both[k] or q@both[k][-1][:4] >= 0 else -q)
+                    both[k][-1] = np.r_[both[k][-1], p]
+            out.append(dict(name=j.name, joint=i, host=row["host"], first=float(at[0]), step=float(at[1]-at[0]), slope=[round(abs(float(rod([math.radians(v)])[1][0])), 4) for v in at],
+                            **{k: np.round(v, 5).tolist() for k, v in both.items()}))
+    return out
+
+
+def linked(robot, pose):
+    """Where every crank and rod is in a pose, solved exactly and seen from the torso: nine numbers of its turn and its place in mm. For show_check.cjs, as the page only has tables."""
+    f = rb.frames(robot, rb.complete(robot, pose))
+    R, p = f["torso"]
+    return {k: np.round([*(R.T@f[k][0]).ravel(), *(R.T@(f[k][1]-p))], 5).tolist() for k in robot.hung}
+
+
 def second_opinion(robot, table, poses):
     """What each joint holds in a few poses according to the simulator, for show_check.cjs to compare with the sums the page makes itself."""
     p = pl.Plant(robot, table, {}, text=servos.clamped(robot, table, {}))
@@ -204,7 +231,7 @@ def everything(config, out):
     c = robot.dims["config"]
     seen = list(dict.fromkeys(r.module for r in rows))
     order = [m for m in MODULES if m in seen]+[m for m in FRAME if m in seen and m not in MODULES]
-    rated = lambda j: pl.servo_model(robot, j, pl.settings())["rated"]*1e3 if j.name in robot.dims["gears"] else rb.actuator(robot.upper_spec, j.servo)["rated"]        # gears change what arrives at the joint
+    rated = lambda j: pl.servo_model(robot, j, pl.settings())["rated"]*1e3 if j.name in robot.dims["gears"] or j.name in (robot.dims.get("rods") or {}) else rb.actuator(robot.upper_spec, j.servo)["rated"]        # gears change what arrives at the joint, and the ends of a rod lose some of it
     driven = {j.name: rated(j) for j in robot.driven}
     joints = [dict(name=j.name, label=named(j.name)[0], side=named(j.name)[1], parent=j.parent, child=j.child, at=[round(float(v), 4) for v in j.at], axis=list(map(float, j.axis)), limits=list(map(float, j.limits)), servo=j.servo or "",
                    rated=driven.get(j.name, 0), **({"spring": [round(robot.dims["springs"][j.name][k], 5) for k in ("zero", "rate")]} if j.name in robot.dims["springs"] else {})) for j in robot.driven]
@@ -214,9 +241,10 @@ def everything(config, out):
     gears = [dict(name=j.name, parent=j.parent, child=j.child, at=[round(float(v), 4) for v in j.at], axis=list(map(float, j.axis)), limits=list(map(float, j.limits)), follows=j.follows[0], ratio=j.follows[1]) for j in robot.joints if j.follows]
     f = robot.dims["foot"]
     data = dict(name=c["name"], grams=round(table["total_g"]), tall=c["height_mm"], shoulder=robot.dims["heights"]["shoulder"], servo_count=len(robot.driven), colours=cad.sd.COLOURS,
-                modules=[dict(name=m, says=MODULES.get(m) or FRAME.get(m, ""), leaves=m in MODULES or m == "added", needs=NEEDS.get(m, "")) for m in order], joints=joints, gears=gears, fixed=fixed, hands=own, tips={s: [robot.palm(s)[0], list(map(float, robot.palm(s)[1]))] for s in ("right", "left")},
+                modules=[dict(name=m, says=MODULES.get(m) or FRAME.get(m, ""), leaves=m in MODULES or m == "added", needs=NEEDS.get(m, "")) for m in order], joints=joints, gears=gears, rods=linkages(robot), fixed=fixed, hands=own, tips={s: [robot.palm(s)[0], list(map(float, robot.palm(s)[1]))] for s in ("right", "left")},
                 sole=dict(x=list(map(float, f["x"])), y=list(map(float, f["y"])), z=float(robot.dims["sole_z"])), parts=parts, mesh=mesh, poses=poses(robot), moves=[m for m in moves if "data" in m], cannot=[m for m in moves if "data" not in m], tests=tests)
     data["check"] = second_opinion(robot, table, data["poses"])
+    data["links"] = {name: linked(robot, pose) for name, pose in data["poses"].items()} if robot.hung else {}
     text = json.dumps(data, separators=(",", ":"), default=float).replace("<", "\\u003c")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

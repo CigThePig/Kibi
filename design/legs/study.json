@@ -1,0 +1,3434 @@
+{
+ "note": "Written by engine/character/leg_study.py --write. Do not edit.",
+ "candidates": [
+  {
+   "name": "forks",
+   "family": "ten servos at the joints",
+   "how": "drawn",
+   "says": "Ten STS3032, each inside its joint in a printed fork. What Kibi has now",
+   "servos": 10,
+   "servos_all": 19,
+   "mass_g": 1128.4147445188562,
+   "size": {
+    "leg_g": 190.7163338638908,
+    "all_g": 1128.4147445188562,
+    "hips_across_mm": 95.3,
+    "hip_wide_mm": 44.55,
+    "knee_wide_mm": 44.55,
+    "shin_wide_mm": 43.613599455135244,
+    "leg_deep_mm": 28.69412475370305,
+    "pelvis_g": 77.84430544733159,
+    "printed_parts": 23,
+    "plastic_g": 202.00157629130283
+   },
+   "cost": {
+    "servos_cad": 575.08,
+    "rest_cad": 42.98729798702018,
+    "packs_cad": 60.46972998702018,
+    "count": {
+     "brass spacer": 20,
+     "Nut M3": 10,
+     "Screw M2": 94,
+     "Screw M3": 10,
+     "Washer M3": 10
+    }
+   },
+   "hold": {
+    "rest": 0.23834928603382805,
+    "shifted": 0.8566610222173283,
+    "dip": 0.694797743179819,
+    "deep": 0.8883169579075139,
+    "single": 2.2230046413345135,
+    "single_worst": 3.056631381834956,
+    "landing": 4.446009282669027
+   },
+   "hold_at": {
+    "rest": "hip_roll",
+    "shifted": "hip_roll",
+    "dip": "knee",
+    "deep": "knee",
+    "single": "hip_roll",
+    "landing": "hip_roll"
+   },
+   "cannot": {},
+   "loads": {
+    "rest": {
+     "right_hip_roll": {
+      "joint": 35.061,
+      "servo": 35.061,
+      "share": 0.238
+     },
+     "right_hip_pitch": {
+      "joint": -8.714,
+      "servo": -8.714,
+      "share": 0.059
+     },
+     "right_knee": {
+      "joint": 33.598,
+      "servo": 33.598,
+      "share": 0.228
+     },
+     "right_ankle_pitch": {
+      "joint": -13.686,
+      "servo": -13.686,
+      "share": 0.093
+     },
+     "right_ankle_roll": {
+      "joint": 33.46,
+      "servo": 33.46,
+      "share": 0.227
+     }
+    },
+    "shifted": {
+     "right_hip_roll": {
+      "joint": -126.015,
+      "servo": -126.015,
+      "share": 0.857
+     },
+     "right_hip_pitch": {
+      "joint": -22.728,
+      "servo": -22.728,
+      "share": 0.155
+     },
+     "right_knee": {
+      "joint": -15.877,
+      "servo": -15.877,
+      "share": 0.108
+     },
+     "right_ankle_pitch": {
+      "joint": -23.151,
+      "servo": -23.151,
+      "share": 0.157
+     },
+     "right_ankle_roll": {
+      "joint": 55.444,
+      "servo": 55.444,
+      "share": 0.377
+     }
+    },
+    "dip": {
+     "right_hip_roll": {
+      "joint": 35.061,
+      "servo": 35.061,
+      "share": 0.238
+     },
+     "right_hip_pitch": {
+      "joint": -8.714,
+      "servo": -8.714,
+      "share": 0.059
+     },
+     "right_knee": {
+      "joint": 102.205,
+      "servo": 102.205,
+      "share": 0.695
+     },
+     "right_ankle_pitch": {
+      "joint": -21.788,
+      "servo": -21.788,
+      "share": 0.148
+     },
+     "right_ankle_roll": {
+      "joint": 33.46,
+      "servo": 33.46,
+      "share": 0.227
+     }
+    },
+    "deep": {
+     "right_hip_roll": {
+      "joint": 35.061,
+      "servo": 35.061,
+      "share": 0.238
+     },
+     "right_hip_pitch": {
+      "joint": -8.714,
+      "servo": -8.714,
+      "share": 0.059
+     },
+     "right_knee": {
+      "joint": 130.671,
+      "servo": 130.671,
+      "share": 0.888
+     },
+     "right_ankle_pitch": {
+      "joint": -25.151,
+      "servo": -25.151,
+      "share": 0.171
+     },
+     "right_ankle_roll": {
+      "joint": 33.46,
+      "servo": 33.46,
+      "share": 0.227
+     }
+    },
+    "single": {
+     "right_hip_roll": {
+      "joint": -327.004,
+      "servo": -327.004,
+      "share": 2.223
+     },
+     "right_hip_pitch": {
+      "joint": -40.421,
+      "servo": -40.421,
+      "share": 0.275
+     },
+     "right_knee": {
+      "joint": 133.988,
+      "servo": 133.988,
+      "share": 0.911
+     },
+     "right_ankle_pitch": {
+      "joint": -49.117,
+      "servo": -49.117,
+      "share": 0.334
+     },
+     "right_ankle_roll": {
+      "joint": -100.54,
+      "servo": -100.54,
+      "share": 0.683
+     }
+    },
+    "landing": {
+     "right_hip_roll": {
+      "joint": -654.008,
+      "servo": -654.008,
+      "share": 4.446
+     },
+     "right_hip_pitch": {
+      "joint": -80.842,
+      "servo": -80.842,
+      "share": 0.55
+     },
+     "right_knee": {
+      "joint": 267.976,
+      "servo": 267.976,
+      "share": 1.822
+     },
+     "right_ankle_pitch": {
+      "joint": -98.233,
+      "servo": -98.233,
+      "share": 0.668
+     },
+     "right_ankle_roll": {
+      "joint": -201.081,
+      "servo": -201.081,
+      "share": 1.367
+     }
+    }
+   },
+   "fold": [
+    1.8427451547625673,
+    0.9213725773812836
+   ],
+   "play": {
+    "hip_roll": [
+     0.5,
+     1.5
+    ],
+    "hip_pitch": [
+     0.5,
+     1.5
+    ],
+    "knee": [
+     0.5,
+     1.5
+    ],
+    "ankle_pitch": [
+     0.5,
+     1.5
+    ],
+    "ankle_roll": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {},
+   "can": {
+    "dip": true,
+    "lean": true,
+    "balance_forward": true,
+    "one_foot": false,
+    "step": true,
+    "turn": false
+   },
+   "trials": {
+    "control": null,
+    "required": {
+     "passed": 18,
+     "of": 18,
+     "falls": 0,
+     "lean_deg": 1.207,
+     "speed_mm_s": 0.14,
+     "failed": {}
+    },
+    "hard": {
+     "passed": 24,
+     "of": 36,
+     "falls": 5,
+     "lean_deg": 4.517,
+     "speed_mm_s": 2.25,
+     "failed": {
+      "hello, worn": [
+       "joint_settle_s"
+      ],
+      "offer, worn": [
+       "joint_settle_s"
+      ],
+      "hello, soft servo": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "joint_settle_s",
+       "depth_home_mm"
+      ],
+      "offer, soft servo": [
+       "joint_settle_s"
+      ],
+      "hello, stiff servo": [
+       "tilt_error_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "slip_mm",
+       "rated_torque",
+       "joint_settle_s"
+      ],
+      "hello, zeroed badly": [
+       "hello_share_reached",
+       "share_home"
+      ],
+      "hello, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "saturated_share",
+       "rated_torque",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "hello_share_reached",
+       "depth_home_mm",
+       "wave_stroke_deg"
+      ],
+      "offer, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "cup_error_mm"
+      ],
+      "hello, worst sideways": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "slip_mm",
+       "saturated_share",
+       "rated_torque",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "depth_home_mm",
+       "wave_stroke_deg"
+      ],
+      "offer, worst sideways": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "saturated_share",
+       "rated_torque",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "cup_error_mm"
+      ],
+      "hello, worst lively": [
+       "rest_speed_mm_s",
+       "settle_s",
+       "joint_settle_s"
+      ],
+      "offer, worst lively": [
+       "joint_settle_s"
+      ]
+     }
+    }
+   },
+   "misses": [
+    {
+     "gate": "hips_across_mm",
+     "value": 95.3,
+     "limit": 87,
+     "unit": "mm"
+    },
+    {
+     "gate": "hip_wide_mm",
+     "value": 44.55,
+     "limit": 36,
+     "unit": "mm"
+    },
+    {
+     "gate": "knee_wide_mm",
+     "value": 44.55,
+     "limit": 40,
+     "unit": "mm"
+    },
+    {
+     "gate": "hold shifted",
+     "value": 0.857,
+     "limit": 0.7,
+     "unit": "of rated"
+    },
+    {
+     "gate": "hold single",
+     "value": 2.223,
+     "limit": 1.0,
+     "unit": "of rated"
+    },
+    {
+     "gate": "hold single_worst",
+     "value": 3.057,
+     "limit": 1.5,
+     "unit": "of rated"
+    },
+    {
+     "gate": "stiffness",
+     "value": 0.921,
+     "limit": 1.4,
+     "unit": "times gravity"
+    },
+    {
+     "gate": "range",
+     "value": null,
+     "limit": null,
+     "unit": "ankle_pitch -30 to 36 instead of -20 to 43"
+    },
+    {
+     "gate": "hard cases",
+     "value": 24,
+     "limit": 27,
+     "unit": "of 36"
+    },
+    {
+     "gate": "falls",
+     "value": 5,
+     "limit": 3,
+     "unit": ""
+    }
+   ],
+   "beaten_by": []
+  },
+  {
+   "name": "rods",
+   "family": "purpose-built legs",
+   "how": "drawn",
+   "says": "Ten STS3032 beside the joints. Four of the five in a leg pull with cranks and rods on joints with ball bearings",
+   "servos": 10,
+   "servos_all": 19,
+   "mass_g": 1136.7028629597419,
+   "size": {
+    "leg_g": 188.69833387499946,
+    "all_g": 1136.7028629597419,
+    "hips_across_mm": 82.2,
+    "hip_wide_mm": 26.65,
+    "knee_wide_mm": 33.0,
+    "shin_wide_mm": 42.80000000000001,
+    "leg_deep_mm": 46.50000000000001,
+    "pelvis_g": 80.76268981872789,
+    "printed_parts": 39,
+    "plastic_g": 173.52326307435277
+   },
+   "cost": {
+    "servos_cad": 575.08,
+    "rest_cad": 96.76540185965993,
+    "packs_cad": 161.03059185965992,
+    "count": {
+     "brass spacer": 20,
+     "plastic ball links": 8,
+     "MR63ZZ": 8,
+     "MR85ZZ": 16,
+     "4 mm steel ball": 8,
+     "M2 screw with a thin head": 8,
+     "threaded rod": 4,
+     "Nut M3": 2,
+     "Screw M2": 92,
+     "Screw M3": 10,
+     "Washer M3": 2
+    }
+   },
+   "hold": {
+    "rest": 0.22917557473730965,
+    "shifted": 0.38004777257383615,
+    "dip": 0.5495310989122502,
+    "deep": 0.6698425391098322,
+    "single": 0.8935642928422124,
+    "single_worst": 1.326384497187659,
+    "landing": 1.7871285856844248
+   },
+   "hold_at": {
+    "rest": "ankle_roll",
+    "shifted": "ankle_roll",
+    "dip": "knee",
+    "deep": "knee",
+    "single": "hip_roll",
+    "landing": "hip_roll"
+   },
+   "cannot": {},
+   "loads": {
+    "rest": {
+     "right_hip_roll": {
+      "joint": 34.465,
+      "servo": 16.39,
+      "share": 0.111
+     },
+     "right_hip_pitch": {
+      "joint": -9.25,
+      "servo": -6.737,
+      "share": 0.046
+     },
+     "right_knee": {
+      "joint": 32.366,
+      "servo": 22.798,
+      "share": 0.155
+     },
+     "right_ankle_pitch": {
+      "joint": -17.681,
+      "servo": -10.038,
+      "share": 0.068
+     },
+     "right_ankle_roll": {
+      "joint": 33.712,
+      "servo": 33.712,
+      "share": 0.229
+     }
+    },
+    "shifted": {
+     "right_hip_roll": {
+      "joint": -122.921,
+      "servo": -49.648,
+      "share": 0.338
+     },
+     "right_hip_pitch": {
+      "joint": -22.769,
+      "servo": -14.939,
+      "share": 0.102
+     },
+     "right_knee": {
+      "joint": -17.134,
+      "servo": -8.517,
+      "share": 0.058
+     },
+     "right_ankle_pitch": {
+      "joint": -24.721,
+      "servo": -13.051,
+      "share": 0.089
+     },
+     "right_ankle_roll": {
+      "joint": 55.905,
+      "servo": 55.905,
+      "share": 0.38
+     }
+    },
+    "dip": {
+     "right_hip_roll": {
+      "joint": 34.465,
+      "servo": 16.39,
+      "share": 0.111
+     },
+     "right_hip_pitch": {
+      "joint": -9.25,
+      "servo": -7.533,
+      "share": 0.051
+     },
+     "right_knee": {
+      "joint": 100.385,
+      "servo": 80.836,
+      "share": 0.55
+     },
+     "right_ankle_pitch": {
+      "joint": -28.696,
+      "servo": -15.024,
+      "share": 0.102
+     },
+     "right_ankle_roll": {
+      "joint": 33.712,
+      "servo": 33.712,
+      "share": 0.229
+     }
+    },
+    "deep": {
+     "right_hip_roll": {
+      "joint": 34.465,
+      "servo": 16.39,
+      "share": 0.111
+     },
+     "right_hip_pitch": {
+      "joint": -9.25,
+      "servo": -7.488,
+      "share": 0.051
+     },
+     "right_knee": {
+      "joint": 129.07,
+      "servo": 98.534,
+      "share": 0.67
+     },
+     "right_ankle_pitch": {
+      "joint": -33.265,
+      "servo": -12.577,
+      "share": 0.085
+     },
+     "right_ankle_roll": {
+      "joint": 33.712,
+      "servo": 33.712,
+      "share": 0.229
+     }
+    },
+    "single": {
+     "right_hip_roll": {
+      "joint": -328.736,
+      "servo": -131.443,
+      "share": 0.894
+     },
+     "right_hip_pitch": {
+      "joint": -43.127,
+      "servo": -33.508,
+      "share": 0.228
+     },
+     "right_knee": {
+      "joint": 130.999,
+      "servo": 101.596,
+      "share": 0.691
+     },
+     "right_ankle_pitch": {
+      "joint": -56.357,
+      "servo": -32.139,
+      "share": 0.218
+     },
+     "right_ankle_roll": {
+      "joint": -101.25,
+      "servo": -101.25,
+      "share": 0.688
+     }
+    },
+    "landing": {
+     "right_hip_roll": {
+      "joint": -657.471,
+      "servo": -262.887,
+      "share": 1.787
+     },
+     "right_hip_pitch": {
+      "joint": -86.253,
+      "servo": -67.016,
+      "share": 0.456
+     },
+     "right_knee": {
+      "joint": 261.998,
+      "servo": 203.193,
+      "share": 1.381
+     },
+     "right_ankle_pitch": {
+      "joint": -112.713,
+      "servo": -64.277,
+      "share": 0.437
+     },
+     "right_ankle_roll": {
+      "joint": -202.5,
+      "servo": -202.5,
+      "share": 1.377
+     }
+    }
+   },
+   "fold": [
+    4.714700886655478,
+    2.357350443327739
+   ],
+   "play": {
+    "hip_roll": [
+     0.8865359592884703,
+     2.874255328762497
+    ],
+    "hip_pitch": [
+     0.8735999665468068,
+     2.7898769948361766
+    ],
+    "knee": [
+     0.6939495367365609,
+     2.7249229311400645
+    ],
+    "ankle_pitch": [
+     0.42883483068831135,
+     1.5990657089719527
+    ],
+    "ankle_roll": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {
+    "hip_roll": {
+     "sine": 0.7519146457791634,
+     "force_n": 47.06831772671098,
+     "length_mm": 20.994370284860896,
+     "leverage": [
+      2.0609859650484386,
+      2.873690397405239
+     ]
+    },
+    "hip_pitch": {
+     "sine": 0.4306734300346824,
+     "force_n": 56.44392388712519,
+     "length_mm": 31.850666574708118,
+     "leverage": [
+      1.2873583182986201,
+      2.344428413934802
+     ]
+    },
+    "knee": {
+     "sine": 0.5821615116609278,
+     "force_n": 58.95843790051943,
+     "length_mm": 23.426692291900732,
+     "leverage": [
+      1.2671653546426003,
+      2.2145569107880014
+     ]
+    },
+    "ankle_pitch": {
+     "sine": 0.4476940041349207,
+     "force_n": 59.14307485793439,
+     "length_mm": 37.278132540388974,
+     "leverage": [
+      1.7820174370178543,
+      3.8654748959657907
+     ]
+    }
+   },
+   "can": {
+    "dip": true,
+    "lean": true,
+    "balance_forward": true,
+    "one_foot": true,
+    "step": true,
+    "turn": false
+   },
+   "trials": {
+    "control": null,
+    "required": {
+     "passed": 18,
+     "of": 18,
+     "falls": 0,
+     "lean_deg": 0.964,
+     "speed_mm_s": 0.13,
+     "failed": {}
+    },
+    "hard": {
+     "passed": 26,
+     "of": 36,
+     "falls": 2,
+     "lean_deg": 3.028,
+     "speed_mm_s": 1.01,
+     "failed": {
+      "hello, worn": [
+       "joint_settle_s"
+      ],
+      "offer, worn": [
+       "joint_settle_s"
+      ],
+      "offer, soft servo": [
+       "joint_settle_s"
+      ],
+      "hello, zeroed badly": [
+       "tilt_error_deg",
+       "hello_share_reached",
+       "share_home"
+      ],
+      "hello, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "saturated_share",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "share_home",
+       "depth_home_mm"
+      ],
+      "offer, worst forward": [
+       "rest_speed_mm_s",
+       "settle_s",
+       "joint_settle_s"
+      ],
+      "hello, worst sideways": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "saturated_share",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "share_home",
+       "depth_home_mm"
+      ],
+      "offer, worst sideways": [
+       "tilt_error_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "cup_error_mm"
+      ],
+      "hello, worst lively": [
+       "rest_speed_mm_s",
+       "settle_s",
+       "joint_settle_s"
+      ],
+      "offer, worst lively": [
+       "joint_settle_s"
+      ]
+     }
+    }
+   },
+   "misses": [
+    {
+     "gate": "play worst",
+     "value": 2.874,
+     "limit": 2.0,
+     "unit": "deg"
+    },
+    {
+     "gate": "strength nominal, hip pitch, one MR85ZZ",
+     "value": 2.85,
+     "limit": 3.0,
+     "unit": "times"
+    },
+    {
+     "gate": "strength nominal, knee, one MR85ZZ",
+     "value": 2.93,
+     "limit": 3.0,
+     "unit": "times"
+    },
+    {
+     "gate": "strength nominal, hip roll, plastic ball link pulled",
+     "value": 1.17,
+     "limit": 3.0,
+     "unit": "times"
+    },
+    {
+     "gate": "strength nominal, knee, MR63ZZ in the rod",
+     "value": 2.62,
+     "limit": 3.0,
+     "unit": "times"
+    },
+    {
+     "gate": "strength worst, hip roll, plastic ball link pulled",
+     "value": 0.71,
+     "limit": 1.5,
+     "unit": "times"
+    },
+    {
+     "gate": "hard cases",
+     "value": 26,
+     "limit": 27,
+     "unit": "of 36"
+    }
+   ],
+   "beaten_by": []
+  },
+  {
+   "name": "rods, ball links",
+   "family": "purpose-built legs",
+   "how": "sums",
+   "says": "The same with plastic ball links at knee and ankle too, instead of ball bearings",
+   "servos": 10,
+   "servos_all": 19,
+   "mass_g": 1136.7028629597419,
+   "size": {
+    "leg_g": 188.69833387499946,
+    "all_g": 1136.7028629597419,
+    "hips_across_mm": 82.2,
+    "hip_wide_mm": 26.65,
+    "knee_wide_mm": 33.0,
+    "shin_wide_mm": 42.80000000000001,
+    "leg_deep_mm": 46.50000000000001,
+    "pelvis_g": 80.76268981872789,
+    "printed_parts": 39,
+    "plastic_g": 173.52326307435277
+   },
+   "cost": {
+    "servos_cad": 575.08,
+    "rest_cad": 96.76540185965993,
+    "packs_cad": 161.03059185965992,
+    "count": {
+     "brass spacer": 20,
+     "plastic ball links": 8,
+     "MR63ZZ": 8,
+     "MR85ZZ": 16,
+     "4 mm steel ball": 8,
+     "M2 screw with a thin head": 8,
+     "threaded rod": 4,
+     "Nut M3": 2,
+     "Screw M2": 92,
+     "Screw M3": 10,
+     "Washer M3": 2
+    }
+   },
+   "hold": {
+    "rest": 0.22917557473730965,
+    "shifted": 0.38004777257383615,
+    "dip": 0.5495310989122502,
+    "deep": 0.6698425391098322,
+    "single": 0.8935642928422124,
+    "single_worst": 1.326384497187659,
+    "landing": 1.7871285856844248
+   },
+   "hold_at": {
+    "rest": "ankle_roll",
+    "shifted": "ankle_roll",
+    "dip": "knee",
+    "deep": "knee",
+    "single": "hip_roll",
+    "landing": "hip_roll"
+   },
+   "cannot": {},
+   "loads": {
+    "rest": {
+     "right_hip_roll": {
+      "joint": 34.465,
+      "servo": 16.39,
+      "share": 0.111
+     },
+     "right_hip_pitch": {
+      "joint": -9.25,
+      "servo": -6.737,
+      "share": 0.046
+     },
+     "right_knee": {
+      "joint": 32.366,
+      "servo": 22.798,
+      "share": 0.155
+     },
+     "right_ankle_pitch": {
+      "joint": -17.681,
+      "servo": -10.038,
+      "share": 0.068
+     },
+     "right_ankle_roll": {
+      "joint": 33.712,
+      "servo": 33.712,
+      "share": 0.229
+     }
+    },
+    "shifted": {
+     "right_hip_roll": {
+      "joint": -122.921,
+      "servo": -49.648,
+      "share": 0.338
+     },
+     "right_hip_pitch": {
+      "joint": -22.769,
+      "servo": -14.939,
+      "share": 0.102
+     },
+     "right_knee": {
+      "joint": -17.134,
+      "servo": -8.517,
+      "share": 0.058
+     },
+     "right_ankle_pitch": {
+      "joint": -24.721,
+      "servo": -13.051,
+      "share": 0.089
+     },
+     "right_ankle_roll": {
+      "joint": 55.905,
+      "servo": 55.905,
+      "share": 0.38
+     }
+    },
+    "dip": {
+     "right_hip_roll": {
+      "joint": 34.465,
+      "servo": 16.39,
+      "share": 0.111
+     },
+     "right_hip_pitch": {
+      "joint": -9.25,
+      "servo": -7.533,
+      "share": 0.051
+     },
+     "right_knee": {
+      "joint": 100.385,
+      "servo": 80.836,
+      "share": 0.55
+     },
+     "right_ankle_pitch": {
+      "joint": -28.696,
+      "servo": -15.024,
+      "share": 0.102
+     },
+     "right_ankle_roll": {
+      "joint": 33.712,
+      "servo": 33.712,
+      "share": 0.229
+     }
+    },
+    "deep": {
+     "right_hip_roll": {
+      "joint": 34.465,
+      "servo": 16.39,
+      "share": 0.111
+     },
+     "right_hip_pitch": {
+      "joint": -9.25,
+      "servo": -7.488,
+      "share": 0.051
+     },
+     "right_knee": {
+      "joint": 129.07,
+      "servo": 98.534,
+      "share": 0.67
+     },
+     "right_ankle_pitch": {
+      "joint": -33.265,
+      "servo": -12.577,
+      "share": 0.085
+     },
+     "right_ankle_roll": {
+      "joint": 33.712,
+      "servo": 33.712,
+      "share": 0.229
+     }
+    },
+    "single": {
+     "right_hip_roll": {
+      "joint": -328.736,
+      "servo": -131.443,
+      "share": 0.894
+     },
+     "right_hip_pitch": {
+      "joint": -43.127,
+      "servo": -33.508,
+      "share": 0.228
+     },
+     "right_knee": {
+      "joint": 130.999,
+      "servo": 101.596,
+      "share": 0.691
+     },
+     "right_ankle_pitch": {
+      "joint": -56.357,
+      "servo": -32.139,
+      "share": 0.218
+     },
+     "right_ankle_roll": {
+      "joint": -101.25,
+      "servo": -101.25,
+      "share": 0.688
+     }
+    },
+    "landing": {
+     "right_hip_roll": {
+      "joint": -657.471,
+      "servo": -262.887,
+      "share": 1.787
+     },
+     "right_hip_pitch": {
+      "joint": -86.253,
+      "servo": -67.016,
+      "share": 0.456
+     },
+     "right_knee": {
+      "joint": 261.998,
+      "servo": 203.193,
+      "share": 1.381
+     },
+     "right_ankle_pitch": {
+      "joint": -112.713,
+      "servo": -64.277,
+      "share": 0.437
+     },
+     "right_ankle_roll": {
+      "joint": -202.5,
+      "servo": -202.5,
+      "share": 1.377
+     }
+    }
+   },
+   "fold": [
+    4.714700886655478,
+    2.357350443327739
+   ],
+   "play": {
+    "hip_roll": [
+     0.8865359592884703,
+     2.874255328762497
+    ],
+    "hip_pitch": [
+     0.8735999665468068,
+     2.7898769948361766
+    ],
+    "knee": [
+     1.3370238576669427,
+     4.332608733466019
+    ],
+    "ankle_pitch": [
+     0.7687408360874195,
+     2.5025142815392467
+    ],
+    "ankle_roll": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {
+    "hip_roll": {
+     "sine": 0.7519146457791634,
+     "force_n": 47.06831772671098,
+     "length_mm": 20.994370284860896,
+     "leverage": [
+      2.0609859650484386,
+      2.873690397405239
+     ]
+    },
+    "hip_pitch": {
+     "sine": 0.4306734300346824,
+     "force_n": 56.44392388712519,
+     "length_mm": 31.850666574708118,
+     "leverage": [
+      1.2873583182986201,
+      2.344428413934802
+     ]
+    },
+    "knee": {
+     "sine": 0.5821615116609278,
+     "force_n": 58.95843790051943,
+     "length_mm": 23.426692291900732,
+     "leverage": [
+      1.2671653546426003,
+      2.2145569107880014
+     ]
+    },
+    "ankle_pitch": {
+     "sine": 0.4476940041349207,
+     "force_n": 59.14307485793439,
+     "length_mm": 37.278132540388974,
+     "leverage": [
+      1.7820174370178543,
+      3.8654748959657907
+     ]
+    }
+   },
+   "can": {
+    "dip": true,
+    "lean": true,
+    "balance_forward": true,
+    "one_foot": true,
+    "step": true,
+    "turn": false
+   },
+   "trials": null,
+   "misses": [
+    {
+     "gate": "play max",
+     "value": 1.337,
+     "limit": 1.0,
+     "unit": "deg"
+    },
+    {
+     "gate": "play worst",
+     "value": 4.333,
+     "limit": 2.0,
+     "unit": "deg"
+    }
+   ],
+   "beaten_by": []
+  },
+  {
+   "name": "coupled knee",
+   "family": "fewer servos, some legs linked",
+   "how": "simulated",
+   "says": "Eight servos. The rod legs without knee servos: a rod between hip and shin bends the knee twice as far as the hip, and a spring helps it",
+   "servos": 8,
+   "servos_all": 17,
+   "mass_g": 1087.6598834415238,
+   "size": {
+    "leg_g": 164.17684411589045,
+    "all_g": 1087.6598834415238,
+    "hips_across_mm": 82.2,
+    "hip_wide_mm": 26.65,
+    "knee_wide_mm": 33.0,
+    "shin_wide_mm": 42.80000000000001,
+    "leg_deep_mm": 46.50000000000001,
+    "pelvis_g": 80.76268981872789,
+    "printed_parts": 39,
+    "plastic_g": 173.52326307435277
+   },
+   "cost": {
+    "servos_cad": 460.06399999999996
+   },
+   "hold": {
+    "rest": 0.2177322322979951,
+    "shifted": 0.36173842467093287,
+    "dip": 0.2177322322979951,
+    "deep": 0.21773223229799504,
+    "single": 0.9427725279606306,
+    "single_worst": 1.3994279711915611,
+    "landing": 1.8855450559212612
+   },
+   "hold_at": {
+    "rest": "ankle_roll",
+    "shifted": "ankle_roll",
+    "dip": "ankle_roll",
+    "deep": "ankle_roll",
+    "single": "hip_pitch",
+    "landing": "hip_pitch"
+   },
+   "cannot": {},
+   "loads": {
+    "rest": {
+     "right_hip_roll": {
+      "joint": 33.569,
+      "servo": 15.964,
+      "share": 0.109
+     },
+     "right_hip_pitch": {
+      "joint": 34.018,
+      "servo": 24.776,
+      "share": 0.168
+     },
+     "right_ankle_pitch": {
+      "joint": -14.415,
+      "servo": -8.184,
+      "share": 0.056
+     },
+     "right_ankle_roll": {
+      "joint": 32.028,
+      "servo": 32.028,
+      "share": 0.218
+     }
+    },
+    "shifted": {
+     "right_hip_roll": {
+      "joint": -119.755,
+      "servo": -48.369,
+      "share": 0.329
+     },
+     "right_hip_pitch": {
+      "joint": 74.971,
+      "servo": 49.188,
+      "share": 0.334
+     },
+     "right_ankle_pitch": {
+      "joint": -21.539,
+      "servo": -11.371,
+      "share": 0.077
+     },
+     "right_ankle_roll": {
+      "joint": 53.212,
+      "servo": 53.212,
+      "share": 0.362
+     }
+    },
+    "dip": {
+     "right_hip_roll": {
+      "joint": 33.569,
+      "servo": 15.964,
+      "share": 0.109
+     },
+     "right_hip_pitch": {
+      "joint": -20.791,
+      "servo": -16.93,
+      "share": 0.115
+     },
+     "right_ankle_pitch": {
+      "joint": -23.468,
+      "servo": -12.287,
+      "share": 0.084
+     },
+     "right_ankle_roll": {
+      "joint": 32.028,
+      "servo": 32.028,
+      "share": 0.218
+     }
+    },
+    "deep": {
+     "right_hip_roll": {
+      "joint": 33.569,
+      "servo": 15.964,
+      "share": 0.109
+     },
+     "right_hip_pitch": {
+      "joint": -38.566,
+      "servo": -31.219,
+      "share": 0.212
+     },
+     "right_ankle_pitch": {
+      "joint": -27.303,
+      "servo": -10.323,
+      "share": 0.07
+     },
+     "right_ankle_roll": {
+      "joint": 32.028,
+      "servo": 32.028,
+      "share": 0.218
+     }
+    },
+    "single": {
+     "right_hip_roll": {
+      "joint": -310.488,
+      "servo": -125.007,
+      "share": 0.85
+     },
+     "right_hip_pitch": {
+      "joint": -159.072,
+      "servo": -123.739,
+      "share": 0.841
+     },
+     "right_ankle_pitch": {
+      "joint": -48.359,
+      "servo": -27.565,
+      "share": 0.187
+     },
+     "right_ankle_roll": {
+      "joint": -97.128,
+      "servo": -97.128,
+      "share": 0.66
+     }
+    },
+    "landing": {
+     "right_hip_roll": {
+      "joint": -620.976,
+      "servo": -250.014,
+      "share": 1.7
+     },
+     "right_hip_pitch": {
+      "joint": -318.144,
+      "servo": -247.479,
+      "share": 1.682
+     },
+     "right_ankle_pitch": {
+      "joint": -96.717,
+      "servo": -55.129,
+      "share": 0.375
+     },
+     "right_ankle_roll": {
+      "joint": -194.257,
+      "servo": -194.257,
+      "share": 1.321
+     }
+    }
+   },
+   "fold": [
+    3.5036525798985676,
+    1.810309074336262
+   ],
+   "play": {
+    "hip_roll": [
+     0.8865359592884703,
+     2.874255328762497
+    ],
+    "hip_pitch": [
+     0.8684053912836659,
+     2.7666569177438967
+    ],
+    "ankle_pitch": [
+     0.42883483068831135,
+     1.5990657089719527
+    ],
+    "ankle_roll": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {
+    "hip_roll": {
+     "sine": 0.7519146457791634,
+     "force_n": 47.06831772671098,
+     "length_mm": 20.994370284860896,
+     "leverage": [
+      2.0609859650484386,
+      2.873690397405239
+     ]
+    },
+    "hip_pitch": {
+     "sine": 0.8218075187743652,
+     "force_n": 29.57979545056825,
+     "length_mm": 31.850666574708118,
+     "leverage": [
+      1.287331658336097,
+      1.6236512130254739
+     ]
+    },
+    "ankle_pitch": {
+     "sine": 0.4476940041349207,
+     "force_n": 59.14307485793439,
+     "length_mm": 37.278132540388974,
+     "leverage": [
+      1.7820174370178543,
+      3.8654748959657907
+     ]
+    }
+   },
+   "can": {
+    "dip": true,
+    "lean": false,
+    "balance_forward": true,
+    "one_foot": true,
+    "step": false,
+    "turn": false
+   },
+   "trials": {
+    "control": {
+     "ankle_p": 0.3,
+     "ankle_d": 0.035,
+     "ankle_i": 1.5,
+     "roll_p": 0.6,
+     "roll_d": 0.05,
+     "sway_d": 0.1
+    },
+    "required": {
+     "passed": 18,
+     "of": 18,
+     "falls": 0,
+     "lean_deg": 0.782,
+     "speed_mm_s": 0.1,
+     "failed": {}
+    },
+    "hard": {
+     "passed": 26,
+     "of": 36,
+     "falls": 3,
+     "lean_deg": 2.638,
+     "speed_mm_s": 2.21,
+     "failed": {
+      "hello, worn": [
+       "joint_settle_s"
+      ],
+      "offer, worn": [
+       "joint_settle_s"
+      ],
+      "offer, soft servo": [
+       "joint_settle_s"
+      ],
+      "hello, zeroed badly": [
+       "hello_share_reached",
+       "share_home"
+      ],
+      "hello, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "slip_mm",
+       "saturated_share",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "depth_home_mm"
+      ],
+      "offer, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "slip_mm",
+       "saturated_share",
+       "rated_torque",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "cup_error_mm"
+      ],
+      "hello, worst sideways": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "slip_mm",
+       "saturated_share",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "depth_home_mm"
+      ],
+      "offer, worst sideways": [
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "cup_error_mm"
+      ],
+      "hello, worst lively": [
+       "joint_settle_s"
+      ],
+      "offer, worst lively": [
+       "joint_settle_s"
+      ]
+     }
+    }
+   },
+   "misses": [
+    {
+     "gate": "play worst",
+     "value": 2.874,
+     "limit": 2.0,
+     "unit": "deg"
+    },
+    {
+     "gate": "range",
+     "value": null,
+     "limit": null,
+     "unit": "hip_pitch 0 to 42.5 instead of -20 to 65"
+    },
+    {
+     "gate": "hard cases",
+     "value": 26,
+     "limit": 27,
+     "unit": "of 36"
+    }
+   ],
+   "beaten_by": [
+    "coupled knee, sprung ankle"
+   ]
+  },
+  {
+   "name": "coupled knee, sprung ankle",
+   "family": "reduced linked legs",
+   "how": "simulated",
+   "says": "Six servos. The same, and nobody drives the ankles forward and back: a spring as stiff as the servo and a damper hold them. The simulator plays it with ankle servos that never answer a lean, which is kinder than a real spring",
+   "servos": 6,
+   "servos_all": 15,
+   "mass_g": 1087.6598834415238,
+   "size": {
+    "leg_g": 164.17684411589045,
+    "all_g": 1087.6598834415238,
+    "hips_across_mm": 82.2,
+    "hip_wide_mm": 26.65,
+    "knee_wide_mm": 33.0,
+    "shin_wide_mm": 42.80000000000001,
+    "leg_deep_mm": 46.50000000000001,
+    "pelvis_g": 80.76268981872789,
+    "printed_parts": 39,
+    "plastic_g": 173.52326307435277
+   },
+   "cost": {
+    "servos_cad": 345.048
+   },
+   "hold": {
+    "rest": 0.2177322322979951,
+    "shifted": 0.36173842467093287,
+    "dip": 0.2177322322979951,
+    "deep": 0.21773223229799504,
+    "single": 0.9427725279606306,
+    "single_worst": 1.3994279711915611,
+    "landing": 1.8855450559212612
+   },
+   "hold_at": {
+    "rest": "ankle_roll",
+    "shifted": "ankle_roll",
+    "dip": "ankle_roll",
+    "deep": "ankle_roll",
+    "single": "hip_pitch",
+    "landing": "hip_pitch"
+   },
+   "cannot": {},
+   "loads": {
+    "rest": {
+     "right_hip_roll": {
+      "joint": 33.569,
+      "servo": 15.964,
+      "share": 0.109
+     },
+     "right_hip_pitch": {
+      "joint": 34.018,
+      "servo": 24.776,
+      "share": 0.168
+     },
+     "right_ankle_pitch": {
+      "joint": -14.415,
+      "servo": -8.184,
+      "share": 0.056
+     },
+     "right_ankle_roll": {
+      "joint": 32.028,
+      "servo": 32.028,
+      "share": 0.218
+     }
+    },
+    "shifted": {
+     "right_hip_roll": {
+      "joint": -119.755,
+      "servo": -48.369,
+      "share": 0.329
+     },
+     "right_hip_pitch": {
+      "joint": 74.971,
+      "servo": 49.188,
+      "share": 0.334
+     },
+     "right_ankle_pitch": {
+      "joint": -21.539,
+      "servo": -11.371,
+      "share": 0.077
+     },
+     "right_ankle_roll": {
+      "joint": 53.212,
+      "servo": 53.212,
+      "share": 0.362
+     }
+    },
+    "dip": {
+     "right_hip_roll": {
+      "joint": 33.569,
+      "servo": 15.964,
+      "share": 0.109
+     },
+     "right_hip_pitch": {
+      "joint": -20.791,
+      "servo": -16.93,
+      "share": 0.115
+     },
+     "right_ankle_pitch": {
+      "joint": -23.468,
+      "servo": -12.287,
+      "share": 0.084
+     },
+     "right_ankle_roll": {
+      "joint": 32.028,
+      "servo": 32.028,
+      "share": 0.218
+     }
+    },
+    "deep": {
+     "right_hip_roll": {
+      "joint": 33.569,
+      "servo": 15.964,
+      "share": 0.109
+     },
+     "right_hip_pitch": {
+      "joint": -38.566,
+      "servo": -31.219,
+      "share": 0.212
+     },
+     "right_ankle_pitch": {
+      "joint": -27.303,
+      "servo": -10.323,
+      "share": 0.07
+     },
+     "right_ankle_roll": {
+      "joint": 32.028,
+      "servo": 32.028,
+      "share": 0.218
+     }
+    },
+    "single": {
+     "right_hip_roll": {
+      "joint": -310.488,
+      "servo": -125.007,
+      "share": 0.85
+     },
+     "right_hip_pitch": {
+      "joint": -159.072,
+      "servo": -123.739,
+      "share": 0.841
+     },
+     "right_ankle_pitch": {
+      "joint": -48.359,
+      "servo": -27.565,
+      "share": 0.187
+     },
+     "right_ankle_roll": {
+      "joint": -97.128,
+      "servo": -97.128,
+      "share": 0.66
+     }
+    },
+    "landing": {
+     "right_hip_roll": {
+      "joint": -620.976,
+      "servo": -250.014,
+      "share": 1.7
+     },
+     "right_hip_pitch": {
+      "joint": -318.144,
+      "servo": -247.479,
+      "share": 1.682
+     },
+     "right_ankle_pitch": {
+      "joint": -96.717,
+      "servo": -55.129,
+      "share": 0.375
+     },
+     "right_ankle_roll": {
+      "joint": -194.257,
+      "servo": -194.257,
+      "share": 1.321
+     }
+    }
+   },
+   "fold": [
+    3.5036525798985676,
+    1.810309074336262
+   ],
+   "play": {
+    "hip_roll": [
+     0.8865359592884703,
+     2.874255328762497
+    ],
+    "hip_pitch": [
+     0.8684053912836659,
+     2.7666569177438967
+    ],
+    "ankle_pitch": [
+     0.42883483068831135,
+     1.5990657089719527
+    ],
+    "ankle_roll": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {
+    "hip_roll": {
+     "sine": 0.7519146457791634,
+     "force_n": 47.06831772671098,
+     "length_mm": 20.994370284860896,
+     "leverage": [
+      2.0609859650484386,
+      2.873690397405239
+     ]
+    },
+    "hip_pitch": {
+     "sine": 0.8218075187743652,
+     "force_n": 29.57979545056825,
+     "length_mm": 31.850666574708118,
+     "leverage": [
+      1.287331658336097,
+      1.6236512130254739
+     ]
+    },
+    "ankle_pitch": {
+     "sine": 0.4476940041349207,
+     "force_n": 59.14307485793439,
+     "length_mm": 37.278132540388974,
+     "leverage": [
+      1.7820174370178543,
+      3.8654748959657907
+     ]
+    }
+   },
+   "can": {
+    "dip": true,
+    "lean": false,
+    "balance_forward": true,
+    "one_foot": true,
+    "step": false,
+    "turn": false
+   },
+   "trials": {
+    "control": {
+     "ankle_p": 0.0,
+     "ankle_d": 0.0,
+     "ankle_i": 0.0,
+     "roll_p": 0.6,
+     "roll_d": 0.05,
+     "sway_d": 0.1,
+     "hip_p": 0.0
+    },
+    "required": {
+     "passed": 18,
+     "of": 18,
+     "falls": 0,
+     "lean_deg": 0.594,
+     "speed_mm_s": 0.04,
+     "failed": {}
+    },
+    "hard": {
+     "passed": 26,
+     "of": 36,
+     "falls": 2,
+     "lean_deg": 2.485,
+     "speed_mm_s": 0.37,
+     "failed": {
+      "hello, worn": [
+       "joint_settle_s"
+      ],
+      "offer, worn": [
+       "joint_settle_s"
+      ],
+      "offer, soft servo": [
+       "joint_settle_s"
+      ],
+      "hello, zeroed badly": [
+       "hello_share_reached",
+       "share_home"
+      ],
+      "hello, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "slip_mm",
+       "saturated_share",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "depth_home_mm"
+      ],
+      "offer, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "rest_speed_mm_s",
+       "slip_mm",
+       "saturated_share",
+       "rated_torque",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "cup_error_mm"
+      ],
+      "hello, worst sideways": [
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "saturated_share",
+       "joint_rms_error_deg",
+       "joint_settle_s"
+      ],
+      "offer, worst sideways": [
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "joint_rms_error_deg",
+       "joint_settle_s"
+      ],
+      "hello, worst lively": [
+       "joint_settle_s"
+      ],
+      "offer, worst lively": [
+       "joint_settle_s"
+      ]
+     }
+    }
+   },
+   "misses": [
+    {
+     "gate": "play worst",
+     "value": 2.874,
+     "limit": 2.0,
+     "unit": "deg"
+    },
+    {
+     "gate": "range",
+     "value": null,
+     "limit": null,
+     "unit": "hip_pitch 0 to 42.5 instead of -20 to 65"
+    },
+    {
+     "gate": "hard cases",
+     "value": 26,
+     "limit": 27,
+     "unit": "of 36"
+    }
+   ],
+   "beaten_by": []
+  },
+  {
+   "name": "one bend for both",
+   "family": "reduced linked legs",
+   "how": "simulated",
+   "says": "Two servos: one leans both legs sideways, one bends both knees. Flat feet, no ankle joint forward",
+   "servos": 2,
+   "servos_all": 9,
+   "mass_g": 712.1249999999999,
+   "size": {
+    "leg_g": 20.903093749999996
+   },
+   "cost": {
+    "servos_cad": 83.24283
+   },
+   "hold": {
+    "rest": 0.3199214641501622,
+    "shifted": 0.7975785434893933,
+    "dip": 0.8675504823508922,
+    "deep": 1.0893085949367873,
+    "single": null,
+    "single_worst": null,
+    "landing": null
+   },
+   "hold_at": {
+    "rest": "squat",
+    "shifted": "waist",
+    "dip": "squat",
+    "deep": "squat",
+    "single": null,
+    "landing": null
+   },
+   "cannot": {
+    "single": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle",
+    "landing": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+   },
+   "loads": {
+    "rest": {
+     "waist": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "squat": {
+      "joint": -125.505,
+      "servo": -125.505,
+      "share": 0.32
+     }
+    },
+    "shifted": {
+     "waist": {
+      "joint": 117.324,
+      "servo": 117.324,
+      "share": 0.798
+     },
+     "squat": {
+      "joint": -125.505,
+      "servo": -125.505,
+      "share": 0.32
+     }
+    },
+    "dip": {
+     "waist": {
+      "joint": 0.0,
+      "servo": 0.0,
+      "share": 0.0
+     },
+     "squat": {
+      "joint": -340.34,
+      "servo": -340.34,
+      "share": 0.868
+     }
+    },
+    "deep": {
+     "waist": {
+      "joint": 0.0,
+      "servo": 0.0,
+      "share": 0.0
+     },
+     "squat": {
+      "joint": -427.336,
+      "servo": -427.336,
+      "share": 1.089
+     }
+    },
+    "single": {
+     "cannot": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+    },
+    "landing": {
+     "cannot": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+    }
+   },
+   "fold": [
+    null,
+    null
+   ],
+   "play": {
+    "waist": [
+     0.5,
+     1.5
+    ],
+    "squat": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {},
+   "can": {
+    "dip": true,
+    "lean": false,
+    "balance_forward": false,
+    "one_foot": false,
+    "step": false,
+    "turn": false
+   },
+   "trials": {
+    "control": null,
+    "required": {
+     "passed": 16,
+     "of": 18,
+     "falls": 0,
+     "lean_deg": 1.204,
+     "speed_mm_s": 0.09,
+     "failed": {
+      "stand, leaning forward": [
+       "settle_s"
+      ],
+      "stand, leaning back": [
+       "settle_s"
+      ]
+     }
+    },
+    "hard": {
+     "passed": 27,
+     "of": 36,
+     "falls": 0,
+     "lean_deg": 1.916,
+     "speed_mm_s": 0.49,
+     "failed": {
+      "hello, worn": [
+       "settle_s"
+      ],
+      "offer, worn": [
+       "joint_settle_s"
+      ],
+      "offer, soft servo": [
+       "joint_settle_s"
+      ],
+      "offer, sticky": [
+       "joint_settle_s"
+      ],
+      "hello, worst forward": [
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "joint_rms_error_deg",
+       "joint_settle_s"
+      ],
+      "offer, worst forward": [
+       "joint_settle_s"
+      ],
+      "hello, worst sideways": [
+       "tilt_error_deg",
+       "joint_rms_error_deg",
+       "joint_settle_s"
+      ],
+      "offer, worst sideways": [
+       "rest_speed_mm_s",
+       "joint_rms_error_deg",
+       "joint_settle_s"
+      ],
+      "hello, worst lively": [
+       "settle_s"
+      ]
+     }
+    }
+   },
+   "misses": [
+    {
+     "gate": "hold rest",
+     "value": 0.32,
+     "limit": 0.25,
+     "unit": "of rated"
+    },
+    {
+     "gate": "hold shifted",
+     "value": 0.798,
+     "limit": 0.7,
+     "unit": "of rated"
+    },
+    {
+     "gate": "hold single",
+     "value": null,
+     "limit": 1.0,
+     "unit": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+    },
+    {
+     "gate": "hold landing",
+     "value": null,
+     "limit": null,
+     "unit": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+    },
+    {
+     "gate": "stiffness",
+     "value": 0.0,
+     "limit": 1.4,
+     "unit": "no ankle joint forward"
+    },
+    {
+     "gate": "range",
+     "value": null,
+     "limit": null,
+     "unit": "no hip_roll; no hip_pitch; no knee; no ankle_pitch; no ankle_roll"
+    },
+    {
+     "gate": "required trials",
+     "value": 16,
+     "limit": 18,
+     "unit": ""
+    }
+   ],
+   "beaten_by": null
+  },
+  {
+   "name": "six, linked bend",
+   "family": "reduced linked legs",
+   "how": "simulated",
+   "says": "Hip roll, a linked bend and ankle roll in each leg. No ankle joint forward",
+   "servos": 6,
+   "servos_all": 13,
+   "mass_g": 828.925,
+   "size": {
+    "leg_g": 107.90478125
+   },
+   "cost": {
+    "servos_cad": 281.5016600000001
+   },
+   "hold": {
+    "rest": 0.23552220533141874,
+    "shifted": 0.7800200757602493,
+    "dip": 0.5721564051730893,
+    "deep": 0.719131406533238,
+    "single": 1.6201398402139422,
+    "single_worst": 2.2276922802941703,
+    "landing": 3.2402796804278844
+   },
+   "hold_at": {
+    "rest": "bend",
+    "shifted": "hip_roll",
+    "dip": "bend",
+    "deep": "bend",
+    "single": "hip_roll",
+    "landing": "hip_roll"
+   },
+   "cannot": {},
+   "loads": {
+    "rest": {
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_bend": {
+      "joint": -92.395,
+      "servo": -92.395,
+      "share": 0.236
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "shifted": {
+     "right_hip_roll": {
+      "joint": -114.741,
+      "servo": -114.741,
+      "share": 0.78
+     },
+     "right_bend": {
+      "joint": -100.088,
+      "servo": -100.088,
+      "share": 0.255
+     },
+     "right_ankle_roll": {
+      "joint": 0.0,
+      "servo": 0.0,
+      "share": 0.0
+     }
+    },
+    "dip": {
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_bend": {
+      "joint": -224.457,
+      "servo": -224.457,
+      "share": 0.572
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "deep": {
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_bend": {
+      "joint": -282.115,
+      "servo": -282.115,
+      "share": 0.719
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "single": {
+     "right_hip_roll": {
+      "joint": -238.323,
+      "servo": -238.323,
+      "share": 1.62
+     },
+     "right_bend": {
+      "joint": -318.231,
+      "servo": -318.231,
+      "share": 0.811
+     },
+     "right_ankle_roll": {
+      "joint": -69.096,
+      "servo": -69.096,
+      "share": 0.47
+     }
+    },
+    "landing": {
+     "right_hip_roll": {
+      "joint": -476.645,
+      "servo": -476.645,
+      "share": 3.24
+     },
+     "right_bend": {
+      "joint": -636.462,
+      "servo": -636.462,
+      "share": 1.622
+     },
+     "right_ankle_roll": {
+      "joint": -138.193,
+      "servo": -138.193,
+      "share": 0.939
+     }
+    }
+   },
+   "fold": [
+    null,
+    null
+   ],
+   "play": {
+    "hip_roll": [
+     0.5,
+     1.5
+    ],
+    "bend": [
+     0.5,
+     1.5
+    ],
+    "ankle_roll": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {},
+   "can": {
+    "dip": true,
+    "lean": false,
+    "balance_forward": false,
+    "one_foot": true,
+    "step": false,
+    "turn": false
+   },
+   "trials": {
+    "control": null,
+    "required": {
+     "passed": 15,
+     "of": 18,
+     "falls": 0,
+     "lean_deg": 0.715,
+     "speed_mm_s": 0.05,
+     "failed": {
+      "stand, leaning forward": [
+       "settle_s"
+      ],
+      "stand, leaning back": [
+       "settle_s"
+      ],
+      "stand, leaning right": [
+       "slip_mm"
+      ]
+     }
+    },
+    "hard": {
+     "passed": 27,
+     "of": 36,
+     "falls": 0,
+     "lean_deg": 0.952,
+     "speed_mm_s": 0.06,
+     "failed": {
+      "hello, sloped sideways": [
+       "hello_share_reached"
+      ],
+      "offer, worn": [
+       "joint_settle_s"
+      ],
+      "offer, soft servo": [
+       "joint_settle_s"
+      ],
+      "offer, sticky": [
+       "joint_settle_s"
+      ],
+      "hello, zeroed badly": [
+       "hello_share_reached",
+       "share_home"
+      ],
+      "hello, worst forward": [
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "hello_share_reached"
+      ],
+      "offer, worst forward": [
+       "joint_settle_s"
+      ],
+      "hello, worst sideways": [
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "hello_share_reached"
+      ],
+      "offer, worst sideways": [
+       "joint_rms_error_deg",
+       "joint_settle_s"
+      ]
+     }
+    }
+   },
+   "misses": [
+    {
+     "gate": "hold shifted",
+     "value": 0.78,
+     "limit": 0.7,
+     "unit": "of rated"
+    },
+    {
+     "gate": "hold single",
+     "value": 1.62,
+     "limit": 1.0,
+     "unit": "of rated"
+    },
+    {
+     "gate": "hold single_worst",
+     "value": 2.228,
+     "limit": 1.5,
+     "unit": "of rated"
+    },
+    {
+     "gate": "stiffness",
+     "value": 0.0,
+     "limit": 1.4,
+     "unit": "no ankle joint forward"
+    },
+    {
+     "gate": "range",
+     "value": null,
+     "limit": null,
+     "unit": "no hip_pitch; ankle_pitch -5 to 65 instead of -20 to 43"
+    },
+    {
+     "gate": "required trials",
+     "value": 15,
+     "limit": 18,
+     "unit": ""
+    }
+   ],
+   "beaten_by": null
+  },
+  {
+   "name": "ten strong servos",
+   "family": "ten servos at the joints",
+   "how": "simulated",
+   "says": "Ten STS3215 at the joints. More than twice as strong, 55 g each",
+   "servos": 10,
+   "servos_all": 17,
+   "mass_g": 1186.5249999999999,
+   "size": {
+    "leg_g": 252.30478125
+   },
+   "cost": {
+    "servos_cad": 257.3483
+   },
+   "hold": {
+    "rest": 0.12916976416177,
+    "shifted": 0.44728031373889093,
+    "dip": 0.3174523481360385,
+    "deep": 0.399656809384259,
+    "single": null,
+    "single_worst": null,
+    "landing": null
+   },
+   "hold_at": {
+    "rest": "knee",
+    "shifted": "hip_roll",
+    "dip": "knee",
+    "deep": "knee",
+    "single": null,
+    "landing": null
+   },
+   "cannot": {
+    "single": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle",
+    "landing": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+   },
+   "loads": {
+    "rest": {
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_pitch": {
+      "joint": -1.004,
+      "servo": -1.004,
+      "share": 0.003
+     },
+     "right_knee": {
+      "joint": 50.673,
+      "servo": 50.673,
+      "share": 0.129
+     },
+     "right_ankle_pitch": {
+      "joint": -7.26,
+      "servo": -7.26,
+      "share": 0.019
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "shifted": {
+     "right_hip_roll": {
+      "joint": -175.468,
+      "servo": -175.468,
+      "share": 0.447
+     },
+     "right_hip_pitch": {
+      "joint": 2.262,
+      "servo": 2.262,
+      "share": 0.006
+     },
+     "right_knee": {
+      "joint": 46.947,
+      "servo": 46.947,
+      "share": 0.12
+     },
+     "right_ankle_pitch": {
+      "joint": -0.655,
+      "servo": -0.655,
+      "share": 0.002
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "dip": {
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_pitch": {
+      "joint": -1.004,
+      "servo": -1.004,
+      "share": 0.003
+     },
+     "right_knee": {
+      "joint": 124.537,
+      "servo": 124.537,
+      "share": 0.317
+     },
+     "right_ankle_pitch": {
+      "joint": -16.202,
+      "servo": -16.202,
+      "share": 0.041
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "deep": {
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_pitch": {
+      "joint": -1.004,
+      "servo": -1.004,
+      "share": 0.003
+     },
+     "right_knee": {
+      "joint": 156.785,
+      "servo": 156.785,
+      "share": 0.4
+     },
+     "right_ankle_pitch": {
+      "joint": -20.106,
+      "servo": -20.106,
+      "share": 0.051
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "single": {
+     "cannot": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+    },
+    "landing": {
+     "cannot": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+    }
+   },
+   "fold": [
+    7.195542957942266,
+    3.597771478971133
+   ],
+   "play": {
+    "hip_roll": [
+     0.5,
+     1.5
+    ],
+    "hip_pitch": [
+     0.5,
+     1.5
+    ],
+    "knee": [
+     0.5,
+     1.5
+    ],
+    "ankle_pitch": [
+     0.5,
+     1.5
+    ],
+    "ankle_roll": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {},
+   "can": {
+    "dip": true,
+    "lean": true,
+    "balance_forward": true,
+    "one_foot": false,
+    "step": true,
+    "turn": false
+   },
+   "trials": {
+    "control": null,
+    "required": {
+     "passed": 18,
+     "of": 18,
+     "falls": 0,
+     "lean_deg": 0.891,
+     "speed_mm_s": 0.16,
+     "failed": {}
+    },
+    "hard": {
+     "passed": 23,
+     "of": 36,
+     "falls": 2,
+     "lean_deg": 2.727,
+     "speed_mm_s": 0.84,
+     "failed": {
+      "hello, contents back": [
+       "rest_speed_mm_s",
+       "settle_s"
+      ],
+      "hello, worn": [
+       "stray_contact"
+      ],
+      "offer, worn": [
+       "joint_settle_s"
+      ],
+      "offer, soft servo": [
+       "joint_settle_s"
+      ],
+      "hello, sticky": [
+       "rest_speed_mm_s",
+       "settle_s"
+      ],
+      "offer, sticky": [
+       "joint_settle_s"
+      ],
+      "hello, zeroed badly": [
+       "hello_share_reached",
+       "share_home"
+      ],
+      "hello, worst forward": [
+       "stray_contact",
+       "joint_rms_error_deg",
+       "hello_share_reached",
+       "share_home"
+      ],
+      "offer, worst forward": [
+       "joint_settle_s"
+      ],
+      "hello, worst sideways": [
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "share_home"
+      ],
+      "offer, worst sideways": [
+       "joint_rms_error_deg",
+       "joint_settle_s"
+      ],
+      "hello, worst lively": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "hello_share_reached",
+       "depth_home_mm"
+      ],
+      "offer, worst lively": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "rated_torque",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "cup_error_mm"
+      ]
+     }
+    }
+   },
+   "misses": [
+    {
+     "gate": "leg_g",
+     "value": 252.305,
+     "limit": 200,
+     "unit": "g"
+    },
+    {
+     "gate": "hold single",
+     "value": null,
+     "limit": 1.0,
+     "unit": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+    },
+    {
+     "gate": "hold landing",
+     "value": null,
+     "limit": null,
+     "unit": "The hips do not turn far enough to bring the weight within 8.5 mm of the right ankle"
+    },
+    {
+     "gate": "hard cases",
+     "value": 23,
+     "limit": 27,
+     "unit": "of 36"
+    }
+   ],
+   "beaten_by": null
+  },
+  {
+   "name": "twelve with turning hips",
+   "family": "walking",
+   "how": "simulated",
+   "says": "Twelve XL330 with a turning hip, as Microban has it",
+   "servos": 12,
+   "servos_all": 19,
+   "mass_g": 884.1249999999999,
+   "size": {
+    "leg_g": 104.30478124999999
+   },
+   "cost": {
+    "servos_cad": 474.26847599999996
+   },
+   "hold": {
+    "rest": 0.2211980553915424,
+    "shifted": 0.7659316628607461,
+    "dip": 0.5942694057616114,
+    "deep": 0.7571529222131855,
+    "single": 1.5913873936443241,
+    "single_worst": 2.188157666260946,
+    "landing": 3.1827747872886483
+   },
+   "hold_at": {
+    "rest": "knee",
+    "shifted": "hip_roll",
+    "dip": "knee",
+    "deep": "knee",
+    "single": "hip_roll",
+    "landing": "hip_roll"
+   },
+   "cannot": {},
+   "loads": {
+    "rest": {
+     "right_hip_yaw": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_pitch": {
+      "joint": -6.9,
+      "servo": -6.9,
+      "share": 0.04
+     },
+     "right_knee": {
+      "joint": 38.334,
+      "servo": 38.334,
+      "share": 0.221
+     },
+     "right_ankle_pitch": {
+      "joint": -10.025,
+      "servo": -10.025,
+      "share": 0.058
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "shifted": {
+     "right_hip_yaw": {
+      "joint": 0.0,
+      "servo": 0.0,
+      "share": 0.0
+     },
+     "right_hip_roll": {
+      "joint": -132.736,
+      "servo": -132.736,
+      "share": 0.766
+     },
+     "right_hip_pitch": {
+      "joint": -10.663,
+      "servo": -10.663,
+      "share": 0.062
+     },
+     "right_knee": {
+      "joint": 32.084,
+      "servo": 32.084,
+      "share": 0.185
+     },
+     "right_ankle_pitch": {
+      "joint": -12.373,
+      "servo": -12.373,
+      "share": 0.071
+     },
+     "right_ankle_roll": {
+      "joint": 0.0,
+      "servo": 0.0,
+      "share": 0.0
+     }
+    },
+    "dip": {
+     "right_hip_yaw": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_pitch": {
+      "joint": -6.9,
+      "servo": -6.9,
+      "share": 0.04
+     },
+     "right_knee": {
+      "joint": 102.987,
+      "servo": 102.987,
+      "share": 0.594
+     },
+     "right_ankle_pitch": {
+      "joint": -14.492,
+      "servo": -14.492,
+      "share": 0.084
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "deep": {
+     "right_hip_yaw": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     },
+     "right_hip_pitch": {
+      "joint": -6.9,
+      "servo": -6.9,
+      "share": 0.04
+     },
+     "right_knee": {
+      "joint": 131.215,
+      "servo": 131.215,
+      "share": 0.757
+     },
+     "right_ankle_pitch": {
+      "joint": -16.442,
+      "servo": -16.442,
+      "share": 0.095
+     },
+     "right_ankle_roll": {
+      "joint": -0.0,
+      "servo": -0.0,
+      "share": 0.0
+     }
+    },
+    "single": {
+     "right_hip_yaw": {
+      "joint": 0.0,
+      "servo": 0.0,
+      "share": 0.0
+     },
+     "right_hip_roll": {
+      "joint": -275.787,
+      "servo": -275.787,
+      "share": 1.591
+     },
+     "right_hip_pitch": {
+      "joint": -16.288,
+      "servo": -16.288,
+      "share": 0.094
+     },
+     "right_knee": {
+      "joint": 139.36,
+      "servo": 139.36,
+      "share": 0.804
+     },
+     "right_ankle_pitch": {
+      "joint": -21.149,
+      "servo": -21.149,
+      "share": 0.122
+     },
+     "right_ankle_roll": {
+      "joint": -73.698,
+      "servo": -73.698,
+      "share": 0.425
+     }
+    },
+    "landing": {
+     "right_hip_yaw": {
+      "joint": 0.0,
+      "servo": 0.0,
+      "share": 0.0
+     },
+     "right_hip_roll": {
+      "joint": -551.575,
+      "servo": -551.575,
+      "share": 3.183
+     },
+     "right_hip_pitch": {
+      "joint": -32.575,
+      "servo": -32.575,
+      "share": 0.188
+     },
+     "right_knee": {
+      "joint": 278.721,
+      "servo": 278.721,
+      "share": 1.608
+     },
+     "right_ankle_pitch": {
+      "joint": -42.298,
+      "servo": -42.298,
+      "share": 0.244
+     },
+     "right_ankle_roll": {
+      "joint": -147.395,
+      "servo": -147.395,
+      "share": 0.851
+     }
+    }
+   },
+   "fold": [
+    2.3759610728023977,
+    1.1879805364011984
+   ],
+   "play": {
+    "hip_yaw": [
+     0.5,
+     1.5
+    ],
+    "hip_roll": [
+     0.5,
+     1.5
+    ],
+    "hip_pitch": [
+     0.5,
+     1.5
+    ],
+    "knee": [
+     0.5,
+     1.5
+    ],
+    "ankle_pitch": [
+     0.5,
+     1.5
+    ],
+    "ankle_roll": [
+     0.5,
+     1.5
+    ]
+   },
+   "rods": {},
+   "can": {
+    "dip": true,
+    "lean": true,
+    "balance_forward": true,
+    "one_foot": true,
+    "step": true,
+    "turn": true
+   },
+   "trials": {
+    "control": {
+     "ankle_d": 0.08
+    },
+    "required": {
+     "passed": 17,
+     "of": 18,
+     "falls": 0,
+     "lean_deg": 1.113,
+     "speed_mm_s": 0.24,
+     "failed": {
+      "stand, leaning right": [
+       "slip_mm"
+      ]
+     }
+    },
+    "hard": {
+     "passed": 28,
+     "of": 36,
+     "falls": 4,
+     "lean_deg": 3.849,
+     "speed_mm_s": 3.39,
+     "failed": {
+      "hello, soft servo": [
+       "tilt_error_deg"
+      ],
+      "hello, stiff servo": [
+       "rest_speed_mm_s",
+       "settle_s",
+       "slip_mm"
+      ],
+      "hello, zeroed badly": [
+       "hello_share_reached",
+       "share_home"
+      ],
+      "hello, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "hello_share_reached",
+       "depth_home_mm"
+      ],
+      "offer, worst forward": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm"
+      ],
+      "hello, worst sideways": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "joint_rms_error_deg",
+       "joint_settle_s",
+       "depth_home_mm"
+      ],
+      "offer, worst sideways": [
+       "fall_tilt_deg",
+       "stray_contact",
+       "tilt_error_deg",
+       "rest_tilt_deg",
+       "slip_mm",
+       "joint_settle_s"
+      ],
+      "hello, worst lively": [
+       "tilt_error_deg",
+       "rest_speed_mm_s",
+       "settle_s",
+       "slip_mm",
+       "hello_share_reached"
+      ]
+     }
+    }
+   },
+   "misses": [
+    {
+     "gate": "hold shifted",
+     "value": 0.766,
+     "limit": 0.7,
+     "unit": "of rated"
+    },
+    {
+     "gate": "hold single",
+     "value": 1.591,
+     "limit": 1.0,
+     "unit": "of rated"
+    },
+    {
+     "gate": "hold single_worst",
+     "value": 2.188,
+     "limit": 1.5,
+     "unit": "of rated"
+    },
+    {
+     "gate": "stiffness",
+     "value": 1.188,
+     "limit": 1.4,
+     "unit": "times gravity"
+    },
+    {
+     "gate": "required trials",
+     "value": 17,
+     "limit": 18,
+     "unit": ""
+    },
+    {
+     "gate": "falls",
+     "value": 4,
+     "limit": 3,
+     "unit": ""
+    }
+   ],
+   "beaten_by": null
+  }
+ ],
+ "rejected": [
+  {
+   "name": "Turning hips on the rod legs",
+   "family": "walking",
+   "gate": "kept",
+   "value": 33.0,
+   "limit": 10.1,
+   "unit": "mm of height",
+   "sum": [
+    [
+     "length of an STS3032 along its shaft",
+     27.5
+    ],
+    [
+     "horn and two bearings for a joint that carries the leg",
+     5.5
+    ]
+   ],
+   "says": "The battery box ends 10.1 mm above the hip roll axis, and height, shoulder and battery room stay. A servo lying flat would need a gear pair and the room of the two hip roll servos. With it Kibi would be 41 g heavier, cost two servos more, and the hands would not move closer to anybody: head and arms already turn. Look at it again when Kibi has to walk around corners"
+  },
+  {
+   "name": "Hip pitch and knee servo side by side in the thigh",
+   "family": "purpose-built legs",
+   "gate": "hip_wide_mm",
+   "value": 38.8,
+   "limit": 36,
+   "unit": "mm wide",
+   "sum": [
+    [
+     "two servos lying side by side",
+     24
+    ],
+    [
+     "cranks and rods on both sides, 6.2 each",
+     12.4
+    ],
+    [
+     "shell",
+     2.4
+    ]
+   ],
+   "says": "Tried with 160,000 random sets of lengths as well, and in the best of them parts still overlapped by 0.7 mm"
+  },
+  {
+   "name": "Four servos across the pelvis, two rods to each hip",
+   "family": "purpose-built legs",
+   "gate": "hips_across_mm",
+   "value": 96.6,
+   "limit": 87,
+   "unit": "mm wide",
+   "sum": [
+    [
+     "four servos next to each other, 23 each",
+     92
+    ],
+    [
+     "gaps and frame",
+     4.6
+    ]
+   ],
+   "says": "Both hip servos of a leg in the pelvis would make the lightest leg. The pelvis gets as wide as the present hips"
+  },
+  {
+   "name": "Three servos in the shin, a slim foot",
+   "family": "purpose-built legs",
+   "gate": "leg_deep_mm",
+   "value": 49.4,
+   "limit": 47,
+   "unit": "mm deep",
+   "sum": [
+    [
+     "three servos behind each other, 12 each",
+     36
+    ],
+    [
+     "a crank in front and one behind, 5.5 each",
+     11
+    ],
+    [
+     "shell",
+     2.4
+    ]
+   ],
+   "says": ""
+  },
+  {
+   "name": "Two rods that share both ankle axes",
+   "family": "purpose-built legs",
+   "gate": "range_deg",
+   "value": 2.0,
+   "limit": 0,
+   "unit": "corners",
+   "sum": [
+    [
+     "corners of the asked range that no servo angle reaches: 20 down with 15 out, and from 25 up with 15 in",
+     2
+    ]
+   ],
+   "says": "Common in larger robots, because two motors add up. Here the shoe is too low for levers long enough"
+  },
+  {
+   "name": "Bevel gears in the hips, as in the arms",
+   "family": "purpose-built legs",
+   "gate": "strength",
+   "value": 0.624561403508772,
+   "limit": 3.0,
+   "unit": "times",
+   "sum": [
+    [
+     "torque a PETG pair of the arm bears, mN.m",
+     178.0
+    ]
+   ],
+   "says": "The gears of the arm carry a quarter of what a hip has to"
+  },
+  {
+   "name": "STS3215 in the rod legs",
+   "family": "purpose-built legs",
+   "gate": "leg_deep_mm",
+   "value": 51.8,
+   "limit": 47,
+   "unit": "mm deep",
+   "sum": [
+    [
+     "two servos back to back, 24.7 each",
+     49.4
+    ],
+    [
+     "shell",
+     2.4
+    ]
+   ],
+   "says": ""
+  }
+ ],
+ "checks": [
+  {
+   "body": "articulate",
+   "pose": "both feet",
+   "joint": "hip_roll",
+   "from_above_mNm": 37.56,
+   "holding_mNm": 35.05
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet",
+   "joint": "hip_pitch",
+   "from_above_mNm": -9.35,
+   "holding_mNm": -8.71
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet",
+   "joint": "knee",
+   "from_above_mNm": 33.49,
+   "holding_mNm": 33.59
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet",
+   "joint": "ankle_pitch",
+   "from_above_mNm": -14.32,
+   "holding_mNm": -13.68
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet",
+   "joint": "ankle_roll",
+   "from_above_mNm": 35.96,
+   "holding_mNm": 33.45
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet, 14 mm down",
+   "joint": "hip_roll",
+   "from_above_mNm": 37.56,
+   "holding_mNm": 35.05
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet, 14 mm down",
+   "joint": "hip_pitch",
+   "from_above_mNm": -9.35,
+   "holding_mNm": -8.71
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet, 14 mm down",
+   "joint": "knee",
+   "from_above_mNm": 102.95,
+   "holding_mNm": 102.18
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet, 14 mm down",
+   "joint": "ankle_pitch",
+   "from_above_mNm": -22.42,
+   "holding_mNm": -21.78
+  },
+  {
+   "body": "articulate",
+   "pose": "both feet, 14 mm down",
+   "joint": "ankle_roll",
+   "from_above_mNm": 35.96,
+   "holding_mNm": 33.45
+  },
+  {
+   "body": "articulate",
+   "pose": "leaning, 20 mm",
+   "joint": "hip_roll",
+   "from_above_mNm": -80.63,
+   "holding_mNm": -83.14
+  },
+  {
+   "body": "articulate",
+   "pose": "leaning, 20 mm",
+   "joint": "hip_pitch",
+   "from_above_mNm": -21.24,
+   "holding_mNm": -20.6
+  },
+  {
+   "body": "articulate",
+   "pose": "leaning, 20 mm",
+   "joint": "knee",
+   "from_above_mNm": 18.14,
+   "holding_mNm": 18.47
+  },
+  {
+   "body": "articulate",
+   "pose": "leaning, 20 mm",
+   "joint": "ankle_pitch",
+   "from_above_mNm": -24.05,
+   "holding_mNm": -23.42
+  },
+  {
+   "body": "articulate",
+   "pose": "leaning, 20 mm",
+   "joint": "ankle_roll",
+   "from_above_mNm": 53.75,
+   "holding_mNm": 50.21
+  },
+  {
+   "body": "articulate",
+   "pose": "one foot",
+   "joint": "hip_roll",
+   "from_above_mNm": -324.5,
+   "holding_mNm": -327.0
+  },
+  {
+   "body": "articulate",
+   "pose": "one foot",
+   "joint": "hip_pitch",
+   "from_above_mNm": -41.05,
+   "holding_mNm": -40.42
+  },
+  {
+   "body": "articulate",
+   "pose": "one foot",
+   "joint": "knee",
+   "from_above_mNm": 134.3,
+   "holding_mNm": 133.99
+  },
+  {
+   "body": "articulate",
+   "pose": "one foot",
+   "joint": "ankle_pitch",
+   "from_above_mNm": -49.75,
+   "holding_mNm": -49.12
+  },
+  {
+   "body": "articulate",
+   "pose": "one foot",
+   "joint": "ankle_roll",
+   "from_above_mNm": -96.82,
+   "holding_mNm": -100.54
+  },
+  {
+   "body": "poised",
+   "pose": "both feet",
+   "joint": "hip_roll",
+   "from_above_mNm": 36.96,
+   "holding_mNm": 34.46
+  },
+  {
+   "body": "poised",
+   "pose": "both feet",
+   "joint": "hip_pitch",
+   "from_above_mNm": -9.89,
+   "holding_mNm": -9.24
+  },
+  {
+   "body": "poised",
+   "pose": "both feet",
+   "joint": "knee",
+   "from_above_mNm": 32.28,
+   "holding_mNm": 32.36
+  },
+  {
+   "body": "poised",
+   "pose": "both feet",
+   "joint": "ankle_pitch",
+   "from_above_mNm": -18.32,
+   "holding_mNm": -17.68
+  },
+  {
+   "body": "poised",
+   "pose": "both feet",
+   "joint": "ankle_roll",
+   "from_above_mNm": 36.21,
+   "holding_mNm": 33.7
+  },
+  {
+   "body": "poised",
+   "pose": "both feet, 14 mm down",
+   "joint": "hip_roll",
+   "from_above_mNm": 36.96,
+   "holding_mNm": 34.46
+  },
+  {
+   "body": "poised",
+   "pose": "both feet, 14 mm down",
+   "joint": "hip_pitch",
+   "from_above_mNm": -9.88,
+   "holding_mNm": -9.24
+  },
+  {
+   "body": "poised",
+   "pose": "both feet, 14 mm down",
+   "joint": "knee",
+   "from_above_mNm": 101.17,
+   "holding_mNm": 100.36
+  },
+  {
+   "body": "poised",
+   "pose": "both feet, 14 mm down",
+   "joint": "ankle_pitch",
+   "from_above_mNm": -29.33,
+   "holding_mNm": -28.69
+  },
+  {
+   "body": "poised",
+   "pose": "both feet, 14 mm down",
+   "joint": "ankle_roll",
+   "from_above_mNm": 36.21,
+   "holding_mNm": 33.7
+  },
+  {
+   "body": "poised",
+   "pose": "leaning, 20 mm",
+   "joint": "hip_roll",
+   "from_above_mNm": -83.23,
+   "holding_mNm": -85.74
+  },
+  {
+   "body": "poised",
+   "pose": "leaning, 20 mm",
+   "joint": "hip_pitch",
+   "from_above_mNm": -21.83,
+   "holding_mNm": -21.2
+  },
+  {
+   "body": "poised",
+   "pose": "leaning, 20 mm",
+   "joint": "knee",
+   "from_above_mNm": 14.6,
+   "holding_mNm": 14.93
+  },
+  {
+   "body": "poised",
+   "pose": "leaning, 20 mm",
+   "joint": "ankle_pitch",
+   "from_above_mNm": -26.9,
+   "holding_mNm": -26.26
+  },
+  {
+   "body": "poised",
+   "pose": "leaning, 20 mm",
+   "joint": "ankle_roll",
+   "from_above_mNm": 54.31,
+   "holding_mNm": 50.77
+  },
+  {
+   "body": "poised",
+   "pose": "one foot",
+   "joint": "hip_roll",
+   "from_above_mNm": -326.23,
+   "holding_mNm": -328.74
+  },
+  {
+   "body": "poised",
+   "pose": "one foot",
+   "joint": "hip_pitch",
+   "from_above_mNm": -43.76,
+   "holding_mNm": -43.13
+  },
+  {
+   "body": "poised",
+   "pose": "one foot",
+   "joint": "knee",
+   "from_above_mNm": 131.32,
+   "holding_mNm": 131.0
+  },
+  {
+   "body": "poised",
+   "pose": "one foot",
+   "joint": "ankle_pitch",
+   "from_above_mNm": -56.99,
+   "holding_mNm": -56.36
+  },
+  {
+   "body": "poised",
+   "pose": "one foot",
+   "joint": "ankle_roll",
+   "from_above_mNm": -97.55,
+   "holding_mNm": -101.25
+  }
+ ]
+}

@@ -33,6 +33,10 @@ ORDER = (("shoulder pitch horn", "shoulder pitch horn screws", "shoulder yoke"),
          ("forearm shell", "forearm shell screw"))
 TABLE = {f"{j} pinion screws": ((f"{h} horn", f"{j} pinion"), (f"{h} horn", f"{j} pinion", f"{h} servo")) for j, h in (("shoulder roll", "shoulder roll"), ("elbow", "elbow"))}         # on the table: four headless screws from behind, then the servo and its own screw
 OFF = ("shell", "cover", "skin", "back")                        # taken off first
+LATE = ("hand", "palm", "index", "fingers", "thumb", "spool")
+ARM = dict(body="articulate", order=ORDER, table=TABLE, angles=ANGLES, late=LATE, kinds=("screw", "screws", "axle"), off=OFF, whole=lambda p: not p.link.startswith("left") and p.link.split("_")[-1] not in ("shin", "ankle", "foot"),
+           ours=lambda p: digits.carrier(p.link).startswith("right_") and digits.carrier(p.link).split("_")[1] in ("carrier", "upper", "forearm"),
+           near=lambda p: p.link.startswith("right") and p.link.split("_")[1] in ("carrier", "upper", "rollgear", "elbowgear", "forearm", "wristgear", "hand"), also=("hand screw",))
 
 
 def axis_of(corners):
@@ -55,27 +59,27 @@ def rod(at, way):
     return m3.Manifold.cylinder(LONG, RADIUS, RADIUS, 24).transform(np.column_stack([x, np.cross(way, x), way, at]).astype(np.float32))
 
 
-def turn_of(name):
+def turn_of(name, plan=ARM):
     """When a part goes on. What is not in ORDER is there from the start, or is the hand, which comes last."""
     name = name.partition(" ")[2]
-    return next((i for i, step in enumerate(ORDER) if name in step), len(ORDER) if name.startswith(("hand", "palm", "index", "fingers", "thumb", "spool")) else -1)
+    return next((i for i, step in enumerate(plan["order"]) if name in step), len(plan["order"]) if name.startswith(plan["late"]) else -1)
 
 
-def everything(robot=None):
+def everything(robot=None, plan=ARM):
     """[(screws, what is in the way when their turn comes, what is in the way on a finished arm)], both at the best angle for each screw."""
-    robot = robot or body.build(["articulate"])
-    rows = fitting.parts(robot, lambda p: not p.link.startswith("left") and p.link.split("_")[-1] not in ("shin", "ankle", "foot"))
-    ours = [r for r in rows if digits.carrier(r.link).startswith("right_") and digits.carrier(r.link).split("_")[1] in ("carrier", "upper", "forearm")]
-    screws = {r.name: r for r in ours if (r.name.endswith(("screw", "screws")) or r.name.endswith("axle")) and turn_of(r.name) in range(len(ORDER))}
+    robot = robot or body.build([plan["body"]])
+    rows = fitting.parts(robot, plan["whole"])
+    ours = [r for r in rows if plan["ours"](r)]
+    screws = {r.name: r for r in ours if r.name.endswith(plan["kinds"]) and turn_of(r.name, plan) in range(len(plan["order"]))}
     tools, best = {}, {}
     for s in screws.values():                                   # screws that belong together are one part
         for i, one in enumerate(s.solid.decompose()):
             middle, way, top, headed = axis_of(np.asarray(one.to_mesh().vert_properties)[:, :3].astype(float))
             for turn in (1, -1)[:1 if headed else 2]:           # a headless screw takes the key from either end
-                tools[s.name, i, turn] = rod(middle+turn*way*(top+.05), turn*way), TABLE.get(s.name.partition(" ")[2], (None, None))[headed]
+                tools[s.name, i, turn] = rod(middle+turn*way*(top+.05), turn*way), plan["table"].get(s.name.partition(" ")[2], (None, None))[headed]
             best[s.name, i] = [None, None]
-    for q in itertools.product(*ANGLES.values()):
-        f = rb.frames(robot, rb.complete(robot, {**rb.rest(robot), **{f"right_{j}": float(v) for j, v in zip(ANGLES, q)}}))
+    for q in itertools.product(*plan["angles"].values()):
+        f = rb.frames(robot, rb.complete(robot, {**rb.rest(robot), **{f"right_{j}": float(v) for j, v in zip(plan["angles"], q)}}))
         boxes, placed = {r.name: r.corners@np.asarray(f[r.link][0]).T+f[r.link][1] for r in rows}, {}
         for (name, i, _), (tool, table) in tools.items():
             if best[name, i] == [[], []]:
@@ -89,7 +93,7 @@ def everything(robot=None):
                         placed[r.name] = r.placed(f[r.link])[0]
                     if (placed[r.name] ^ tool).volume() > .05:
                         hits.append(r.name)
-            now = [h for h in hits if (h.partition(" ")[2] in table if table else turn_of(h) <= turn_of(name))], [h for h in hits if not h.endswith(OFF)]
+            now = [h for h in hits if (h.partition(" ")[2] in table if table else turn_of(h, plan) <= turn_of(name, plan))], [h for h in hits if not h.endswith(plan["off"])]
             for k in (0, 1):
                 if best[name, i][k] is None or len(now[k]) < len(best[name, i][k]):
                     best[name, i][k] = now[k]
@@ -100,18 +104,18 @@ BITE = {"designed": 2., "supplier": 1.}                         # mm of thread t
 REST = .5                                                       # share of the ring under a head or a nut that has to be backed
 
 
-def holds(robot=None, rows=None):
+def holds(robot=None, rows=None, plan=ARM):
     """[(screws, the least mm of thread that one of them has in a part, the least share of a head that is backed, what is wrong)] with the arm as it hangs.
 
     Around the thread and under the head stand thin rings, and what counts is how much of each is filled. A slice of thread holds if three quarters of it do."""
-    robot = robot or body.build(["articulate"])
-    rows = rows or fitting.parts(robot, lambda p: p.link.startswith("right") and p.link.split("_")[1] in ("carrier", "upper", "rollgear", "elbowgear", "forearm", "wristgear", "hand"))
+    robot = robot or body.build([plan["body"]])
+    rows = rows or fitting.parts(robot, plan["near"])
     f, out = rb.frames(robot, rb.complete(robot, rb.rest(robot))), []
     where = {r.name: r.placed(f[r.link])[0] for r in rows}
     boxes = {n: np.array(s.bounding_box()).reshape(2, 3) for n, s in where.items()}
     for s in rows:
         name = s.name.partition(" ")[2]
-        if not name.endswith(("screw", "screws")) or (turn_of(s.name) not in range(-1, len(ORDER)) and name != "hand screw"):
+        if not name.endswith(("screw", "screws")) or (turn_of(s.name, plan) not in range(-1, len(plan["order"])) and name not in plan["also"]):
             continue
         most = []
         for one in where[s.name].decompose():
@@ -119,7 +123,7 @@ def holds(robot=None, rows=None):
             middle, way, top, headed = axis_of(p)
             along = (p-middle)@way
             wide = np.linalg.norm(p-middle-np.outer(along, way), axis=1)
-            r = float(wide[(along < 0) & (wide < 1.3)].max())   # its thread. The tip may be pointed
+            r = next(float(v.max()) for most_ in (1.3, 1.6) if len(v := wide[(along < 0) & (wide < most_)]))       # its thread, M2 or else M3. The tip may be pointed
             low, head = float(along[wide > r-.05].min()), float(wide[along > top-.1].max())
             neck = float(along[wide < r+.05].max()) if headed else top       # where the thread ends and the head begins
             x = np.cross(way, (1, 0, 0) if abs(way[0]) < .9 else (0, 1, 0))
@@ -151,12 +155,12 @@ def holds(robot=None, rows=None):
     return out
 
 
-def main():
-    rows = everything()
+def main(plan=ARM):
+    rows = everything(plan=plan)
     for name, first, later in rows:
         print(f"{name:34} "+("goes in" if not first else "BLOCKED by "+", ".join(first))+", "+("free later too" if not later else "later behind "+", ".join(later)))
     print()
-    grip = holds()
+    grip = holds(plan=plan)
     for name, thread, rest, wrong in grip:
         print(f"{name:34} "+(f"{thread:.1f} mm of thread or more" if thread is not None else "a nut")+(f", heads backed by {rest:.0%} or more" if rest is not None else "")+("" if not wrong else ". WRONG: "+", ".join(wrong)))
     raise SystemExit(1 if any(first for _, first, _ in rows) or any(w for *_, w in grip) else 0)

@@ -157,6 +157,7 @@ def recorded(s, robot, free, columns):
     return dict({k: s[k] for k in ("title", "says", "ok", "tag", "kind", "look", "step", "boxes", "marks", "bust")}, samples=len(table), columns=len(table[0]), data=show.pack16(np.array(table)), prop=s["prop"] and s["prop"][0])
 
 
+WORDS = dict(title="Kibi's new arm at work", name="Kibi's new arm", covers="upper arm .* half|forearm shell$|shoulder yoke|torso shell|upper body shell", near=["right_upper", [4, 0, -34], 430], always=False)
 TOLD = (("right_front", "Shoulder, forward"), ("right_side", "Shoulder, outward"), ("right_elbow", "Elbow"), ("right_turn", "Wrist, palm forward or up"))
 
 
@@ -170,7 +171,7 @@ def everything(out, crew=map):
     joints = [dict(name=j.name, parent=j.parent, child=j.child, at=[float(v) for v in j.at], axis=list(map(float, j.axis)), column=columns.index(j.name) if j.name in columns else -1, hold=float(j.hold or 0.) if j.fixed else 0.) for j in free.joints]
     import cad
     data = dict(parts=[{k: p[k] for k in ("name", "link", "module", "mesh", "flip", "colour", "kind", "big")} for p in parts], joints=joints, columns=columns, colours=cad.sd.COLOURS, mesh=mesh, points=POINTS, wires=[f"{s} {n}" for n, s in WIRES],
-                told=[[columns.index(n), w] for n, w in TOLD], scenes=[recorded(s, robot, free, columns) for s in found])
+                told=[[columns.index(n), w] for n, w in TOLD], words=WORDS, scenes=[recorded(s, robot, free, columns) for s in found])
     text = json.dumps(data, separators=(",", ":"), default=float).replace("<", "\\u003c")
     page = PAGE.read_text(encoding="utf-8")
     if page.count("/*DATA*/null") != 1:

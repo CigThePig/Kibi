@@ -31,6 +31,22 @@ def size(shape):
     return [round(v, 1) for v in (b.xlen, b.ylen, b.zlen)]
 
 
+def carried(robot, rows):
+    """The same rows with every crank and rod laid where it is at rest, on the link that carries it."""
+    if not robot.hung:
+        return rows
+    import cadquery as cq
+    from upper import sd
+    f, out = rb.frames(robot, rb.rest(robot)), []
+    for r in rows:
+        if r.link in robot.hung:
+            (R, p), (Q, o) = f[r.link], f[robot.host(r.link)]
+            R, p = Q.T@R, Q.T@(p-o)
+            r = sd.Solid(r.name, robot.host(r.link), r.shape.moved(cq.Location(cq.Plane(tuple(map(float, p)), tuple(map(float, R[:, 0])), tuple(map(float, R[:, 2]))))), r.kind, r.colour, r.mass, r.note)
+        out.append(r)
+    return out
+
+
 def table(robot, cache=True):
     """{link: mass_g, centre_mm, inertia_kgm2 about the link origin} plus the part list."""
     key = fingerprint(robot)
@@ -40,7 +56,7 @@ def table(robot, cache=True):
     import cad
     rows = cad.everything(robot)
     out = dict(fingerprint=key, links={}, parts=[dict(name=r.name, link=r.link, kind=r.kind, group=r.group, pieces=len(r.shape.Solids()), size_mm=size(r.shape), mass_g=round(r.mass, 4), note=r.note) for r in rows])
-    names = [r.name for r in rows]
+    names, rows = [r.name for r in rows], carried(robot, rows)
     if len(set(names)) != len(names):
         raise ValueError(f"Parts listed twice: {sorted({n for n in names if names.count(n) > 1})}")
     if {r.link for r in rows}-set(robot.links):
@@ -57,6 +73,17 @@ def table(robot, cache=True):
         tmp.write_text(json.dumps(out)+"\n", encoding="utf-8")
         tmp.replace(path)
     return dict(out, id=robot.id)
+
+
+def apart(robot, table):
+    """The table for a model in which cranks and rods are bodies of their own, each in its own frame, and the links that carry them weigh that much less."""
+    if not robot.hung:
+        return table
+    import cad
+    rows, out = cad.everything(robot), dict(table["links"])
+    for link in {*robot.hung, *(robot.host(k) for k in robot.hung)}:
+        out[link] = cad.sd.weigh([r for r in rows if r.link == link])
+    return dict(table, links=out)
 
 
 def centre(robot, table, angles):

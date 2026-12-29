@@ -15,6 +15,7 @@ import numpy as np
 
 import kit
 import robot as rb
+import rods
 import size
 
 SURE = 2*kit.OFF                                                # mm that two meshes can be nearer to each other, or further apart, than the drawn surfaces
@@ -74,8 +75,8 @@ class Path:
     def __init__(self, robot, poses, time=None):
         full = [rb.complete(robot, p) for p in poses]
         self.robot = robot
-        self.names = [j.name for j in robot.joints if not j.fixed]
-        self.q = np.array([[p[n] for n in self.names] for p in full], float)
+        self.names = [*(j.name for j in robot.joints if not j.fixed), *robot.hung]          # a crank or a rod moves as its joint turns, so it counts the degrees of that joint
+        self.q = np.array([[p[robot.hung.get(n, n)] for n in self.names] for p in full], float)
         self.turned = summed(self.q)
         self.end = len(self.q)-1
         self.time = np.arange(len(self.q)) if time is None else time
@@ -112,15 +113,36 @@ class Path:
         return out
 
 
+class Hung:
+    """How a crank or a rod moves against the link that holds its servo, over all its joint can do. It takes the place of a joint in a scene."""
+    STEPS, SPARE = 200, 1.05                                    # looks at its speed, and room for what is a little faster between two of them
+
+    def __init__(self, robot, link):
+        n = robot.hung[link]
+        row, joint = robot.dims["rods"][n], robot.joint(n)
+        self.name = self.child = link
+        self.parent, self.fixed, self.follows, self.at, self.axis = row["host"], False, (n, 1.), (0., 0., 0.), (0., 0., 1.)
+        self.round = link.endswith("_crank")                    # it turns about its own z and does nothing else
+        self.q, rod = np.radians(np.linspace(*joint.limits, self.STEPS)), rods.Rod(row)
+        self.frames = [rods.hung(row, rod, [q])[0 if self.round else 1] for q in self.q]
+        self.slope = float(np.abs(rod(self.q[:, None])[1]).max())
+
+    def swing(self, corners):
+        """(most mm per rad of the joint, most mm from the middle of the link that holds it) for a part with these corners."""
+        way = np.array([corners@R.T+p for R, p in self.frames])
+        return self.SPARE*float(np.linalg.norm(np.diff(way, axis=0), axis=2).max()/np.diff(self.q)[0])+kit.OFF, float(np.linalg.norm(way, axis=2).max())+kit.OFF
+
+
 class Scene:
     """The parts of a robot, with how far each can swing around every joint that carries it."""
 
     def __init__(self, robot, rows):
         self.robot, self.rows = robot, rows
-        joints = [j for j in robot.joints]
+        joints = [*robot.joints, *(Hung(robot, k) for k in robot.hung)]
+        self.hung = {j.name: j for j in joints[len(robot.joints):]}
         up = {j.child: j for j in joints}
         self.chain = {}
-        for link in robot.links:
+        for link in (*robot.links, *robot.hung):
             out, at = [], link
             while at in up:
                 out.append(up[at])
@@ -133,7 +155,9 @@ class Scene:
             v, far = np.asarray(p.mesh.vertices, float), None
             for j in self.chain[p.link]:
                 axis = np.array(j.axis, float)
-                if far is None:                                 # the joint that carries the link itself: the true distance from its axis
+                if j.name in self.hung:
+                    here, far = self.hung[j.name].swing(p.corners)
+                elif far is None:                               # the joint that carries the link itself: the true distance from its axis
                     here, far = np.linalg.norm(np.cross(v, axis), axis=1).max()+kit.OFF, np.linalg.norm(v, axis=1).max()+kit.OFF
                 else:                                           # further up it depends on the pose, so all pieces of the way are added up
                     here = far = far+np.linalg.norm(below.at)
@@ -148,9 +172,11 @@ class Scene:
         return [n for n in ours if n not in theirs], [n for n in theirs if n not in ours]
 
     def neighbours(self, a, b):
-        """Whether one joint alone decides how two links stand to each other. The shaft of a servo that only follows a joint through its gears adds nothing of its own, so the two gears of a pair are neighbours too."""
-        names = sum(self.between(a, b), [])
-        return sum(not (self.robot.joint(n).follows and self.robot.joint(n).follows[0] in names) for n in names) == 1
+        """Whether one joint alone decides how two links stand to each other. The shaft of a servo that only follows a joint through its gears adds nothing of its own, so the two gears of a pair are neighbours too. So are a crank, its rod and the lever."""
+        return len({(self.joint(n).follows or (n,))[0] for n in sum(self.between(a, b), [])}) == 1
+
+    def joint(self, name):
+        return self.hung.get(name) or self.robot.joint(name)
 
     def ring(self, i, joint, frames, k, key):
         """What a part has in one ring around the axis of a joint, as (solid, corners of its box, largest radius), or None.
@@ -158,7 +184,7 @@ class Scene:
         A ring reaches as far into the next one as a gap that matters is wide. So two spots on either side of a border still meet in one of them.
         """
         if (i, joint, k, key) not in self._cut:
-            j, p = self.robot.joint(joint), self.rows[i]
+            j, p = self.joint(joint), self.rows[i]
             (R, o), (Rj, oj) = frames[p.link], frames[j.child]
             turn, at = R.T@Rj@onto(j.axis), R.T@(oj-o)
             around = (np.asarray(p.mesh.vertices)-at)@turn
@@ -176,6 +202,15 @@ class Scene:
 def apart(ca, cb):
     """A floor for the gap between two parts, from the boxes around them."""
     return np.linalg.norm(np.maximum(0, np.maximum(ca.min(-2)-cb.max(-2), cb.min(-2)-ca.max(-2))), axis=-1)
+
+
+def ball_link(a, b):
+    """A ball and the link around it, by their names. Both middles are the same spot in every pose, so the ball only turns there and nothing can be told from how far it goes."""
+    for ends, name in ((" rod ends", "ball"), (" rod bearings", "pin")):
+        for x, y in ((a, b), (b, a)):
+            if x.endswith(ends) and y in [f"{x.removesuffix(ends)} {k} {name}" for k in ("crank", "lever")]:
+                return True
+    return False
 
 
 class Pair:
@@ -222,6 +257,9 @@ class Pair:
         It looks closer until the gap that the pair has to keep is proved, or until a look shows that it does not keep it.
         """
         out = dict(hit=None, floor=math.inf, at=t0, seen=(math.inf, t0), only_looked=False)
+        if ball_link(*self.names):
+            deep = max((self.depth(t), t) for t in (t0, t1))
+            return dict(out, floor=0., only_looked=True, hit=(deep[1], *deep[0]) if deep[0][0] else None)
         todo = [(t0, t1)]
         while todo:
             a, b = todo.pop()
@@ -326,13 +364,14 @@ def pieces(scene, path, a, b, i, k, joints, lever, key, pairs):
     if (i, k) not in pairs:
         rows = scene.rows
         names, out = (rows[i].name, rows[k].name), []
-        if len(joints) == 1:
+        only = scene.joint(joints[0])
+        if len(joints) == 1 and getattr(only, "round", True):   # a rod turns and shifts at once, so it has no axis to cut rings around
             frames = path.frames(0)
             for r in range(len(RINGS)-1):
                 p, q = (scene.ring(x, joints[0], frames, r, key) for x in (i, k))
                 if p and q:
                     levers = np.zeros(len(path.names))
-                    levers[path.names.index(joints[0])] = min(p[2], q[2])
+                    levers[path.names.index(joints[0])] = min(p[2], q[2])*getattr(only, "slope", 1.)
                     out.append(Pair(names, (a, b), (p[0], q[0]), (p[1], q[1]), path, levers, MOVE if r else RUN))
         else:
             out.append(Pair(names, (a, b), (rows[i].solid, rows[k].solid), (rows[i].corners, rows[k].corners), path, lever, MOVE))

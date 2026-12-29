@@ -1,0 +1,85 @@
+{
+  "note": "What a lower body for Kibi has to do, and how it is tested. Written on 2026-12-28, before any leg was drawn or tuned. Everything here comes from the drawn robot, its trials, data sheets and arithmetic. Nothing was measured on a real part. One thing was looked at before: four hard cases of articulate with ideal ratios behind its leg servos, to see whether stiffer legs help at all. Lengths in mm, masses in g, torques in mN.m, angles in deg, times in s. A candidate that fails a gate is reported as failed. If a limit turns out to be wrong, change it here in a commit of its own and say why.",
+  "frames": {
+    "zero": "Leg straight, sole flat. Right side. The left leg is its mirror image, and in the simulator both use the same signs for the same direction in space.",
+    "hip_roll": "Whole leg about +Y. Positive swings the foot to Kibi's left, which is inward for the right leg.",
+    "hip_pitch": "Thigh about +X. Positive swings it forward and up.",
+    "knee": "Bent is positive here and in design/configs.json, and negative in the simulator.",
+    "ankle_pitch": "Foot about +X. Positive lifts the toes, or leans the shin forward over a standing foot.",
+    "ankle_roll": "Foot about +Y."
+  },
+  "baseline": {
+    "note": "Measured on the CAD and in the simulator at ce9d448 on articulate, right leg, everything below the pelvis frame. Loads are what holds a pose, by moments about each axis in host.holding. Rated and stall torque of an STS3032 are 147 and 441.",
+    "leg_g": 190.7, "pelvis_g": 77.8, "printed_parts": 23, "hips_across_mm": 95.3, "hip_wide_mm": 42.3, "knee_wide_mm": 44.6, "shin_wide_mm": 43.6, "leg_deep_mm": 30.3, "foot_mm": [80.7, 50.0], "shoe_top_mm": 28,
+    "com_height_mm": 151.4, "com_ahead_of_ankle_mm": 5.2,
+    "hold_rest": {"hip_roll": 35, "hip_pitch": 9, "knee": 34, "ankle_pitch": 14, "ankle_roll": 33},
+    "hold_shifted_80_percent": {"hip_roll": 143, "hip_pitch": 23, "knee": 23, "ankle_pitch": 23, "ankle_roll": 56},
+    "hold_dip_25": {"hip_roll": 35, "hip_pitch": 9, "knee": 131, "ankle_pitch": 25, "ankle_roll": 33},
+    "concept_art": {"hips_across_mm": 79, "thigh_mm": [32, 40], "knee_wide_mm": 35, "shin_mm": [41, 43], "foot_mm": [73, 53], "note": "Measured by eye on one picture, width and depth, good to about 2 mm"}
+  },
+  "gates": {
+    "kept": {"value": ["height 350", "shoulder 203", "battery room", "chest frame", "arms", "hands", "head"], "why": "This is a lower body. It bolts to the four holes of the chest frame that is there, and every upper body fits on it."},
+    "hips_across_mm": {"max": 87, "why": "Half of the way from 95.3 to the 79 of the concept art. Wide hips are what keeps the hands apart."},
+    "hip_wide_mm": {"max": 36, "why": "Side to side over the turning parts of one hip. Half of the way from 42.3 to the 30 that two servos side by side need."},
+    "knee_wide_mm": {"max": 40, "why": "Half of the way from 44.6 to the 35 of the concept art."},
+    "shin_wide_mm": {"max": 44, "why": "Not wider than now. The concept art has 41."},
+    "leg_deep_mm": {"max": 47, "why": "The concept art has 40 at the thigh and 43 at the shin, where the present leg is thinner than the drawing with 30. Up to a tenth more than the drawing, so that a slim front is not paid for with a barrel seen from the side."},
+    "leg_g": {"max": 200, "why": "One leg below the pelvis. Five percent on top of now. Weight at the bottom is no harm to standing, but the swing leg has to be lifted."},
+    "range_deg": {"hip_roll": [-15, 15], "hip_pitch": [-20, 65], "knee": [0, 85], "ankle_pitch": [-20, 43], "ankle_roll": [-15, 15], "why": "A dip of 25 mm takes 43 at the hip, 87 at the knee and 43 at the ankle of the present leg. A step of 20 mm with 10 mm of lift takes about 45 and 75. Each end of a joint may be less than now where nothing in here uses it, and the loss is listed."},
+    "hold_share": {"rest": 0.25, "shifted": 0.7, "single": 1.0, "single_worst": 1.5, "why": "Of the RATED torque of a servo, never of stall. At rest for hours, with 80 percent of the weight on one foot for a while, and on one foot for a few seconds. The worst mix may ask for more than rated for a moment and has to stay under half of the stall torque."},
+    "stiffness": {"min": 1.4, "why": "By what factor gravity could grow before the standing legs fold up, with ankles, knees and hips as springs, servos at half their gain and no balance controller. Below 1 only the controller keeps Kibi up, and any delay shows. The present legs have 1.84 with good servos and 0.92 with soft ones. The number asked for is half as much again as now."},
+    "play_deg": {"max": 1.0, "worst": 2.0, "why": "At a joint, from servo, rods and bearings together. The trials call 0.5 as new and 1.5 worn."},
+    "rod": {"sine": 0.35, "force_n": 60, "why": "Smallest sine between rod and crank or lever within the limits of a joint, so no joint comes near a dead centre. Largest pull or push of a rod at the torque limit of its servo. The smallest rod end with a data sheet carries 100 N for long."},
+    "strength": {"nominal": 3.0, "worst": 1.5, "why": "Shafts, bearings, printed lugs, screws in plastic and rods against buckling, with the whole weight on one leg and a landing that doubles it."},
+    "clearance_mm": {"moving": 0.2, "running": 0.05, "why": "The same as in engine/character/fitting.py. A rod end in its lever and a bearing in its seat are the only contacts that are meant."},
+    "thinnest_mm": {"min": 0.8, "why": "Two lines of a 0.4 mm nozzle."},
+    "access": {"value": "every screw", "why": "A straight driver of 3 mm reaches each screw once the shells are off, and the battery comes out without taking anything else apart."},
+    "power_loss": {"value": "sinks", "why": "Without power Kibi may fold down over its feet. The time that takes and where it ends are reported. Nothing may spring up."},
+    "controls": {"value": "unchanged", "why": "character, expressive and articulate keep their parts, weights and trial results."},
+    "required_trials": {"value": "18 of 18", "nearby": "72 of 72", "why": "articulate passes them."},
+    "hard_cases": {"min": 27, "of": 36, "falls": 3, "why": "What expressive passes, and as few falls as character has. articulate passes 24 and falls 5 times."},
+    "supply": {"value": "18 of 18 on D36V50F6 with a nearly empty battery", "why": "articulate passes 17 there. It is the example supply of the power budget, none is chosen."},
+    "arm_scenes": {"value": "6 of 6", "why": "What articulate does now."}
+  },
+  "goals": {
+    "note": "Wanted, and not a reason to fail.",
+    "hips_across_mm": 82, "knee_wide_mm": 35, "leg_g": 180, "hard_cases": 30, "falls": 0, "legs_cost": "no more than ten STS3032 and the present structure", "cup_between_palms_mm": "less than the 150 of now", "single_support_s": 1.0, "step_mm": 15
+  },
+  "uncertainty": {
+    "note": "Low, nominal and high. Every candidate is computed over the same ranges.",
+    "servo_play_deg": {"range": [0.3, 0.5, 1.5], "from": "the lash of the trials"},
+    "rod_end_play_mm": {"range": [0.02, 0.05, 0.15], "from": "assumed for one ball in its socket along the rod. igus calls the clearance of its small rod ends large and gives no figure, and nobody states one for RC ball links"},
+    "bearing_play_mm": {"range": [0.005, 0.01, 0.05], "from": "radial play of a 3 x 6 mm ball bearing, and a seat that was reamed too wide"},
+    "servo_torque": {"range": [0.8, 1.0, 1.0], "from": "share of the rated torque that is there on a warm day"},
+    "servo_gain": {"range": [0.5, 1.0, 1.5], "from": "soft servo and stiff servo of the trials"},
+    "rod_efficiency": {"range": [0.88, 0.95, 0.98], "from": "sums: 0.2 friction on two balls of 4 to 5 mm at the ends of a crank of 8 to 10 mm"},
+    "mass": {"range": [0.95, 1.0, 1.1], "from": "drawn parts are weighed as solid plastic, leads and glue are not drawn"},
+    "print_strength_mpa": {"range": [20, 35, 50], "from": "PETG across and along the layers. The low end is for loads that pull layers apart"},
+    "screw_pull_n": {"range": [80, 150, 250], "from": "assumed for an M2 self-tapping screw 5 mm deep in PETG"}
+  },
+  "loads": {
+    "note": "Poses every candidate is computed in. share is the part of the weight on the right foot.",
+    "rest": {"sway": "middle", "depth": 0, "share": 0.5}, "shifted": {"share": 0.8, "depth": 0}, "dip": {"share": 0.5, "depth": 14}, "deep": {"share": 0.5, "depth": 25}, "single": {"share": 1.0, "depth": 7}, "landing": {"share": 1.0, "depth": 7, "times_weight": 2.0}
+  },
+  "moves": {
+    "note": "New tasks, on top of design/trials.json, which stays as it is. They run in the same simulator with the same servo, play and controller, and are scored on what the floor really carried. The gates of design/trials.json for falling, stray contact, slip, current and rated torque count here as well.",
+    "squat": {"says": "Down by 25 mm, hold for a second and up again", "depth_mm": 25, "times_s": [0.5, 2.0, 3.0, 4.5], "end_s": 6.5, "gates": {"depth_reached": 0.9, "depth_home_mm": 1.5, "settle_s": 1.0}},
+    "bow": {"says": "Lean the body forward from the hips by 10 deg and come back", "pitch_deg": 10, "times_s": [0.5, 1.5, 2.5, 3.5], "end_s": 5.5, "gates": {"tilt_error_deg": 5, "settle_s": 1.0}},
+    "far_shift": {"says": "Put nine tenths of the weight on one foot, hold it for a second, and on the other", "share": 0.9, "gates": {"share_reached": 0.85, "share_home": 0.1}},
+    "talk": {"says": "Point ahead with the weight on one foot. A gesture and a stance that no other trial has together", "share": 0.75, "gates": {"share_reached": 0.7, "tilt_error_deg": 5}},
+    "balance": {"says": "Lift one foot, stand on the other for a second and put it back", "lift_mm": 8, "hold_s": 1.0, "gates": {"clear_mm": 3, "alone_s": 1.0, "tilt_error_deg": 8, "slip_mm": 3}},
+    "step": {"says": "The same, with the lifted foot put down 15 mm further forward, and the weight in the middle again", "lift_mm": 8, "forward_mm": 15, "gates": {"clear_mm": 3, "forward_reached": 0.7, "share_home": 0.15, "slip_mm": 3, "settle_s": 1.5}},
+    "turn": {"says": "Legs without a joint that turns the foot cannot turn on the spot. How far two steps turn Kibi is reported, not asked for"}
+  },
+  "held_out": {
+    "note": "Fixed before tuning and run once, when everything else is settled. Both signs and the middle of every range. Each runs the greeting with 20 g, the offer, and standing after a push back of 2 deg.",
+    "draw": {"how": "latin hypercube", "seed": 20261228, "count": 12, "over": {"mass_factor": [0.92, 1.15], "com_x_mm": [-3, 3], "com_y_mm": [-5, 5], "lash_deg": [0.3, 1.3], "link_play_deg": [0.4, 1.8], "servo_gain_factor": [0.6, 1.4], "friction_factor": [0.4, 1.8], "rotor_factor": [0.6, 2.2], "zero_error_deg": [-1.3, 1.3], "delay_ms": [10, 35], "supply_v": [5.2, 6.0], "source_ohm": [0.1, 0.35], "floor_friction": [0.45, 0.8], "floor_slope_deg": [0, 1.4], "slope_toward_deg": [0, 360]}},
+    "backpack": {"mass_factor": 1.08, "com_shift_mm": [0, -5], "says": "A small computer on the back"},
+    "scene": "talk"
+  },
+  "scoring": {
+    "rule": "Gates first. Among what passes, one candidate beats another only when it is at least as good in everything listed and better in something. There are no weights and no single score.",
+    "compare": ["mass", "hips_across_mm", "cost of legs and pelvis", "current at rest", "hard cases passed", "falls", "settling after a lean", "tilt in the worst case", "what it can do at all: independent feet, single support, step, turn"],
+    "tuning": "First every body runs with the controller of articulate as it is. Then the old and the new legs get the same small search over the same gains on the same trials, and both results are shown. One case more or less is not a difference: the margins are."
+  }
+}
